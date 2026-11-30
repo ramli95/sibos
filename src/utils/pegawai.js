@@ -69,3 +69,35 @@ export function riwayatDenganTerkini(p, mkg = null) {
   }
   return r.sort((a, b) => String(b.tmt || b.tanggal || '').localeCompare(String(a.tmt || a.tanggal || '')))
 }
+
+/* ---------- Mencocokkan penerima (mis. data pindahan tanpa id) dengan Data Pegawai ---------- */
+const namaDasar = (n) => String(n || '').split(',')[0].toLowerCase().replace(/\b(dg|daeng)\b\.?/g, 'dg').replace(/[^a-z]/g, '')
+function jarak(a, b) {
+  const m = a.length, n = b.length
+  if (!m || !n) return Math.max(m, n)
+  let pr = Array.from({ length: n + 1 }, (_, j) => j)
+  for (let i = 1; i <= m; i++) {
+    const kini = [i]
+    for (let j = 1; j <= n; j++) kini[j] = Math.min(pr[j] + 1, kini[j - 1] + 1, pr[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    pr = kini
+  }
+  return pr[n]
+}
+/** Pegawai yang cocok untuk seorang penerima: lewat id, NIP, lalu kemiripan nama (≥ 75%) */
+export function cocokPegawai(x, daftar = []) {
+  if (!x) return null
+  if (x.id) { const p = daftar.find((y) => y.id === x.id); if (p) return p }
+  const nip = String(x.nip || '').replace(/\D/g, '')
+  if (nip.length >= 8) { const p = daftar.find((y) => String(y.nip || '').replace(/\D/g, '') === nip); if (p) return p }
+  const a = namaDasar(x.nama)
+  if (a.length < 3) return null
+  let terbaik = null
+  let skor = 0
+  daftar.forEach((y) => {
+    const b = namaDasar(y.nama)
+    if (!b) return
+    const s = a === b ? 1 : (a.includes(b) || b.includes(a)) && Math.min(a.length, b.length) >= 5 ? 0.9 : 1 - jarak(a, b) / Math.max(a.length, b.length)
+    if (s > skor) { skor = s; terbaik = y }
+  })
+  return skor >= 0.75 ? terbaik : null
+}

@@ -1,5 +1,5 @@
 <script setup>
-import { masihAktif } from '@/utils/pegawai'
+import { masihAktif, cocokPegawai } from '@/utils/pegawai'
 // Formulir honor, narasumber, transpor & insentif: penerima dari data pegawai atau orang luar (tersimpan otomatis),
 // besaran dari Standar Harga, PPh 21 dihitung, syarat honor Pasal 43 diperiksa untuk komponen pembayaran honor.
 import InputAngka from '@/components/InputAngka.vue'
@@ -40,6 +40,7 @@ const f = reactive({
   sumber_dana: '', tahap: '', cara_bayar: 'bank', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, penerima_kwitansi: 'terlampir',
 })
 function lengkapiBaru() {
+  if (!Object.keys(f.dokumen || {}).length) f.dokumen = Object.fromEntries((JENIS_HONOR[f.jenis_honor]?.dokumen || []).map((k) => [k, true]))
   f.biaya_admin = { ada: false, nilai: 2500, ...(f.biaya_admin || {}) }
   f.pembayaran = { bertahap: false, panjar: 0, tgl_panjar: '', ...(f.pembayaran || {}) }
   f.lampiran = { baris_hadir: 30, foto_per_halaman: 4, peserta_pegawai: true, mode_terima: 'kolektif', ...(f.lampiran || {}) }
@@ -66,6 +67,8 @@ onMounted(async () => {
       sebelum.value = x
       Object.assign(f, salin(x))
       lengkapiBaru()
+      // Data pindahan: penerima belum tertaut ke Data Pegawai → tautkan lewat NIP/kemiripan nama
+      f.penerima.forEach((p) => { if (p.sumber !== 'luar' && !p.id) { const g = cocokPegawai(p, b.pegawai || []); if (g) p.id = g.id } })
     } else if (route.query.jenis && JENIS_HONOR[route.query.jenis]) gantiJenis(route.query.jenis)
   } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 })

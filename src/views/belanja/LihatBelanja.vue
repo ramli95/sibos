@@ -21,6 +21,7 @@ import { tanggalRealisasi } from '@/utils/belanja'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { cocokPegawai } from '@/utils/pegawai'
 import { useKas } from '@/stores/kas'
 import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi } from '@/utils/belanja'
 import { WARNA_PAJAK } from '@/config/pajak'
@@ -38,7 +39,7 @@ const bahan = ref(null)
 const lihatDrive = ref(null) // { berkas, judul }
 // SK Penugasan/SK Honor tiap penerima honorer (diunggah di Data Pegawai) — lampiran wajib SPJ honor
 const skHonor = computed(() => (b.value?.jenis === 'honor' ? (b.value.penerima || []) : []).map((x) => {
-  const p = x.sumber === 'pegawai' ? (bahan.value?.pegawai || []).find((y) => y.id === x.id) : null
+  const p = x.sumber !== 'luar' ? cocokPegawai(x, bahan.value?.pegawai || []) : null
   if (!p || ['PNS', 'PPPK'].includes(p.status_kepegawaian)) return null
   return { nama: x.nama, nomor: p.sk_penugasan || '', tanggal: p.sk_penugasan_tanggal || '', berkas: p.berkas_sk_penugasan?.tautan ? p.berkas_sk_penugasan : null }
 }).filter(Boolean))
@@ -108,20 +109,40 @@ const gabung = computed(() => (b.value ? grupKwitansiBesar(b.value, belanja.daft
 const namaRek = (k) => rkas.nama.rekening(k) || NAMA_REKENING[k] || ''
 const namaKeg = (k) => rkas.nama.kegiatan(k)
 
+// Tahap proses transaksi (bersambung): ikon & warna berbeda tiap tahap
+const pajakLangkah = computed(() => {
+  const x = b.value || {}
+  const wajib = (x.pajak || []).filter((p) => p.nilai && p.cara !== 'mitra' && p.cara !== 'luar')
+  if (!(x.pajak || []).filter((p) => p.nilai).length) return { tgl: 'ok', ket: 'Tanpa pajak' }
+  if (!wajib.length) return { tgl: 'ok', ket: 'Oleh mitra' }
+  const jenisSetor = new Set(setoranPajak.value.flatMap((st) => (st.butir || []).filter((y) => y.id_belanja === x.id).map((y) => y.jenis)))
+  const sudah = wajib.every((p) => jenisSetor.has(p.jenis))
+  const tgl = setoranPajak.value.map((st) => st.tanggal).sort().at(-1)
+  return sudah ? { tgl: tgl || 'ok', ket: '' } : { tgl: '', ket: jenisSetor.size ? 'Sebagian' : 'Terutang' }
+})
 const langkah = computed(() => {
   const x = b.value || {}
+  const pj = { judul: 'Pajak', tgl: pajakLangkah.value.tgl, ket: pajakLangkah.value.ket, ikon: 'Percent', warna: 'violet' }
+  const lengkap = { judul: 'Lengkap', tgl: persen.value === 100 ? 'ok' : '', ket: `${persen.value}%`, ikon: 'Archive', warna: 'tosca' }
   if (honor.value) return [
-    { judul: 'Kegiatan', tgl: x.tgl_kegiatan, ikon: 'CalendarDays' },
-    { judul: 'Dibayar', tgl: x.tgl_lunas, ikon: 'BadgeCheck' },
-    { judul: 'Lengkap', tgl: persen.value === 100 ? 'ok' : '', ikon: 'Archive' },
+    { judul: 'Kegiatan', tgl: x.tgl_kegiatan, ikon: 'CalendarDays', warna: 'biru' },
+    { judul: 'Dibayar', tgl: x.tgl_lunas, ikon: 'BadgeCheck', warna: 'hijau' },
+    pj, lengkap,
   ]
   return [
-    { judul: 'Dipesan', tgl: x.tgl_pesanan, ikon: 'FileSignature' },
-    { judul: 'Diterima', tgl: x.tgl_terima, ikon: 'PackageCheck' },
-    { judul: 'Lunas', tgl: x.tgl_lunas, ikon: 'BadgeCheck' },
-    { judul: 'Lengkap', tgl: persen.value === 100 ? 'ok' : '', ikon: 'Archive' },
+    { judul: 'Dipesan', tgl: x.tgl_pesanan, ikon: 'FileSignature', warna: 'biru' },
+    { judul: 'Diterima', tgl: x.tgl_terima, ikon: 'PackageCheck', warna: 'kuning' },
+    { judul: 'Lunas', tgl: x.tgl_lunas, ikon: 'BadgeCheck', warna: 'hijau' },
+    pj, lengkap,
   ]
 })
+const WARNA_LANGKAH = {
+  biru: { isi: 'bg-biru text-white shadow-biru/30', garis: 'bg-biru', teks: 'text-biru dark:text-blue-300' },
+  kuning: { isi: 'bg-[#E3A414] text-white shadow-amber-500/30', garis: 'bg-[#E3A414]', teks: 'text-amber-600 dark:text-amber-300' },
+  hijau: { isi: 'bg-emerald-500 text-white shadow-emerald-500/30', garis: 'bg-emerald-500', teks: 'text-emerald-600 dark:text-emerald-300' },
+  violet: { isi: 'bg-violet-500 text-white shadow-violet-500/30', garis: 'bg-violet-500', teks: 'text-violet-600 dark:text-violet-300' },
+  tosca: { isi: 'bg-[#22A08D] text-white shadow-teal-500/30', garis: 'bg-[#22A08D]', teks: 'text-[#1c8a79] dark:text-teal-300' },
+}
 
 /* ---------- Foto ---------- */
 const masukanFoto = ref(null)
@@ -256,11 +277,18 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           </template>
         </div>
         <!-- Langkah -->
-        <ol class="mt-5 grid gap-2" :style="{ gridTemplateColumns: `repeat(${langkah.length}, minmax(0, 1fr))` }">
-          <li v-for="(l, i) in langkah" :key="l.judul" class="flex flex-col items-center gap-1 text-center">
-            <span :class="['grid h-9 w-9 place-items-center rounded-full', l.tgl ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400 dark:bg-slate-800']"><Ikon :nama="l.tgl ? 'CircleCheck' : l.ikon" :ukuran="17" /></span>
-            <span class="text-xs font-semibold">{{ l.judul }}</span>
-            <span class="text-[11px] text-slate-500">{{ l.tgl === 'ok' ? `${persen}%` : l.tgl ? tanggalPendek(l.tgl) : i === langkah.length - 1 ? `${persen}%` : '—' }}</span>
+        <ol class="mt-5 flex items-start" aria-label="Tahap proses transaksi">
+          <li v-for="(l, i) in langkah" :key="l.judul" class="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+            <!-- garis penghubung ke tahap berikutnya -->
+            <span v-if="i < langkah.length - 1" class="absolute left-1/2 top-[1.05rem] h-1 w-full -translate-y-1/2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+              <span :class="['block h-full rounded-full transition-all', WARNA_LANGKAH[langkah[i + 1].warna].garis]" :style="{ width: l.tgl && langkah[i + 1].tgl ? '100%' : l.tgl ? '35%' : '0%' }" />
+            </span>
+            <span :class="['relative z-10 grid h-9 w-9 place-items-center rounded-full ring-4 ring-white dark:ring-slate-900', l.tgl ? `${WARNA_LANGKAH[l.warna].isi} shadow-md` : 'border-2 border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-900']">
+              <Ikon :nama="l.ikon" :ukuran="17" />
+              <span v-if="l.tgl" class="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white text-emerald-600 ring-1 ring-emerald-200 dark:bg-slate-900"><Ikon nama="Check" :ukuran="10" /></span>
+            </span>
+            <span :class="['text-xs font-semibold', l.tgl ? WARNA_LANGKAH[l.warna].teks : 'text-slate-500']">{{ l.judul }}</span>
+            <span class="text-[11px] leading-tight text-slate-500">{{ l.tgl && l.tgl !== 'ok' ? tanggalPendek(l.tgl) : l.ket || (l.tgl ? '✓' : '—') }}</span>
           </li>
         </ol>
       </div>
@@ -314,7 +342,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <!-- Dokumen -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
-              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen ({{ dokumen.length }})</h2>
+              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen ({{ dokumen.length + skHonor.length }})</h2>
               <button class="tombol-garis py-2" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Paket</button>
             </div>
             <div class="grid gap-2 sm:grid-cols-2">
@@ -323,7 +351,15 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (DOKUMEN[d.kunci].mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
                 <Ikon nama="ScanEye" :ukuran="16" class="text-slate-400" />
               </button>
+              <!-- SK Honor penerima (berkas Drive dari Data Pegawai) -->
+              <button v-for="(x, i) in skHonor" :key="`sk${i}`" type="button" :disabled="!x.berkas" @click="x.berkas && (lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}` })"
+                      :class="['flex items-center gap-3 rounded-xl border p-3 text-left transition', x.berkas ? 'border-amber-200 bg-amber-50/50 hover:border-amber-400 dark:border-amber-900 dark:bg-amber-950/20' : 'border-rose-200 bg-rose-50/50 dark:border-rose-900 dark:bg-rose-950/20']">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"><Ikon nama="FileBadge" :ukuran="17" /></span>
+                <span class="min-w-0 flex-1"><b class="block truncate text-sm">SK Honor · {{ x.nama }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ x.berkas ? x.nomor || 'Berkas Drive' : 'Belum diunggah di Data Pegawai' }}</span></span>
+                <Ikon :nama="x.berkas ? 'ScanEye' : 'FileX'" :ukuran="16" :class="x.berkas ? 'text-amber-600' : 'text-rose-500'" />
+              </button>
             </div>
+            <p v-if="skHonor.length" class="mt-2 text-xs text-slate-500">SK Honor berupa berkas PDF di Drive: buka lewat Preview lalu cetak, dan selipkan setelah Daftar Penerimaan Honor.</p>
             <p v-if="siplah" class="mt-3 text-xs text-slate-500">Surat pesanan, BAST dan invoice SIPLah memakai dokumen dari mitra — unggah PDF-nya di bawah.</p>
           </section>
 

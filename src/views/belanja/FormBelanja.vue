@@ -317,7 +317,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               <p class="font-semibold leading-snug">{{ it.nama }}</p>
               <p class="text-xs text-slate-500"><span class="angka">{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}</span><template v-if="it.harga_ssh"> · SSH <span :class="it.harga > it.harga_ssh ? 'text-rose-600' : ''">{{ rupiah(it.harga_ssh) }}</span></template></p>
               <p class="kode truncate text-[11px] text-slate-500">{{ it.kode_kegiatan }} · {{ it.kode_rekening }} · {{ it.uraian_rkas }}<span v-if="it.luar_rkas" class="ml-1 rounded bg-amber-100 px-1 font-sans font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span></p>
-              <span class="mt-1 inline-flex items-center gap-1 rounded-md bg-[#22A08D]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#1c8a79] dark:text-teal-300"><Ikon nama="Layers" :ukuran="11" /> {{ KATEGORI_LABEL[it.kategori] || 'Operasional' }}</span>
+              <span :class="['mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', { operasional: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300', alat_mesin: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', aset_lain: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300' }[it.kategori || 'operasional']]"><Ikon nama="Layers" :ukuran="11" /> {{ KATEGORI_LABEL[it.kategori] || 'Operasional' }}</span>
               <p v-if="lewatPagu[i]?.lewat" class="mt-1 text-xs font-semibold text-rose-600">Melebihi sisa pagu uraian ({{ rupiah(lewatPagu[i].sisa) }})</p>
             </div>
           </div>

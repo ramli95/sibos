@@ -29,7 +29,7 @@ export const STATUS = {
 
 // Jenis transaksi honor/transpor (daftar penerima orang)
 export const JENIS_HONOR = {
-  honor: { label: 'Honor', ikon: 'Wallet', ket: 'Honor bulanan guru/tendik non-ASN, honor panitia', dokumen: ['penerimaan_honor', 'daftar_hadir'] },
+  honor: { label: 'Honor', ikon: 'Wallet', ket: 'Honor bulanan guru/tendik non-ASN, honor panitia', dokumen: ['penerimaan_honor'] },
   narasumber: { label: 'Narasumber', ikon: 'Briefcase', ket: 'Honor narasumber/pembahas/moderator', dokumen: ['penerimaan_honor', 'daftar_hadir', 'foto'] },
   transpor: { label: 'Transpor', ikon: 'Bus', ket: 'Uang transpor peserta/pendamping', dokumen: ['tanda_terima_transpor', 'daftar_hadir'] },
   insentif: { label: 'Insentif/Lainnya', ikon: 'HeartHandshake', ket: 'Pembayaran lain kepada perorangan', dokumen: ['penerimaan_honor'] },
@@ -115,10 +115,14 @@ export const JENIS_AGENDA = {
 export const ARSIP = [
   { kunci: 'bukti_transfer', judul: 'Bukti transfer (CMS Bank)', ikon: 'Landmark', ket: 'Unggah satu per pembayaran (panjar & pelunasan)' },
   { kunci: 'sk_panitia', judul: 'SK Panitia / SK Kegiatan', ikon: 'Stamp' },
-  { kunci: 'undangan', judul: 'Surat undangan / surat tugas', ikon: 'Mail' },
+  { kunci: 'undangan', judul: 'Surat undangan', ikon: 'Mail' },
+  { kunci: 'surat_tugas', judul: 'Surat tugas', ikon: 'FileSignature' },
+  { kunci: 'sppd', judul: 'SPPD (Surat Perintah Perjalanan Dinas)', ikon: 'Bus' },
+  { kunci: 'rekomendasi_dinas', judul: 'Surat rekomendasi Dinas', ikon: 'FileCheck2' },
   { kunci: 'paket_ttd', judul: 'Paket SPJ bertanda tangan', ikon: 'FileCheck' },
   { kunci: 'nota_asli', judul: 'Nota/kuitansi asli toko', ikon: 'ReceiptText' },
-  { kunci: 'faktur_pajak', judul: 'Faktur pajak / bukti setor', ikon: 'Percent' },
+  { kunci: 'faktur_pajak', judul: 'Faktur pajak', ikon: 'Percent' },
+  { kunci: 'bukti_setor', judul: 'Bukti setor pajak (NTPN/BPN)', ikon: 'Landmark' },
   { kunci: 'paket_sibos', judul: 'PDF Paket SPJ dari SIBOS (belum ttd)', ikon: 'Files' },
   { kunci: 'lainnya', judul: 'Dokumen lainnya', ikon: 'FileStack' },
 ]

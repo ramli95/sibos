@@ -226,7 +226,8 @@ export const uraianHonorBulanan = (u) => !!u && (u.komponen === '12' || String(u
 /** Daftar dokumen yang dibuat untuk satu transaksi (sesuai pilihan) */
 export function dokumenTransaksi(b) {
   if (b.jenis === 'honor') {
-    const d = { ...Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true])), ...(b.dokumen || {}) }
+    // Dokumen bawaan jenis honor hanya dipakai bila transaksi belum pernah memilih dokumen (mis. data pindahan)
+    const d = Object.keys(b.dokumen || {}).length ? { ...b.dokumen } : Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true]))
     return ['sampul', 'kwitansi_besar', ...Object.keys(d).filter((k) => d[k] && !['sampul', 'kwitansi_besar'].includes(k))]
   }
   if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'tanda_terima_orang'].filter((k) => b.dokumen?.[k])]

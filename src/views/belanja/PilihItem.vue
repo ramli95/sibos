@@ -41,6 +41,12 @@ function pilihKategori(k) {
   // Uraian/rekening yang sudah dipilih tetapi beda kategori dilepas
   if (f.kategori && f.kode_rekening && kategoriRekening(f.kode_rekening) !== f.kategori) Object.assign(f, { kode_kegiatan: f.luar_rkas ? f.kode_kegiatan : '', kode_rekening: '', uraian_rkas: f.luar_rkas ? f.uraian_rkas : '', harga_rkas: 0 })
 }
+// Warna lembut per rekening agar mudah dikenali: biru (barang & jasa), jingga (alat & mesin), tosca (aset tetap lainnya)
+const WARNA_KAT = {
+  operasional: { kartu: 'border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/30', pilih: 'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700', teks: 'text-blue-700 dark:text-blue-300' },
+  alat_mesin: { kartu: 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30', pilih: 'border-amber-500 ring-2 ring-amber-300 dark:ring-amber-700', teks: 'text-amber-700 dark:text-amber-300' },
+  aset_lain: { kartu: 'border-teal-200 bg-teal-50/70 dark:border-teal-900 dark:bg-teal-950/30', pilih: 'border-teal-500 ring-2 ring-teal-300 dark:ring-teal-700', teks: 'text-teal-700 dark:text-teal-300' },
+}
 const cocokKat = (kode) => !f.kategori || kategoriRekening(kode) === f.kategori
 
 /* ---------- Di luar RKAS: belanja dulu, uraiannya ditambahkan di ARKAS saat pergeseran/perubahan ---------- */
@@ -160,8 +166,9 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <p class="label">Rekening belanja</p>
           <div class="grid gap-2 sm:grid-cols-3">
             <button v-for="r in ringkasKategori" :key="r.k" type="button" @click="pilihKategori(r.k)"
-                    :class="['rounded-xl border p-2.5 text-left text-sm transition', f.kategori === r.k ? 'border-[#22A08D] bg-[#22A08D]/8 ring-1 ring-[#22A08D] dark:bg-[#22A08D]/15' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
-              <span class="flex items-center gap-1.5 font-bold"><Ikon :nama="KATEGORI[r.k]?.ikon || 'Layers'" :ukuran="15" class="text-[#22A08D]" /> {{ r.nama }}</span>
+                    :class="['relative rounded-xl border p-2.5 text-left text-sm transition', WARNA_KAT[r.k].kartu, f.kategori === r.k ? WARNA_KAT[r.k].pilih : 'opacity-90 hover:opacity-100']">
+              <Ikon v-if="f.kategori === r.k" nama="CircleCheck" :ukuran="17" :class="['absolute right-2 top-2', WARNA_KAT[r.k].teks]" />
+              <span :class="['flex items-center gap-1.5 font-bold', WARNA_KAT[r.k].teks]"><Ikon :nama="KATEGORI[r.k]?.ikon || 'Layers'" :ukuran="15" /> {{ r.nama }}</span>
               <span class="kode block text-[11px] text-slate-500">{{ r.kode }}</span>
               <span v-if="r.pagu" class="mt-1 block text-[11px] text-slate-500">Pagu ARKAS <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(r.pagu) }}</b><br />Sisa <b :class="['angka', r.sisa < 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(r.sisa) }}</b></span>
               <span v-else class="mt-1 block text-[11px] text-amber-600">Belum ada pagu di RKAS</span>
