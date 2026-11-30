@@ -236,7 +236,7 @@ async function simpanAturan() {
         <div><label class="label" for="at-jh">JHT PPPK (%)</label><input id="at-jh" v-model="at.jht_pppk" type="number" step="0.01" class="masukan angka" /></div>
         <div><label class="label" for="at-jk">JKK (%)</label><input id="at-jk" v-model="at.jkk" type="number" step="0.01" class="masukan angka" /></div>
         <div><label class="label" for="at-jm">JKM (%)</label><input id="at-jm" v-model="at.jkm" type="number" step="0.01" class="masukan angka" /></div>
-        <div><label class="label" for="at-bl">Pembulatan ke atas (Rp)</label><input id="at-bl" v-model="at.bulat" type="number" class="masukan angka" /></div>
+        <div><label class="label" for="at-bl">Pembulatan ke atas (Rp)</label><InputAngka id="at-bl" v-model="at.bulat" :desimal="0" class="masukan angka" /></div>
       </div>
       <template #kaki>
         <button class="tombol-utama" @click="simpanAturan"><Ikon nama="Save" :ukuran="17" /> Simpan</button>

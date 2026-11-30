@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Pengaturan → Database: info Supabase, jumlah data per koleksi, akun login yang belum ada, dan pintu Pindah Data.
 import { ref, computed, onMounted } from 'vue'
 import { modePratinjau } from '@/services/supabase'
@@ -32,7 +33,7 @@ async function muat() {
 onMounted(muat)
 
 async function buatSemua() {
-  if (!confirm(`Buat akun login untuk ${tanpaLogin.value.length} pengguna dengan password sementara?`)) return
+  if (!(await konfirmasi(`Buat akun login untuk ${tanpaLogin.value.length} pengguna dengan password sementara?`))) return
   sibuk.value = 'akun'
   hasil.value = []
   for (const p of tanpaLogin.value) {

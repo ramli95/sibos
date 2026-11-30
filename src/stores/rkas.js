@@ -28,10 +28,10 @@ export const useRkas = defineStore('rkas', () => {
   }
 
   let tahunDiatur = false
-  async function muat({ segar = false } = {}) {
+  async function muat({ segar = false, latar = false } = {}) {
     if (dimuat && !segar) return
     if (!tahunDiatur) { const ta = useTahun(); if (ta.siap) { tahun.value = ta.aktif; tahunDiatur = true } }
-    memuat.value = true
+    if (!latar) memuat.value = true
     galat.value = ''
     try {
       const [d] = await Promise.all([muatDaftarVersi(tahun.value), muatNama()])
@@ -53,5 +53,5 @@ export const useRkas = defineStore('rkas', () => {
   function pasangUraian(daftar) { uraian.value = [...daftar] }
   async function muatDaftar() { daftarVersi.value = await muatDaftarVersi(tahun.value) }
 
-  return { tahun, daftarVersi, idVersi, versi, versiBerlaku, uraian, refKegiatan, refRekening, pasangUraian, muatDaftar, memuat, galat, nama, muat, muatNama, pilihVersi, gantiTahun }
+  return { sudahDimuat: () => dimuat, tahun, daftarVersi, idVersi, versi, versiBerlaku, uraian, refKegiatan, refRekening, pasangUraian, muatDaftar, memuat, galat, nama, muat, muatNama, pilihVersi, gantiTahun }
 })

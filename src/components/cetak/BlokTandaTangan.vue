@@ -1,36 +1,49 @@
 <script setup>
+import { computed } from 'vue'
 // Blok tanda tangan: kiri (Kepala Sekolah), tengah opsional (mis. Komite), kanan (tempat, tanggal, Bendahara).
 import { formatNip } from '@/utils/validasi'
 import { tanggalPanjang } from '@/utils/format'
-defineProps({
+const props = defineProps({
   kiri: Object, kanan: Object, tengah: Object, // { label, pejabat }
   tanggal: { type: [String, Date], default: () => new Date() },
   tempat: { type: String, default: 'Makassar' },
   gambar: Boolean,
 })
+const kolom = computed(() => (props.tengah ? [props.kiri, props.tengah, props.kanan] : [props.kiri, props.kanan]))
+const lebar = computed(() => (props.tengah ? '33.3%' : '50%'))
 const nama = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '……………………………')
 </script>
 
 <template>
+  <!-- Disusun per baris (bukan per kolom) agar ruang tanda tangan, nama, pangkat, dan NIP selalu sejajar
+       walaupun jabatan di satu kolom lebih panjang (mis. dua baris). Nama selalu satu baris (lihat pasNamaTtd). -->
   <table class="ttd">
     <tr>
-      <td v-for="(s, i) in (tengah ? [kiri, tengah, kanan] : [kiri, kanan])" :key="i" :style="{ width: tengah ? '33.3%' : '50%' }">
-        <template v-if="s">
-          <div :class="s !== kanan && 'tak-terlihat'">{{ tempat }}, {{ tanggalPanjang(tanggal) }}</div>
-          <div style="white-space: pre-line">{{ s.label }}</div>
-          <div class="ruang"><img v-if="gambar && s.pejabat?.tanda_tangan" :src="s.pejabat.tanda_tangan" alt="" /></div>
-          <div class="nama">{{ nama(s.pejabat) }}</div>
-          <div v-if="s.pejabat?.pangkat">{{ s.pejabat.pangkat }}</div>
-          <div v-if="s.pejabat?.nip">NIP {{ formatNip(s.pejabat.nip) }}</div>
-        </template>
-      </td>
+      <td v-for="(s, i) in kolom" :key="i" :style="{ width: lebar }"><span v-if="s" :class="s !== kanan && 'tak-terlihat'">{{ tempat }}, {{ tanggalPanjang(tanggal) }}</span></td>
+    </tr>
+    <tr>
+      <td v-for="(s, i) in kolom" :key="i" class="label"><template v-if="s">{{ s.label }}</template></td>
+    </tr>
+    <tr>
+      <td v-for="(s, i) in kolom" :key="i"><div v-if="s" class="ruang"><img v-if="gambar && s.pejabat?.tanda_tangan" :src="s.pejabat.tanda_tangan" alt="" /></div></td>
+    </tr>
+    <tr>
+      <td v-for="(s, i) in kolom" :key="i"><span v-if="s" class="nama nama-ttd">{{ nama(s.pejabat) }}</span></td>
+    </tr>
+    <tr v-if="kolom.some((s) => s?.pejabat?.pangkat)">
+      <td v-for="(s, i) in kolom" :key="i">{{ s?.pejabat?.pangkat || '' }}</td>
+    </tr>
+    <tr v-if="kolom.some((s) => s?.pejabat?.nip)">
+      <td v-for="(s, i) in kolom" :key="i">{{ s?.pejabat?.nip ? 'NIP ' + formatNip(s.pejabat.nip) : '' }}</td>
     </tr>
   </table>
 </template>
 
 <style scoped>
-.ttd { width: 100%; margin-top: 0.8cm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+.ttd { width: 100%; table-layout: fixed; margin-top: 0.8cm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
 .ttd td { vertical-align: top; padding-left: 1.6cm; } /* ruang stempel di kiri tanda tangan */
+.ttd td.label { white-space: pre-line; }
+.nama { white-space: nowrap; }
 .tak-terlihat { visibility: hidden; }
 .ruang { height: 2.1cm; position: relative; }
 .ruang img { position: absolute; left: 0; top: 0.1cm; height: 1.9cm; object-fit: contain; }

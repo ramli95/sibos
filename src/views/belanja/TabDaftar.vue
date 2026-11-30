@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
@@ -13,6 +13,7 @@ import GridStat from '@/components/GridStat.vue'
 import KartuBelanja from './KartuBelanja.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
+import { salinTeks } from '@/utils/salin'
 
 const props = defineProps({ jenis: { type: String, default: 'pengadaan' } })
 const belanja = useBelanja()
@@ -37,8 +38,14 @@ const hasil = computed(() => {
     .filter((b) => saring.value === 'semua' || (saring.value === 'belum_lengkap' ? (b.persen_lengkap || 0) < 100 : saring.value === 'siplah' ? b.cara === 'siplah' : b.status === saring.value))
     .filter((b) => bulan.value === '' || dariIso(tanggalRealisasi(b))?.getMonth() === Number(bulan.value))
     .filter((b) => !q || [b.nama_pekerjaan, b.rekanan?.nama_usaha, ...(b.penerima || []).map((p) => p.nama), ...Object.values(b.nomor || {}), ...Object.values(b.bnu || {})].some((v) => String(v || '').toLowerCase().includes(q)))
-    .sort((a, b) => String(tanggalRealisasi(b)).localeCompare(String(tanggalRealisasi(a))))
+    .sort((a, b) => (urutNaik.value ? 1 : -1) * String(tanggalRealisasi(a)).localeCompare(String(tanggalRealisasi(b))))
 })
+// Urutan tanggal: terbaru di atas (bawaan) atau terlama di atas; diingat di perangkat ini dan ikut ke cetakan/unduhan
+const KUNCI_URUT = 'sibos.urutBelanja'
+const urutNaik = ref((() => { try { return localStorage.getItem(KUNCI_URUT) === 'naik' } catch { return false } })())
+function balikUrut() { urutNaik.value = !urutNaik.value; try { localStorage.setItem(KUNCI_URUT, urutNaik.value ? 'naik' : 'turun') } catch { /* abaikan */ } }
+// Urutan hasil dipakai juga oleh tombol Sebelumnya/Berikutnya di Rincian Belanja
+watch(hasil, (h) => { try { sessionStorage.setItem('sibos.urutanLihat', JSON.stringify(h.map((b) => b.id))) } catch { /* abaikan */ } }, { immediate: true })
 
 const statistik = computed(() => {
   const d = sumber.value
@@ -108,6 +115,9 @@ async function ekspor() {
           <button v-for="[k, ik, j] in [['kartu', 'LayoutGrid', 'Kartu'], ['baris', 'Rows3', 'Baris']]" :key="k" type="button" :title="j" :aria-pressed="tampilan === k"
                   :class="['grid h-8 w-9 place-items-center rounded-lg', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiTampilan(k)"><Ikon :nama="ik" :ukuran="16" /></button>
         </div>
+        <button class="tombol-garis px-3" :title="urutNaik ? 'Tanggal terlama di atas (A–Z)' : 'Tanggal terbaru di atas (Z–A)'" @click="balikUrut">
+          <Ikon :nama="urutNaik ? 'ArrowUpNarrowWide' : 'ArrowDownWideNarrow'" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">{{ urutNaik ? 'Terlama dulu' : 'Terbaru dulu' }}</span>
+        </button>
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / Unduh</span></button>
       </div>
       <div class="tanpa-penggulir flex gap-1.5 overflow-x-auto">
@@ -136,7 +146,8 @@ async function ekspor() {
         <tbody>
           <tr v-for="b in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
             <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
-            <td class="p-2.5"><span class="line-clamp-1 font-semibold">{{ b.nama_pekerjaan || 'Tanpa nama' }}</span>
+            <td class="p-2.5"><span class="flex items-center gap-1.5"><span class="line-clamp-1 font-semibold">{{ b.nama_pekerjaan || 'Tanpa nama' }}</span>
+              <button type="button" class="grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-blue-50 hover:text-biru" title="Salin nama pekerjaan" @click.stop="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="13" /></button></span>
               <span v-if="b.cara === 'siplah'" class="lencana mt-0.5 bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon nama="ShoppingBag" :ukuran="11" /> SIPLah{{ b.mitra_siplah ? ` · ${b.mitra_siplah}` : '' }}</span></td>
             <td class="p-2.5"><span class="line-clamp-1">{{ honor ? `${JENIS_HONOR[b.jenis_honor]?.label || 'Honor'} · ${(b.penerima || []).length} org` : b.rekanan?.nama_usaha || '—' }}</span></td>
             <td class="kode whitespace-nowrap p-2.5 text-xs">{{ Object.values(b.bnu || {}).filter(Boolean).join(', ') || '—' }}</td>

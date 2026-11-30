@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
@@ -78,7 +79,7 @@ async function simpan(data) {
 
 async function hapus() {
   const p = terpilih.value
-  if (!confirm(`Hapus data ${p.nama}? Bila pegawai hanya pindah/pensiun, sebaiknya matikan "Masih aktif bertugas" saja.`)) return
+  if (!(await konfirmasi(`Hapus data ${p.nama}? Bila pegawai hanya pindah/pensiun, sebaiknya matikan "Masih aktif bertugas" saja.`))) return
   try { await hapusPegawai(p); notif.kabari('Data pegawai dihapus.'); terpilih.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

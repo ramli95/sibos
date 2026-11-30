@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Pindah Data: Firebase (SIBOS lama) → Supabase. Dijalankan sekali oleh Bendahara pemilik.
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -72,7 +73,7 @@ const buatAkun = () => jalankan(async () => {
 })
 
 const tutup = () => jalankan(async () => {
-  if (!confirm('Tutup pemindahan? Setelah ditutup, data tidak bisa disalin ulang dari Firebase.')) return
+  if (!(await konfirmasi('Tutup pemindahan? Setelah ditutup, data tidak bisa disalin ulang dari Firebase.'))) return
   await tutupPemindahan({ dokumen: totalSb.value, koleksi: baris.value.length })
   await keluarFirebase()
   langkah.value = 5

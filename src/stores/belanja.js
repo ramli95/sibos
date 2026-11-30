@@ -15,14 +15,15 @@ export const useBelanja = defineStore('belanja', () => {
   const galat = ref('')
   let dimuat = null
 
-  async function muat({ segar = false, tahun: t } = {}) {
+  async function muat({ segar = false, tahun: t, latar = false } = {}) {
     if (!t && dimuat == null && !daftar.value.length) { const ta = useTahun(); if (ta.siap) tahun.value = ta.aktif }
     if (t && Number(t) !== tahun.value) { tahun.value = Number(t); dimuat = null }
     if (dimuat === tahun.value && !segar) return
-    memuat.value = true
+    if (!latar) memuat.value = true
     galat.value = ''
     try { daftar.value = await muatDaftarBelanja(tahun.value); dimuat = tahun.value } catch (e) { galat.value = e.message } finally { memuat.value = false }
   }
+  const sudahDimuat = () => dimuat != null
 
   const bulanDari = (b) => { const d = dariIso(tanggalRealisasi(b)); return d ? d.getMonth() : null }
 
@@ -64,5 +65,5 @@ export const useBelanja = defineStore('belanja', () => {
   }
   function buang(id) { daftar.value = daftar.value.filter((x) => x.id !== id) }
 
-  return { tahun, daftar, memuat, galat, muat, pemakaian, hitungPemakaian, lunas, totalRealisasi, realisasiBulanan, realisasiKategori, ganti, buang }
+  return { tahun, daftar, memuat, galat, muat, sudahDimuat, pemakaian, hitungPemakaian, lunas, totalRealisasi, realisasiBulanan, realisasiKategori, ganti, buang }
 })

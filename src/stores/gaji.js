@@ -21,9 +21,9 @@ export const useGaji = defineStore('gaji', () => {
   const galat = ref('')
   let dimuat = false
 
-  async function muat({ segar = false } = {}) {
+  async function muat({ segar = false, latar = false } = {}) {
     if (dimuat && !segar) return
-    memuat.value = true
+    if (!latar) memuat.value = true
     galat.value = ''
     try {
       const x = await muatSemuaGaji()
@@ -69,7 +69,7 @@ export const useGaji = defineStore('gaji', () => {
   const kgbH30 = computed(() => daftarKgb.value.filter((x) => x.sisa != null && x.sisa <= 30))
 
   return {
-    pegawai, dasar, kgb, skpg, aturan, tabel, periode, bulan, memuat, galat, muat, segarkan, gantiPeriode, muatUlangBulan,
+    sudahDimuat: () => dimuat, pegawai, dasar, kgb, skpg, aturan, tabel, periode, bulan, memuat, galat, muat, segarkan, gantiPeriode, muatUlangBulan,
     aktif, pegawaiAsn, honorer, dasarDari, baris, terkunci, daftarKgb, kgbH30,
   }
 })

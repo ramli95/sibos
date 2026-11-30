@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
@@ -65,7 +66,7 @@ async function simpan(data) {
   catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!confirm(`Hapus rekanan ${terpilih.value.nama_usaha}? Sebaiknya nonaktifkan saja bila pernah dipakai di transaksi.`)) return
+  if (!(await konfirmasi(`Hapus rekanan ${terpilih.value.nama_usaha}? Sebaiknya nonaktifkan saja bila pernah dipakai di transaksi.`))) return
   try { await hapusRekanan(terpilih.value); notif.kabari('Rekanan dihapus.'); terpilih.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

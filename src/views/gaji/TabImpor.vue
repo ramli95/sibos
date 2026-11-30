@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Impor Daftar Gaji resmi (PDF dari aplikasi gaji) sebagai pembanding & data awal.
 // Cara baca: setiap NIP 18 digit menjadi patokan satu pegawai; angka rupiah sesudahnya (sampai NIP berikutnya)
 // dicocokkan dengan komponen hitungan SIBOS. Gaji pokok dikenali dari tabel gaji (sekaligus menebak MKG).
@@ -92,7 +93,7 @@ async function simpan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!confirm(`Hapus Daftar Gaji resmi ${gaji.periode}?`)) return
+  if (!(await konfirmasi(`Hapus Daftar Gaji resmi ${gaji.periode}?`))) return
   try { await hapusResmi(gaji.periode); await gaji.muatUlangBulan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length)

@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Pergeseran & Perubahan seperti ARKAS: draf salinan versi berlaku yang diedit per uraian lewat pop-up
 // "Isi Detail Anggaran" (rencana per bulan). Draf dipakai untuk menyiapkan isian ARKAS; setelah disahkan
 // di ARKAS, draf ditetapkan sebagai versi berlaku. Belanja "di luar RKAS" dan yang melebihi anggaran
@@ -79,7 +80,7 @@ async function simpanDetail(baru) {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapusDetail() {
-  if (!confirm(`Hapus uraian "${detail.value.uraian.uraian}" dari draf?`)) return
+  if (!(await konfirmasi(`Hapus uraian "${detail.value.uraian.uraian}" dari draf?`))) return
   await simpanDetail(null)
 }
 
@@ -121,7 +122,7 @@ const bulanBeda = (a, b) => NAMA_BULAN.map((n, i) => ({ n: n.slice(0, 3), lama: 
 
 /* ---------- Tetapkan ---------- */
 async function tetapkan() {
-  if (!confirm(`Draf "${draf.value.nama}" sudah disahkan di ARKAS? Draf akan menjadi RKAS berlaku dan dipakai belanja & laporan.`)) return
+  if (!(await konfirmasi(`Draf "${draf.value.nama}" sudah disahkan di ARKAS? Draf akan menjadi RKAS berlaku dan dipakai belanja & laporan.`))) return
   try { await tetapkanDraf(draf.value, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari('Draf ditetapkan sebagai RKAS berlaku.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

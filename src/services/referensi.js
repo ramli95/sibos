@@ -3,6 +3,7 @@ import { db, auth, modePratinjau } from './supabase'
 import { JENIS_REFERENSI } from '@/config/referensiAwal'
 
 const cache = {}
+export const lupakanReferensi = () => { for (const k in cache) delete cache[k] }
 
 /** { butir: [...], tersimpan: bool } — bila belum tersimpan, berisi data awal */
 export async function muatReferensi(jenis, { segar = false } = {}) {

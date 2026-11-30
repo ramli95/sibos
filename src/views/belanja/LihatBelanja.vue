@@ -1,7 +1,8 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Rincian satu transaksi: status, dokumen (cetak satu per satu atau Paket SPJ sekali klik), foto dokumentasi,
 // unggah PDF SIPLah & arsip bertanda tangan ke Drive, serta daftar kelengkapan.
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { useRkas } from '@/stores/rkas'
@@ -15,6 +16,8 @@ import { kelengkapan, persenLengkap, kelompokRekening } from '@/utils/belanja'
 import { rupiah, tanggalPanjang, tanggalPendek } from '@/utils/format'
 import { pilihanPaket, grupKwitansiBesar } from '@/components/spj/paket'
 import Ikon from '@/components/Ikon.vue'
+import { salinTeks } from '@/utils/salin'
+import { tanggalRealisasi } from '@/utils/belanja'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 
@@ -42,6 +45,22 @@ async function muat() {
   if (x) belanja.ganti(x)
 }
 onMounted(async () => { try { await muat() } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false } })
+// Pindah antartransaksi tanpa kembali ke daftar (no. 44): urutan mengikuti daftar terakhir yang dibuka
+watch(() => route.params.id, async (id, lama) => {
+  if (!id || id === lama) return
+  memuat.value = true
+  paket.value = null
+  try { await muat() } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false; window.scrollTo({ top: 0 }) }
+})
+const urutanLihat = computed(() => {
+  try { const u = JSON.parse(sessionStorage.getItem('sibos.urutanLihat') || 'null'); if (Array.isArray(u) && u.includes(route.params.id)) return u } catch { /* abaikan */ }
+  const jenisHonor = b.value?.jenis === 'honor'
+  return belanja.daftar.filter((x) => (x.jenis === 'honor') === jenisHonor)
+    .sort((x, y) => String(tanggalRealisasi(y)).localeCompare(String(tanggalRealisasi(x)))).map((x) => x.id)
+})
+const posisi = computed(() => urutanLihat.value.indexOf(route.params.id))
+const idSebelum = computed(() => (posisi.value > 0 ? urutanLihat.value[posisi.value - 1] : null))
+const idBerikut = computed(() => (posisi.value >= 0 && posisi.value < urutanLihat.value.length - 1 ? urutanLihat.value[posisi.value + 1] : null))
 
 const honor = computed(() => b.value?.jenis === 'honor')
 const siplah = computed(() => b.value?.cara === 'siplah')
@@ -89,9 +108,36 @@ async function pilihFoto(e) {
 }
 async function simpanKet(f) { try { await ubahFoto(b.value, f, { keterangan: f.keterangan }) } catch (e) { notif.kabari(e.message, 'galat') } }
 async function buangFoto(f) {
-  if (!confirm('Hapus foto ini dari dokumen? (Arsip di Drive tetap ada)')) return
+  if (!(await konfirmasi('Hapus foto ini dari dokumen? (Arsip di Drive tetap ada)'))) return
   try { await hapusFoto(b.value, f); foto.value = foto.value.filter((x) => x.id !== f.id); b.value.jumlah_foto = foto.value.length } catch (e) { notif.kabari(e.message, 'galat') }
 }
+// Seret-lepas foto (mouse & sentuh): tahan ikon ⠿ lalu geser ke posisi baru; urutan disimpan saat dilepas
+const seret = ref(null) // id foto yang sedang diseret
+function mulaiSeret(e, f) {
+  if (!auth.isAdmin) return
+  e.preventDefault()
+  seret.value = f.id
+  const gerak = (ev) => {
+    const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-foto-id]')
+    if (!el || el.dataset.fotoId === seret.value) return
+    const dari = foto.value.findIndex((x) => x.id === seret.value)
+    const ke = foto.value.findIndex((x) => x.id === el.dataset.fotoId)
+    if (dari < 0 || ke < 0) return
+    const [x] = foto.value.splice(dari, 1)
+    foto.value.splice(ke, 0, x)
+  }
+  const lepas = async () => {
+    removeEventListener('pointermove', gerak)
+    removeEventListener('pointerup', lepas)
+    removeEventListener('pointercancel', lepas)
+    seret.value = null
+    try { await Promise.all(foto.value.map((x, n) => (x.urutan !== n ? ubahFoto(b.value, x, { urutan: (x.urutan = n) }) : null))) } catch (err) { notif.kabari(err.message, 'galat') }
+  }
+  addEventListener('pointermove', gerak)
+  addEventListener('pointerup', lepas)
+  addEventListener('pointercancel', lepas)
+}
+
 async function geserFoto(i, arah) {
   const j = i + arah
   if (j < 0 || j >= foto.value.length) return
@@ -117,12 +163,12 @@ async function unggah(e) {
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
 async function lepas(kelompok, kunci, entri) {
-  if (!confirm(`Lepas "${entri.nama}" dari transaksi ini? Berkas di Drive tidak dihapus.`)) return
+  if (!(await konfirmasi(`Lepas "${entri.nama}" dari transaksi ini? Berkas di Drive tidak dihapus.`))) return
   try { await hapusArsip(b.value, kelompok, kunci, entri); b.value = await muatBelanja(b.value.id); belanja.ganti(b.value) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
 async function hapus() {
-  if (!confirm(`Hapus transaksi "${b.value.nama_pekerjaan}"? Nomor suratnya dihapus dari Agenda Surat dan tidak dipakai ulang.`)) return
+  if (!(await konfirmasi(`Hapus transaksi "${b.value.nama_pekerjaan}"? Nomor suratnya dihapus dari Agenda Surat dan tidak dipakai ulang.`))) return
   try { await hapusBelanja(b.value); belanja.buang(b.value.id); notif.kabari('Transaksi dihapus.'); router.replace(honor.value ? '/belanja/honor' : '/belanja/daftar') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}` : `/belanja/ubah/${b.value?.id}`))
@@ -148,12 +194,19 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <span v-else-if="honor" class="lencana bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon :nama="JENIS_HONOR[b.jenis_honor]?.ikon || 'Wallet'" :ukuran="12" /> {{ JENIS_HONOR[b.jenis_honor]?.label }}</span>
               <span class="lencana bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"><Ikon nama="Layers" :ukuran="12" /> {{ KATEGORI_LABEL[b.kategori] }}</span>
             </div>
-            <h1 class="mt-1.5 text-lg font-extrabold leading-snug sm:text-xl">{{ b.nama_pekerjaan }}</h1>
+            <h1 class="mt-1.5 text-lg font-extrabold leading-snug sm:text-xl">{{ b.nama_pekerjaan }}
+              <button type="button" class="ml-1 inline-grid h-7 w-7 place-items-center rounded-lg align-middle text-slate-400 hover:bg-blue-50 hover:text-biru dark:hover:bg-slate-800" title="Salin nama pekerjaan" @click="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="15" /></button>
+            </h1>
             <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length} penerima · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
           </div>
           <div class="flex w-full items-baseline justify-between gap-2 border-t border-slate-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
+          <div v-if="posisi >= 0" class="order-last flex w-full items-center gap-1 sm:order-none sm:ml-auto sm:w-auto">
+            <button class="tombol-garis flex-1 justify-center px-3 sm:flex-none" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.push(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span>Sebelumnya</span></button>
+            <span class="px-1 text-xs text-slate-500">{{ posisi + 1 }}/{{ urutanLihat.length }}</span>
+            <button class="tombol-garis flex-1 justify-center px-3 sm:flex-none" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.push(`/belanja/lihat/${idBerikut}`)"><span>Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
+          </div>
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="Printer" :ukuran="17" /> Cetak Paket SPJ</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
           <template v-if="auth.isAdmin">
@@ -232,8 +285,12 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </div>
             <div v-if="!foto.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada foto. Foto diperkecil otomatis, tampil di lampiran cetak, dan aslinya diarsipkan ke Drive.</div>
             <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <figure v-for="(f, i) in foto" :key="f.id" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-                <img :src="f.data" :alt="f.keterangan || `Foto ${i + 1}`" class="aspect-[4/3] w-full object-cover" />
+              <figure v-for="(f, i) in foto" :key="f.id" :data-foto-id="f.id"
+                      :class="['relative overflow-hidden rounded-xl border transition', seret === f.id ? 'scale-[0.97] border-biru opacity-70 ring-2 ring-biru' : 'border-slate-200 dark:border-slate-700']">
+                <img :src="f.data" :alt="f.keterangan || `Foto ${i + 1}`" class="aspect-[4/3] w-full select-none object-cover" draggable="false" />
+                <span class="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-md bg-black/55 px-1.5 text-xs font-bold text-white">{{ i + 1 }}</span>
+                <button v-if="auth.isAdmin && foto.length > 1" type="button" class="absolute right-1.5 top-1.5 grid h-8 w-8 cursor-grab touch-none place-items-center rounded-lg bg-white/90 text-slate-700 shadow active:cursor-grabbing"
+                        title="Tahan lalu seret untuk memindah urutan" :aria-label="`Seret foto ${i + 1}`" @pointerdown="mulaiSeret($event, f)"><Ikon nama="GripVertical" :ukuran="17" /></button>
                 <figcaption class="space-y-1.5 p-2">
                   <input v-if="auth.isAdmin" v-model="f.keterangan" class="masukan px-2 py-1.5 text-xs" placeholder="Keterangan foto" @change="simpanKet(f)" />
                   <p v-else class="text-xs">{{ f.keterangan }}</p>

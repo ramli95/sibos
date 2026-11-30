@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // BAST Bendahara → Pengurus Barang: pilih barang inventaris yang belum diserahkan, beri nomor surat otomatis,
 // cetak F4 dengan tanda tangan Pihak Kedua, Pihak Pertama, dan Kepala Sekolah.
 import { ref, reactive, computed } from 'vue'
@@ -41,7 +42,7 @@ async function simpan() {
   try { await simpanBast(f.id, data, form.value?.id ? form.value : null); notif.kabari('BAST disimpan.'); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus(b) {
-  if (!confirm(`Hapus BAST ${b.nomor}? Barangnya kembali berstatus belum diserahkan; nomor tidak dipakai ulang.`)) return
+  if (!(await konfirmasi(`Hapus BAST ${b.nomor}? Barangnya kembali berstatus belum diserahkan; nomor tidak dipakai ulang.`))) return
   try { await hapusBast(b); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const cetak = ref(null)

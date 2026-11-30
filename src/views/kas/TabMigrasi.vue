@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Migrasi transaksi tahun berjalan dari workbook Jurnal Dana BOS (.xlsx):
 // buku kas (SIMAKDA/X ARKAS) → belanja Lunas + penerimaan; 📈 TAX → pajak & setoran; dB_Trima/dB_Honor → penerima honor.
 import InputAngka from '@/components/InputAngka.vue'
@@ -93,7 +94,7 @@ const kemajuan = ref('')
 async function simpan() {
   if (!paket.value) return
   const p = paket.value
-  if (!confirm(`Simpan ${p.belanja.length} belanja, ${p.kas.length} baris kas dan ${p.setoran.length} setoran pajak hasil migrasi ke SIBOS?`)) return
+  if (!(await konfirmasi(`Simpan ${p.belanja.length} belanja, ${p.kas.length} baris kas dan ${p.setoran.length} setoran pajak hasil migrasi ke SIBOS?`))) return
   menyimpan.value = true
   try {
     await simpanMigrasi(p, { kemajuan: (a, b) => { kemajuan.value = `${a}/${b}` } })
@@ -103,7 +104,7 @@ async function simpan() {
 }
 const jumlahMigrasi = computed(() => belanja.daftar.filter((b) => b.sumber === 'migrasi').length)
 async function hapusSemua() {
-  if (!confirm(`Hapus SEMUA data hasil migrasi tahun ${kas.tahun} (belanja, kas, setoran bertanda migrasi)? Data yang dicatat langsung di SIBOS tidak terhapus.`)) return
+  if (!(await konfirmasi(`Hapus SEMUA data hasil migrasi tahun ${kas.tahun} (belanja, kas, setoran bertanda migrasi)? Data yang dicatat langsung di SIBOS tidak terhapus.`))) return
   try { const n = await hapusMigrasi(kas.tahun); await kas.muat({ segar: true }); notif.kabari(`Data migrasi dihapus${n ? ` (${n} dokumen)` : ''}.`) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const pratinjau = computed(() => barisTrx.value.slice(0, 5))
@@ -227,7 +228,7 @@ const pratinjau = computed(() => barisTrx.value.slice(0, 5))
           <span v-for="x in ringkas.pajak" :key="x.jenis + x.cara" :class="['lencana', WARNA_PAJAK[x.jenis]]">{{ x.jenis }} {{ CARA_LABEL[x.cara] || x.cara }} · {{ rupiah(x.nilai) }}</span>
         </div>
         <div class="grid grid-cols-4 gap-1 sm:grid-cols-6 xl:grid-cols-12">
-          <div v-for="(v, i) in ringkas.perBulan" :key="i" class="rounded-lg bg-slate-50 p-1.5 text-center dark:bg-slate-800/50"><p class="text-[10px] text-slate-500">{{ NAMA_BULAN[i].slice(0, 3) }}</p><p class="angka text-[11px] font-semibold">{{ v ? (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt' : '-' }}</p></div>
+          <div v-for="(v, i) in ringkas.perBulan" :key="i" class="rounded-lg bg-slate-50 p-1.5 text-center dark:bg-slate-800/50"><p class="text-[10px] text-slate-500">{{ NAMA_BULAN[i].slice(0, 3) }}</p><p class="angka text-[11px] font-semibold">{{ v ? rupiah(v, { tanpaRp: true }) : '-' }}</p></div>
         </div>
         <ul class="space-y-1 text-sm">
           <li v-if="paket.laporan.ganda.length" class="text-amber-700 dark:text-amber-300"><Ikon nama="CopyCheck" :ukuran="15" class="inline" /> {{ paket.laporan.ganda.length }} baris dilewati karena BNU-nya sudah tercatat di SIBOS.</li>

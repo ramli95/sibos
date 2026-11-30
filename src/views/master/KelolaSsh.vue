@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Kelola sumber SSH pemerintah: tambah SSH tahun baru dari Excel, ganti isi, aktif/nonaktif,
 // ubah info (dasar hukum), ekspor Excel, kembalikan bawaan / hapus.
 import { ref, reactive, computed, onMounted } from 'vue'
@@ -72,7 +73,7 @@ async function hapus(s) {
   const tanya = s.bawaan
     ? `Kembalikan ${s.nama} ke data bawaan SIBOS? Semua perubahan item yang sudah dibuat sekolah akan hilang.`
     : `Hapus ${s.nama} beserta ${s.jumlah?.toLocaleString('id-ID') || 0} itemnya? Harga sekolah yang sudah merujuk SSH ini tetap tersimpan.`
-  if (!confirm(tanya)) return
+  if (!(await konfirmasi(tanya))) return
   sibuk.value = s.kunci
   try { await hapusSsh(s); notif.kabari(s.bawaan ? `${s.nama} kembali ke data bawaan.` : `${s.nama} dihapus.`); await muat() }
   catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }

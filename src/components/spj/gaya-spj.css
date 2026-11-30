@@ -22,13 +22,14 @@
 .spj .miring { font-style: italic; }
 .spj .kotak { border: 1px solid #000; padding: 4px 8px; }
 .spj .kotak-ganda { border: 3px double #000; padding: 5px 10px; }
-.spj .ttd-kolom { width: 100%; border-collapse: collapse; margin-top: 0.6cm; page-break-inside: avoid; break-inside: avoid; }
+.spj .ttd-kolom { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 0.6cm; page-break-inside: avoid; break-inside: avoid; }
 .spj .ttd-kolom td { vertical-align: top; text-align: center; padding: 0 0.2cm; }
 .spj .ttd-kolom .ruang { height: 2cm; position: relative; }
 .spj .ttd-kolom .ruang img { position: absolute; left: 50%; transform: translateX(-50%); top: 0.05cm; height: 1.9cm; object-fit: contain; }
 .spj .ttd-kolom .nama { font-weight: bold; text-decoration: underline; }
 .spj .garis-titik { border-bottom: 1px dotted #000; display: inline-block; min-width: 4cm; }
-.spj .zig td.ttd-sel { height: 0.85cm; position: relative; padding: 0; }
+.spj .zig td.ttd-sel { height: 1.25cm; position: relative; padding: 0; } /* ruang cukup untuk tanda tangan */
+.spj .zig td { vertical-align: middle; }
 .spj .zig .ttd-kiri, .spj .zig .ttd-kanan { position: absolute; top: 2px; font-size: 0.8em; }
 .spj .zig .ttd-kiri { left: 4px; }
 .spj .zig .ttd-kanan { left: 50%; }

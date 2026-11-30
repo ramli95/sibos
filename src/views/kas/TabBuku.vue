@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Buku Kas Umum / Buku Bank / Kas Tunai: baris otomatis dari belanja, pajak, setoran + baris kas manual.
 import InputAngka from '@/components/InputAngka.vue'
 import { ref, computed, watch } from 'vue'
@@ -104,7 +105,7 @@ async function simpanBaru() {
   try { await simpanKas(null, bersihKas(f)); notif.kabari('Baris kas tercatat.'); formBaru.value = null; await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapusBaris() {
-  if (!confirm('Hapus baris kas ini?')) return
+  if (!(await konfirmasi('Hapus baris kas ini?'))) return
   try { await hapusKas(kas.kas.find((k) => k.id === pilih.value.ref.id)); pilih.value = null; await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const asisten = ref(null)

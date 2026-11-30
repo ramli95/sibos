@@ -55,7 +55,7 @@ const TUGAS = {
     </table>
 
     <table class="ttd"><tr><td />
-      <td>Ditetapkan di {{ props.sk.kota || 'Makassar' }}<br />pada tanggal {{ tanggalPanjang(props.sk.tanggal) }}<br />Kepala Sekolah,<div class="ruang" /><b class="u">{{ nmKepsek }}</b>
+      <td>Ditetapkan di {{ props.sk.kota || 'Makassar' }}<br />pada tanggal {{ tanggalPanjang(props.sk.tanggal) }}<br />Kepala Sekolah,<div class="ruang" /><b class="u nama-ttd">{{ nmKepsek }}</b>
         <div v-if="props.kepsek?.pangkat">{{ props.kepsek.pangkat }}</div><div v-if="props.kepsek?.nip">NIP {{ formatNip(props.kepsek.nip) }}</div></td>
     </tr></table>
     <div v-if="props.sk.tembusan?.length" class="tembusan">Tembusan:<ol><li v-for="t in props.sk.tembusan" :key="t">{{ t }}</li></ol></div>
@@ -75,7 +75,7 @@ const TUGAS = {
           </tr>
         </tbody>
       </table>
-      <table class="ttd"><tr><td /><td>Kepala Sekolah,<div class="ruang" /><b class="u">{{ nmKepsek }}</b><div v-if="props.kepsek?.nip">NIP {{ formatNip(props.kepsek.nip) }}</div></td></tr></table>
+      <table class="ttd"><tr><td /><td>Kepala Sekolah,<div class="ruang" /><b class="u nama-ttd">{{ nmKepsek }}</b><div v-if="props.kepsek?.nip">NIP {{ formatNip(props.kepsek.nip) }}</div></td></tr></table>
     </div>
   </div>
 </template>

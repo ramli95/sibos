@@ -42,7 +42,7 @@ const ikutKategori = (u) => props.kategori === 'semua' || u.kategori === props.k
 const bulanKolom = computed(() => Array.from({ length: props.jumlahBulan }, (_, i) => props.bulanDari - 1 + i).filter((i) => i < 12))
 const nilaiKolom = (b) => bulanKolom.value.reduce((s, i) => s + (b.bulan?.[i] || 0), 0)
 const nilai = (u) => (props.mode === 'kolom' ? nilaiKolom(u) : props.mode === 'bulan' ? (u.bulan?.[props.bulan - 1] || 0) : props.tahap === 1 ? u.tahap1 : props.tahap === 2 ? u.tahap2 : u.jumlah)
-const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => ikutKategori(u) && ((props.mode === 'tahap' && !props.tahap) || props.mode === 'kolom' ? u.jumlah > 0 : nilai(u) > 0) }))
+const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => ikutKategori(u) && ((props.mode === 'tahap' && !props.tahap) ? u.jumlah > 0 : nilai(u) > 0) }))
 const baris = computed(() => barisDatar(pohon.value))
 const nilaiInduk = (b) => (props.mode === 'kolom' ? nilaiKolom(b) : props.mode === 'bulan' ? b.bulan[props.bulan - 1] : props.tahap === 1 ? b.tahap1 : props.tahap === 2 ? b.tahap2 : b.jumlah)
 const total = computed(() => pohon.value.reduce((s, x) => s + nilaiInduk(x), 0))

@@ -1,3 +1,4 @@
+import { konfirmasi } from '@/utils/konfirmasi'
 // Membuka pop-up Detail Anggaran dari tab mana pun (Kertas Kerja, Per Bulan): lihat saja pada versi biasa,
 // bisa diubah bila versi yang dipilih adalah draf pergeseran/perubahan.
 import { ref, computed, onMounted } from 'vue'
@@ -23,6 +24,6 @@ export function pakaiDetail() {
     try { rkas.pasangUraian(await simpanUraianDraf(rkas.versi, rkas.uraian, detail.value.uraian, baru)); await rkas.muatDaftar(); detail.value = null; notif.kabari('Draf diperbarui.') }
     catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
   }
-  async function hapus() { if (confirm(`Hapus uraian "${detail.value.uraian.uraian}" dari draf?`)) await simpan(null) }
+  async function hapus() { if (await konfirmasi(`Hapus uraian "${detail.value.uraian.uraian}" dari draf?`)) await simpan(null) }
   return { detail, menyimpan, bolehUbah, buka, simpan, hapus }
 }

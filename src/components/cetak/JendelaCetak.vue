@@ -7,6 +7,8 @@ import { useAuth } from '@/stores/auth'
 import { NAMA_BULAN } from '@/utils/format'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '../Ikon.vue'
+import SkalaPratinjau from './SkalaPratinjau.vue'
+import { nextTick } from 'vue'
 
 const props = defineProps({
   judul: { type: String, required: true },
@@ -25,6 +27,10 @@ const cetak = ref(structuredClone(CETAK_AWAL))
 const arah = ref(props.orientasi || 'portrait')
 const isi = ref(null)
 const sibuk = ref('')
+const ukuranAsli = ref(false) // HP: lembar diperkecil agar muat layar; tombol 100% untuk ukuran asli
+const skala = ref(null)
+// PDF dibuat dari ukuran asli (tanpa perkecilan layar)
+async function denganUkuranAsli(fn) { const lama = ukuranAsli.value; ukuranAsli.value = true; await nextTick(); skala.value?.rapikan(); try { return await fn() } finally { ukuranAsli.value = lama } }
 let lepas = () => {}
 
 onMounted(async () => {
@@ -53,6 +59,7 @@ const gayaLembar = computed(() => ({
 }))
 
 function cetakSekarang() {
+  skala.value?.rapikan()
   lepas = pasangHalamanCetak(cetak.value, arah.value)
   document.body.classList.add('sedang-cetak')
   const selesai = () => { document.body.classList.remove('sedang-cetak'); removeEventListener('afterprint', selesai) }
@@ -65,7 +72,7 @@ async function simpanDrive() {
   try {
     const kini = new Date()
     const jalur = props.jalurDrive || [String(kini.getFullYear()), `${String(kini.getMonth() + 1).padStart(2, '0')} ${NAMA_BULAN[kini.getMonth()]}`, 'Laporan']
-    const blob = await buatPdf(isi.value, { orientasi: arah.value, margin: m.value, namaBerkas: props.namaBerkas || props.judul, kembalikan: true })
+    const blob = await denganUkuranAsli(() => buatPdf(isi.value, { orientasi: arah.value, margin: m.value, namaBerkas: props.namaBerkas || props.judul, kembalikan: true }))
     const h = await simpanPdfKeDrive(blob, props.namaBerkas || props.judul, jalur)
     notif.kabari(`Tersimpan di Drive: ${jalur.join(' / ')} / ${h.nama}`)
   } catch (e) { notif.kabari('Gagal menyimpan ke Drive: ' + e.message, 'galat') } finally { sibuk.value = '' }
@@ -74,7 +81,7 @@ async function simpanDrive() {
 async function unduhPdf() {
   sibuk.value = 'pdf'
   try {
-    await buatPdf(isi.value, { orientasi: arah.value, margin: m.value, namaBerkas: props.namaBerkas || props.judul })
+    await denganUkuranAsli(() => buatPdf(isi.value, { orientasi: arah.value, margin: m.value, namaBerkas: props.namaBerkas || props.judul }))
   } catch (e) { notif.kabari('PDF gagal dibuat: ' + e.message, 'galat') } finally { sibuk.value = '' }
 }
 </script>
@@ -89,6 +96,9 @@ async function unduhPdf() {
           <p class="truncate text-xs text-white/70 sm:text-sm">{{ infoKertas }}</p>
         </div>
         <slot name="alat" />
+        <button class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20 lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
+          <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
+        </button>
         <div v-if="props.gantiOrientasi" class="flex h-10 items-center gap-1 rounded-xl bg-white/10 p-1">
           <button v-for="[v, l] in [['portrait', 'Tegak'], ['landscape', 'Mendatar']]" :key="v" @click="arah = v" :title="l"
                   :class="['flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold', arah === v ? 'bg-white text-arang' : 'text-white/75 hover:text-white']">
@@ -107,10 +117,12 @@ async function unduhPdf() {
       </header>
 
       <!-- Lembar -->
-      <div class="area gulir-halus flex-1 overflow-auto p-4 sm:p-8">
-        <article class="lembar mx-auto bg-white text-black shadow-2xl" :style="gayaLembar">
-          <div ref="isi" class="isi-dokumen"><slot :cetak="cetak" :orientasi="arah" /></div>
-        </article>
+      <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8">
+        <SkalaPratinjau ref="skala" :asli="ukuranAsli">
+          <article class="lembar bg-white text-black shadow-2xl" :style="gayaLembar">
+            <div ref="isi" class="isi-dokumen"><slot :cetak="cetak" :orientasi="arah" /></div>
+          </article>
+        </SkalaPratinjau>
       </div>
     </div>
   </Teleport>

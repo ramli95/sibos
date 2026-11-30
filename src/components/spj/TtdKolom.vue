@@ -20,7 +20,7 @@ const kosong = (k) => !k.nama && !k.atas && !k.jabatan
         <img v-if="gambar && k.ttd" :src="k.ttd" alt="" />
       </div></td>
     </tr>
-    <tr><td v-for="(k, i) in kolom" :key="i" style="vertical-align: top"><span v-if="!kosong(k)" class="nama">{{ k.nama || '……………………………' }}</span></td></tr>
+    <tr><td v-for="(k, i) in kolom" :key="i" style="vertical-align: top"><span v-if="!kosong(k)" class="nama nama-ttd">{{ k.nama || '……………………………' }}</span></td></tr>
     <tr v-if="ada('pangkat')"><td v-for="(k, i) in kolom" :key="i">{{ k.pangkat || '' }}</td></tr>
     <tr v-if="ada('nip')"><td v-for="(k, i) in kolom" :key="i">{{ k.nip ? 'NIP ' + formatNip(k.nip) : '' }}</td></tr>
   </table>

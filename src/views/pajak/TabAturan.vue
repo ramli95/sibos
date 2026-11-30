@@ -1,4 +1,5 @@
 <script setup>
+import InputAngka from '@/components/InputAngka.vue'
 // Aturan Tarif: tabel tarif & batas pajak yang bisa diubah Bendahara (bukan konstanta di kode),
 // lengkap dengan dasar hukum per baris, kategori PPh 21, tabel TER dan tarif Pasal 17.
 import { ref, computed, watch } from 'vue'
@@ -47,7 +48,7 @@ async function simpan() {
     notif.kabari('Aturan tarif tersimpan. Transaksi lama yang berbeda muncul di Pajak Terutang → Perlu diperiksa.')
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
-function bawaan() { if (confirm('Kembalikan semua tarif ke nilai bawaan (dasar hukum terbaru)?')) a.value = { ...salinAturan(ATURAN_PAJAK_AWAL), versi: a.value.versi } }
+async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai bawaan (dasar hukum terbaru)?')) a.value = { ...salinAturan(ATURAN_PAJAK_AWAL), versi: a.value.versi } }
 </script>
 
 <template>
@@ -67,7 +68,7 @@ function bawaan() { if (confirm('Kembalikan semua tarif ke nilai bawaan (dasar h
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="[k, l, ket, uang] in BATAS" :key="k">
           <label class="label" :for="`batas-${k}`">{{ l }}</label>
-          <input :id="`batas-${k}`" v-model.number="a.batas[k]" type="number" step="any" class="masukan angka" :disabled="!auth.isAdmin" />
+          <InputAngka :id="`batas-${k}`" v-model="a.batas[k]" :desimal="uang ? 0 : 2" class="masukan angka" :disabled="!auth.isAdmin" />
           <p class="mt-1 text-xs text-slate-500">{{ ket }}<template v-if="uang"> · {{ rupiah(a.batas[k]) }}</template></p>
         </div>
       </div>

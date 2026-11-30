@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // SKPG — Surat Keterangan Perincian Gaji untuk PNS, PPPK, dan Honorer.
 // ASN: angka Daftar Gaji resmi bulan terpilih (bila sudah diimpor), selebihnya hitungan SIBOS.
 // Honorer: honor bulanan dari menu Honor & Transpor (Dana BOSP) pada bulan terpilih.
@@ -77,7 +78,7 @@ async function terbitkan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus(s) {
-  if (!confirm(`Hapus SKPG ${s.nomor} a.n. ${s.nama}? Nomor tidak dipakai ulang.`)) return
+  if (!(await konfirmasi(`Hapus SKPG ${s.nomor} a.n. ${s.nama}? Nomor tidak dipakai ulang.`))) return
   try { await hapusSkpg(s); gaji.skpg.splice(gaji.skpg.findIndex((x) => x.id === s.id), 1) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const rincian = ref(false)

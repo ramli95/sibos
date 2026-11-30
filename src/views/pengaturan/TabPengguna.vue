@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import { ref, reactive, onMounted } from 'vue'
 import { PERAN, SEMUA_PERAN } from '@/config/peran'
 import { modePratinjau } from '@/services/supabase'
@@ -54,7 +55,7 @@ async function alihAktif(p) {
 
 const mereset = ref('')
 async function resetPassword(p) {
-  if (!confirm(`Buat password sementara untuk ${p.nama}? Password lamanya tidak berlaku lagi.`)) return
+  if (!(await konfirmasi(`Buat password sementara untuk ${p.nama}? Password lamanya tidak berlaku lagi.`))) return
   mereset.value = p.uid
   try {
     const r = await panggilFungsi('sibos_reset_password', { uid_target: p.uid })

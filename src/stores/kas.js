@@ -18,17 +18,17 @@ export const useKas = defineStore('kas', () => {
   const galat = ref('')
   let dimuat = null
 
-  async function muat({ segar = false, tahun } = {}) {
+  async function muat({ segar = false, tahun, latar = false } = {}) {
     if (tahun) await belanja.muat({ tahun })
     else await belanja.muat()
     const t = belanja.tahun
     if (dimuat === t && !segar) return
-    memuat.value = true
+    if (!latar) memuat.value = true
     galat.value = ''
     try {
       const [a, s, k, tb, kr] = await Promise.all([muatAturanPajak(), muatSetoran(t), muatKas(t), muatTutupBuku(t), muatKoran(t)])
       aturan.value = a; setoran.value = s; kas.value = k; tutup.value = tb; koran.value = kr
-      if (segar) await belanja.muat({ segar: true })
+      if (segar) await belanja.muat({ segar: true, latar })
       dimuat = t
     } catch (e) { galat.value = e.message } finally { memuat.value = false }
   }
@@ -45,5 +45,5 @@ export const useKas = defineStore('kas', () => {
   const saldoTunai = computed(() => tunai.value.at(-1)?.saldo || 0)
   const tutupBulan = (id) => tutup.value.find((t) => t.id === id) || null
 
-  return { tahun: computed(() => belanja.tahun), aturan, setoran, kas, tutup, koran, memuat, galat, muat, segarkan, kewajiban, terutang, totalTerutang, baris, bku, bank, tunai, saldoBank, saldoTunai, tutupBulan }
+  return { sudahDimuat: () => dimuat != null, tahun: computed(() => belanja.tahun), aturan, setoran, kas, tutup, koran, memuat, galat, muat, segarkan, kewajiban, terutang, totalTerutang, baris, bku, bank, tunai, saldoBank, saldoTunai, tutupBulan }
 })

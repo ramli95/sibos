@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Utang piutang (di luar Dana BOSP). Piutang = orang lain meminjam (kas/bendahara menagih);
 // Utang = kas/bendahara meminjam dari pihak lain. Pembayaran bertahap, kwitansi, WhatsApp, cetak daftar.
 import InputAngka from '@/components/InputAngka.vue'
@@ -65,11 +66,11 @@ async function bayar() {
   try { const b = await kl.catatBayarUtang(u.value, { ...fb }); notif.kabari(`Pembayaran ${b.no_kwitansi} tercatat.`); Object.assign(fb, { nilai: u.value.sisa, ket: '' }) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function batalBayar(b) {
-  if (!confirm(`Batalkan pembayaran ${rupiah(b.nilai)} tanggal ${tanggalPendek(b.tanggal)}?`)) return
+  if (!(await konfirmasi(`Batalkan pembayaran ${rupiah(b.nilai)} tanggal ${tanggalPendek(b.tanggal)}?`))) return
   try { await kl.hapusBayarUtang(u.value, b) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus() {
-  if (!confirm(`Hapus catatan ${u.value.arah} ${u.value.pihak?.nama}?`)) return
+  if (!(await konfirmasi(`Hapus catatan ${u.value.arah} ${u.value.pihak?.nama}?`))) return
   try { await kl.hapusUtang(u.value); detailId.value = null } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

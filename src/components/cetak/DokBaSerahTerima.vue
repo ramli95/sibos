@@ -91,8 +91,8 @@ const no = (i) => String.fromCharCode(65 + i)
     <div class="ttd-wrap">
       <table class="ttd">
         <tr>
-          <td><div class="tak">.</div>Yang Menerima,<br />PIHAK KEDUA<div class="ruang" /><div class="nm">{{ nm(props.ba.pihak2) }}</div><div v-if="props.ba.pihak2?.nip">NIP {{ formatNip(props.ba.pihak2.nip) }}</div></td>
-          <td>{{ props.ba.kota || 'Makassar' }}, {{ tanggalPanjang(props.ba.tanggal) }}<br />Yang Menyerahkan,<br />PIHAK PERTAMA<div class="ruang" /><div class="nm">{{ nm(props.ba.pihak1) }}</div><div v-if="props.ba.pihak1?.nip">NIP {{ formatNip(props.ba.pihak1.nip) }}</div></td>
+          <td><div class="tak">.</div>Yang Menerima,<br />PIHAK KEDUA<div class="ruang" /><div class="nm nama-ttd">{{ nm(props.ba.pihak2) }}</div><div v-if="props.ba.pihak2?.nip">NIP {{ formatNip(props.ba.pihak2.nip) }}</div></td>
+          <td>{{ props.ba.kota || 'Makassar' }}, {{ tanggalPanjang(props.ba.tanggal) }}<br />Yang Menyerahkan,<br />PIHAK PERTAMA<div class="ruang" /><div class="nm nama-ttd">{{ nm(props.ba.pihak1) }}</div><div v-if="props.ba.pihak1?.nip">NIP {{ formatNip(props.ba.pihak1.nip) }}</div></td>
         </tr>
         <tr><td colspan="2" class="tengah saksi-judul">Saksi-saksi:</td></tr>
         <tr>

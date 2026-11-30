@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Versi RKAS (murni/pergeseran/perubahan), perbandingan antarversi, dan impor PDF dari ARKAS.
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -23,7 +24,7 @@ async function berlaku(v) {
   try { await jadikanBerlaku(v, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari(`${v.nama} sekarang versi berlaku.`) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus(v) {
-  if (!confirm(`Hapus RKAS ${v.tahun} versi ${v.nama}? Data uraiannya ikut terhapus (tercatat di log).`)) return
+  if (!(await konfirmasi(`Hapus RKAS ${v.tahun} versi ${v.nama}? Data uraiannya ikut terhapus (tercatat di log).`))) return
   if (modePratinjau) return notif.kabari('Mode Pratinjau: tidak disimpan.', 'info')
   try { await hapusVersi(v); await rkas.muat({ segar: true }); notif.kabari('Versi dihapus.') } catch (e) { notif.kabari(e.message, 'galat') }
 }

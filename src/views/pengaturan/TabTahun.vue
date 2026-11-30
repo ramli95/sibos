@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Tahun anggaran aktif & arsip. Peralihan tahun: tahun lama otomatis menjadi arsip (tetap bisa dibuka),
 // sisa saldo bank/tunai dapat dibawa sebagai saldo awal tahun baru (Permendagri 3/2023: sisa dana tetap di rekening).
 import { ref, computed, onMounted } from 'vue'
@@ -32,7 +33,7 @@ const saldoAwal = computed(() => [
 const menyimpan = ref(false)
 async function alihkan() {
   const kurang = periksa.value.filter((p) => !p.ok).map((p) => `• ${p.judul}: ${p.ket}`)
-  if (!confirm(`Alihkan tahun aktif ke TA ${baru.value}?\n\nTA ${ta.aktif} menjadi arsip (tetap bisa dibuka).${bawaSaldo.value && saldoAwal.value.length ? `\nSaldo awal TA ${baru.value}: ${saldoAwal.value.map((s) => `${s.sumber} ${rupiah(s.nilai)}`).join(', ')}` : ''}${kurang.length ? `\n\nMasih ada catatan:\n${kurang.join('\n')}` : ''}`)) return
+  if (!(await konfirmasi(`Alihkan tahun aktif ke TA ${baru.value}?\n\nTA ${ta.aktif} menjadi arsip (tetap bisa dibuka).${bawaSaldo.value && saldoAwal.value.length ? `\nSaldo awal TA ${baru.value}: ${saldoAwal.value.map((s) => `${s.sumber} ${rupiah(s.nilai)}`).join(', ')}` : ''}${kurang.length ? `\n\nMasih ada catatan:\n${kurang.join('\n')}` : ''}`))) return
   menyimpan.value = true
   try {
     await ta.alihkan(baru.value, { saldoAwal: bawaSaldo.value ? saldoAwal.value : [] })
@@ -41,7 +42,7 @@ async function alihkan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function kembalikan(t) {
-  if (!confirm(`Jadikan TA ${t} sebagai tahun aktif lagi? Tidak ada data yang dihapus.`)) return
+  if (!(await konfirmasi(`Jadikan TA ${t} sebagai tahun aktif lagi? Tidak ada data yang dihapus.`))) return
   try { await ta.alihkan(t); await kas.muat({ tahun: t }); notif.kabari(`Tahun aktif dikembalikan ke TA ${t}.`) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>

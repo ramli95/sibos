@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Siapkan tahun anggaran baru (Fase 7): salin RKAS versi berlaku sebagai rancangan (draf) TA baru dan
 // bawa Standar Harga ke TA baru. Data master (pegawai, rekanan, pejabat, referensi) berlaku lintas tahun.
 import { ref, computed, onMounted } from 'vue'
@@ -27,7 +28,7 @@ const hargaKe = computed(() => harga.value.filter((h) => Number(h.tahun) === pro
 
 async function salinRkas() {
   if (!sumber.value) return
-  if (!confirm(`Salin RKAS TA ${props.dari} versi "${sumber.value.nama}" menjadi rancangan (draf) TA ${props.ke}?\n\nDraf tidak memengaruhi belanja & laporan. Setelah RKAS TA ${props.ke} disahkan di ARKAS, impor versi resminya atau tandai draf "Sudah disahkan ARKAS".`)) return
+  if (!(await konfirmasi(`Salin RKAS TA ${props.dari} versi "${sumber.value.nama}" menjadi rancangan (draf) TA ${props.ke}?\n\nDraf tidak memengaruhi belanja & laporan. Setelah RKAS TA ${props.ke} disahkan di ARKAS, impor versi resminya atau tandai draf "Sudah disahkan ARKAS".`))) return
   sibuk.value = 'rkas'
   try {
     const uraian = await muatUraian(sumber.value.id)
@@ -39,7 +40,7 @@ async function salinRkas() {
 }
 async function bawaHarga() {
   if (!hargaDari.value.length) return
-  if (!confirm(`Bawa ${hargaDari.value.length} item Standar Harga TA ${props.dari} ke TA ${props.ke}?\n\nHarga tetap sama dan riwayatnya tersimpan; ubah harga yang naik di menu Standar Harga.`)) return
+  if (!(await konfirmasi(`Bawa ${hargaDari.value.length} item Standar Harga TA ${props.dari} ke TA ${props.ke}?\n\nHarga tetap sama dan riwayatnya tersimpan; ubah harga yang naik di menu Standar Harga.`))) return
   sibuk.value = 'harga'
   try {
     if (modePratinjau) { notif.kabari(`Mode Pratinjau: ${hargaDari.value.length} item akan dibawa ke TA ${props.ke}.`); return }

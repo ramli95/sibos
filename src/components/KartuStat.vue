@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 // Kartu statistik ringkas: ikon di kiri atas, angka besar, label di bawahnya.
 // Warna dibatasi pada "nada": primer & gelap (biru/navy) untuk data biasa,
 // sukses / peringatan / bahaya hanya bila angkanya bermakna status.
@@ -28,6 +29,14 @@ const NADA = {
   tosca: 'from-[#22A08D] to-[#167A6C] shadow-[#22A08D]/25',
   kuning: 'from-[#E3A414] to-[#B97F0A] shadow-[#E3A414]/25',
 }
+// Angka selalu utuh (tidak disingkat/terpotong): huruf mengecil sesuai panjang angka
+const ukuranAngka = computed(() => {
+  const n = String(props.nilai ?? '').length
+  if (n >= 17) return 'text-[0.8rem] sm:text-base'
+  if (n >= 15) return 'text-[0.95rem] sm:text-lg'
+  if (n >= 12) return 'text-lg sm:text-xl'
+  return props.ringkas ? 'text-xl sm:text-2xl' : 'text-[1.75rem] sm:text-3xl'
+})
 </script>
 
 <template>
@@ -44,7 +53,7 @@ const NADA = {
       </span>
       <Ikon v-if="props.aktif" nama="Filter" :ukuran="15" class="text-white/80" />
     </div>
-    <p :class="['angka mt-3 truncate font-extrabold leading-none tracking-tight', String(props.nilai ?? '').length > 13 ? 'text-base sm:text-xl' : props.ringkas ? 'whitespace-nowrap text-xl sm:text-2xl' : 'text-[1.75rem] sm:text-3xl']" :title="String(props.nilai ?? '')">
+    <p :class="['angka mt-3 whitespace-nowrap font-extrabold leading-none tracking-tight', ukuranAngka]" :title="String(props.nilai ?? '')">
       <span v-if="props.memuat" class="inline-block h-7 w-12 animate-pulse rounded-lg bg-white/25 align-middle" />
       <template v-else>{{ props.nilai }}</template>
     </p>

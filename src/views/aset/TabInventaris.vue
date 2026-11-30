@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // KIB (B, E, …) dan Buku Inventaris (termasuk ekstrakomptabel): saring, ubah, pindah ruang, ubah kondisi,
 // cetak KIB/Buku Inventaris F4, dan cetak label QR.
 import { ref, computed } from 'vue'
@@ -71,7 +72,7 @@ async function simpan(data) {
   try { await simpanAset(data.id || null, data); notif.kabari('Barang disimpan.'); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus(a) {
-  if (!confirm(`Hapus catatan "${a.nama}" dari inventaris? Untuk barang yang rusak/dimusnahkan, sebaiknya ubah statusnya menjadi "Dihapus" agar riwayat tetap ada.`)) return
+  if (!(await konfirmasi(`Hapus catatan "${a.nama}" dari inventaris? Untuk barang yang rusak/dimusnahkan, sebaiknya ubah statusnya menjadi "Dihapus" agar riwayat tetap ada.`))) return
   menyimpan.value = true
   try { await hapusAset(a); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }

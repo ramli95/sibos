@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Tutup buku bulanan: daftar periksa → rekonsiliasi ARKAS–SIMAKDA–bank → tutup → cetak laporan F4 → arsip PDF ke Drive.
 // Tanpa kunci periode: Bendahara tetap bisa membuka kembali; semuanya tercatat di Log Aktivitas.
 import InputAngka from '@/components/InputAngka.vue'
@@ -68,7 +69,7 @@ async function simpanIsian() {
   catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function tutupBuku() {
-  if (!siap.value && !confirm('Masih ada daftar periksa yang belum beres. Tetap tutup buku bulan ini?')) return
+  if (!siap.value && !(await konfirmasi('Masih ada daftar periksa yang belum beres. Tetap tutup buku bulan ini?'))) return
   menyimpan.value = true
   try {
     await simpanTutupBuku(id.value, { ...dataIsian(), status: 'ditutup', ringkasan: r.value, ditutup_pada: keIso(), peringatan: periksa.value.filter((p) => !p.ok).map((p) => `${p.judul}: ${p.ket}`) },
@@ -121,7 +122,7 @@ async function arsipkan() {
               :class="['kartu flex flex-col items-center gap-1 p-2.5 text-center transition', bulan === m ? 'ring-2 ring-biru' : 'hover:-translate-y-0.5']">
         <span :class="['grid h-8 w-8 place-items-center rounded-lg', GAYA[status(m)][0]]"><Ikon :nama="GAYA[status(m)][1]" :ukuran="16" /></span>
         <span class="text-xs font-bold">{{ n.slice(0, 3) }}</span>
-        <span class="angka text-[10px] text-slate-500">{{ status(m) === 'nanti' ? GAYA.nanti[2] : rupiahRingkas(ringkas(m).saldo_bank).replace('Rp ', '') }}</span>
+        <span class="angka text-[10px] text-slate-500">{{ status(m) === 'nanti' ? GAYA.nanti[2] : rupiah(ringkas(m).saldo_bank, { tanpaRp: true }) }}</span>
       </button>
     </div>
 

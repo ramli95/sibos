@@ -91,7 +91,7 @@ function buka(x) {
 }
 async function setor() {
   if (!(Number(fs.nilai) > 0)) return notif.kabari('Isi nilai setoran.', 'galat')
-  if (Number(fs.nilai) > t.value.sisa && !confirm(`Setoran melebihi sisa tagihan (${rupiah(t.value.sisa)}). Tetap simpan?`)) return
+  if (Number(fs.nilai) > t.value.sisa && !(await konfirmasi(`Setoran melebihi sisa tagihan (${rupiah(t.value.sisa)}). Tetap simpan?`))) return
   try {
     baru.value = await kl.catatSetoran(t.value, { ...fs })
     Object.assign(fs, { nilai: t.value.sisa, ket: '' })
@@ -99,14 +99,14 @@ async function setor() {
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function batalSetor(s) {
-  if (!confirm(`Batalkan setoran ${s.no_kwitansi} (${rupiah(s.nilai)})? Pemasukan pos ikut terhapus.`)) return
+  if (!(await konfirmasi(`Batalkan setoran ${s.no_kwitansi} (${rupiah(s.nilai)})? Pemasukan pos ikut terhapus.`))) return
   try { await kl.hapusSetoran(t.value, s); if (baru.value?.id === s.id) baru.value = null } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function simpanUbah() {
   try { await kl.simpanTagihan(t.value.id, { nominal: fu.nominal, jatuh_tempo: fu.jatuh_tempo, ket: fu.ket, orang: { ...t.value.orang, no_wa: fu.no_wa } }); ubahT.value = false } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus() {
-  if (!confirm(`Hapus tagihan ${namaPos(t.value.pos_id)} ${labelPeriode(t.value.periode)} — ${t.value.orang?.nama}? Setorannya ikut terhapus.`)) return
+  if (!(await konfirmasi(`Hapus tagihan ${namaPos(t.value.pos_id)} ${labelPeriode(t.value.periode)} — ${t.value.orang?.nama}? Setorannya ikut terhapus.`))) return
   try { await kl.hapusTagihan(t.value); detailId.value = null } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

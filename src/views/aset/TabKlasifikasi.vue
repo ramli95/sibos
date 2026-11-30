@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Barang dari belanja Lunas: tentukan kelasnya (KIB / ekstrakomptabel / persediaan / bukan barang),
 // lalu catat ke inventaris. Kelas bawaan ditebak dari kode rekening & nama barang; pilihan pengguna disimpan.
 import { ref, computed } from 'vue'
@@ -68,7 +69,7 @@ async function simpan(data) {
 }
 
 async function catatSemua() {
-  if (!belum.value.length || !confirm(`Catat ${belum.value.length} barang ke inventaris sekaligus? Kode barang diisi dari usulan Referensi Barang Modal (bisa diubah kemudian), kondisi Baik, belum ditempatkan di ruangan.`)) return
+  if (!belum.value.length || !(await konfirmasi(`Catat ${belum.value.length} barang ke inventaris sekaligus? Kode barang diisi dari usulan Referensi Barang Modal (bisa diubah kemudian), kondisi Baik, belum ditempatkan di ruangan.`))) return
   menyimpan.value = true
   try {
     let ref_ = []

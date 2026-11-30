@@ -1,4 +1,6 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
+import InputAngka from '@/components/InputAngka.vue'
 // Tabel gaji pokok PNS & PPPK. Bawaan: PP 5/2024 dan Perpres 11/2024.
 // Bendahara bisa mengubahnya (sel per sel, naik sekian persen, atau lewat Excel) bila terbit peraturan gaji baru;
 // perhitungan Daftar Gaji, Dasar Gaji, dan KGB langsung memakai tabel yang disimpan.
@@ -47,11 +49,11 @@ function tambahMkg() { const m = Number(mkgBaru.value); if (mkgBaru.value === ''
 
 const persen = ref('')
 const lingkup = ref('jenis')
-function naikkan() {
+async function naikkan() {
   const p = Number(String(persen.value).replace(',', '.'))
   if (!p) return
   const daftar = lingkup.value === 'semua' ? ['PNS', 'PPPK'] : [jenis.value]
-  if (!confirm(`Naikkan semua gaji pokok ${daftar.join(' & ')} sebesar ${p}% (dibulatkan ke ratusan rupiah)?`)) return
+  if (!(await konfirmasi(`Naikkan semua gaji pokok ${daftar.join(' & ')} sebesar ${p}% (dibulatkan ke ratusan rupiah)?`))) return
   daftar.forEach((j) => Object.values(draf.value[j]).forEach((isi) => Object.keys(isi).forEach((k) => { isi[k] = Math.round((isi[k] * (1 + p / 100)) / 100) * 100 })))
   persen.value = ''
 }
@@ -66,7 +68,7 @@ async function simpan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function bawaan() {
-  if (!confirm('Kembalikan tabel ke bawaan (PP 5/2024 & Perpres 11/2024)? Tabel ubahan akan dihapus.')) return
+  if (!(await konfirmasi('Kembalikan tabel ke bawaan (PP 5/2024 & Perpres 11/2024)? Tabel ubahan akan dihapus.'))) return
   try { await simpanTabelGaji(null); await gaji.segarkan(); ubah.value = false; notif.kabari('Tabel kembali ke bawaan.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 function batal() { ubah.value = false; tambahan.value = []; draf.value = null }
@@ -77,7 +79,7 @@ const beda = computed(() => gaji.pegawaiAsn.map((p) => ({ p, g: gaji.dasarDari(p
   .map((x) => ({ ...x, t: x.g.mkg === '' ? null : gajiPokokTabel(x.p.status_kepegawaian, x.p.golongan, x.g.mkg) }))
   .filter((x) => x.t && x.g.gaji_pokok !== x.t.gaji_pokok))
 async function terapkan() {
-  if (!confirm(`Perbarui gaji pokok ${beda.value.length} pegawai sesuai tabel yang berlaku?`)) return
+  if (!(await konfirmasi(`Perbarui gaji pokok ${beda.value.length} pegawai sesuai tabel yang berlaku?`))) return
   try {
     await simpanDasarMassal(beda.value.map((x) => ({ id_pegawai: x.p.id, data: { gaji_pokok: x.t.gaji_pokok } })), 'tabel gaji pokok')
     await gaji.segarkan(); notif.kabari('Gaji pokok pegawai diperbarui.')
@@ -171,8 +173,8 @@ const bedaBawaan = (g, m) => ubah.value && (jenis.value === 'PNS' ? GAJI_PNS : G
           <tr v-for="m in mkg" :key="m">
             <td class="p-2.5 font-semibold">{{ m }} th</td>
             <td v-for="g in gol" :key="g" :class="['angka p-1.5 text-right', !ubah && dipakai.has(`${g}|${m}`) && 'bg-amber-50 font-bold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200']">
-              <input v-if="ubah" :value="tabel[g]?.[m] || ''" inputmode="numeric" :aria-label="`Gaji pokok ${g} MKG ${m}`"
-                     :class="['masukan w-28 py-1 text-right text-sm angka', bedaBawaan(g, m) && 'border-amber-400 bg-amber-50 dark:bg-amber-900/30']" @change="isiSel(g, m, $event.target.value)" />
+              <InputAngka v-if="ubah" :model-value="tabel[g]?.[m] || ''" :desimal="0" :aria-label="`Gaji pokok ${g} MKG ${m}`"
+                     :class="['masukan w-32 py-1 text-right text-sm angka', bedaBawaan(g, m) && 'border-amber-400 bg-amber-50 dark:bg-amber-900/30']" @update:model-value="(v) => isiSel(g, m, v)" />
               <template v-else>{{ tabel[g]?.[m] ? rupiah(tabel[g][m], { tanpaRp: true }) : '' }}</template>
             </td>
           </tr>

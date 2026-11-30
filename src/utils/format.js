@@ -4,10 +4,10 @@ export const NAMA_BULAN = BULAN
 
 const keTanggal = (t) => (t?.toDate ? t.toDate() : t instanceof Date ? t : t ? new Date(t) : null)
 
-/** Rp 2.510.000 */
+/** Rp2.510.000 (penulisan EYD: tanpa spasi; selalu angka utuh, tidak pernah disingkat) */
 export function rupiah(n, { tanpaRp = false } = {}) {
   const s = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0))
-  return tanpaRp ? s : `Rp ${s}`
+  return tanpaRp ? s : `Rp${s}`
 }
 
 /** 31 Oktober 2026 (dokumen) */
@@ -53,15 +53,18 @@ export function sapaan() {
   return 'Selamat malam'
 }
 
-/** Rp 1,18 M · Rp 573,4 jt · Rp 860 rb — untuk angka besar di kartu */
-export function rupiahRingkas(n) {
+/** Dulu "Rp 1,18 M"; kini selalu angka utuh (Rp1.180.000.000) sesuai permintaan pengguna. */
+export const rupiahRingkas = (n) => rupiah(n)
+
+/** Label sumbu grafik saja (bukan nilai): 1,2 M · 500 jt · 750 rb */
+export function angkaSumbu(n) {
   const x = Math.round(Number(n) || 0)
   const a = Math.abs(x)
   const f = (v, d) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(v)
-  if (a >= 1e9) return `Rp ${f(x / 1e9, 2)} M`
-  if (a >= 1e6) return `Rp ${f(x / 1e6, 1)} jt`
-  if (a >= 1e3) return `Rp ${f(x / 1e3, 0)} rb`
-  return `Rp ${f(x, 0)}`
+  if (a >= 1e9) return `${f(x / 1e9, 2)} M`
+  if (a >= 1e6) return `${f(x / 1e6, 1)} jt`
+  if (a >= 1e3) return `${f(x / 1e3, 0)} rb`
+  return f(x, 0)
 }
 
 /** 14,42% */

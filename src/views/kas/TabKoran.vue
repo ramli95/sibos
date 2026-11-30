@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Cocokkan rekening koran: impor mutasi (PDF bank / Excel), setiap mutasi dipasangkan ke transaksi bank SIBOS.
 // Bunga, pajak bunga & biaya bank tanpa pasangan bisa langsung dicatat ke Buku Kas; selisih ditandai.
 import { ref, computed } from 'vue'
@@ -59,7 +60,7 @@ async function simpanImpor() {
   const bagian = pecahPerBulan({ ...p, mutasi: p.mutasi }).filter((x) => x.bulan.startsWith(String(kas.tahun)))
   if (!bagian.length) { notif.kabari(`Tidak ada mutasi tahun ${kas.tahun}.`, 'galat'); return }
   const ada = bagian.filter((x) => kas.koran.some((k) => k.id === x.bulan))
-  if (ada.length && !confirm(`Rekening koran ${ada.map((x) => NAMA_BULAN[Number(x.bulan.slice(5, 7)) - 1]).join(', ')} sudah ada. Ganti?`)) return
+  if (ada.length && !(await konfirmasi(`Rekening koran ${ada.map((x) => NAMA_BULAN[Number(x.bulan.slice(5, 7)) - 1]).join(', ')} sudah ada. Ganti?`))) return
   try {
     for (const x of bagian) {
       await simpanKoran(x.bulan, { nama_berkas: p.nama_berkas, saldo_awal: x.saldo_awal, saldo_akhir: x.saldo_akhir, mutasi: x.mutasi },
@@ -72,7 +73,7 @@ async function simpanImpor() {
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus() {
-  if (!confirm(`Hapus rekening koran ${NAMA_BULAN[bulan.value]}?`)) return
+  if (!(await konfirmasi(`Hapus rekening koran ${NAMA_BULAN[bulan.value]}?`))) return
   try { await hapusKoran(id.value); await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
