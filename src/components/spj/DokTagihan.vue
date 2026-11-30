@@ -42,8 +42,8 @@ const r = computed(() => props.b.rekanan || {})
 <style scoped>
 .cap-lunas {
   position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-24deg);
-  font: bold 7.5em/1 Arial, Helvetica, sans-serif; letter-spacing: 0.12em; color: rgb(220 38 38 / 0.2);
-  border: 0.12em solid rgb(220 38 38 / 0.2); border-radius: 0.12em; padding: 0.04em 0.22em; pointer-events: none; z-index: 1;
+  font: bold 7.5em/1 Arial, Helvetica, sans-serif; letter-spacing: 0.12em; color: rgb(220 38 38 / 0.1);
+  border: 0.12em solid rgb(220 38 38 / 0.1); border-radius: 0.12em; padding: 0.04em 0.22em; pointer-events: none; z-index: 1;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 </style>

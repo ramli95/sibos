@@ -83,6 +83,27 @@ const NAMA_SUMBER = { 'BOSP-REG': 'BOSP Reguler', 'BOSP-KIN': 'BOSP Kinerja', 'B
 export const namaSumberDana = (kode) => NAMA_SUMBER[kode || SUMBER_DANA_AWAL] || kode
 /** Teks sumber dana lengkap untuk sampul/kwitansi: "Dana BOSP Reguler Tahap 1 Tahun 2026" */
 export const teksSumberDana = (b) => `Dana ${namaSumberDana(b.sumber_dana)} Tahap ${tahapTransaksi(b)} Tahun ${b.tahun || String(b.tgl_lunas || b.tgl_pesanan || '').slice(0, 4)}`
+/* SNP & komponen BOSP untuk sampul/kwitansi (arahan Dinas): tanpa awalan angka/huruf */
+const NAMA_SNP = { '01': 'Standar Kompetensi Lulusan', '02': 'Standar Isi', '03': 'Standar Proses', '04': 'Standar Pendidik dan Tenaga Kependidikan', '05': 'Standar Sarana dan Prasarana', '06': 'Standar Pengelolaan', '07': 'Standar Pembiayaan', '08': 'Standar Penilaian Pendidikan' }
+const NAMA_KOMPONEN = {
+  '01': 'Penerimaan Murid Baru', '02': 'Pengembangan Perpustakaan', '03': 'Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler', '04': 'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran',
+  '05': 'Pelaksanaan Administrasi Kegiatan Sekolah', '06': 'Pengembangan Profesi Guru dan Tenaga Kependidikan', '07': 'Pembiayaan Langganan Daya dan Jasa', '08': 'Pemeliharaan Sarana dan Prasarana Sekolah',
+  '09': 'Penyediaan Alat Multimedia Pembelajaran', '10': 'Penyelenggaraan Kegiatan Peningkatan Kompetensi Keahlian', '11': 'Penyelenggaraan Kegiatan Keterserapan Lulusan', '12': 'Pembayaran Honor',
+}
+const dua = (x) => String(x || '').trim().padStart(2, '0')
+/** Kode kegiatan sebuah transaksi (item, uraian honor, atau kode asli migrasi) */
+export function kodeKegiatanTransaksi(b, daftar = null) {
+  const k = daftar || [...(b.item || []).map((i) => i.kode_kegiatan), b.uraian_honor?.kode_kegiatan, b.kode_kegiatan]
+  return [...new Set(k.map((x) => String(x || '').trim()).filter((x) => /^\d+\.\d+/.test(x)))]
+}
+/** { snp, komponen } dalam teks lengkap tanpa nomor, mis. "Standar Sarana dan Prasarana" & "Pemeliharaan Sarana dan Prasarana Sekolah" */
+export function snpKomponen(b, daftar = null) {
+  const kode = kodeKegiatanTransaksi(b, daftar)
+  const snp = [...new Set(kode.map((x) => NAMA_SNP[dua(x.split('.')[0])]).filter(Boolean))].join('; ')
+  const komponen = [...new Set(kode.map((x) => NAMA_KOMPONEN[dua(x.split('.')[1])]).filter(Boolean))].join('; ')
+  return { snp, komponen }
+}
+
 /** Penerima pada kwitansi besar/sampul untuk transaksi banyak penerima: "Daftar terlampir" atau penerima pertama mewakili (no. 43) */
 export function penerimaKwitansi(b) {
   const p = b.penerima || []
@@ -220,7 +241,8 @@ export function kelengkapan(b, { foto = b.jumlah_foto || 0 } = {}) {
   const ada = (k) => (arsip[k] || []).length > 0
   const c = []
   const bnuKosong = kelompokRekening(b.item || []).filter((g) => !b.bnu?.[g.kunci]).length
-  c.push({ kunci: 'item', judul: b.jenis === 'honor' ? 'Penerima & besaran' : 'Item & uraian RKAS', ok: (b.item || []).length > 0 && (b.item || []).every((i) => i.kode_rekening) })
+  c.push({ kunci: 'item', judul: b.jenis === 'honor' ? 'Penerima & uraian RKAS' : 'Item & uraian RKAS', ok: (b.item || []).length > 0 && (b.item || []).every((i) => i.kode_rekening && i.kode_rekening !== '-' && i.kode_kegiatan),
+    ket: (b.item || []).some((i) => !i.kode_kegiatan) ? 'belum dikaitkan ke RKAS' : '' })
   if (b.jenis !== 'honor') c.push({ kunci: 'penyedia', judul: 'Penyedia/rekanan', ok: !!b.rekanan?.nama_usaha })
   c.push({ kunci: 'tanggal', judul: 'Tanggal lengkap & berurutan', ok: !!b.tgl_lunas && !periksaUrutanTanggal(b).length })
   c.push({ kunci: 'bnu', judul: 'Nomor Buku Kas (BNU ARKAS)', ok: (b.item || []).length > 0 && bnuKosong === 0 })

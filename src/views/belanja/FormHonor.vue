@@ -348,13 +348,13 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
       <div v-for="(w, i) in peringatan" v-show="langkah === 4 || langkah === 2" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
 
-      <div class="kartu sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 shadow-lg lg:bottom-4">
+      <div class="bilah-melayang sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1"><p class="text-xs text-slate-500">{{ penerima.length }} penerima</p><p class="angka text-lg font-extrabold">{{ rupiah(jumlahBruto) }}</p></div>
         <p v-if="galat.length" class="hidden max-w-xs text-xs text-rose-600 sm:block">{{ galat[0] }}</p>
-        <button v-if="langkah > 1" class="tombol-garis" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
-        <button v-else class="tombol-garis" @click="router.back()">Batal</button>
+        <button v-if="langkah > 1" class="tombol-garis bg-white dark:bg-slate-900" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
+        <button v-else class="tombol-garis bg-white dark:bg-slate-900" @click="router.back()">Batal</button>
         <button v-if="langkah < 4" class="tombol bg-[#22A08D] text-white hover:bg-[#1c8a79]" @click="keLangkah(langkah + 1)">Berikutnya <Ikon nama="ChevronRight" :ukuran="17" /></button>
-        <button :class="langkah < 4 ? 'tombol-garis' : 'tombol-utama'" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
+        <button class="tombol-simpan" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
       </div>
     </template>
 

@@ -4,7 +4,8 @@ import InputAngka from '@/components/InputAngka.vue'
 import { reactive, ref, computed } from 'vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import { usulanUraian, kunciUraian, rapikanNamaItem } from '@/utils/belanja'
-import { kategoriRekening } from '@/utils/arkas'
+import { kategoriRekening, KATEGORI } from '@/utils/arkas'
+import { useBelanja } from '@/stores/belanja'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 import { useRkas } from '@/stores/rkas'
@@ -23,8 +24,24 @@ const emit = defineEmits(['tutup', 'simpan'])
 const JENIS = [['barang', 'Barang', 'Package'], ['jasa', 'Jasa', 'Wrench'], ['konsumsi', 'Konsumsi', 'UtensilsCrossed']]
 const f = reactive({
   id_harga: null, nama: '', spesifikasi: '', jenis: 'barang', volume: 1, satuan: '', harga: 0, harga_ssh: 0,
-  kode_kegiatan: '', kode_rekening: '', uraian_rkas: '', harga_rkas: 0, luar_rkas: false, ...(props.item || {}),
+  kode_kegiatan: '', kode_rekening: '', uraian_rkas: '', harga_rkas: 0, luar_rkas: false, kategori: '', ...(props.item || {}),
 })
+if (!f.kategori && f.kode_rekening) f.kategori = kategoriRekening(f.kode_rekening)
+
+/* ---------- Rekening belanja (3 kategori ARKAS) + pagu & sisa per kategori (Perbaikan 5) ---------- */
+const belanjaStore = useBelanja()
+const KODE_KAT = { operasional: '5.1.02', alat_mesin: '5.2.02', aset_lain: '5.2.05' }
+const ringkasKategori = computed(() => Object.keys(KODE_KAT).map((k) => {
+  const pagu = props.uraian.filter((u) => (u.kategori || kategoriRekening(u.kode_rekening)) === k).reduce((s, u) => s + (Number(u.jumlah) || 0), 0)
+  const pakai = (belanjaStore.daftar || []).flatMap((b) => b.item || []).filter((i) => (i.kategori || kategoriRekening(i.kode_rekening)) === k).reduce((s, i) => s + (Number(i.jumlah) || 0), 0)
+  return { k, kode: KODE_KAT[k], nama: k === 'operasional' ? 'Barang & Jasa' : KATEGORI[k]?.nama || k, pagu, sisa: pagu - pakai }
+}))
+function pilihKategori(k) {
+  f.kategori = f.kategori === k ? '' : k
+  // Uraian/rekening yang sudah dipilih tetapi beda kategori dilepas
+  if (f.kategori && f.kode_rekening && kategoriRekening(f.kode_rekening) !== f.kategori) Object.assign(f, { kode_kegiatan: f.luar_rkas ? f.kode_kegiatan : '', kode_rekening: '', uraian_rkas: f.luar_rkas ? f.uraian_rkas : '', harga_rkas: 0 })
+}
+const cocokKat = (kode) => !f.kategori || kategoriRekening(kode) === f.kategori
 
 /* ---------- Di luar RKAS: belanja dulu, uraiannya ditambahkan di ARKAS saat pergeseran/perubahan ---------- */
 const rkasStore = useRkas()
@@ -38,7 +55,7 @@ const rekeningLuar = computed(() => {
   const peta = new Map()
   rkasStore.refRekening.forEach((r) => peta.set(r.kode, r.nama))
   props.uraian.forEach((u) => { if (!peta.has(u.kode_rekening)) peta.set(u.kode_rekening, props.namaRekening(u.kode_rekening)) })
-  return [...peta.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id', { numeric: true }))
+  return [...peta.entries()].filter(([k]) => /^5\./.test(k) && cocokKat(k)).sort((a, b) => a[0].localeCompare(b[0], 'id', { numeric: true }))
 })
 function alihLuar() {
   f.luar_rkas = !f.luar_rkas
@@ -68,11 +85,12 @@ const terpilihHarga = computed(() => props.harga.find((h) => h.id === f.id_harga
 const usulan = computed(() => usulanUraian(f.nama, terpilihHarga.value?.kode_rekening, props.uraian))
 const daftarUraian = computed(() => {
   const q = cariUraian.value.trim().toLowerCase()
-  if (!q && !lihatSemuaUraian.value) return usulan.value
-  return props.uraian.filter((u) => !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 60)
+  if (!q && !lihatSemuaUraian.value) return usulan.value.filter((u) => cocokKat(u.kode_rekening))
+  return props.uraian.filter((u) => cocokKat(u.kode_rekening)).filter((u) => !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 60)
 })
 function pilihUraian(u) {
   Object.assign(f, { kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian_rkas: u.uraian, harga_rkas: u.harga, kategori: u.kategori || kategoriRekening(u.kode_rekening) })
+  f.kategori = f.kategori || kategoriRekening(u.kode_rekening)
   if (!f.satuan) f.satuan = u.satuan
   if (!f.harga) f.harga = u.harga
   if (!f.nama) f.nama = u.uraian
@@ -103,7 +121,7 @@ const sah = computed(() => f.nama.trim() && Number(f.volume) > 0 && f.satuan.tri
 function simpan() {
   if (!sah.value) return
   const nama = rapikanNamaItem(f.nama, f.jenis)
-  const luar = f.luar_rkas ? { uraian_rkas: f.uraian_rkas?.trim() || nama, harga_rkas: Math.round(Number(f.harga)), kategori: kategoriRekening(f.kode_rekening) } : {}
+  const luar = f.luar_rkas ? { uraian_rkas: f.uraian_rkas?.trim() || nama, harga_rkas: Math.round(Number(f.harga)), kategori: f.kode_rekening ? kategoriRekening(f.kode_rekening) : f.kategori || 'operasional' } : {}
   emit('simpan', { ...f, ...luar, nama, volume: Number(f.volume), harga: Math.round(Number(f.harga)) })
 }
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200', info: 'bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200' }
@@ -137,6 +155,19 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <label v-for="[v, l, ik] in JENIS" :key="v" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-semibold', f.jenis === v ? 'border-biru bg-biru/5 text-biru dark:bg-blue-950/30 dark:text-blue-300' : 'border-slate-300 dark:border-slate-600']">
             <input v-model="f.jenis" type="radio" :value="v" class="sr-only" /><Ikon :nama="ik" :ukuran="15" /> {{ l }}
           </label>
+        </div>
+        <div>
+          <p class="label">Rekening belanja</p>
+          <div class="grid gap-2 sm:grid-cols-3">
+            <button v-for="r in ringkasKategori" :key="r.k" type="button" @click="pilihKategori(r.k)"
+                    :class="['rounded-xl border p-2.5 text-left text-sm transition', f.kategori === r.k ? 'border-[#22A08D] bg-[#22A08D]/8 ring-1 ring-[#22A08D] dark:bg-[#22A08D]/15' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
+              <span class="flex items-center gap-1.5 font-bold"><Ikon :nama="KATEGORI[r.k]?.ikon || 'Layers'" :ukuran="15" class="text-[#22A08D]" /> {{ r.nama }}</span>
+              <span class="kode block text-[11px] text-slate-500">{{ r.kode }}</span>
+              <span v-if="r.pagu" class="mt-1 block text-[11px] text-slate-500">Pagu ARKAS <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(r.pagu) }}</b><br />Sisa <b :class="['angka', r.sisa < 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(r.sisa) }}</b></span>
+              <span v-else class="mt-1 block text-[11px] text-amber-600">Belum ada pagu di RKAS</span>
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Menyaring uraian/rekening di langkah 3. Terisi otomatis bila uraian RKAS dipilih; penting untuk belanja yang belum ada di ARKAS.</p>
         </div>
         <div><label class="label" for="it-nama">Nama barang/jasa <span class="text-merah">*</span></label><input id="it-nama" v-model="f.nama" class="masukan" @blur="f.nama = rapikanNamaItem(f.nama, f.jenis)" />
           <p v-if="f.jenis === 'jasa'" class="mt-1 text-xs text-slate-500">Item jasa otomatis diawali kata “Jasa”.</p></div>

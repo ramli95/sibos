@@ -18,6 +18,7 @@ const props = defineProps({
   ttd: Object,
   tanggal: { type: [String, Date], default: () => new Date() },
   kecil: Boolean,
+  mini: Boolean, // tabel sangat lebar (mis. Daftar Gaji): huruf & jarak dirapatkan agar muat di kertas
   warnaBaris: { type: Function, default: null },
 })
 const tampil = (k, r) => { const v = k.nilai(r); return k.uang ? (v ? rupiah(v, { tanpaRp: true }) : v === 0 ? '-' : '') : v }
@@ -29,7 +30,7 @@ const awalTotal = computed(() => total.value.findIndex((t) => t != null))
 </script>
 
 <template>
-  <div class="dok-buku" :class="{ kecil: props.kecil }">
+  <div class="dok-buku" :class="{ kecil: props.kecil, mini: props.mini }">
     <KopSurat :profil="props.profil" />
     <div class="judul">{{ props.judul }}</div>
     <div v-if="props.subjudul" class="sub">{{ props.subjudul }}</div>
@@ -74,6 +75,11 @@ const awalTotal = computed(() => total.value.findIndex((t) => t != null))
 .identitas .l { width: 4.2cm; } .identitas .t { width: 0.3cm; }
 .tabel { width: 100%; border-collapse: collapse; font-size: 0.82em; }
 .kecil .tabel { font-size: 0.74em; }
+.mini .tabel { font-size: 0.6em; table-layout: fixed; }
+.mini .tabel th, .mini .tabel td { padding: 1px 1.5px; }
+.mini .tabel th { overflow-wrap: anywhere; line-height: 1.1; }
+.mini .tabel td { white-space: pre-line; }
+.mini .tabel td.kanan { white-space: nowrap; letter-spacing: -0.02em; }
 .tabel th, .tabel td { border: 1px solid #000; padding: 2px 4px; vertical-align: top; }
 .tabel th { background: #f1f1f1; text-align: center; font-weight: bold; }
 .tabel .angka-kolom th { font-weight: normal; font-style: italic; font-size: 0.9em; padding: 0 2px; }

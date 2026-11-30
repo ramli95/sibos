@@ -84,6 +84,7 @@ async function hapusAkun(p) {
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
+const ubahPeranDi = ref(null) // pengguna yang perannya sedang diubah
 const mereset = ref('')
 async function resetPassword(p) {
   if (!(await konfirmasi(`Buat password sementara untuk ${p.nama}? Password lamanya tidak berlaku lagi.`))) return
@@ -142,6 +143,26 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
         </div>
       </div>
     </Teleport>
+    <Teleport to="body">
+      <div v-if="ubahPeranDi" class="fixed inset-0 z-[70] grid place-items-end bg-slate-900/45 sm:place-items-center sm:p-4" @click.self="ubahPeranDi = null">
+        <div class="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Ubah peran">
+          <div class="mb-3 flex items-center gap-3">
+            <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="UserCog" :ukuran="20" /></span>
+            <div class="min-w-0 flex-1"><h3 class="font-bold">Ubah peran</h3><p class="truncate text-sm text-slate-500">{{ ubahPeranDi.nama }}</p></div>
+            <button class="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="ubahPeranDi = null"><Ikon nama="X" :ukuran="20" /></button>
+          </div>
+          <div class="space-y-1.5">
+            <button v-for="k in SEMUA_PERAN" :key="k" type="button" :disabled="k === 'bendahara'" @click="alihPeran(ubahPeranDi, k)"
+                    :class="['flex w-full items-center gap-3 rounded-xl border p-2.5 text-left text-sm', ubahPeranDi.peran?.includes(k) ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-700', k === 'bendahara' && 'opacity-60']">
+              <span :class="['grid h-6 w-6 shrink-0 place-items-center rounded-md border', ubahPeranDi.peran?.includes(k) ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']"><Ikon v-if="ubahPeranDi.peran?.includes(k)" nama="Check" :ukuran="14" /></span>
+              <span :class="['lencana shrink-0', PERAN[k].warna]"><Ikon :nama="PERAN[k].ikon" :ukuran="12" /> {{ PERAN[k].singkat }}</span>
+              <span class="min-w-0 flex-1 text-xs text-slate-500">{{ k === 'bendahara' ? 'Dialihkan lewat Serah Terima' : PERAN[k].ket || PERAN[k].label }}</span>
+            </button>
+          </div>
+          <button class="tombol-utama mt-4 w-full justify-center" @click="ubahPeranDi = null"><Ikon nama="Check" :ukuran="17" /> Selesai</button>
+        </div>
+      </div>
+    </Teleport>
     <KirimWaKas v-if="hasilAkun && waAkun" :nama="hasilAkun.nama" :no="hasilAkun.no" :jenis="[hasilAkun.reset ? 'akun_reset' : 'akun_baru']" :data="dataWaAkun" :acuan="`akun:${hasilAkun.username}`" @tutup="waAkun = false" />
 
     <!-- Daftar pengguna -->
@@ -197,23 +218,23 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
             <p class="mt-0.5 flex items-center gap-1 text-xs" :class="pegawaiDari(p) ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
               <Ikon :nama="pegawaiDari(p) ? 'Link' : 'Unlink'" :ukuran="12" /> {{ pegawaiDari(p) ? `Data Pegawai: ${pegawaiDari(p).jabatan || pegawaiDari(p).status_kepegawaian}` : 'Tidak tertaut ke Data Pegawai' }}</p>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button v-for="k in SEMUA_PERAN" :key="k" type="button" @click="alihPeran(p, k)" :title="k === 'bendahara' ? 'Dialihkan lewat Serah Terima' : 'Klik untuk memberi/mencabut peran'"
-                    :class="['lencana transition', p.peran?.includes(k) ? PERAN[k].warna : 'bg-transparent text-slate-400 ring-1 ring-inset ring-slate-200 hover:text-slate-600 dark:ring-slate-700']">
-              <Ikon :nama="PERAN[k].ikon" :ukuran="12" /> {{ PERAN[k].singkat }}
+          <div class="flex flex-wrap items-center gap-1.5 sm:max-w-[16rem] sm:justify-end">
+            <span v-for="k in SEMUA_PERAN.filter((x) => p.peran?.includes(x))" :key="k" :class="['lencana', PERAN[k].warna]"><Ikon :nama="PERAN[k].ikon" :ukuran="12" /> {{ PERAN[k].singkat }}</span>
+            <span v-if="!p.peran?.length" class="text-xs text-slate-400">Belum ada peran</span>
+          </div>
+          <div class="ml-auto flex shrink-0 items-center gap-0.5">
+            <button type="button" title="Ubah peran" :aria-label="`Ubah peran ${p.nama}`" class="grid h-9 w-9 place-items-center rounded-lg text-biru hover:bg-blue-50 dark:hover:bg-blue-950/40" @click="ubahPeranDi = p"><Ikon nama="UserCog" :ukuran="17" /></button>
+            <button type="button" :class="['grid h-9 w-9 place-items-center rounded-lg', p.uid === auth.pengguna?.uid ? 'invisible' : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40']" :disabled="p.uid === auth.pengguna?.uid || mereset === p.uid" title="Reset password (password sementara)" @click="resetPassword(p)">
+              <Ikon nama="KeyRound" :ukuran="17" :class="mereset === p.uid && 'animate-pulse'" />
+            </button>
+            <button type="button" @click="alihAktif(p)" :title="p.aktif === false ? 'Aktifkan' : 'Nonaktifkan'"
+                    :class="['grid h-9 w-9 place-items-center rounded-lg', p.aktif === false ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40']">
+              <Ikon nama="Power" :ukuran="17" />
+            </button>
+            <button type="button" title="Hapus akun" :aria-label="`Hapus akun ${p.nama}`" :disabled="p.uid === auth.pengguna?.uid" :class="['grid h-9 w-9 place-items-center rounded-lg', p.uid === auth.pengguna?.uid ? 'invisible' : 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40']" @click="hapusAkun(p)">
+              <Ikon nama="Trash2" :ukuran="17" />
             </button>
           </div>
-          <button v-if="p.uid !== auth.pengguna?.uid" type="button" @click="resetPassword(p)" title="Reset password (password sementara)" :disabled="mereset === p.uid"
-                  class="grid h-9 w-9 place-items-center rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40">
-            <Ikon nama="KeyRound" :ukuran="17" :class="mereset === p.uid && 'animate-pulse'" />
-          </button>
-          <button type="button" @click="alihAktif(p)" :title="p.aktif === false ? 'Aktifkan' : 'Nonaktifkan'"
-                  :class="['grid h-9 w-9 place-items-center rounded-lg', p.aktif === false ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40']">
-            <Ikon nama="Power" :ukuran="17" />
-          </button>
-          <button v-if="p.uid !== auth.pengguna?.uid" type="button" title="Hapus akun" :aria-label="`Hapus akun ${p.nama}`" class="grid h-9 w-9 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapusAkun(p)">
-            <Ikon nama="Trash2" :ukuran="17" />
-          </button>
         </li>
       </ul>
       <p class="flex gap-2 border-t border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700">

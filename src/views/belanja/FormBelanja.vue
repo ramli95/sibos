@@ -317,6 +317,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               <p class="font-semibold leading-snug">{{ it.nama }}</p>
               <p class="text-xs text-slate-500"><span class="angka">{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}</span><template v-if="it.harga_ssh"> · SSH <span :class="it.harga > it.harga_ssh ? 'text-rose-600' : ''">{{ rupiah(it.harga_ssh) }}</span></template></p>
               <p class="kode truncate text-[11px] text-slate-500">{{ it.kode_kegiatan }} · {{ it.kode_rekening }} · {{ it.uraian_rkas }}<span v-if="it.luar_rkas" class="ml-1 rounded bg-amber-100 px-1 font-sans font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span></p>
+              <span class="mt-1 inline-flex items-center gap-1 rounded-md bg-[#22A08D]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#1c8a79] dark:text-teal-300"><Ikon nama="Layers" :ukuran="11" /> {{ KATEGORI_LABEL[it.kategori] || 'Operasional' }}</span>
               <p v-if="lewatPagu[i]?.lewat" class="mt-1 text-xs font-semibold text-rose-600">Melebihi sisa pagu uraian ({{ rupiah(lewatPagu[i].sisa) }})</p>
             </div>
           </div>
@@ -468,16 +469,16 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Peringatan & simpan -->
       <div v-for="(w, i) in peringatan" v-show="langkah === 4" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon :nama="w.ikon" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
 
-      <div class="kartu sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 shadow-lg lg:bottom-4">
+      <div class="bilah-melayang sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1">
           <p class="text-xs text-slate-500">{{ items.length }} item · {{ dokumen.length }} dokumen</p>
           <p class="angka text-lg font-extrabold">{{ rupiah(total) }}</p>
         </div>
         <p v-if="galat.length" class="hidden max-w-xs text-xs text-rose-600 sm:block">{{ galat[0] }}</p>
-        <button v-if="langkah > 1" class="tombol-garis" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
-        <button v-else class="tombol-garis" @click="router.back()">Batal</button>
+        <button v-if="langkah > 1" class="tombol-garis bg-white dark:bg-slate-900" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
+        <button v-else class="tombol-garis bg-white dark:bg-slate-900" @click="router.back()">Batal</button>
         <button v-if="langkah < 4" class="tombol bg-[#22A08D] text-white hover:bg-[#1c8a79]" @click="keLangkah(langkah + 1)"><span>Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
-        <button :class="langkah < 4 ? 'tombol-garis' : 'tombol-utama'" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
+        <button class="tombol-simpan" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
       </div>
     </template>
 

@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang } from '@/utils/format'
 import TtdKolom from './TtdKolom.vue'
 import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
-import { teksSumberDana, penerimaKwitansi, namaSumberDana, tahapTransaksi } from '@/utils/belanja'
+import { teksSumberDana, penerimaKwitansi, namaSumberDana, tahapTransaksi, snpKomponen } from '@/utils/belanja'
 
 const props = defineProps({
   b: { type: Object, required: true }, k: { type: Object, required: true },
@@ -22,8 +22,9 @@ const penerima = computed(() => {
   const x = penerimaKwitansi(props.b)
   return { jabatan: 'Yang menerima,', nama: x.nama, nip: x.sub ? '' : x.nip, sub: x.sub }
 })
-const snpTeks = computed(() => [...new Set(kodeKeg.value.map((x) => { const s = String(x).split('.')[0]; return NAMA_KODE_ARKAS[s] ? `${Number(s)}. ${NAMA_KODE_ARKAS[s]}` : '' }))].filter(Boolean).join('; '))
-const komponenTeks = computed(() => [...new Set(kodeKeg.value.map((x) => { const k = KOMPONEN_ARKAS[String(x).split('.')[1]]; return k ? `${k.huruf}. ${k.nama}` : '' }))].filter(Boolean).join('; '))
+const sk = computed(() => snpKomponen(props.b, kodeKeg.value.filter(Boolean).length ? kodeKeg.value : null))
+const snpTeks = computed(() => sk.value.snp)
+const komponenTeks = computed(() => sk.value.komponen)
 const pajak = computed(() => (props.grup.pajak || []).filter((p) => p.nilai))
 const r = (n) => rupiah(n, { tanpaRp: true })
 </script>
@@ -46,8 +47,7 @@ const r = (n) => rupiah(n, { tanpaRp: true })
         </td>
       </tr>
     </table>
-    <div class="judul polos" style="font-size: 1.15em; margin: 0.3cm 0 0">SPJ BOSP TAHUN {{ tahun || b.tahun }}</div>
-    <div class="judul polos" style="font-size: 1.5em; letter-spacing: 0.35em; margin: 0.05cm 0 0.3cm">KWITANSI</div>
+    <div class="judul polos" style="font-size: 1.6em; letter-spacing: 0.35em; margin: 0.35cm 0 0.3cm">KWITANSI</div>
     <table class="isian" style="width: 100%">
       <tr><td class="lb" style="width: 3.6cm">Sudah terima dari</td><td class="tt">:</td><td>Bendahara BOSP {{ k.sekolah.nama }}</td></tr>
       <tr><td class="lb">Uang sebanyak</td><td class="tt">:</td><td><div class="kotak-ganda tebal miring">{{ terbilang(total) }}</div></td></tr>
@@ -61,8 +61,8 @@ const r = (n) => rupiah(n, { tanpaRp: true })
       </tr>
       <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ kodeKeg.map((x) => `${x} ${namaKeg(x)}`.trim()).join('; ') }}</td></tr>
       <tr><td class="lb">Rekening Belanja</td><td class="tt">:</td><td>{{ kodeRek.map((x) => `${x} ${namaRek(x)}`.trim()).join('; ') }}</td></tr>
-      <tr v-if="snpTeks"><td class="lb">Standar (SNP)</td><td class="tt">:</td><td>{{ snpTeks }}</td></tr>
-      <tr v-if="komponenTeks"><td class="lb">Komponen BOSP</td><td class="tt">:</td><td>{{ komponenTeks }}</td></tr>
+      <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td>{{ snpTeks || "—" }}</td></tr>
+      <tr><td class="lb">Komponen BOSP</td><td class="tt">:</td><td>{{ komponenTeks || "—" }}</td></tr>
       <tr><td class="lb">Sumber Dana</td><td class="tt">:</td><td>{{ teksSumberDana(b) }}</td></tr>
     </table>
     <table style="width: 100%; margin-top: 0.3cm; border-collapse: collapse">

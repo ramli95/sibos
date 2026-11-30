@@ -169,10 +169,10 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
     </div>
 
     <div v-if="pilih.size" class="sticky bottom-20 z-20 lg:bottom-4">
-      <div class="kartu flex flex-wrap items-center gap-3 border-2 border-biru/30 p-3 shadow-xl">
+      <div class="bilah-melayang flex flex-wrap items-center gap-3 p-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Landmark" :ukuran="19" /></span>
         <div class="min-w-0 flex-1"><p class="text-sm font-bold">{{ pilih.size }} kewajiban dipilih</p><p class="angka text-xs text-slate-500">{{ rupiah(jml(terpilih)) }} · satu kode billing</p></div>
-        <button class="tombol-garis" @click="pilih = new Set()">Batal</button>
+        <button class="tombol-garis bg-white dark:bg-slate-900" @click="pilih = new Set()">Batal</button>
         <button class="tombol-utama" @click="setorBaru"><Ikon nama="Landmark" :ukuran="17" /> Catat setoran</button>
       </div>
     </div>

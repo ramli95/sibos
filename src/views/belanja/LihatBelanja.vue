@@ -22,7 +22,7 @@ import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import { useKas } from '@/stores/kas'
-import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran } from '@/utils/belanja'
+import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi } from '@/utils/belanja'
 import { WARNA_PAJAK } from '@/config/pajak'
 
 const route = useRoute()
@@ -267,6 +267,11 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="min-w-0 space-y-5">
+          <div v-if="!kodeKegiatanTransaksi(b).length" class="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            <Ikon nama="TriangleAlert" :ukuran="18" class="shrink-0" />
+            <span class="min-w-0 flex-1">Belum dikaitkan ke uraian RKAS, jadi <b>Standar (SNP)</b> dan <b>Komponen BOSP</b> di sampul &amp; kwitansi masih kosong.</span>
+            <RouterLink v-if="auth.bisa('belanja')" :to="honor ? `/belanja/honor/ubah/${b.id}` : `/belanja/ubah/${b.id}`" class="tombol bg-amber-500 px-3 py-1.5 text-white hover:bg-amber-600"><Ikon nama="Link" :ukuran="15" /> Kaitkan</RouterLink>
+          </div>
           <!-- Item / penerima -->
           <section class="kartu p-4 sm:p-5">
             <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon :nama="honor ? 'Users' : 'Package'" :ukuran="17" /></span> {{ honor ? 'Penerima' : 'Item' }}</h2>

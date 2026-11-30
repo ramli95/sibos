@@ -43,6 +43,14 @@
 @utility tombol-utama {
   @apply tombol bg-biru text-white hover:bg-blue-700 shadow-sm shadow-biru/30;
 }
+/* Bilah tombol melayang (Perbaikan 5): biru lembut ARKAS */
+@utility bilah-melayang {
+  @apply rounded-2xl border border-blue-200 bg-blue-50/95 shadow-lg shadow-biru/10 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95;
+}
+/* Tombol Simpan yang kontras */
+@utility tombol-simpan {
+  @apply tombol bg-biru font-bold text-white shadow-md shadow-biru/40 ring-2 ring-blue-300 hover:bg-blue-800 dark:ring-blue-500/60;
+}
 @utility tombol-garis {
   @apply tombol border border-slate-300 bg-white text-slate-700 hover:bg-slate-50
     dark:border-slate-600 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800;

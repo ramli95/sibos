@@ -128,10 +128,10 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
     <p class="text-xs text-slate-500">Rangkuman ini disusun dari peraturan dan penjelasan DJP; bukan nasihat pajak. Bila ragu atas perlakuan suatu transaksi, konfirmasikan ke KPP Pratama setempat, lalu sesuaikan tabel ini.</p>
 
     <div v-if="auth.isAdmin" class="sticky bottom-20 z-10 lg:bottom-4">
-      <div class="kartu flex flex-wrap items-center gap-2 p-3 shadow-lg">
+      <div class="bilah-melayang flex flex-wrap items-center gap-2 p-3">
         <p class="min-w-0 flex-1 text-sm text-slate-500">{{ berubah ? 'Ada perubahan belum disimpan.' : 'Tarif sesuai yang tersimpan.' }}</p>
         <button class="tombol-garis" @click="bawaan"><Ikon nama="Undo2" :ukuran="16" class="text-biru" /> Bawaan</button>
-        <button class="tombol-utama" :disabled="!berubah || menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan aturan</button>
+        <button class="tombol-simpan" :disabled="!berubah || menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan aturan</button>
       </div>
     </div>
   </div>

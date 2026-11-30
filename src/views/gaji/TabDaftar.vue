@@ -67,11 +67,11 @@ const KOLOM = [
   ['potongan', 'Jumlah Potongan'], ['bersih', 'Gaji Bersih'],
 ]
 const kolomCetak = computed(() => [
-  { judul: 'Nama', nilai: (r) => r.nama, lebar: '4cm' },
-  { judul: 'NIP', nilai: (r) => r.nip, lebar: '2.9cm', kode: true },
-  { judul: 'Gol/ MKG', nilai: (r) => `${r.golongan} / ${r.mkg ?? '-'}`, lebar: '1.4cm', rata: 'tengah' },
-  { judul: 'K/A/J', nilai: (r) => `${r.kawin}/${r.anak}/${r.jiwa}`, lebar: '1.1cm', rata: 'tengah' },
-  ...KOLOM.map(([k, j]) => ({ judul: j, nilai: (r) => r[k] || 0, uang: true, jumlah: true })),
+  { judul: 'Nama / NIP', nilai: (r) => `${r.nama}${r.nip ? `\n${r.nip}` : ''}`, lebar: '3.6cm' },
+  { judul: 'Gol/ MKG', nilai: (r) => `${r.golongan} / ${r.mkg ?? '-'}`, lebar: '1.1cm', rata: 'tengah' },
+  { judul: 'K/A/J', nilai: (r) => `${r.kawin}/${r.anak}/${r.jiwa}`, lebar: '0.9cm', rata: 'tengah' },
+  // Kolom yang seluruhnya nol tidak dicetak agar tabel muat di F4 mendatar
+  ...KOLOM.filter(([k]) => ['kotor', 'potongan', 'bersih', 'gaji_pokok'].includes(k) || gaji.baris.some((r) => Number(r[k]))).map(([k, j]) => ({ judul: j, nilai: (r) => r[k] || 0, uang: true, jumlah: true })),
 ])
 const ringkasan = computed(() => [['Jumlah pegawai', `${gaji.baris.length} orang`], ['Jumlah gaji kotor', jml.value.kotor], ['Jumlah potongan', jml.value.potongan], ['Jumlah gaji bersih', jml.value.bersih]])
 async function excel() {
@@ -176,7 +176,7 @@ async function excel() {
     </div>
 
     <CetakBuku v-if="cetak" :judul="`Daftar Gaji Bulan ${namaBulan}`" :nama-berkas="`Daftar Gaji ${gaji.periode}`" :subjudul="'PNS dan PPPK'" :kolom="kolomCetak" :baris="gaji.baris"
-               :ringkasan="ringkasan" :tanggal="`${gaji.periode}-01`" kecil excel
+               :ringkasan="ringkasan" :tanggal="`${gaji.periode}-01`" mini excel
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui, Kepala Sekolah' }" :ttd-kanan="{ jabatan: 'bendahara_gaji', label: 'Bendahara Gaji' }"
                @tutup="cetak = false" @excel="excel" />
   </div>
