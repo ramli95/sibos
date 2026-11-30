@@ -1,7 +1,7 @@
 <script setup>
 // Lembar uji cetak: kop, huruf, margin, tabel, penggaris 10 cm, dan tanda tangan.
 import { ref, computed, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatCetak, simpanCetak, CETAK_AWAL } from '@/services/cetak'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '@/components/Ikon.vue'

@@ -1,7 +1,7 @@
 // Layanan data Fase 7: papan informasi publik, template & riwayat WhatsApp, berita acara serah terima,
 // catatan kas sekolah, dan catatan pribadi bendahara. Mode Pratinjau memakai penyimpanan di memori.
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteDoc, setDoc } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteDoc, setDoc } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 
 const memori = {} // { koleksi: Map(id → data) } untuk Mode Pratinjau
 const wadah = (k) => (memori[k] ??= new Map())

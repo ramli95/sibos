@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatPejabat, simpanPejabat, hapusPejabat, pejabatPada, tumpangTindih, namaPejabat } from '@/services/pejabat'
 import { muatPegawai } from '@/services/master'
 import { PEJABAT_AWAL, JABATAN } from '@/config/sekolahAwal'

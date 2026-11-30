@@ -1,6 +1,6 @@
 // Memanggil penghubung Google Apps Script (unggah Drive, cadangan, reset password).
 // URL disimpan di Firestore sistem/penghubung, jadi bisa diganti tanpa mengubah kode.
-import { auth, modePratinjau } from './firebase'
+import { auth, modePratinjau } from './supabase'
 import { bacaPenghubung } from './sistem'
 
 let urlTersimpan = null

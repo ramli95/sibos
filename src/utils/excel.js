@@ -1,7 +1,7 @@
 // Ekspor & baca Excel (ExcelJS dimuat saat dibutuhkan agar aplikasi tetap ringan).
 // Lembar ekspor siap cetak: kertas F4/Folio, Times New Roman, margin kiri 3 cm (portrait) / 2 cm.
-import { doc, getDoc } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { doc, getDoc } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { SEKOLAH_AWAL } from '@/config/sekolahAwal'
 import { tanggalPanjang } from './format'
 

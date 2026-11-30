@@ -1,6 +1,6 @@
 // Pejabat penanda tangan per periode. Dokumen memakai pejabat yang menjabat pada tanggal dokumen.
-import { collection, doc, getDocs, writeBatch, serverTimestamp } from 'firebase/firestore'
-import { db, auth } from './firebase'
+import { collection, doc, getDocs, writeBatch, serverTimestamp } from '@/services/basisdata'
+import { db, auth } from './supabase'
 
 export const KOLOM_PEJABAT = ['jabatan', 'id_pegawai', 'nama', 'gelar', 'pangkat', 'nip', 'alamat', 'telepon', 'mulai', 'sampai', 'tanda_tangan']
 

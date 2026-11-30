@@ -1,29 +1,29 @@
 /**
  * SIBOS Penghubung — Google Apps Script
- * Dipasang di akun Bendahara (pemilik proyek Firebase sibos19 dan folder Drive SIBOS).
- * Tugas: unggah berkas ke Drive, reset password pengguna tanpa email, cadangan otomatis,
- * notifikasi push (Firebase Cloud Messaging), penghapusan log aktivitas lebih dari 6 bulan,
- * dan pengingat KGB H-30 setiap pagi (v7, Fase 6). v8: sel panjang (logo base64) tidak lagi menggagalkan cadangan.
- * v9 (Fase 7): catatan pribadi bendahara tidak ikut dicadangkan (folder Drive bisa berpindah saat serah terima).
+ * Dipasang di akun Bendahara (pemilik folder Drive SIBOS).
+ * Tugas: unggah berkas ke Drive, cadangan otomatis harian/mingguan ke Google Sheets & JSON,
+ * penghapusan log aktivitas lebih dari 6 bulan, dan pengingat KGB H-30 setiap pagi (lonceng SIBOS).
+ * v10 (Des 2026): database pindah dari Firebase ke Supabase. Reset password kini di SIBOS (fungsi database),
+ *   notifikasi push dihapus. Kunci rahasia Supabase disimpan di Script Properties: SUPABASE_KUNCI_RAHASIA.
+ *   Cadangan harian juga menjaga proyek Supabase gratis tetap aktif (tidak "tertidur").
  */
 const KONFIG = {
-  PROYEK: 'sibos19',
-  API_KEY: 'AIzaSyAmo_jbCD_o9Uvijyo8PCl3BNyHqCicwvw',
+  SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
+  SUPABASE_KUNCI_PUBLIK: 'sb_publishable_fcAMovhqPw69EFi17ByAeQ_xelv-iLH',
   FOLDER_INDUK: '12G033COl3Cny9yenJOvxgQ16ilwaeM7p',
   ZONA: 'Asia/Makassar',
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 9;
-const FS = 'https://firestore.googleapis.com/v1/projects/' + KONFIG.PROYEK + '/databases/(default)/documents';
-const SUBKOLEKSI = ['rahasia', 'item', 'penerima', 'dokumen', 'uraian', 'bagian', 'potong', 'foto'];
+const VERSI = 10;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
+const POLA_WAKTU = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 
 /* ======================= PINTU MASUK ======================= */
 
 function doGet() {
-  return balas({ ok: true, layanan: 'SIBOS Penghubung', versi: VERSI });
+  return balas({ ok: true, layanan: 'SIBOS Penghubung', versi: VERSI, database: 'Supabase' });
 }
 
 function doPost(e) {
@@ -44,14 +44,11 @@ function doPost(e) {
       case 'cadangkan':
         wajibAdmin(p);
         return balas(cadangkan('manual', p.email));
-      case 'reset_password':
-        wajibAdmin(p);
-        return balas(resetPassword(m.uid, p));
       case 'cek_kgb':
         wajibAdmin(p);
         return balas({ ok: true, hasil: pengingatKgb(true) });
-      case 'uji_push':
-        return balas({ ok: true, terkirim: kirimPush(p.uid, 'Uji notifikasi SIBOS', 'Notifikasi push berhasil diterima di perangkat ini.') });
+      case 'reset_password':
+        throw new Error('Reset password kini langsung dari SIBOS. Muat ulang halaman SIBOS lalu ulangi.');
       default:
         throw new Error('Aksi tidak dikenal: ' + m.aksi);
     }
@@ -66,17 +63,19 @@ function balas(o) {
 
 /* ======================= KEAMANAN ======================= */
 
-// Memastikan permintaan berasal dari pengguna SIBOS yang sedang login dan aktif
+// Memastikan permintaan berasal dari pengguna SIBOS yang sedang login (token Supabase) dan aktif
 function periksaToken(idToken) {
   if (!idToken) throw new Error('Belum login.');
-  const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + KONFIG.API_KEY, {
-    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true,
+  const r = UrlFetchApp.fetch(KONFIG.SUPABASE_URL + '/auth/v1/user', {
+    method: 'get', muteHttpExceptions: true,
+    headers: { apikey: KONFIG.SUPABASE_KUNCI_PUBLIK, Authorization: 'Bearer ' + idToken },
   });
   if (r.getResponseCode() !== 200) throw new Error('Sesi login tidak sah atau kedaluwarsa. Silakan masuk ulang.');
-  const u = JSON.parse(r.getContentText()).users[0];
-  const prof = bacaDok('pengguna/' + u.localId);
+  const u = JSON.parse(r.getContentText());
+  const uid = (u.app_metadata && u.app_metadata.uid_sibos) || u.id;
+  const prof = bacaDok('pengguna/' + uid);
   if (!prof || prof.aktif !== true) throw new Error('Akun tidak aktif.');
-  return { uid: u.localId, email: u.email, nama: prof.nama, peran: prof.peran || [] };
+  return { uid: uid, email: u.email, nama: prof.nama, peran: prof.peran || [] };
 }
 
 function wajibAdmin(p) {
@@ -111,26 +110,6 @@ function ambilFolder(induk, nama) {
   return it.hasNext() ? it.next() : induk.createFolder(nama);
 }
 
-/* ======================= RESET PASSWORD ======================= */
-
-function resetPassword(uid, p) {
-  if (!uid) throw new Error('Pengguna belum dipilih.');
-  if (uid === p.uid) throw new Error('Gunakan menu Ganti password untuk akun sendiri.');
-  const target = bacaDok('pengguna/' + uid);
-  if (!target) throw new Error('Pengguna tidak ditemukan.');
-  const sandi = buatSandi();
-  panggilGoogle('https://identitytoolkit.googleapis.com/v1/projects/' + KONFIG.PROYEK + '/accounts:update', 'post', { localId: uid, password: sandi });
-  tulisDok('pengguna/' + uid, { wajib_ganti_password: true, diubah: new Date(), diubah_oleh: p.uid });
-  tambahLog(p.uid, 'reset_password', 'Reset password ' + target.nama + ' (password sementara)', 'pengguna', uid);
-  return { ok: true, username: target.username, password: sandi };
-}
-
-function buatSandi() {
-  const h = 'abcdefghjkmnpqrstuvwxyz';
-  const acak = function (s) { return s.charAt(Math.floor(Math.random() * s.length)); };
-  return acak(h).toUpperCase() + acak(h) + acak(h) + ('000' + Math.floor(Math.random() * 10000)).slice(-4) + acak(h);
-}
-
 /* ======================= CADANGAN ======================= */
 
 function cadanganHarian() {
@@ -140,11 +119,11 @@ function cadanganHarian() {
   try { hapusLogLama(); } catch (e) { kabariAdmin('Pembersihan log gagal', String(e.message || e)); }
 }
 
-/* ======================= PENGINGAT KGB (v7) ======================= */
+/* ======================= PENGINGAT KGB ======================= */
 
 // Dijalankan setiap pagi. KGB jatuh tempo = TMT KGB terakhir + 2 tahun (data Kepegawaian).
 // Pegawai yang jatuh temponya 0–30 hari lagi (atau sudah lewat ≤ 60 hari) dikabarkan sekali per jatuh tempo
-// kepada semua Bendahara (lonceng SIBOS + push). Catatan yang sudah dikabarkan disimpan di sistem/kgb.
+// kepada semua Bendahara (lonceng SIBOS). Catatan yang sudah dikabarkan disimpan di sistem/kgb.
 function pengingatHarian() {
   try { pengingatKgb(false); } catch (e) { kabariAdmin('Pengingat KGB gagal', String(e.message || e)); }
 }
@@ -153,9 +132,7 @@ function pengingatKgb(paksa) {
   const hariIni = Utilities.formatDate(new Date(), KONFIG.ZONA, 'yyyy-MM-dd');
   const status = bacaDok('sistem/kgb') || {};
   const sudah = status.dikabari || {};
-  const docs = (panggilGoogle(FS + ':runQuery', 'post', { structuredQuery: { from: [{ collectionId: 'pegawai' }] } }) || [])
-    .filter(function (x) { return x.document; })
-    .map(function (x) { const d = dariFs(x.document.fields || {}); d.id = x.document.name.split('/').pop(); return d; });
+  const docs = ambilKoleksi('pegawai').map(function (x) { const d = x.data; d.id = x.id; return d; });
   const daftar = [];
   docs.forEach(function (p) {
     if (p.aktif === false || ['PNS', 'PPPK'].indexOf(p.status_kepegawaian) < 0 || !p.tmt_kgb_terakhir) return;
@@ -183,23 +160,10 @@ function pengingatKgb(paksa) {
 
 /* ======================= PEMBERSIHAN LOG ======================= */
 
-// Menghapus log_aktivitas yang waktunya lebih lama dari KONFIG.SIMPAN_LOG_BULAN bulan
 function hapusLogLama() {
   const batas = new Date();
   batas.setMonth(batas.getMonth() - KONFIG.SIMPAN_LOG_BULAN);
-  let total = 0;
-  for (let putaran = 0; putaran < 50; putaran++) {
-    const q = { structuredQuery: {
-      from: [{ collectionId: 'log_aktivitas' }],
-      where: { fieldFilter: { field: { fieldPath: 'waktu' }, op: 'LESS_THAN', value: { timestampValue: batas.toISOString() } } },
-      limit: 400,
-    } };
-    const docs = (panggilGoogle(FS + ':runQuery', 'post', q) || []).filter(function (x) { return x.document; });
-    if (!docs.length) break;
-    panggilGoogle(FS + ':commit', 'post', { writes: docs.map(function (x) { return { delete: x.document.name }; }) });
-    total += docs.length;
-    if (docs.length < 400) break;
-  }
+  const total = Number(sb('post', 'rpc/sibos_hapus_log_lama', { p_batas: batas.toISOString() })) || 0;
   tulisDok('sistem/cadangan', { log_dihapus_terakhir: total, log_dibersihkan: new Date(), log_batas: batas });
   Logger.log('Log dihapus: ' + total + ' (sebelum ' + batas.toISOString() + ')');
   return total;
@@ -213,20 +177,24 @@ function cadangkan(jenis, oleh) {
     const tahun = Utilities.formatDate(mulai, KONFIG.ZONA, 'yyyy');
     const ss = ambilSpreadsheet(folderCadangan, 'SIBOS Cadangan ' + tahun);
 
-    const koleksi = daftarKoleksi();
+    // Kelompokkan per nama koleksi (subkoleksi digabung per namanya, mis. semua "bagian" RKAS)
+    const kelompok = {};
+    ambilSemuaDokumen().forEach(function (b) {
+      const p = b.jalur.split('/');
+      const id = p.length > 2 ? p[p.length - 2] : p[0];
+      if (KECUALI_CADANGAN.indexOf(p[0]) >= 0) return;
+      (kelompok[id] = kelompok[id] || []).push({ jalur: b.jalur, data: b.data || {}, diperbarui: b.diperbarui });
+    });
+
     const semua = {};
     let jumlah = 0;
-    koleksi.forEach(function (id) {
-      if (KECUALI_CADANGAN.indexOf(id) >= 0) return;
-      let docs = ambilSemua(id);
-      if (!docs.length) return;
+    Object.keys(kelompok).sort().forEach(function (id) {
+      let docs = kelompok[id];
       // Foto belanja: gambarnya sudah diarsipkan di Drive, cadangan cukup keterangan & tautan (tanpa isi gambar)
       if (id === 'foto') docs = docs.map(function (d) { const x = {}; Object.keys(d.data).forEach(function (k) { if (k !== 'data') x[k] = d.data[k]; }); return { jalur: d.jalur, data: x, diperbarui: d.diperbarui }; });
       semua[id] = docs;
       jumlah += docs.length;
-      // RKAS disimpan per SNP (rkas/{versi}/bagian/{snp}.butir) → di Sheets satu baris per uraian
       if (id === 'bagian') tulisLembar(ss, 'rkas_uraian', ratakanButir(docs));
-      // SSH disimpan per potong (ssh/{sumber}/potong/{n}.butir) → di Sheets satu baris per item
       else if (id === 'potong') tulisLembar(ss, 'ssh_item', ratakanButir(docs));
       else if (id === 'foto') tulisLembar(ss, 'belanja_foto', docs);
       else tulisLembar(ss, id, docs);
@@ -253,40 +221,6 @@ function cadangkan(jenis, oleh) {
     }
     throw err;
   }
-}
-
-function daftarKoleksi() {
-  const ids = [];
-  let token = '';
-  do {
-    const r = panggilGoogle(FS + ':listCollectionIds', 'post', { pageSize: 100, pageToken: token || undefined }) || {};
-    (r.collectionIds || []).forEach(function (x) { ids.push(x); });
-    token = r.nextPageToken || '';
-  } while (token);
-  SUBKOLEKSI.forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); });
-  return ids;
-}
-
-// Semua dokumen satu koleksi (termasuk subkoleksi bernama sama), 500 per halaman
-function ambilSemua(idKoleksi) {
-  const hasil = [];
-  let setelah = null;
-  while (true) {
-    const q = { structuredQuery: {
-      from: [{ collectionId: idKoleksi, allDescendants: true }],
-      orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
-      limit: 500,
-    } };
-    if (setelah) q.structuredQuery.startAt = { values: [{ referenceValue: setelah }], before: false };
-    const r = panggilGoogle(FS + ':runQuery', 'post', q) || [];
-    const docs = r.filter(function (x) { return x.document; }).map(function (x) { return x.document; });
-    docs.forEach(function (d) {
-      hasil.push({ jalur: d.name.split('/documents/')[1], data: dariFs(d.fields || {}), diperbarui: d.updateTime });
-    });
-    if (docs.length < 500) break;
-    setelah = docs[docs.length - 1].name;
-  }
-  return hasil;
 }
 
 function ambilSpreadsheet(folder, nama) {
@@ -326,6 +260,7 @@ const BATAS_SEL = 45000;
 function keSel(v) {
   if (v === null || v === undefined) return '';
   if (v instanceof Date) return Utilities.formatDate(v, KONFIG.ZONA, 'yyyy-MM-dd HH:mm:ss');
+  if (typeof v === 'string' && POLA_WAKTU.test(v)) return Utilities.formatDate(new Date(v), KONFIG.ZONA, 'yyyy-MM-dd HH:mm:ss');
   const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
   if (/^data:[a-z]+\/[a-z0-9.+-]+;base64,/i.test(s)) return '[gambar ' + Math.round(s.length / 1024) + ' KB — lengkap di cadangan JSON]';
   if (s.length > BATAS_SEL) return s.slice(0, BATAS_SEL) + ' …[terpotong, ' + s.length + ' karakter — lengkap di cadangan JSON]';
@@ -347,7 +282,7 @@ function tulisRingkasan(ss, semua, waktu, jenis, oleh) {
 function simpanJson(folderCadangan, semua, waktu) {
   const folder = ambilFolder(folderCadangan, 'JSON');
   const nama = 'SIBOS-cadangan-' + Utilities.formatDate(waktu, KONFIG.ZONA, 'yyyy-MM-dd-HHmm') + '.json';
-  const f = folder.createFile(nama, JSON.stringify({ dibuat: waktu, proyek: KONFIG.PROYEK, data: semua }), 'application/json');
+  const f = folder.createFile(nama, JSON.stringify({ dibuat: waktu, proyek: KONFIG.SUPABASE_URL, data: semua }), 'application/json');
   // Simpan 12 versi terakhir; yang lebih lama dipindah ke Sampah (masih bisa dipulihkan 30 hari)
   const daftar = [];
   const it = folder.getFiles();
@@ -360,13 +295,14 @@ function simpanJson(folderCadangan, semua, waktu) {
 /* ======================= PENYIAPAN (jalankan sekali) ======================= */
 
 function siapkan() {
+  if (!kunciRahasia()) throw new Error('Isi dulu Script Properties: SUPABASE_KUNCI_RAHASIA (Project Settings → Properti skrip).');
   const induk = DriveApp.getFolderById(KONFIG.FOLDER_INDUK);
   const tahun = Utilities.formatDate(new Date(), KONFIG.ZONA, 'yyyy');
   ambilFolder(induk, 'Kepegawaian');
   ambilFolder(induk, 'Cadangan');
   ambilFolder(ambilFolder(induk, tahun), 'Pajak');
   const sekolah = bacaDok('sekolah/profil');
-  if (!sekolah) throw new Error('Profil sekolah belum ada di Firestore. Jalankan Penyiapan Awal di SIBOS dulu.');
+  if (!sekolah) throw new Error('Profil sekolah belum ada di Supabase. Jalankan Pindah Data di SIBOS dulu.');
   pasangPemicu();
   const h = cadangkan('manual', 'siapkan');
   Logger.log('BERHASIL. Sekolah: ' + sekolah.nama_arkas + ' | ' + h.jumlah_dokumen + ' dokumen dicadangkan | ' + h.tautan_sheet);
@@ -378,103 +314,84 @@ function pasangPemicu() {
   ScriptApp.newTrigger('pengingatHarian').timeBased().everyDays(1).atHour(7).nearMinute(0).inTimezone(KONFIG.ZONA).create();
 }
 
-/* ======================= FIRESTORE REST ======================= */
+/* ======================= SUPABASE REST ======================= */
 
-function panggilGoogle(url, metode, isi) {
-  const o = {
-    method: metode || 'get', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': KONFIG.PROYEK },
-  };
+function kunciRahasia() {
+  return PropertiesService.getScriptProperties().getProperty('SUPABASE_KUNCI_RAHASIA') || '';
+}
+
+// Panggilan REST dengan kunci rahasia (melewati RLS; hanya dipakai di server Apps Script ini)
+function sb(metode, jalur, isi, tambahanHeader) {
+  const kunci = kunciRahasia();
+  if (!kunci) throw new Error('Kunci rahasia Supabase belum diisi di Script Properties (SUPABASE_KUNCI_RAHASIA).');
+  const h = { apikey: kunci };
+  if (kunci.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + kunci; // kunci service_role lama (JWT)
+  Object.keys(tambahanHeader || {}).forEach(function (k) { h[k] = tambahanHeader[k]; });
+  const o = { method: metode || 'get', muteHttpExceptions: true, headers: h };
   if (isi !== undefined) { o.contentType = 'application/json'; o.payload = JSON.stringify(isi); }
-  const r = UrlFetchApp.fetch(url, o);
+  const r = UrlFetchApp.fetch(KONFIG.SUPABASE_URL + '/rest/v1/' + jalur, o);
   const kode = r.getResponseCode();
-  if (kode === 404) return null;
-  if (kode >= 300) throw new Error('Google API ' + kode + ': ' + r.getContentText().slice(0, 300));
+  if (kode >= 300) throw new Error('Supabase ' + kode + ': ' + r.getContentText().slice(0, 300));
   const teks = r.getContentText();
-  return teks ? JSON.parse(teks) : {};
+  return teks ? JSON.parse(teks) : null;
 }
 
 function bacaDok(jalur) {
-  const d = panggilGoogle(FS + '/' + jalur);
-  return d ? dariFs(d.fields || {}) : null;
+  const r = sb('get', 'dokumen?select=data&jalur=eq.' + encodeURIComponent(jalur));
+  return r && r.length ? r[0].data : null;
 }
 
+// Menggabungkan kolom ke dokumen (dibuat bila belum ada)
 function tulisDok(jalur, data) {
-  const mask = Object.keys(data).map(function (k) { return 'updateMask.fieldPaths=' + encodeURIComponent(k); }).join('&');
-  return panggilGoogle(FS + '/' + jalur + '?' + mask, 'patch', { fields: keFs(data) });
+  sb('post', 'rpc/sibos_tulis_layanan', { p_jalur: jalur, p_data: JSON.parse(JSON.stringify(data)), p_gabung: true });
+}
+
+function ambilKoleksi(koleksi) {
+  const hasil = [];
+  for (let dari = 0; ; dari += 1000) {
+    const r = sb('get', 'dokumen?select=id,jalur,data&koleksi=eq.' + encodeURIComponent(koleksi) + '&order=jalur.asc&offset=' + dari + '&limit=1000') || [];
+    r.forEach(function (x) { hasil.push(x); });
+    if (r.length < 1000) break;
+  }
+  return hasil;
+}
+
+function ambilSemuaDokumen() {
+  const hasil = [];
+  for (let dari = 0; ; dari += 500) {
+    const r = sb('get', 'dokumen?select=jalur,data,diperbarui&order=jalur.asc&offset=' + dari + '&limit=500') || [];
+    r.forEach(function (x) { hasil.push(x); });
+    if (r.length < 500) break;
+  }
+  return hasil;
+}
+
+function idAcak() {
+  return Utilities.getUuid().replace(/-/g, '').slice(0, 20);
 }
 
 function tambahLog(uid, aksi, keterangan, koleksi, id) {
-  panggilGoogle(FS + '/log_aktivitas', 'post', { fields: keFs({
+  tulisDok('log_aktivitas/' + idAcak(), {
     uid: uid, aksi: aksi, keterangan: keterangan, koleksi: koleksi, id_dokumen: id,
     sebelum: null, sesudah: null, waktu: new Date(), perangkat: 'Apps Script',
-  }) });
+  });
 }
 
+// Lonceng SIBOS untuk semua Bendahara aktif
 // opsi: { jenis: 'galat'|'peringatan'|'info'|'sukses', ikon: nama ikon Lucide, tautan: rute SIBOS mis. '/gaji/kgb' }
 function kabariAdmin(judul, isi, opsi) {
   const o = opsi || {};
-  const q = { structuredQuery: { from: [{ collectionId: 'pengguna' }], where: { fieldFilter: {
-    field: { fieldPath: 'peran' }, op: 'ARRAY_CONTAINS', value: { stringValue: 'bendahara' } } } } };
-  (panggilGoogle(FS + ':runQuery', 'post', q) || []).filter(function (x) { return x.document; }).forEach(function (x) {
-    const uid = x.document.name.split('/').pop();
-    panggilGoogle(FS + '/notifikasi', 'post', { fields: keFs({
-      uid: uid, jenis: o.jenis || 'galat', ikon: o.ikon || 'CloudUpload', judul: judul, isi: isi, tautan: o.tautan || null, waktu: new Date(), dibaca: false,
-    }) });
-    try { kirimPush(uid, judul, isi, o.tautan); } catch (e) { /* abaikan */ }
-  });
-}
-
-/* ======================= NOTIFIKASI PUSH (FCM) ======================= */
-
-// Mengirim push ke semua perangkat milik pengguna; token yang sudah tidak berlaku dihapus
-function kirimPush(uid, judul, isi, rute) {
-  const prof = bacaDok('pengguna/' + uid) || {};
-  const token = prof.token_fcm || [];
-  if (!token.length) return 0;
-  const tautan = 'https://ramli95.github.io/sibos/#' + (rute || '/notifikasi');
-  let terkirim = 0;
-  const sisa = [];
-  token.forEach(function (t) {
-    const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + KONFIG.PROYEK + '/messages:send', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': KONFIG.PROYEK },
-      payload: JSON.stringify({ message: {
-        token: t,
-        notification: { title: judul, body: isi },
-        webpush: { fcm_options: { link: tautan } },
-        data: { link: tautan },
-      } }),
+  const filter = encodeURIComponent(JSON.stringify({ peran: ['bendahara'] }));
+  (sb('get', 'dokumen?select=id,data&koleksi=eq.pengguna&data=cs.' + filter) || []).forEach(function (x) {
+    if (x.data && x.data.aktif === false) return;
+    tulisDok('notifikasi/' + idAcak(), {
+      uid: x.id, jenis: o.jenis || 'galat', ikon: o.ikon || 'CloudUpload', judul: judul, isi: isi, tautan: o.tautan || null, waktu: new Date(), dibaca: false,
     });
-    const kode = r.getResponseCode();
-    if (kode === 200) { terkirim++; sisa.push(t); }
-    else if (kode !== 404 && r.getContentText().indexOf('UNREGISTERED') < 0 && r.getContentText().indexOf('INVALID_ARGUMENT') < 0) sisa.push(t);
   });
-  if (sisa.length !== token.length) tulisDok('pengguna/' + uid, { token_fcm: sisa });
-  return terkirim;
 }
 
-function dariNilai(v) {
-  if ('stringValue' in v) return v.stringValue;
-  if ('integerValue' in v) return Number(v.integerValue);
-  if ('doubleValue' in v) return v.doubleValue;
-  if ('booleanValue' in v) return v.booleanValue;
-  if ('nullValue' in v) return null;
-  if ('timestampValue' in v) return new Date(v.timestampValue);
-  if ('mapValue' in v) return dariFs(v.mapValue.fields || {});
-  if ('arrayValue' in v) return (v.arrayValue.values || []).map(dariNilai);
-  if ('referenceValue' in v) return v.referenceValue;
-  if ('geoPointValue' in v) return v.geoPointValue;
-  return null;
+/** Uji sambungan dari editor Apps Script: Jalankan → ujiSupabase, lalu lihat Log eksekusi */
+function ujiSupabase() {
+  const s = bacaDok('sekolah/profil');
+  Logger.log(s ? 'Tersambung. Sekolah: ' + (s.nama_arkas || s.nama || '-') : 'Tersambung, tetapi profil sekolah belum ada (jalankan Pindah Data).');
 }
-function dariFs(f) { const o = {}; Object.keys(f).forEach(function (k) { o[k] = dariNilai(f[k]); }); return o; }
-function keNilai(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (v instanceof Date) return { timestampValue: v.toISOString() };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(keNilai) } };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  if (typeof v === 'object') return { mapValue: { fields: keFs(v) } };
-  return { stringValue: String(v) };
-}
-function keFs(o) { const f = {}; Object.keys(o).forEach(function (k) { f[k] = keNilai(o[k]); }); return f; }

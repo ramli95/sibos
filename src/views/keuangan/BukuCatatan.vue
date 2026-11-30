@@ -62,7 +62,7 @@ async function simpan() {
     const i = semua.value.findIndex((x) => x.id === id)
     if (i >= 0) semua.value[i] = { id, ...data }; else semua.value.push({ id, ...data })
     form.value = false
-  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: perbarui Firestore Rules Fase 7 terlebih dahulu.' : e.message, 'galat') }
+  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak menyimpan data ini.' : e.message, 'galat') }
 }
 async function hapus(x) {
   if (!confirm(`Hapus catatan "${x.uraian}"?`)) return

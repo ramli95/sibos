@@ -3,8 +3,8 @@
 // pegawai/{id}/rahasia/data, yang hanya bisa dibaca Bendahara (lihat firestore.rules).
 import {
   collection, doc, getDocs, getDoc, writeBatch, serverTimestamp, query, orderBy,
-} from 'firebase/firestore'
-import { db, auth } from './firebase'
+} from '@/services/basisdata'
+import { db, auth } from './supabase'
 
 export const KOLOM_PEGAWAI_UMUM = [
   'nip', 'nuptk', 'nama', 'gelar_depan', 'gelar', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',

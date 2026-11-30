@@ -2,7 +2,7 @@
 // Jendela pratinjau untuk buku kas/pajak: F4 (bawaan mendatar), Times New Roman, kop, tanda tangan KS & Bendahara
 // pada tanggal dokumen (pejabat yang menjabat pada tanggal itu).
 import { ref, computed, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'

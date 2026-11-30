@@ -8,8 +8,8 @@
 //   sekolah/aturan_gaji      → harga beras & persentase iuran (bisa diubah Bendahara)
 //   sekolah/tabel_gaji       → tabel gaji pokok yang berlaku { baris: [{ jenis, golongan, mkg, gaji_pokok }], dasar_pns, dasar_pppk, berlaku }
 // Log aktivitas tidak memuat nominal gaji (log dapat dibaca Kepala Sekolah).
-import { collection, doc, getDoc, getDocs, writeBatch, runTransaction, serverTimestamp, query, orderBy } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, writeBatch, runTransaction, serverTimestamp, query, orderBy } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { muatPegawai } from './master'
 import { muatPolaNomor } from './belanja'
 import { ATURAN_GAJI_AWAL } from '@/config/gaji'

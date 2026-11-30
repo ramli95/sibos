@@ -133,7 +133,8 @@ export const TAB_PENGATURAN = [
   { kunci: 'pejabat', judul: 'Pejabat per Periode', ikon: 'UserCheck', warna: '' },
   { kunci: 'pengguna', judul: 'Pengguna & Peran', ikon: 'UsersRound', warna: '' },
   { kunci: 'cetak', judul: 'Pengaturan Cetak', ikon: 'Printer', warna: '' },
-  { kunci: 'drive', judul: 'Drive, Cadangan & Notifikasi', ikon: 'HardDrive', warna: '' },
+  { kunci: 'drive', judul: 'Drive & Cadangan', ikon: 'HardDrive', warna: '' },
+  { kunci: 'database', judul: 'Database', ikon: 'DatabaseZap', warna: '' },
   { kunci: 'panduan', judul: 'Panduan Input', ikon: 'Compass', warna: '' },
 ]
 

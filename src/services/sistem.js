@@ -1,8 +1,8 @@
 // Layanan tingkat sistem: Penyiapan Awal (sekali) dan Serah Terima Bendahara (peralihan Admin).
 import {
   doc, collection, writeBatch, getDoc, getDocs, query, where, serverTimestamp, arrayUnion,
-} from 'firebase/firestore'
-import { db, auth } from './firebase'
+} from '@/services/basisdata'
+import { db, auth } from './supabase'
 import { SEKOLAH_AWAL, PEJABAT_AWAL, PEMILIK_AWAL, ID_FOLDER_DRIVE_AWAL } from '@/config/sekolahAwal'
 
 const kemarin = (yyyyMmDd) => {

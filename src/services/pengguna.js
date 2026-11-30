@@ -1,8 +1,7 @@
 // Kelola akun pengguna SIBOS (hanya Bendahara/Admin).
-import { initializeApp, deleteApp } from 'firebase/app'
-import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
-import { collection, doc, getDocs, orderBy, query, writeBatch, serverTimestamp, getDoc } from 'firebase/firestore'
-import { app, db, auth, DOMAIN_AKUN } from './firebase'
+import { createClient } from '@supabase/supabase-js'
+import { collection, doc, getDocs, orderBy, query, writeBatch, serverTimestamp, getDoc } from '@/services/basisdata'
+import { db, auth, DOMAIN_AKUN } from './supabase'
 
 export async function daftarPengguna() {
   const s = await getDocs(query(collection(db, 'pengguna'), orderBy('nama')))
@@ -18,9 +17,25 @@ export function passwordSementara() {
 }
 
 /**
- * Membuat akun baru tanpa mengeluarkan Admin yang sedang login:
- * akun dibuat lewat instance Firebase kedua, lalu profilnya ditulis oleh Admin.
+ * Membuat akun login Supabase tanpa mengeluarkan Admin yang sedang login (klien kedua tanpa sesi tersimpan).
+ * Syarat: di Supabase → Authentication → Sign In / Providers → Email, "Confirm email" dimatikan.
+ * Hasil: id akun Supabase.
  */
+export async function buatAkunLogin(emailLogin, sandi) {
+  const kedua = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KUNCI, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `sibos-pembuat-${Date.now()}` },
+  })
+  const { data, error } = await kedua.auth.signUp({ email: emailLogin, password: sandi })
+  if (error) {
+    if (/already|registered|exists/i.test(error.message)) throw new Error('Email ini sudah terdaftar di SIBOS.')
+    throw new Error(error.message)
+  }
+  if (!data.user || (data.user.identities && data.user.identities.length === 0)) throw new Error('Email ini sudah terdaftar di SIBOS.')
+  if (!data.session) throw new Error('Akun dibuat tetapi menunggu konfirmasi email. Matikan "Confirm email" di Supabase → Authentication → Email.')
+  await kedua.auth.signOut().catch(() => {})
+  return data.user.id
+}
+
 export async function buatPengguna({ username, nama, email, peran, nip }) {
   const u = username.trim().toLowerCase()
   if (!/^[a-z0-9._]{3,30}$/.test(u)) throw new Error('Username 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.')
@@ -28,18 +43,7 @@ export async function buatPengguna({ username, nama, email, peran, nip }) {
   const emailLogin = (email || '').trim().toLowerCase() || `${u}@${DOMAIN_AKUN}`
   const sandi = passwordSementara()
 
-  const kedua = initializeApp(app.options, `pembuat-akun-${Date.now()}`)
-  let uid
-  try {
-    const kred = await createUserWithEmailAndPassword(getAuth(kedua), emailLogin, sandi)
-    uid = kred.user.uid
-    await signOut(getAuth(kedua))
-  } catch (e) {
-    if (e.code === 'auth/email-already-in-use') throw new Error('Email ini sudah terdaftar di SIBOS.')
-    throw e
-  } finally {
-    await deleteApp(kedua)
-  }
+  const uid = await buatAkunLogin(emailLogin, sandi)
 
   const b = writeBatch(db)
   b.set(doc(db, 'pengguna', uid), {

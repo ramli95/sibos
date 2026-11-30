@@ -3,7 +3,7 @@
 // dan arsip yang diserahkan per tanggal serah terima. Disimpan di ba_serah_terima, dicetak F4.
 import InputAngka from '@/components/InputAngka.vue'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { muatSemua, simpanSatu, hapusSatu } from '@/services/catatan'
@@ -96,7 +96,7 @@ async function simpan() {
     const baris = { ...data, id: f.id }
     if (i >= 0) riwayat.value[i] = baris; else riwayat.value.unshift(baris)
     notif.kabari('Berita Acara tersimpan.')
-  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: perbarui Firestore Rules Fase 7 terlebih dahulu.' : e.message, 'galat') } finally { menyimpan.value = false }
+  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak menyimpan data ini.' : e.message, 'galat') } finally { menyimpan.value = false }
 }
 function buka(x) { Object.assign(f, kosong(), salin(x)) }
 function baru() { Object.assign(f, kosong()); isiPejabat() }

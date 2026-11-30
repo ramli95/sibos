@@ -1,7 +1,7 @@
 // Log aktivitas: setiap perubahan data tercatat (siapa, apa, kapan).
 // Log hanya bisa ditambah, tidak bisa diubah atau dihapus (dijaga Firestore Rules).
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
-import { auth, db, modePratinjau } from './firebase'
+import { addDoc, collection, serverTimestamp } from '@/services/basisdata'
+import { auth, db, modePratinjau } from './supabase'
 
 export async function catatAktivitas(aksi, keterangan, data = {}) {
   if (modePratinjau || !auth?.currentUser) return

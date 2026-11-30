@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatRekanan, muatPegawai, simpanRekanan, hapusRekanan } from '@/services/master'
 import { eksporExcel } from '@/utils/excel'
 import { formatWa } from '@/utils/validasi'

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { collection, query, where, limit, onSnapshot, doc, updateDoc, writeBatch } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { collection, query, where, limit, onSnapshot, doc, updateDoc, writeBatch } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 
 // Notifikasi lonceng (koleksi `notifikasi`, per pengguna) + pesan singkat (toast).
 export const useNotifikasi = defineStore('notifikasi', () => {

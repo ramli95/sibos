@@ -5,7 +5,7 @@
 import { ref, computed, watch } from 'vue'
 import { muatReferensi, simpanReferensi } from '@/services/referensi'
 import { NAMA_REKENING } from '@/services/rkas'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { eksporExcel } from '@/utils/excel'

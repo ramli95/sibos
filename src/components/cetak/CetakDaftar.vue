@@ -1,7 +1,7 @@
 <script setup>
 // Pratinjau cetak/unduh untuk daftar (pegawai, rekanan, log, referensi): kop + tabel + tanda tangan opsional.
 import { ref, computed, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'

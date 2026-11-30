@@ -1,56 +1,30 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useAuth } from '@/stores/auth'
-import { aktifkanPush, izinPush, pushDidukung } from '@/services/push'
-import { panggilPenghubung } from '@/services/penghubung'
 import { formatWaktuRelatif, tanggalPanjang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
 const notif = useNotifikasi()
 const auth = useAuth()
-const izin = ref('default')
-const sibuk = ref('')
 const saring = ref('semua')
-onMounted(() => { izin.value = izinPush() })
 
 const warna = { info: 'ikon-chip', sukses: 'ikon-chip-sukses', peringatan: 'ikon-chip-peringatan', galat: 'ikon-chip-bahaya' }
 const tampil = computed(() => notif.daftar.filter((n) => saring.value === 'semua' || !n.dibaca))
 
-async function aktifkan() {
-  sibuk.value = 'aktif'
-  try { await aktifkanPush(); izin.value = 'granted'; notif.kabari('Notifikasi aktif di perangkat ini.') }
-  catch (e) { notif.kabari(e.message, 'galat'); izin.value = izinPush() } finally { sibuk.value = '' }
-}
-async function uji() {
-  sibuk.value = 'uji'
-  try { const r = await panggilPenghubung('uji_push'); notif.kabari(r.terkirim ? `Notifikasi uji dikirim ke ${r.terkirim} perangkat.` : 'Belum ada perangkat yang mengaktifkan notifikasi.', r.terkirim ? 'sukses' : 'info') }
-  catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }
-}
 </script>
 
 <template>
   <div class="mx-auto max-w-3xl space-y-5">
-    <!-- Push di perangkat ini -->
+    <!-- Pemberitahuan di dalam SIBOS -->
     <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-biru p-5 text-white shadow">
       <Ikon nama="BellRing" :ukuran="90" class="absolute -bottom-4 -right-3 opacity-15" />
-      <div class="relative flex flex-wrap items-center gap-4">
-        <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Ikon nama="Smartphone" :ukuran="24" /></span>
+      <div class="relative flex items-center gap-4">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Ikon nama="Bell" :ukuran="24" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="text-lg font-bold">Notifikasi di perangkat ini</h2>
-          <p class="text-sm text-white/85">
-            <template v-if="!pushDidukung()">Peramban ini belum mendukung push. Di iPhone, pasang SIBOS ke Layar Utama dulu.</template>
-            <template v-else-if="izin === 'granted'">Aktif — pemberitahuan muncul walau SIBOS sedang ditutup.</template>
-            <template v-else-if="izin === 'denied'">Diblokir. Izinkan notifikasi untuk situs ini di pengaturan peramban.</template>
-            <template v-else>Terima pemberitahuan (cadangan gagal, tenggat laporan, pajak, KGB) di HP atau laptop.</template>
-          </p>
+          <h2 class="text-lg font-bold">Pemberitahuan SIBOS</h2>
+          <p class="text-sm text-white/85">Cadangan gagal, tenggat laporan, pajak, dan KGB muncul di lonceng ini setiap kali SIBOS dibuka.</p>
         </div>
-        <button v-if="pushDidukung() && izin !== 'denied'" class="tombol bg-white text-navy hover:bg-blue-50" :disabled="!!sibuk" @click="aktifkan">
-          <Ikon :nama="sibuk === 'aktif' ? 'RefreshCw' : 'Bell'" :ukuran="17" :class="sibuk === 'aktif' && 'animate-spin'" /> {{ izin === 'granted' ? 'Segarkan' : 'Aktifkan' }}
-        </button>
-        <button v-if="izin === 'granted'" class="tombol bg-white/15 text-white hover:bg-white/25" :disabled="!!sibuk" @click="uji">
-          <Ikon :nama="sibuk === 'uji' ? 'RefreshCw' : 'Sparkles'" :ukuran="17" :class="sibuk === 'uji' && 'animate-spin'" /> Kirim uji
-        </button>
       </div>
     </section>
 

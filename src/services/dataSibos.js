@@ -1,8 +1,8 @@
 // Ekspor seluruh data SIBOS ke satu berkas Excel dan impor kembali hasil perbaikannya (khusus Bendahara).
 // Susunan berkas: lembar "Petunjuk", satu lembar per koleksi (+ lembar anak "~"), dan lembar tersembunyi
 // _lembar (peta lembar → koleksi), _tipe (jenis kolom), _info (versi & waktu ekspor).
-import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, Timestamp } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, Timestamp } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { KOLEKSI_DATA, DEF_KOLEKSI, KOLOM_SISTEM, VERSI_FORMAT } from '@/config/dataSibos'
 import { susunLembar, bacaKembali, gabung, sama, objekBiasa } from '@/utils/dataSibos'
 import { unduhBlob } from '@/utils/excel'

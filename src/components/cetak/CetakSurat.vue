@@ -2,7 +2,7 @@
 // Jendela pratinjau untuk surat/berita acara/lembar bebas (SPTJM, BAST barang, label QR):
 // memuat profil sekolah & pejabat, lalu memberikannya ke slot { profil, pejabat(jabatan, tanggal) }.
 import { ref, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'

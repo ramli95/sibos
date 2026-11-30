@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import LogoSibos from '@/components/LogoSibos.vue'
 import Ikon from '@/components/Ikon.vue'
 import { useTema } from '@/stores/tema'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 
 const tema = useTema()
 const urutan = ['sistem', 'terang', 'gelap']
@@ -81,7 +81,7 @@ const fitur = [
         <div class="lg:rounded-3xl lg:border lg:border-slate-200 lg:bg-white lg:p-8 lg:shadow-xl lg:shadow-slate-200/60 lg:dark:border-slate-700/60 lg:dark:bg-[#161D2B] lg:dark:shadow-none">
           <div v-if="modePratinjau" class="mb-6 flex gap-2.5 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
             <Ikon nama="Construction" :ukuran="18" class="mt-0.5" />
-            <span><b>Mode Pratinjau.</b> Firebase belum disambungkan; isi username apa saja untuk melihat tampilan.</span>
+            <span><b>Mode Pratinjau.</b> Database belum disambungkan; isi username apa saja untuk melihat tampilan.</span>
           </div>
           <slot />
         </div>

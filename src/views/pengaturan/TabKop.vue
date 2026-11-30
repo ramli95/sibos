@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { doc, setDoc, serverTimestamp } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { catatAktivitas } from '@/services/log'
 import { unggahBerkas } from '@/services/penghubung'

@@ -36,7 +36,7 @@ async function simpan() {
     await simpanSatu('rekonsiliasi', id, data, `Rekonsiliasi ${NAMA_BULAN[bulan.value]} ${kas.tahun}: ARKAS ${data.saldo_arkas ?? '-'}, SIMAKDA ${data.saldo_simakda ?? '-'}`)
     dokRekon.value = [...dokRekon.value.filter((d) => d.id !== id), { id, ...data }]
     notif.kabari('Rekonsiliasi disimpan.')
-  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: perbarui Firestore Rules Fase 8.' : e.message, 'galat') }
+  } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak menyimpan data ini.' : e.message, 'galat') }
 }
 
 // Centang input per transaksi
