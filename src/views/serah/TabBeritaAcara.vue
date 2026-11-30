@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Berita Acara Serah Terima Bendahara: keadaan kas, pajak belum disetor, transaksi belum lunas/lengkap,
 // dan arsip yang diserahkan per tanggal serah terima. Disimpan di ba_serah_terima, dicetak F4.
 import InputAngka from '@/components/InputAngka.vue'
@@ -101,7 +102,7 @@ async function simpan() {
 function buka(x) { Object.assign(f, kosong(), salin(x)) }
 function baru() { Object.assign(f, kosong()); isiPejabat() }
 async function hapus(x) {
-  if (!confirm(`Hapus Berita Acara per ${tanggalPanjang(x.tanggal)}?`)) return
+  if (!(await konfirmasi(`Hapus Berita Acara per ${tanggalPanjang(x.tanggal)}?`))) return
   try { await hapusSatu('ba_serah_terima', x.id, `Menghapus Berita Acara serah terima per ${x.tanggal}`); riwayat.value = riwayat.value.filter((y) => y.id !== x.id); if (f.id === x.id) baru() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })

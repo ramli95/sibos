@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // KGB — Kenaikan Gaji Berkala: jatuh tempo = TMT KGB terakhir + 2 tahun, pengingat H-30,
 // surat pengantar usulan ke Dinas (dengan lampiran daftar), dan pencatatan SK/Surat Pemberitahuan yang terbit
 // (TMT KGB & gaji pokok diperbarui otomatis).
@@ -81,7 +82,7 @@ async function simpanSk() {
   catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus(x) {
-  if (!confirm(x.jenis === 'usulan' ? `Hapus surat pengantar ${x.nomor}? Nomor tidak dipakai ulang.` : `Hapus catatan SK KGB ${x.nama}? TMT KGB dan gaji pokok TIDAK dikembalikan otomatis.`)) return
+  if (!(await konfirmasi(x.jenis === 'usulan' ? `Hapus surat pengantar ${x.nomor}? Nomor tidak dipakai ulang.` : `Hapus catatan SK KGB ${x.nama}? TMT KGB dan gaji pokok TIDAK dikembalikan otomatis.`))) return
   try { await hapusKgb(x); gaji.kgb.splice(gaji.kgb.findIndex((y) => y.id === x.id), 1) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 // Uji pengingat: Apps Script v7 mengirim notifikasi KGB sekarang juga (tanpa menunggu pukul 07.00)

@@ -196,10 +196,16 @@ export async function getDocs(q) {
 
 /* ======================= Pemberitahuan perubahan ======================= */
 const pendengarLokal = new Set()
+const pendengarAkar = new Set()
 function kabariLokal(ops) {
   const kol = new Set(ops.map((o) => o.jalur.split('/').slice(0, -1).join('/')))
   pendengarLokal.forEach((f) => f(kol))
+  const akar = new Set(ops.map((o) => o.jalur.split('/')[0]))
+  pendengarAkar.forEach((f) => { try { f(akar) } catch { /* abaikan */ } })
 }
+
+/** Dengar setiap penulisan dari perangkat ini: fn(Set nama koleksi akar). Hasil: fungsi berhenti. */
+export function padaPerubahan(fn) { pendengarAkar.add(fn); return () => pendengarAkar.delete(fn) }
 
 /** Pengganti onSnapshot: muat sekali, lalu muat ulang saat ada perubahan (realtime Supabase + tulisan sendiri) */
 export function onSnapshot(q, berikut, galat) {

@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Standar Harga Satuan: katalog harga tetap (satu harga per item per tahun). Hanya Bendahara yang mengubah.
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -51,7 +52,7 @@ async function simpanItemSsh(data) {
 }
 async function hapusItemSsh() {
   const { item, sumber } = itemSsh.value
-  if (!confirm(`Hapus "${item.uraian}" dari ${sumber.nama}?`)) return
+  if (!(await konfirmasi(`Hapus "${item.uraian}" dari ${sumber.nama}?`))) return
   menyimpan.value = true
   try { await ubahItemSsh(sumber.kunci, item.idx, null); notif.kabari(`${item.uraian} dihapus dari ${sumber.nama}.`); itemSsh.value = null }
   catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
@@ -101,7 +102,7 @@ async function simpan(data) {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!confirm(`Hapus ${terpilih.value.nama_item}? Sebaiknya nonaktifkan saja bila sudah dipakai di belanja.`)) return
+  if (!(await konfirmasi(`Hapus ${terpilih.value.nama_item}? Sebaiknya nonaktifkan saja bila sudah dipakai di belanja.`))) return
   try { await hapusHarga(terpilih.value); notif.kabari('Item dihapus.'); terpilih.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

@@ -63,13 +63,13 @@ async function ambilTautan(kunci) {
 }
 
 async function hapusLogo(kunci) {
-  if (confirm('Hapus logo ini dari kop surat?')) await simpanLogo(kunci, null, 'Menghapus logo kop surat')
+  if (await konfirmasi('Hapus logo ini dari kop surat?')) await simpanLogo(kunci, null, 'Menghapus logo kop surat')
 }
 
 // ---- editor baris kop ----
 const tambahBaris = () => kop.value.baris.push({ teks: '', ukuran: 11, tebal: false })
 const geser = (i, arah) => { const b = kop.value.baris; const j = i + arah; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]] }
-const kembalikanBawaan = () => { if (confirm('Kembalikan susunan kop ke bawaan tata naskah?')) kop.value = kopBawaan(profil.value) }
+const kembalikanBawaan = async () => { if (await konfirmasi('Kembalikan susunan kop ke bawaan tata naskah?')) kop.value = kopBawaan(profil.value) }
 
 async function simpanKop() {
   const data = { ...kop.value, baris: kop.value.baris.filter((b) => b.teks.trim()).map((b) => ({ ...b, teks: b.teks.trim(), ukuran: Number(b.ukuran) || 11 })) }

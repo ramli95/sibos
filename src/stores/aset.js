@@ -16,16 +16,16 @@ export const useAset = defineStore('aset', () => {
   const galat = ref('')
   let dimuat = null
 
-  async function muat({ segar = false, tahun } = {}) {
+  async function muat({ segar = false, tahun, latar = false } = {}) {
     if (tahun) await belanja.muat({ tahun }); else await belanja.muat()
     const t = belanja.tahun
     if (dimuat === t && !segar) return
-    memuat.value = true
+    if (!latar) memuat.value = true
     galat.value = ''
     try {
       const [a, r, k, b, p] = await Promise.all([muatAset(), muatRuang(), muatKelas(t), muatBast(t), muatPersediaan(t)])
       aset.value = a; ruang.value = r; kelas.value = k; bast.value = b; persediaan.value = p
-      if (segar) await belanja.muat({ segar: true })
+      if (segar) await belanja.muat({ segar: true, latar })
       dimuat = t
     } catch (e) { galat.value = e.message } finally { memuat.value = false }
   }
@@ -36,5 +36,5 @@ export const useAset = defineStore('aset', () => {
   const buku = computed(() => bukuPersediaan(barang.value, persediaan.value))
   const namaRuang = (id) => ruang.value.find((r) => r.id === id)?.nama || ''
 
-  return { tahun: computed(() => belanja.tahun), aset, aktif, ruang, kelas, bast, persediaan, memuat, galat, muat, segarkan, barang, buku, namaRuang }
+  return { sudahDimuat: () => dimuat != null, tahun: computed(() => belanja.tahun), aset, aktif, ruang, kelas, bast, persediaan, memuat, galat, muat, segarkan, barang, buku, namaRuang }
 })

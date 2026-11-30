@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Daftar Gaji per bulan: hitungan SIBOS dari Dasar Gaji, dibandingkan dengan Daftar Gaji resmi (bila sudah diimpor).
 // Bisa disimpan (dikunci) per bulan, diekspor ke Excel, dan dicetak F4 mendatar.
 import { ref, computed } from 'vue'
@@ -44,7 +45,7 @@ const iuran = (b) => (b.bpjs || 0) + (b.jkk || 0) + (b.jkm || 0)
 const judulKomp = Object.fromEntries([...KOMPONEN_PENGHASILAN, ...KOMPONEN_POTONGAN, { kunci: 'kotor', judul: 'Jumlah kotor' }, { kunci: 'potongan', judul: 'Jumlah potongan' }, { kunci: 'bersih', judul: 'Gaji bersih' }].map((k) => [k.kunci, k.judul]))
 
 async function kunci() {
-  if (!confirm(`Simpan Daftar Gaji ${namaBulan.value}? Angka bulan ini tidak berubah lagi walaupun dasar gaji diubah (bisa dibuka kembali).`)) return
+  if (!(await konfirmasi(`Simpan Daftar Gaji ${namaBulan.value}? Angka bulan ini tidak berubah lagi walaupun dasar gaji diubah (bisa dibuka kembali).`))) return
   sibuk.value = true
   try {
     const isi = gaji.baris.map(({ resmi, selisih, ...x }) => x)
@@ -52,7 +53,7 @@ async function kunci() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = false }
 }
 async function lepas() {
-  if (!confirm('Buka kembali? Angka akan dihitung ulang dari Dasar Gaji saat ini.')) return
+  if (!(await konfirmasi('Buka kembali? Angka akan dihitung ulang dari Dasar Gaji saat ini.'))) return
   sibuk.value = true
   try { await lepasDaftarBulan(gaji.periode); await gaji.muatUlangBulan() } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = false }
 }

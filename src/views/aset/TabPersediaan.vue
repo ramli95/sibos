@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Buku Persediaan barang habis pakai: masuk otomatis dari belanja (kelas Persediaan), keluar dari bon,
 // penyesuaian dari stok opname (Juni & Desember), nilai harga rata-rata. Laporan persediaan per semester.
 import InputAngka from '@/components/InputAngka.vue'
@@ -54,7 +55,7 @@ async function simpan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!confirm('Hapus catatan ini? Saldo persediaan dihitung ulang.')) return
+  if (!(await konfirmasi('Hapus catatan ini? Saldo persediaan dihitung ulang.'))) return
   try { await hapusPersediaan({ id: f.id, jenis: f.jenis, tanggal: f.tanggal }); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

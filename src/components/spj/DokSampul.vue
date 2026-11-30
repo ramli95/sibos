@@ -81,7 +81,7 @@ const penerima = computed(() => {
           <div>Kepala {{ sekolahPendek }}</div>
           <div>Kota Makassar</div>
           <div class="ruang-ttd"><img v-if="k.pakaiGambar && ks.ttd" :src="ks.ttd" alt="" /></div>
-          <div class="tebal">{{ besar(ks) }}</div>
+          <div class="tebal nama-ttd">{{ besar(ks) }}</div>
           <div v-if="ks.pangkat">Pangkat: {{ ks.pangkat }}</div>
           <div v-if="ks.nip">NIP. {{ formatNip(ks.nip) }}</div>
         </div>
@@ -93,7 +93,7 @@ const penerima = computed(() => {
               <div>{{ sekolahPendek }}</div>
               <div>Kota Makassar</div>
               <div class="ruang-ttd"><img v-if="k.pakaiGambar && bend.ttd" :src="bend.ttd" alt="" /></div>
-              <div class="tebal">{{ besar(bend) }}</div>
+              <div class="tebal nama-ttd">{{ besar(bend) }}</div>
               <div v-if="bend.nip">NIP. {{ formatNip(bend.nip) }}</div>
             </td>
             <td>
@@ -101,7 +101,7 @@ const penerima = computed(() => {
               <div>Yang Menerima,</div>
               <div>&nbsp;</div>
               <div class="ruang-ttd"><span v-if="b.jenis !== 'honor' && total > 5000000" class="meterai" style="position: absolute; left: 0; top: 0.3cm">Meterai<br />Rp 10.000</span></div>
-              <div class="tebal">{{ penerima.nama.toUpperCase() }}</div>
+              <div class="tebal nama-ttd">{{ penerima.nama.toUpperCase() }}</div>
               <div v-if="penerima.sub">{{ penerima.sub }}</div>
             </td>
           </tr>

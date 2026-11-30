@@ -43,7 +43,7 @@ async function ekspor(b = bulan.value) { try { await eksporRkas(rkas, { bulan: b
                 :class="['relative overflow-hidden rounded-2xl border p-3 text-left transition',
                          bulan === i + 1 ? 'border-transparent bg-biru text-white shadow-lg shadow-biru/20' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:shadow dark:border-slate-700 dark:bg-[#161D2B]']">
           <p class="text-xs font-bold uppercase tracking-wide">{{ NAMA_BULAN[i].slice(0, 3) }}</p>
-          <p class="angka mt-1 text-sm font-extrabold">{{ rupiahRingkas(v).replace('Rp ', '') }}</p>
+          <p class="angka mt-1 text-sm font-extrabold">{{ rupiah(v, { tanpaRp: true }) }}</p>
           <div :class="['mt-2 h-1.5 rounded-full', bulan === i + 1 ? 'bg-white/30' : 'bg-slate-100 dark:bg-slate-800']">
             <div :class="['h-full rounded-full', bulan === i + 1 ? 'bg-white' : 'bg-biru']" :style="{ width: (v / maks) * 100 + '%' }" />
           </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Ruangan sekolah dan Kartu Inventaris Ruangan (KIR): isi ruangan, kondisi, penanggung jawab, cetak KIR & label.
 import { ref, reactive, computed } from 'vue'
 import { useAset } from '@/stores/aset'
@@ -35,7 +36,7 @@ async function simpan() {
 }
 async function hapus() {
   if (isi(f.id).length) return notif.kabari('Ruangan masih berisi barang. Pindahkan dulu barangnya di tab KIB & Inventaris.', 'galat')
-  if (!confirm(`Hapus ruangan ${f.nama}?`)) return
+  if (!(await konfirmasi(`Hapus ruangan ${f.nama}?`))) return
   try { await hapusRuang(f); form.value = null; await aset.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function isiBawaan() {

@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Pajak Terutang: kewajiban dari belanja Lunas, centang beberapa → satu kode billing/NTPN.
 import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
@@ -73,8 +74,8 @@ const jenisForm = computed(() => [...new Set((form.value?.butir || []).map((x) =
 async function simpan() {
   const f = form.value
   if (!f.tanggal) { notif.kabari('Isi tanggal setor.', 'galat'); return }
-  if (f.ntpn && f.ntpn.replace(/\s/g, '').length !== 16) { if (!confirm('NTPN biasanya 16 karakter. Tetap simpan?')) return }
-  if (f.kode_billing && f.kode_billing.replace(/\D/g, '').length !== 15) { if (!confirm('Kode billing biasanya 15 digit. Tetap simpan?')) return }
+  if (f.ntpn && f.ntpn.replace(/\s/g, '').length !== 16) { if (!(await konfirmasi('NTPN biasanya 16 karakter. Tetap simpan?'))) return }
+  if (f.kode_billing && f.kode_billing.replace(/\D/g, '').length !== 15) { if (!(await konfirmasi('Kode billing biasanya 15 digit. Tetap simpan?'))) return }
   menyimpan.value = true
   try {
     const { id, uraian: _u, ...isi } = f
@@ -89,7 +90,7 @@ async function simpan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!confirm('Hapus setoran ini? Kewajibannya kembali berstatus terutang.')) return
+  if (!(await konfirmasi('Hapus setoran ini? Kewajibannya kembali berstatus terutang.'))) return
   try { await hapusSetoran(form.value); form.value = null; await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

@@ -1,7 +1,7 @@
 <script setup>
 // Grafik batang rencana vs realisasi per bulan (Januari–Desember), dengan petunjuk saat disentuh/diarahkan.
 import { ref, computed } from 'vue'
-import { rupiah, rupiahRingkas } from '@/utils/format'
+import { rupiah, rupiahRingkas, angkaSumbu } from '@/utils/format'
 
 const props = defineProps({
   rencana: { type: Array, default: () => Array(12).fill(0) },
@@ -43,7 +43,7 @@ const tip = computed(() => aktif.value < 0 ? null : {
       <g>
         <template v-for="g in garis" :key="g.y">
           <line :x1="KIRI" :x2="L - KANAN" :y1="g.y" :y2="g.y" stroke="var(--viz-grid)" stroke-width="1" />
-          <text :x="KIRI - 8" :y="g.y + 4" text-anchor="end" font-size="11" fill="var(--viz-teks)" class="angka">{{ rupiahRingkas(g.nilai).replace('Rp ', '') }}</text>
+          <text :x="KIRI - 8" :y="g.y + 4" text-anchor="end" font-size="11" fill="var(--viz-teks)" class="angka">{{ angkaSumbu(g.nilai) }}</text>
         </template>
       </g>
       <g v-for="(v, i) in props.rencana" :key="i">

@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { modePratinjau } from '@/services/supabase'
 import { muatPejabat, simpanPejabat, hapusPejabat, pejabatPada, tumpangTindih, namaPejabat } from '@/services/pejabat'
@@ -75,7 +76,7 @@ async function simpan() {
 }
 
 async function hapus() {
-  if (!confirm(`Hapus periode ${namaPejabat(form.value)}? Dokumen pada periode itu akan kehilangan penanda tangan.`)) return
+  if (!(await konfirmasi(`Hapus periode ${namaPejabat(form.value)}? Dokumen pada periode itu akan kehilangan penanda tangan.`))) return
   try { await hapusPejabat(form.value, JABATAN[form.value.jabatan].label); form.value = null; await muat(); notif.kabari('Periode dihapus.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>

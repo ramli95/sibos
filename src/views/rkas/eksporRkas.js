@@ -6,7 +6,9 @@ import { KATEGORI } from '@/utils/arkas'
 import { NAMA_BULAN } from '@/utils/format'
 
 export async function eksporRkas(rkas, { bulan = 0, tahap = 0, kategori = 'semua', kolomBulan = null } = {}) {
-  const nilai = (u) => (bulan ? u.bulan?.[bulan - 1] || 0 : tahap === 1 ? u.tahap1 : tahap === 2 ? u.tahap2 : u.jumlah)
+  const nilaiKolom = (u) => (kolomBulan || []).reduce((s, i) => s + (u.bulan?.[i] || 0), 0)
+  // Kolom bulan: hanya uraian yang punya nilai pada bulan/tahap/triwulan terpilih (no. 58)
+  const nilai = (u) => (kolomBulan ? nilaiKolom(u) : bulan ? u.bulan?.[bulan - 1] || 0 : tahap === 1 ? u.tahap1 : tahap === 2 ? u.tahap2 : u.jumlah)
   const ikut = (u) => kategori === 'semua' || u.kategori === kategori
   const pohon = bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => ikut(u) && nilai(u) > 0 })
   const baris = barisDatar(pohon).map((b) => ({ ...b, nilaiPeriode: b.induk ? (bulan ? b.bulan[bulan - 1] : tahap === 1 ? b.tahap1 : tahap === 2 ? b.tahap2 : b.jumlah) : nilai(b) }))

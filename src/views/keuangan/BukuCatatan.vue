@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Buku catatan sederhana (Fase 7) untuk Catatan Kas Sekolah dan Catatan Pribadi Bendahara.
 // Setiap jenis punya efek +1 / −1 / 0 terhadap saldo; daftar per tahun, cari, ubah, hapus, Excel, cetak.
 import InputAngka from '@/components/InputAngka.vue'
@@ -65,7 +66,7 @@ async function simpan() {
   } catch (e) { notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak menyimpan data ini.' : e.message, 'galat') }
 }
 async function hapus(x) {
-  if (!confirm(`Hapus catatan "${x.uraian}"?`)) return
+  if (!(await konfirmasi(`Hapus catatan "${x.uraian}"?`))) return
   try { props.pribadi ? await hapusCatatanPribadi(x.id) : await hapusSatu(props.koleksi, x.id, `Menghapus ${props.judul}: ${x.uraian}`); semua.value = semua.value.filter((y) => y.id !== x.id) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

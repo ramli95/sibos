@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Ekspor & Impor Data: ekspor seluruh data ke Excel, perbaiki di Excel, lalu impor kembali.
 // SIBOS menampilkan dulu apa yang akan berubah (baru / diubah / tetap / tidak ada di berkas) sebelum menyimpan.
 import { ref, reactive, computed } from 'vue'
@@ -51,7 +52,7 @@ const jumlah = computed(() => (rencana.value || []).filter((p) => opsi[p.nama]?.
   .reduce((s, p) => ({ baru: s.baru + p.baru.length, ubah: s.ubah + (p.def.hanyaTambah ? 0 : p.ubah.length), hapus: s.hapus + (opsi[p.nama].hapus && bisaHapus(p) ? p.hilang.length : 0) }), { baru: 0, ubah: 0, hapus: 0 }))
 async function jalankan() {
   const j = jumlah.value
-  if (!confirm(`Terapkan ${j.baru} data baru, ${j.ubah} perubahan${j.hapus ? `, dan HAPUS ${j.hapus} data` : ''}? Sebaiknya ekspor cadangan dulu sebelum mengimpor.`)) return
+  if (!(await konfirmasi(`Terapkan ${j.baru} data baru, ${j.ubah} perubahan${j.hapus ? `, dan HAPUS ${j.hapus} data` : ''}? Sebaiknya ekspor cadangan dulu sebelum mengimpor.`))) return
   sibuk.value = 'Menyimpan…'
   try { hasil.value = await terapkan(rencana.value, opsi, berkas.value.nama, { kemajuan: (t) => (sibuk.value = t) }); rencana.value = null; notif.kabari('Data dari berkas sudah diterapkan.') }
   catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }

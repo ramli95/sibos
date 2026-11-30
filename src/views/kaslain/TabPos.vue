@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Buku kas per pos: kelola pos (nama, ikon, warna, nominal bawaan, saldo awal) dan catat pemasukan/pengeluaran.
 // Setoran tagihan & utang piutang yang terhubung tercatat otomatis (ikon gembok, diubah dari menunya).
 import InputAngka from '@/components/InputAngka.vue'
@@ -52,7 +53,7 @@ async function simpanPos() {
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapusPos() {
-  if (!confirm(`Hapus pos "${fp.nama}"?`)) return
+  if (!(await konfirmasi(`Hapus pos "${fp.nama}"?`))) return
   try { await kl.hapusPos(fp); formPos.value = false } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
@@ -69,7 +70,7 @@ async function simpanT() {
   try { await kl.simpanTransaksi(id, { ...data, pos_id: p.value.id, uraian: data.uraian.trim() }); formT.value = false } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapusT(x) {
-  if (!confirm(`Hapus "${x.uraian}"?`)) return
+  if (!(await konfirmasi(`Hapus "${x.uraian}"?`))) return
   try { await kl.hapusTransaksi(x) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 

@@ -47,13 +47,13 @@ const unit = () => props.profil.nama_arkas || props.profil.nama || 'UPT SPF SMP 
               <div class="tak">.</div>
               <div>Penyetor,</div>
               <div class="ruang" />
-              <div class="nm">{{ props.k.dari }}</div>
+              <div class="nm nama-ttd">{{ props.k.dari }}</div>
             </td>
             <td>
               <div>Makassar, {{ tanggalPanjang(props.k.tanggal) }}</div>
               <div>{{ props.labelPenerima }}</div>
               <div class="ruang" />
-              <div class="nm">{{ nama(props.penerima) }}</div>
+              <div class="nm nama-ttd">{{ nama(props.penerima) }}</div>
               <div v-if="props.penerima?.nip">NIP {{ formatNip(props.penerima.nip) }}</div>
             </td>
           </tr>

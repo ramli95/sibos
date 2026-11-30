@@ -5,6 +5,7 @@ import { STATUS, CARA, JENIS_HONOR, KATEGORI_LABEL } from '@/config/belanja'
 import { rupiah, tanggalPendek } from '@/utils/format'
 import { tanggalRealisasi } from '@/utils/belanja'
 import Ikon from '@/components/Ikon.vue'
+import { salinTeks } from '@/utils/salin'
 
 const props = defineProps({ b: { type: Object, required: true } })
 const emit = defineEmits(['wa'])
@@ -25,7 +26,10 @@ const lengkap = computed(() => props.b.persen_lengkap || 0)
       </div>
       <div class="flex shrink-0 flex-col items-end gap-1.5">
         <span :class="['lencana', st.lencana]"><Ikon :nama="st.ikon" :ukuran="12" /> {{ st.label }}</span>
-        <button type="button" class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${props.b.nama_pekerjaan}`" @click.prevent.stop="emit('wa', props.b)"><Ikon nama="MessageCircle" :ukuran="16" /></button>
+        <div class="flex gap-1">
+          <button type="button" class="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-biru hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300" title="Salin nama pekerjaan" :aria-label="`Salin ${props.b.nama_pekerjaan}`" @click.prevent.stop="salinTeks(props.b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="15" /></button>
+          <button type="button" class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${props.b.nama_pekerjaan}`" @click.prevent.stop="emit('wa', props.b)"><Ikon nama="MessageCircle" :ukuran="16" /></button>
+        </div>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">

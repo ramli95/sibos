@@ -3,8 +3,10 @@
 import { computed } from 'vue'
 import { tanggalPanjang } from '@/utils/format'
 const props = defineProps({ b: Object, k: Object, foto: { type: Array, default: () => [] }, perHalaman: { type: Number, default: 4 }, ke: { type: Number, default: 1 }, dari: { type: Number, default: 1 } })
-const baris = computed(() => { const r = []; for (let i = 0; i < props.foto.length; i += 2) r.push(props.foto.slice(i, i + 2)); return r })
-const tinggi = computed(() => ({ 2: '10.5cm', 4: '7.6cm', 6: '5.6cm' }[props.perHalaman] || '7.6cm'))
+// 2 foto: satu kolom (atas–bawah). 4 foto: 2 × 2 memenuhi halaman. 6 foto: 2 × 3.
+const kolom = computed(() => (props.perHalaman === 2 ? 1 : 2))
+const baris = computed(() => { const r = []; for (let i = 0; i < props.foto.length; i += kolom.value) r.push(props.foto.slice(i, i + kolom.value)); return r })
+const tinggi = computed(() => ({ 2: '11.4cm', 4: '10.8cm', 6: '5.6cm' }[props.perHalaman] || '10.8cm'))
 const honor = computed(() => props.b.jenis === 'honor' || (props.b.item || []).some((i) => i.jenis === 'konsumsi'))
 </script>
 
@@ -16,8 +18,8 @@ const honor = computed(() => props.b.jenis === 'honor' || (props.b.item || []).s
   </div>
   <table class="foto-grid">
     <tr v-for="(r, i) in baris" :key="i">
-      <td v-for="f in r" :key="f.id"><img :src="f.data" :style="{ height: tinggi }" alt="" /><div class="ket">{{ f.keterangan }}</div></td>
-      <td v-if="r.length === 1" style="border: none" />
+      <td v-for="f in r" :key="f.id" :style="{ width: kolom === 1 ? '100%' : '50%' }"><img :src="f.data" :style="{ height: tinggi }" alt="" /><div class="ket">{{ f.keterangan }}</div></td>
+      <td v-if="kolom === 2 && r.length === 1" style="border: none" />
     </tr>
   </table>
 </template>

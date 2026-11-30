@@ -136,6 +136,8 @@ async function simpan() {
   menyimpan.value = true
   try {
     const data = salin(f)
+    // Kosong → sama dengan nama kegiatan/pembayaran (no. 52)
+    if (!String(data.uraian_pembayaran || '').trim()) data.uraian_pembayaran = f.uraian_pembayaran = data.nama_pekerjaan
     await simpanOrangLuar(data.penerima, bahan.value.orangLuar)
     data.tahun = dariIso(f.tgl_kegiatan || f.tgl_lunas)?.getFullYear() || belanja.tahun
     const id = await simpanBelanja(idUbah.value, data, sebelum.value, bahan.value.pola)
@@ -175,7 +177,7 @@ const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 
           </button>
         </div>
         <div><label class="label" for="nk">Nama kegiatan / pembayaran <span class="text-merah">*</span></label><input id="nk" v-model="f.nama_pekerjaan" class="masukan" placeholder="Contoh: Honor Narasumber Workshop Kurikulum" /></div>
-        <div><label class="label" for="upb">Untuk pembayaran (kwitansi)</label><textarea id="upb" v-model="f.uraian_pembayaran" rows="2" class="masukan" /></div>
+        <div><label class="label" for="upb">Untuk pembayaran (kwitansi)</label><textarea id="upb" v-model="f.uraian_pembayaran" rows="2" class="masukan" :placeholder="f.nama_pekerjaan ? `${f.nama_pekerjaan} (terisi otomatis bila dikosongkan)` : 'Terisi otomatis sama dengan nama kegiatan bila dikosongkan'" /></div>
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
           <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" @change="f.tgl_kwitansi ||= f.tgl_lunas" /></div>

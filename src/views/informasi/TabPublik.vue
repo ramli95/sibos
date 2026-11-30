@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Tautan publik tanpa login: Bendahara menerbitkan ringkasan angka (bukan data langsung) ke publik/bos.
 // Orang tua & masyarakat membuka tautan/QR; angka hanya berubah saat diterbitkan ulang.
 import { ref, computed, onMounted, watchEffect } from 'vue'
@@ -26,12 +27,12 @@ watchEffect(async () => { qr.value = await QRCode.toDataURL(url, { margin: 1, wi
 const calon = computed(() => dataPublik({ r: r.value, tahun: kas.tahun, profil: profil.value, kepsek: kepsek.value, kontak: kontak.value }))
 
 async function terbitkan() {
-  if (!confirm(`Terbitkan ringkasan ${calon.value.judul_periode} TA ${kas.tahun} ke halaman publik?\n\nYang tampil hanya angka ringkasan (penerimaan, realisasi per komponen, sisa). Tanpa nama penerima, rekening, atau rincian transaksi.`)) return
+  if (!(await konfirmasi(`Terbitkan ringkasan ${calon.value.judul_periode} TA ${kas.tahun} ke halaman publik?\n\nYang tampil hanya angka ringkasan (penerimaan, realisasi per komponen, sisa). Tanpa nama penerima, rekening, atau rincian transaksi.`))) return
   sibuk.value = true
   try { terbit.value = await terbitkanPublik(calon.value); notif.kabari('Halaman publik diperbarui.') } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = false }
 }
 async function cabut() {
-  if (!confirm('Cabut halaman publik? Tautan & QR yang sudah tersebar akan menampilkan "belum diterbitkan".')) return
+  if (!(await konfirmasi('Cabut halaman publik? Tautan & QR yang sudah tersebar akan menampilkan "belum diterbitkan".'))) return
   try { await cabutPublik(); terbit.value = null; notif.kabari('Halaman publik dicabut.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function salin() { try { await navigator.clipboard.writeText(url); notif.kabari('Tautan disalin.') } catch { notif.kabari(url) } }

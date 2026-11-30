@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Agenda Surat: semua nomor yang terpakai (otomatis dari belanja + surat manual) dan pola penomoran.
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -82,7 +83,7 @@ async function simpanSurat() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapusSurat() {
-  if (!confirm(`Hapus agenda ${formSurat.value.nomor}? Nomornya tidak dipakai ulang.`)) return
+  if (!(await konfirmasi(`Hapus agenda ${formSurat.value.nomor}? Nomornya tidak dipakai ulang.`))) return
   try { await hapusAgendaManual(formSurat.value); formSurat.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 function buka(a) {

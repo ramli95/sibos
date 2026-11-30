@@ -44,7 +44,7 @@ const selGaya = (v) => {
 const jumlahKomp = (k) => rkas.uraian.filter((u) => u.komponen === k).reduce((s, u) => s + u.jumlah, 0)
 const jumlahSnp = (s) => Object.values(matriks.value[s] || {}).reduce((a, b) => a + b, 0)
 const lihatTabel = ref(false)
-const juta = (n) => (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+const juta = (n) => rupiah(n, { tanpaRp: true }) // dulu dalam juta; kini angka utuh
 const skala = (p) => Math.min(100, (p.persen / Math.max(p.batas * 1.6, p.persen * 1.05)) * 100)
 const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.persen * 1.05)) * 100)
 </script>
@@ -152,7 +152,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Grid3x3" :ukuran="19" /></span>
         <div class="flex-1">
           <h2 class="font-bold">Matriks SNP × komponen</h2>
-          <p class="text-xs text-slate-500">Kode segmen 1 (SNP) dan segmen 2 (komponen Pasal 42) dari kode kegiatan ARKAS. Angka dalam juta rupiah; warna makin pekat = anggaran makin besar.</p>
+          <p class="text-xs text-slate-500">Kode segmen 1 (SNP) dan segmen 2 (komponen Pasal 42) dari kode kegiatan ARKAS. Angka dalam rupiah; warna makin pekat = anggaran makin besar.</p>
         </div>
       </div>
       <div class="overflow-x-auto">

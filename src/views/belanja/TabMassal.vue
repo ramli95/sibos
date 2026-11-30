@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 // Cetak Massal Paket SPJ (Fase 7): pilih beberapa transaksi atau satu bulan, lalu gabungkan semua dokumennya
 // menjadi satu berkas cetak / satu PDF F4 (urut tanggal lunas, lalu BNU).
 import { ref, computed } from 'vue'
@@ -40,7 +41,7 @@ const bahan = ref(null)
 const memuat = ref(false)
 async function buka() {
   if (!terpilih.value.length) return
-  if (terpilih.value.length > 40 && !confirm(`${terpilih.value.length} transaksi akan menjadi berkas yang sangat panjang. Unduh PDF bisa lama di HP. Lanjutkan?`)) return
+  if (terpilih.value.length > 40 && !(await konfirmasi(`${terpilih.value.length} transaksi akan menjadi berkas yang sangat panjang. Unduh PDF bisa lama di HP. Lanjutkan?`))) return
   memuat.value = true
   try {
     bahan.value = await muatBahan()

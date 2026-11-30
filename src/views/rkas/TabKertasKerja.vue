@@ -19,12 +19,24 @@ const cari = ref('')
 const kategori = ref('semua')
 const buka = ref(new Set())
 
+// Tampilan: pohon (seperti ARKAS) atau kolom bulan (3 bulan / 6 bulan) seperti kertas kerja Jurnal Dana BOS
+const tampilan = ref('pohon')
+const PERIODE = [
+  { k: 't1', j: 'Tahap I (Jan–Jun)', dari: 1, n: 6 }, { k: 't2', j: 'Tahap II (Jul–Des)', dari: 7, n: 6 },
+  { k: 'tw1', j: 'Triwulan I', dari: 1, n: 3 }, { k: 'tw2', j: 'Triwulan II', dari: 4, n: 3 }, { k: 'tw3', j: 'Triwulan III', dari: 7, n: 3 }, { k: 'tw4', j: 'Triwulan IV', dari: 10, n: 3 },
+]
+const periode = ref('t1')
+const per = computed(() => PERIODE.find((p) => p.k === periode.value))
+const bulanKolom = computed(() => Array.from({ length: per.value.n }, (_, i) => per.value.dari - 1 + i))
+
 const cocok = (u) => {
   if (kategori.value !== 'semua' && u.kategori !== kategori.value) return false
   const q = cari.value.trim().toLowerCase()
   return !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, u.satuan, rkas.nama.kegiatan(u.kode_kegiatan)].some((x) => String(x || '').toLowerCase().includes(q))
 }
-const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: cocok }))
+// Tampilan kolom bulan: baris uraian yang tidak punya nilai di bulan/tahap/triwulan terpilih disembunyikan (no. 58)
+const adaDiPeriode = (u) => tampilan.value !== 'kolom' || bulanKolom.value.some((i) => (u.bulan?.[i] || 0) > 0)
+const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => cocok(u) && adaDiPeriode(u) }))
 const sedangMencari = computed(() => !!cari.value.trim() || kategori.value !== 'semua')
 const terbuka = (k) => sedangMencari.value || buka.value.has(k)
 function alih(k) { const s = new Set(buka.value); s.has(k) ? s.delete(k) : s.add(k); buka.value = s }
@@ -41,15 +53,6 @@ const k = (n) => n.kode + '@' + n.tingkat
 const cetak = ref(null)
 const { detail, menyimpan, bolehUbah, buka: bukaDetail, simpan: simpanDetail, hapus: hapusDetail } = pakaiDetail()
 
-// Tampilan: pohon (seperti ARKAS) atau kolom bulan (3 bulan / 6 bulan) seperti kertas kerja Jurnal Dana BOS
-const tampilan = ref('pohon')
-const PERIODE = [
-  { k: 't1', j: 'Tahap I (Jan–Jun)', dari: 1, n: 6 }, { k: 't2', j: 'Tahap II (Jul–Des)', dari: 7, n: 6 },
-  { k: 'tw1', j: 'Triwulan I', dari: 1, n: 3 }, { k: 'tw2', j: 'Triwulan II', dari: 4, n: 3 }, { k: 'tw3', j: 'Triwulan III', dari: 7, n: 3 }, { k: 'tw4', j: 'Triwulan IV', dari: 10, n: 3 },
-]
-const periode = ref('t1')
-const per = computed(() => PERIODE.find((p) => p.k === periode.value))
-const bulanKolom = computed(() => Array.from({ length: per.value.n }, (_, i) => per.value.dari - 1 + i))
 const datar = computed(() => barisDatar(pohon.value))
 const volBln = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); return x ? Math.round(x * 100) / 100 : '' }
 function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: 'tahap', kategori: kategori.value } }

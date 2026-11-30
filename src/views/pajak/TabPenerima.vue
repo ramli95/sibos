@@ -152,7 +152,7 @@ async function excel() {
           <div class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50"><p class="text-[11px] text-slate-500">PPh 21</p><p class="angka font-bold">{{ rupiah(rinci.pph21) }}</p></div>
         </div>
         <div class="grid grid-cols-6 gap-1 sm:grid-cols-12">
-          <div v-for="(v, i) in rinci.bulan" :key="i" class="rounded-lg bg-slate-50 p-1.5 text-center dark:bg-slate-800/50"><p class="text-[10px] text-slate-500">{{ NAMA_BULAN[i].slice(0, 3) }}</p><p class="angka text-[11px] font-semibold">{{ v ? rupiahRingkas(v).replace('Rp ', '') : '-' }}</p></div>
+          <div v-for="(v, i) in rinci.bulan" :key="i" class="rounded-lg bg-slate-50 p-1.5 text-center dark:bg-slate-800/50"><p class="text-[10px] text-slate-500">{{ NAMA_BULAN[i].slice(0, 3) }}</p><p class="angka text-[11px] font-semibold">{{ v ? rupiah(v, { tanpaRp: true }) : '-' }}</p></div>
         </div>
         <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
           <RouterLink v-for="(x, i) in rinci.rincian" :key="i" :to="`/belanja/lihat/${x.id_belanja}`" class="block p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/40">

@@ -7,6 +7,8 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Angka & kode: Inter dengan angka sama lebar (rapi di kolom), lebih nyaman dibaca daripada font ketik */
+  --font-angka: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
 
   --color-navy: #1E3A8A;
   --color-navy-tua: #172E6E;
@@ -28,7 +30,7 @@
   body {
     @apply bg-slate-50 text-slate-800 font-sans antialiased dark:bg-[#0E131D] dark:text-slate-100;
   }
-  .angka, .kode { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .angka, .kode { font-family: var(--font-angka); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'cv11' 1; letter-spacing: -0.005em; }
 }
 
 @utility kartu {
@@ -143,3 +145,7 @@
   .flex-wrap > div.flex-1 { min-width: min(100%, 14rem); }
   .kartu { min-width: 0; }
 }
+
+/* Nama penanda tangan selalu satu baris (nama + gelar tidak turun/terpotong); bila terlalu panjang,
+   huruf nama itu dikecilkan otomatis oleh utils/pasNama.js */
+.nama-ttd, .ttd .nama, .ttd-kolom .nama, .kw-ttd .nm, .ttd .nm, .ttd b.u { white-space: nowrap; }

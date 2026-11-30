@@ -1,4 +1,5 @@
 <script setup>
+import SkalaPratinjau from '@/components/cetak/SkalaPratinjau.vue'
 // Jendela pratinjau Paket SPJ: semua dokumen satu transaksi dalam satu berkas F4 berurutan
 // (tegak & mendatar bercampur), Times New Roman. Cetak langsung, unduh satu PDF, atau Excel.
 // Fase 7: prop `massal` = [{ b, foto }] menggabungkan paket banyak transaksi menjadi satu berkas/PDF.
@@ -67,7 +68,12 @@ onBeforeUnmount(() => { gayaHalaman?.remove(); document.body.style.overflow = ''
 const m = (o) => `${cetak.value[o].atas}cm ${cetak.value[o].kanan}cm ${cetak.value[o].bawah}cm ${cetak.value[o].kiri}cm`
 const gayaWadah = computed(() => ({ '--mp': m('portrait'), '--ml': m('landscape'), '--ukuran': `${cetak.value.ukuran_huruf}pt`, '--spasi': cetak.value.spasi }))
 
+const ukuranAsli = ref(false)
+const skala = ref(null)
+async function denganUkuranAsli(fn) { const lama = ukuranAsli.value; ukuranAsli.value = true; await nextTick(); skala.value?.rapikan(); try { return await fn() } finally { ukuranAsli.value = lama } }
+
 function cetakSekarang() {
+  skala.value?.rapikan()
   gayaHalaman?.remove()
   gayaHalaman = document.createElement('style')
   gayaHalaman.textContent = `@page { size: 215mm 330mm; margin: ${m('portrait')}; } @page mendatar { size: 330mm 215mm; margin: ${m('landscape')}; }`
@@ -81,9 +87,10 @@ function cetakSekarang() {
 async function unduhPdf() {
   sibuk.value = 'pdf'
   try {
-    await nextTick()
-    const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
-    await buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value })
+    await denganUkuranAsli(async () => {
+      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
+      await buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value })
+    })
   } catch (e) { notif.kabari('PDF gagal dibuat: ' + e.message, 'galat') } finally { sibuk.value = '' }
 }
 
@@ -91,9 +98,10 @@ async function unduhPdf() {
 async function simpanDrive() {
   sibuk.value = 'drive'
   try {
-    await nextTick()
-    const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
-    const blob = await buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
+    const blob = await denganUkuranAsli(() => {
+      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
+      return buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
+    })
     if (!props.massal) {
       await unggahArsip(props.b, 'arsip', 'paket_sibos', new File([blob], `${namaBerkas.value}.pdf`, { type: 'application/pdf' }))
       notif.kabari('Paket SPJ tersimpan di folder Drive transaksi dan tercatat di arsip.')
@@ -143,6 +151,9 @@ async function excel() {
             </label>
           </div>
         </div>
+        <button class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20 lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
+          <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
+        </button>
         <button class="tombol bg-emerald-600 px-3 text-white hover:bg-emerald-700" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" /> <span class="hidden sm:inline">Excel</span></button>
         <button v-if="auth.isAdmin" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk || !halaman.length" title="Simpan PDF ke Google Drive" @click="simpanDrive">
           <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="sibuk === 'drive' && 'animate-spin'" /> <span class="hidden lg:inline">Simpan ke Drive</span>
@@ -154,13 +165,15 @@ async function excel() {
         <button class="grid h-10 w-10 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="24" /></button>
       </header>
 
-      <div class="area gulir-halus flex-1 overflow-auto p-4 sm:p-8" @click="menuDok = false">
-        <div ref="wadah" class="paket" :style="gayaWadah">
-          <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul">
-            <component :is="h.komponen" v-bind="h.props" />
-          </Halaman>
-          <p v-if="!halaman.length" class="py-20 text-center text-white/70">Tidak ada dokumen dipilih.</p>
-        </div>
+      <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
+        <SkalaPratinjau ref="skala" :asli="ukuranAsli">
+          <div ref="wadah" class="paket" :style="gayaWadah">
+            <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul">
+              <component :is="h.komponen" v-bind="h.props" />
+            </Halaman>
+            <p v-if="!halaman.length" class="py-20 text-center text-white/70">Tidak ada dokumen dipilih.</p>
+          </div>
+        </SkalaPratinjau>
       </div>
     </div>
   </Teleport>
