@@ -2,7 +2,7 @@
 // 1 Kwitansi Besar · 2 Kwitansi Kecil · 3 Pemesanan (perencanaan, pembandingan, negosiasi, SP) · 4 Proforma & Invoice
 // 5 SHP & BAST · 6 Lampiran Foto · 7 Daftar penerimaan/hadir (penerimaan honor & transpor mendatar)
 import { DOKUMEN } from '@/config/belanja'
-import { dokumenTransaksi, kelompokRekening } from '@/utils/belanja'
+import { dokumenTransaksi, kelompokRekening, itemPesanan, daftarPembayaran } from '@/utils/belanja'
 import { namaOrang } from '@/utils/dokumenSpj'
 import DokKwitansiBesar from './DokKwitansiBesar.vue'
 import DokSampul from './DokSampul.vue'
@@ -19,6 +19,10 @@ import DokDaftarHadir from './DokDaftarHadir.vue'
 import DokPenerimaKonsumsi from './DokPenerimaKonsumsi.vue'
 import DokPenerimaanHonor from './DokPenerimaanHonor.vue'
 import DokNotulen from './DokNotulen.vue'
+import DokTandaTerima from './DokTandaTerima.vue'
+
+const fotoNota = (foto = []) => foto.filter((f) => f.kelompok === 'nota')
+const fotoDok = (foto = []) => foto.filter((f) => f.kelompok !== 'nota')
 
 /** Kwitansi besar per BNU: transaksi lain dengan BNU sama ikut digabung */
 export function grupKwitansiBesar(b, semua = []) {
@@ -56,7 +60,7 @@ export function grupKwitansiBesar(b, semua = []) {
 
 /** Daftar dokumen yang bisa dipilih di jendela paket (kunci + judul + ikon) */
 export function pilihanPaket(b, foto = []) {
-  return dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (k !== 'foto' || foto.length))
+  return dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (k !== 'foto' || fotoDok(foto).length) && (k !== 'lampiran_nota' || fotoNota(foto).length) && (k !== 'tanda_terima_orang' || (b.lampiran?.sopir || []).some((x) => x.nama)))
     .sort((a, c) => DOKUMEN[a].urutan - DOKUMEN[c].urutan)
     .map((k) => ({ kunci: k, judul: k === 'tanda_terima_transpor' && b.jenis_honor === 'transpor' ? 'Tanda Terima Transpor' : DOKUMEN[k].judul, ikon: DOKUMEN[k].ikon }))
 }
@@ -69,33 +73,56 @@ export function susunPaket(b, o) {
   const pilih = o.pilih
   const ada = (k) => pilih.has(k)
   const dasar = { b, k: o.k, profil: o.profil }
+  // Surat pesanan, perencanaan & negosiasi memakai jumlah dipesan (bisa beda dari BAST)
+  const bPesan = (b.item || []).some((i) => i.volume_pesan != null) ? { ...b, item: itemPesanan(b.item), total: itemPesanan(b.item).reduce((s, i) => s + i.jumlah, 0) } : b
+  const pesan = { ...dasar, b: bPesan }
   const h = []
   const grup = grupKwitansiBesar(b, o.semua)
   if (ada('sampul')) grup.forEach((g, i) =>
     h.push({ kunci: 'sampul', judul: `Sampul${g.bnu ? ' ' + g.bnu : ''}`, komponen: DokSampul, props: { b, k: o.k, grup: g, namaKeg: o.namaKeg }, id: `s${i}` }))
   if (ada('kwitansi_besar')) grup.forEach((g, i) =>
     h.push({ kunci: 'kwitansi_besar', judul: `Kwitansi Besar${g.bnu ? ' ' + g.bnu : ''}`, komponen: DokKwitansiBesar, props: { b, k: o.k, grup: g, namaKeg: o.namaKeg, namaRek: o.namaRek }, id: `kb${i}` }))
-  if (ada('kwitansi_kecil')) h.push({ kunci: 'kwitansi_kecil', judul: 'Kwitansi Kecil', komponen: DokKwitansiKecil, props: { b, k: o.k } })
-  if (ada('perencanaan')) h.push({ kunci: 'perencanaan', judul: 'Dokumen Perencanaan', komponen: DokPerencanaan, props: { ...dasar, namaRek: o.namaRek } })
-  if (ada('pembandingan')) h.push({ kunci: 'pembandingan', judul: 'Hasil Pembandingan', komponen: DokPembandingan, props: dasar })
-  if (ada('negosiasi')) h.push({ kunci: 'negosiasi', judul: 'Hasil Negosiasi', komponen: DokNegosiasi, props: dasar })
-  if (ada('surat_pesanan')) h.push({ kunci: 'surat_pesanan', judul: 'Surat Pesanan', komponen: DokSuratPesanan, props: dasar })
+  if (ada('kwitansi_kecil')) {
+    if (b.pembayaran?.bertahap) daftarPembayaran(b).forEach((x) => h.push({ kunci: 'kwitansi_kecil', judul: `Kwitansi ${x.ke === 1 ? 'Panjar' : 'Pelunasan'}`, komponen: DokKwitansiKecil, props: { b, k: o.k, bayar: x }, id: `kk${x.ke}` }))
+    else h.push({ kunci: 'kwitansi_kecil', judul: 'Kwitansi Kecil', komponen: DokKwitansiKecil, props: { b, k: o.k } })
+  }
+  if (ada('lampiran_nota')) {
+    const nota = fotoNota(o.foto)
+    const per = b.lampiran?.nota_per_halaman || 2
+    const n = Math.ceil(nota.length / per)
+    for (let i = 0; i < n; i++) h.push({ kunci: 'lampiran_nota', judul: `Lampiran Nota ${n > 1 ? i + 1 : ''}`.trim(), komponen: DokFoto, props: { b, k: o.k, foto: nota.slice(i * per, (i + 1) * per), perHalaman: per, ke: i + 1, dari: n, judul: 'Lampiran Nota/Kuitansi Pembelian' }, id: `n${i}` })
+  }
+  if (ada('perencanaan')) h.push({ kunci: 'perencanaan', judul: 'Dokumen Perencanaan', komponen: DokPerencanaan, props: { ...pesan, namaRek: o.namaRek } })
+  if (ada('pembandingan')) h.push({ kunci: 'pembandingan', judul: 'Hasil Pembandingan', komponen: DokPembandingan, props: pesan })
+  if (ada('negosiasi')) h.push({ kunci: 'negosiasi', judul: 'Hasil Negosiasi', komponen: DokNegosiasi, props: pesan })
+  if (ada('surat_pesanan')) h.push({ kunci: 'surat_pesanan', judul: 'Surat Pesanan', komponen: DokSuratPesanan, props: pesan })
   if (ada('proforma')) h.push({ kunci: 'proforma', judul: 'Proforma Invoice', komponen: DokTagihan, props: { b, k: o.k, jenis: 'proforma' } })
   if (ada('invoice')) h.push({ kunci: 'invoice', judul: 'Invoice', komponen: DokTagihan, props: { b, k: o.k, jenis: 'invoice' } })
   if (ada('shp')) h.push({ kunci: 'shp', judul: 'Surat Hasil Pemeriksaan', komponen: DokShp, props: dasar })
   if (ada('bast')) h.push({ kunci: 'bast', judul: 'Berita Acara Serah Terima', komponen: DokBast, props: dasar })
-  if (ada('foto') && o.foto?.length) {
+  const dok = fotoDok(o.foto)
+  if (ada('foto') && dok.length) {
     const per = b.lampiran?.foto_per_halaman || 4
-    const n = Math.ceil(o.foto.length / per)
-    for (let i = 0; i < n; i++) h.push({ kunci: 'foto', judul: `Lampiran Foto ${n > 1 ? i + 1 : ''}`.trim(), komponen: DokFoto, props: { b, k: o.k, foto: o.foto.slice(i * per, (i + 1) * per), perHalaman: per, ke: i + 1, dari: n }, id: `f${i}` })
+    const n = Math.ceil(dok.length / per)
+    for (let i = 0; i < n; i++) h.push({ kunci: 'foto', judul: `Lampiran Foto ${n > 1 ? i + 1 : ''}`.trim(), komponen: DokFoto, props: { b, k: o.k, foto: dok.slice(i * per, (i + 1) * per), perHalaman: per, ke: i + 1, dari: n }, id: `f${i}` })
   }
   if (ada('notulen')) h.push({ kunci: 'notulen', judul: 'Notulen', komponen: DokNotulen, props: dasar })
   if (ada('penerimaan_honor')) h.push({ kunci: 'penerimaan_honor', judul: 'Daftar Penerimaan Honor', mendatar: true, komponen: DokPenerimaanHonor, props: dasar })
   if (ada('tanda_terima_transpor')) h.push({ kunci: 'tanda_terima_transpor', judul: 'Tanda Terima Transpor', mendatar: true, komponen: DokPenerimaanHonor, props: { ...dasar, transpor: true } })
+  // Gelombang 3 (no. 41): tanda terima individu untuk tiap penerima honor/transpor
+  if (b.jenis === 'honor' && b.lampiran?.mode_terima === 'individu' && (ada('tanda_terima_transpor') || ada('penerimaan_honor'))) {
+    ;(b.penerima || []).forEach((x, i) => h.push({ kunci: ada('tanda_terima_transpor') ? 'tanda_terima_transpor' : 'penerimaan_honor', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima,
+      props: { ...dasar, individu: true, orang: [{ nama: x.nama, peran: x.jabatan || '', nilai: x.diterima ?? x.bruto, uraian: `${b.jenis_honor === 'transpor' ? 'Uang transpor' : 'Honorarium'} ${b.nama_pekerjaan}` }] }, id: `ti${i}` }))
+  }
   if (ada('daftar_hadir')) {
     const peserta = b.lampiran?.peserta_pegawai ? (o.pegawai || []).filter((p) => p.aktif !== false).map((p) => ({ nama: namaOrang(p), jabatan: p.jabatan })) : b.jenis === 'honor' ? b.penerima : []
     h.push({ kunci: 'daftar_hadir', judul: 'Daftar Hadir', komponen: DokDaftarHadir, props: { ...dasar, peserta, baris: b.lampiran?.baris_hadir || 30 } })
   }
   if (ada('penerima_konsumsi')) h.push({ kunci: 'penerima_konsumsi', judul: 'Penerima Konsumsi', komponen: DokPenerimaKonsumsi, props: { ...dasar, baris: b.lampiran?.baris_konsumsi || 50 } })
+  if (ada('tanda_terima_orang')) {
+    const orang = (b.lampiran?.sopir || []).filter((x) => x.nama)
+    if (b.lampiran?.mode_terima === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_orang', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima, props: { ...dasar, orang: [x], individu: true }, id: `tt${i}` }))
+    else if (orang.length) h.push({ kunci: 'tanda_terima_orang', judul: 'Tanda Terima', komponen: DokTandaTerima, props: { ...dasar, orang } })
+  }
   return h
 }

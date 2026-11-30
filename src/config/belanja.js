@@ -43,6 +43,7 @@ export const DOKUMEN = {
   sampul: { judul: 'Sampul Kwitansi (format sekolah)', ikon: 'BookMarked', urutan: 0, grup: 1 },
   kwitansi_besar: { judul: 'Kwitansi Besar (3 tanda tangan)', ikon: 'BookOpenText', urutan: 1, grup: 1 },
   kwitansi_kecil: { judul: 'Kwitansi Kecil', ikon: 'Banknote', urutan: 2, grup: 2 },
+  lampiran_nota: { judul: 'Lampiran Nota/Kuitansi Toko', ikon: 'ReceiptText', urutan: 2.5, grup: 2 },
   perencanaan: { judul: 'Dokumen Perencanaan', ikon: 'ClipboardList', urutan: 3, grup: 3 },
   pembandingan: { judul: 'Dokumen Hasil Pembandingan', ikon: 'Scale', urutan: 4, grup: 3 },
   negosiasi: { judul: 'Dokumen Hasil Negosiasi', ikon: 'Handshake', urutan: 5, grup: 3 },
@@ -57,6 +58,7 @@ export const DOKUMEN = {
   tanda_terima_transpor: { judul: 'Tanda Terima Transpor', ikon: 'Bus', urutan: 14, grup: 7, mendatar: true },
   daftar_hadir: { judul: 'Daftar Hadir Peserta', ikon: 'Users', urutan: 15, grup: 7 },
   penerima_konsumsi: { judul: 'Daftar Penerima Konsumsi', ikon: 'UtensilsCrossed', urutan: 16, grup: 7 },
+  tanda_terima_orang: { judul: 'Tanda Terima Perorangan (sopir, dll.)', ikon: 'Car', urutan: 17, grup: 7 },
 }
 
 export const GRUP_PAKET = {
@@ -109,7 +111,11 @@ export const JENIS_AGENDA = {
 }
 
 // Kelengkapan arsip yang diunggah (dokumen bertanda tangan/nota asli)
+// Gelombang 3 (no. 41): bukti transfer CMS per pembayaran, SK panitia, surat undangan/tugas
 export const ARSIP = [
+  { kunci: 'bukti_transfer', judul: 'Bukti transfer (CMS Bank)', ikon: 'Landmark', ket: 'Unggah satu per pembayaran (panjar & pelunasan)' },
+  { kunci: 'sk_panitia', judul: 'SK Panitia / SK Kegiatan', ikon: 'Stamp' },
+  { kunci: 'undangan', judul: 'Surat undangan / surat tugas', ikon: 'Mail' },
   { kunci: 'paket_ttd', judul: 'Paket SPJ bertanda tangan', ikon: 'FileCheck' },
   { kunci: 'nota_asli', judul: 'Nota/kuitansi asli toko', ikon: 'ReceiptText' },
   { kunci: 'faktur_pajak', judul: 'Faktur pajak / bukti setor', ikon: 'Percent' },

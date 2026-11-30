@@ -4,7 +4,8 @@
 // banyaknya uang (kotak), untuk pembayaran "Pengembangan <SNP>, yaitu: …", tanda tangan KS, Bendahara, penerima.
 import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang } from '@/utils/format'
-import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
+import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
+import { teksSumberDana, penerimaKwitansi } from '@/utils/belanja'
 import { formatNip } from '@/utils/validasi'
 
 const props = defineProps({
@@ -32,6 +33,11 @@ const snp = computed(() => {
   const n = NAMA_KODE_ARKAS[s] || props.namaKeg(s) || ''
   return n ? `Pengembangan ${n}` : ''
 })
+// Gelombang 3 (no. 34): standar SNP, komponen BOSP, sumber dana & tahap tampil di sampul (saran Dinas Pendidikan)
+const kodeKeg = computed(() => [...new Set(props.grup.baris.map((x) => String(x.kode_kegiatan || '')))].filter(Boolean))
+const snpTeks = computed(() => [...new Set(kodeKeg.value.map((x) => { const s = x.split('.')[0]; return NAMA_KODE_ARKAS[s] ? `${Number(s)}. ${NAMA_KODE_ARKAS[s]}` : '' }))].filter(Boolean).join('; '))
+const komponenTeks = computed(() => [...new Set(kodeKeg.value.map((x) => { const c = x.split('.')[1]; const k = KOMPONEN_ARKAS[c]; return k ? `${k.huruf}. ${k.nama}` : '' }))].filter(Boolean).join('; '))
+const sumberTeks = computed(() => teksSumberDana(props.b))
 const pembayaran = computed(() => {
   const teks = props.b.uraian_pembayaran || props.b.nama_pekerjaan
   if (props.grup.baris.length > 1) return props.grup.baris.map((x) => x.uraian)
@@ -49,8 +55,8 @@ const ks = computed(() => props.k.ks(tglLunas.value))
 const bend = computed(() => props.k.bendahara(tglLunas.value))
 const penerima = computed(() => {
   if (props.b.jenis !== 'honor') return { nama: props.k.penyedia.nama, sub: '' }
-  const p = props.b.penerima || []
-  return p.length === 1 ? { nama: p[0].nama, sub: p[0].nip ? `NIP. ${formatNip(p[0].nip)}` : '' } : { nama: 'Daftar terlampir', sub: `${p.length} penerima` }
+  const x = penerimaKwitansi(props.b)
+  return { nama: x.nama, sub: x.sub || (x.nip ? `NIP. ${formatNip(x.nip)}` : '') }
 })
 </script>
 
@@ -61,11 +67,14 @@ const penerima = computed(() => {
         <div class="pita-teks">PEMERINTAH KOTA MAKASSAR<br />BENDAHARA DANA BOS {{ sekolahPendek.toUpperCase() }}</div>
       </td>
       <td class="isi">
-        <div class="judul-sampul">KWITANSI</div>
+        <div class="judul-sampul">SPJ BOSP TAHUN {{ b.tahun || String(tglLunas || '').slice(0, 4) }}</div>
         <table class="isian lebar">
           <tr><td class="lb">Nomor Kode Rekening</td><td class="tt">:</td><td>{{ kode }}</td></tr>
           <tr><td class="lb">Lunas Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tglLunas) }}</td></tr>
           <tr><td class="lb">Nomor Buku Kas</td><td class="tt">:</td><td>{{ grup.bnu }}</td></tr>
+          <tr v-if="snpTeks"><td class="lb">Standar (SNP)</td><td class="tt">:</td><td>{{ snpTeks }}</td></tr>
+          <tr v-if="komponenTeks"><td class="lb">Komponen BOSP</td><td class="tt">:</td><td>{{ komponenTeks }}</td></tr>
+          <tr><td class="lb">Sumber Dana</td><td class="tt">:</td><td>{{ sumberTeks }}</td></tr>
           <tr><td class="lb">Sudah Terima Dari</td><td class="tt">:</td><td>Bendahara BOSP {{ k.sekolah.nama }}</td></tr>
           <tr class="jarak"><td class="lb" style="vertical-align: middle">Banyaknya Uang</td><td class="tt" style="vertical-align: middle">:</td><td><div class="kotak-uang miring">{{ uang }}</div></td></tr>
           <tr class="jarak"><td class="lb">Untuk Pembayaran</td><td class="tt">:</td>

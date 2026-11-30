@@ -22,7 +22,7 @@ const notif = useNotifikasi()
 const emit = defineEmits(['tutup', 'simpan', 'hapus'])
 
 const kosong = Object.fromEntries([...KOLOM_PEGAWAI_UMUM, ...KOLOM_PEGAWAI_RAHASIA].map((k) => [k, '']))
-const f = reactive({ ...kosong, aktif: true, terima_tpg: false, status_kepegawaian: 'PNS', status_aktif: 'aktif', instansi_induk: 'pemkot', rekening_lain: [], berkas_kp: null, berkas_kgb: null, anak_tanggungan: [], riwayat_sk: [], nama_pasangan: '', ...(props.pegawai || {}) })
+const f = reactive({ ...kosong, aktif: true, terima_tpg: false, status_kepegawaian: 'PNS', status_aktif: 'aktif', instansi_induk: 'pemkot', rekening_lain: [], berkas_kp: null, berkas_kgb: null, berkas_sk_penugasan: null, sk_penugasan_tanggal: '', sk_penugasan_tmt: '', anak_tanggungan: [], riwayat_sk: [], nama_pasangan: '', ...(props.pegawai || {}) })
 if (!Array.isArray(f.anak_tanggungan)) f.anak_tanggungan = []
 if (!Array.isArray(f.riwayat_sk)) f.riwayat_sk = []
 if (!f.status_aktif) f.status_aktif = f.aktif === false ? 'berhenti' : 'aktif'
@@ -104,7 +104,7 @@ async function pilihBerkas(kunci, e) {
   if (!file) return
   unggah.value = kunci
   try {
-    const jenis = kunci === 'berkas_kp' ? 'SK Pangkat' : 'SK KGB'
+    const jenis = kunci === 'berkas_kp' ? 'SK Pangkat' : kunci === 'berkas_sk_penugasan' ? 'SK Penugasan' : 'SK KGB'
     const h = await unggahBerkas(file, ['Kepegawaian', f.nama || 'Pegawai'], `${jenis} ${f.nama || ''} ${file.name}`.trim())
     f[kunci] = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama, diunggah: new Date().toISOString().slice(0, 10) }
     notif.kabari(`${jenis} terunggah ke Drive. Tekan Simpan agar tercatat.`)
@@ -123,6 +123,7 @@ const wajibHonorer = computed(() => {
   if (!f.nuptk) kurang.push('NUPTK')
   if (!f.status_dapodik) kurang.push('Status Dapodik')
   if (!f.sk_penugasan) kurang.push('SK penugasan')
+  if (!f.berkas_sk_penugasan?.tautan) kurang.push('Berkas SK penugasan (unggah)')
   if (!f.no_rekening) kurang.push('Rekening')
   return kurang
 })
@@ -246,7 +247,24 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
           </div>
           <div><label class="label" for="ins">Instansi induk</label>
             <select id="ins" v-model="f.instansi_induk" class="masukan"><option v-for="(l, k) in INSTANSI" :key="k" :value="k">{{ l }}</option></select></div>
-          <div><label class="label" for="sk">SK penugasan di sekolah</label><input id="sk" v-model="f.sk_penugasan" class="masukan" placeholder="Nomor SK" /></div>
+          <div v-if="asn"><label class="label" for="sk">SK penugasan di sekolah</label><input id="sk" v-model="f.sk_penugasan" class="masukan" placeholder="Nomor SK" /></div>
+        </div>
+
+        <!-- SK Penugasan / SK Honor (wajib untuk Honorer: dilampirkan di setiap SPJ pembayaran honor) -->
+        <div v-if="!asn" class="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20">
+          <p class="flex items-center gap-2 font-semibold"><Ikon nama="FileBadge" :ukuran="17" class="text-amber-600" /> SK Penugasan / SK Honor <span class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">wajib</span></p>
+          <p class="text-xs text-slate-600 dark:text-slate-400">Berkas ini otomatis tersedia di rincian setiap pembayaran honor (tombol "SK Honor") untuk dilampirkan di SPJ.</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="sm:col-span-2"><label class="label" for="sk">Nomor SK</label><input id="sk" v-model="f.sk_penugasan" class="masukan kode" placeholder="800/…/UPT.SPF.SMPN.19/…/2026" /></div>
+            <div><label class="label" for="sk-tg">Tanggal SK</label><input id="sk-tg" v-model="f.sk_penugasan_tanggal" type="date" class="masukan" /></div>
+            <div><label class="label" for="sk-tmt">TMT / berlaku mulai</label><input id="sk-tmt" v-model="f.sk_penugasan_tmt" type="date" class="masukan" /></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button v-if="f.berkas_sk_penugasan?.tautan" type="button" class="tombol-garis bg-white py-1.5 text-sm dark:bg-slate-900" @click="lihatBerkas = { b: f.berkas_sk_penugasan, j: 'SK Penugasan' }"><Ikon nama="Eye" :ukuran="15" class="text-biru" /> Lihat berkas</button>
+            <label class="tombol-garis cursor-pointer bg-white py-1.5 text-sm dark:bg-slate-900"><Ikon :nama="unggah === 'berkas_sk_penugasan' ? 'RefreshCw' : 'Upload'" :ukuran="15" :class="unggah === 'berkas_sk_penugasan' && 'animate-spin'" /> {{ f.berkas_sk_penugasan?.tautan ? 'Ganti' : 'Unggah' }} PDF/JPG
+              <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="!!unggah" @change="pilihBerkas('berkas_sk_penugasan', $event)" /></label>
+            <span v-if="!f.berkas_sk_penugasan?.tautan" class="text-xs font-semibold text-amber-700 dark:text-amber-300">Belum diunggah</span>
+          </div>
         </div>
         <p v-if="!gajiDiSekolah(f)" class="flex gap-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
           <Ikon nama="Info" :ukuran="16" class="mt-0.5 shrink-0" />Tetap terdata sebagai pegawai sekolah, tetapi gaji, SKPG, dan KGB-nya diurus instansi induk, jadi tidak muncul di menu Gaji & KGB.

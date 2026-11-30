@@ -233,6 +233,53 @@ export function hitungPajak(b, A = aktif) {
   return hasil.filter((h) => h.nilai > 0)
 }
 
+/**
+ * Gelombang 3 (no. 31): pajak dipilih dengan centang. Semua jenis pajak yang mungkin untuk belanja barang/jasa
+ * ditampilkan; yang sesuai aturan tarif tercentang otomatis (usulan), Bendahara bisa mencentang/menghapus centang.
+ * b.pajak_pilih = { [kunci]: true | false } menimpa usulan.
+ */
+export function kandidatPajak(b, A = aktif) {
+  const pilih = b.pajak_pilih || {}
+  const usul = hitungPajak(b, A)
+  if (b.jenis === 'honor' || b.cara === 'siplah') return usul.map((p) => ({ ...p, usulan: true, aktif: pilih[p.kunci] ?? true }))
+  const item = b.item || []
+  const r = b.rekanan || {}
+  const tPpn = baris('ppn', A)
+  const tarifPpn = tPpn ? Number(tPpn.tarif) : 11
+  const pakaiPpn = pilih.ppn ?? usul.some((p) => p.kunci === 'ppn')
+  const dpp = (n) => (r.status_pkp || pakaiPpn ? Math.round((n * 100) / (100 + tarifPpn)) : n)
+  const total = jumlah(item, (i) => i.jumlah)
+  const grup = {
+    barang: jumlah(item.filter((i) => i.jenis !== 'jasa' && i.jenis !== 'konsumsi'), (i) => i.jumlah),
+    jasa: jumlah(item.filter((i) => i.jenis === 'jasa'), (i) => i.jumlah),
+    konsumsi: jumlah(item.filter((i) => i.jenis === 'konsumsi'), (i) => i.jumlah),
+  }
+  const dasarUntuk = { ppn: total - grup.konsumsi, pph22: grup.barang, pph23_jasa: grup.jasa + grup.konsumsi, pph23_sewa: grup.jasa, pph21_bukan_pegawai: grup.jasa + grup.konsumsi, pph42_sewa: grup.jasa, pph42_konstruksi: grup.jasa, pph_final_umkm: total }
+  const npwp = !!r.npwp
+  const hasil = []
+  Object.keys(dasarUntuk).forEach((k) => {
+    const t = baris(k, A)
+    if (!t) return
+    const u = usul.find((p) => p.kunci === k)
+    let p = u
+    if (!p) {
+      const kotor = dasarUntuk[k] || total
+      if (k === 'ppn') { const d = Math.round((kotor * 100) / (100 + tarifPpn)); p = butir(t, d, kotor - d, 'Dipilih manual', { tarif: tarifPpn }) }
+      else if (k === 'pph21_bukan_pegawai') {
+        const d = dpp(kotor); const faktor = npwp ? 1 : (A.batas.faktor_tanpa_npwp_21 || 120) / 100
+        const nilai = pasal17(d * (t.tarif ?? 50) / 100, A) * faktor
+        p = butir(t, d, nilai, 'Dipilih manual — PPh 21 bukan pegawai (50% × Ps 17)', { tarif: d ? Math.round((nilai / d) * 10000) / 100 : null })
+      } else p = persen(t, dpp(kotor), k.startsWith('pph42') || k === 'pph_final_umkm' ? true : npwp, 'Dipilih manual')
+    }
+    hasil.push({ ...p, usulan: !!u, aktif: pilih[k] ?? !!u })
+  })
+  // Pajak usulan lain yang tidak ada di daftar (mis. aturan tambahan) tetap ikut
+  usul.filter((p) => !hasil.some((h) => h.kunci === p.kunci)).forEach((p) => hasil.push({ ...p, usulan: true, aktif: pilih[p.kunci] ?? true }))
+  return hasil
+}
+/** Pajak yang dipakai transaksi (tercentang) */
+export const pajakTerpilih = (b, A = aktif) => kandidatPajak(b, A).filter((p) => p.aktif && p.nilai > 0).map(({ usulan, aktif: _a, ...p }) => p)
+
 /** Catatan peringatan Asisten Pajak */
 export function peringatanPajak(b, A = aktif) {
   const p = []

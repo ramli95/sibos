@@ -1,4 +1,5 @@
 <script setup>
+import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Impor Daftar Gaji resmi (PDF dari aplikasi gaji) sebagai pembanding & data awal.
 // Cara baca: setiap NIP 18 digit menjadi patokan satu pegawai; angka rupiah sesudahnya (sampai NIP berikutnya)
@@ -126,7 +127,7 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
       <div class="kartu flex flex-wrap items-center gap-3 p-3">
         <Ikon nama="FileCheck" :ukuran="18" class="text-emerald-600" />
         <p class="min-w-0 flex-1 text-sm"><b>{{ hasil.baris.length }}</b> pegawai dikenali dari <span class="truncate">"{{ hasil.berkas }}"</span></p>
-        <label class="flex items-center gap-2 text-sm" for="im-per">Bulan <input id="im-per" v-model="hasil.periode" type="month" class="masukan w-auto" /></label>
+        <label class="flex items-center gap-2 text-sm" for="im-per">Bulan <PilihBulan id="im-per" v-model="hasil.periode" class="!w-auto" /></label>
       </div>
       <div class="kartu overflow-x-auto">
         <table class="w-full text-sm">

@@ -13,6 +13,8 @@ const r = computed(() => props.b.rekanan || {})
 </script>
 
 <template>
+  <!-- Gelombang 3 (no. 35): cap LUNAS merah lembut di tengah invoice yang sudah dibayar -->
+  <div v-if="!proforma && b.tgl_lunas" class="cap-lunas" aria-hidden="true">LUNAS</div>
   <KepalaPenyedia :k="k" />
   <div class="judul polos" style="font-size: 1.4em">{{ proforma ? 'Proforma Invoice' : 'Invoice' }}</div>
   <table style="width: 100%; border-collapse: collapse; margin: 0.25cm 0">
@@ -36,3 +38,12 @@ const r = computed(() => props.b.rekanan || {})
   <p class="paragraf" v-else>Invoice ini sah sebagai tagihan atas pekerjaan yang telah diserahterimakan sesuai Berita Acara Serah Terima{{ b.nomor?.bast ? ` Nomor ${b.nomor.bast}` : '' }}.</p>
   <TtdKolom :kolom="[{}, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Hormat kami,', jabatan: k.penyedia.jabatan, nama: k.penyedia.nama }]" />
 </template>
+
+<style scoped>
+.cap-lunas {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-24deg);
+  font: bold 7.5em/1 Arial, Helvetica, sans-serif; letter-spacing: 0.12em; color: rgb(220 38 38 / 0.2);
+  border: 0.12em solid rgb(220 38 38 / 0.2); border-radius: 0.12em; padding: 0.04em 0.22em; pointer-events: none; z-index: 1;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+</style>

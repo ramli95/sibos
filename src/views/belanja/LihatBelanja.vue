@@ -20,6 +20,10 @@ import { salinTeks } from '@/utils/salin'
 import { tanggalRealisasi } from '@/utils/belanja'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
+import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { useKas } from '@/stores/kas'
+import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran } from '@/utils/belanja'
+import { WARNA_PAJAK } from '@/config/pajak'
 
 const route = useRoute()
 const router = useRouter()
@@ -31,6 +35,35 @@ const notif = useNotifikasi()
 const b = ref(null)
 const foto = ref([])
 const bahan = ref(null)
+const lihatDrive = ref(null) // { berkas, judul }
+// SK Penugasan/SK Honor tiap penerima honorer (diunggah di Data Pegawai) — lampiran wajib SPJ honor
+const skHonor = computed(() => (b.value?.jenis === 'honor' ? (b.value.penerima || []) : []).map((x) => {
+  const p = x.sumber === 'pegawai' ? (bahan.value?.pegawai || []).find((y) => y.id === x.id) : null
+  if (!p || ['PNS', 'PPPK'].includes(p.status_kepegawaian)) return null
+  return { nama: x.nama, nomor: p.sk_penugasan || '', tanggal: p.sk_penugasan_tanggal || '', berkas: p.berkas_sk_penugasan?.tautan ? p.berkas_sk_penugasan : null }
+}).filter(Boolean))
+const kas = useKas()
+// Setoran pajak yang memuat kewajiban transaksi ini (Gelombang 3 no. 45)
+const setoranPajak = computed(() => (kas.setoran || []).filter((st) => (st.butir || []).some((x) => x.id_belanja === b.value?.id)))
+const bayar = computed(() => (b.value ? daftarPembayaran(b.value) : []))
+const admin = computed(() => (b.value ? biayaAdmin(b.value) : 0))
+const potong = computed(() => (b.value?.pajak || []).filter((p) => p.cara === 'potong' || p.cara === 'pungut').reduce((s2, p) => s2 + (p.nilai || 0), 0))
+const fotoDok = computed(() => foto.value.filter((f) => f.kelompok !== 'nota'))
+const fotoNota = computed(() => foto.value.filter((f) => f.kelompok === 'nota'))
+const masukanNota = ref(null)
+async function pilihNota(e) {
+  const berkas = [...e.target.files]
+  e.target.value = ''
+  if (!berkas.length) return
+  sibuk.value = 'nota'
+  try {
+    for (const [i, f] of berkas.entries()) await tambahFoto(b.value, f, { keterangan: 'Nota/kuitansi', urutan: 1000 + fotoNota.value.length + i, kelompok: 'nota' })
+    foto.value = await muatFoto(b.value.id)
+    b.value.jumlah_foto = foto.value.length
+    notif.kabari(`${berkas.length} foto nota ditambahkan — tersusun otomatis di "Lampiran Nota/Kuitansi".`)
+  } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
+}
+const pratinjauArsip = (x, judul) => { lihatDrive.value = { berkas: x, judul } }
 const bukaWa = ref(false)
 const memuat = ref(true)
 const paket = ref(null) // null | { hanya: [kunci] | null }
@@ -38,7 +71,7 @@ const sibuk = ref('')
 
 async function muat() {
   const id = route.params.id
-  const [x, f, bh] = await Promise.all([muatBelanja(id), muatFoto(id).catch(() => []), muatBahan(), rkas.muat().catch(() => {}), belanja.muat().catch(() => {})])
+  const [x, f, bh] = await Promise.all([muatBelanja(id), muatFoto(id).catch(() => []), muatBahan(), rkas.muat().catch(() => {}), belanja.muat().catch(() => {}), kas.muat({ latar: true }).catch(() => {})])
   b.value = x
   foto.value = f
   bahan.value = bh
@@ -67,7 +100,7 @@ const idBerikut = computed(() => (posisi.value >= 0 && posisi.value < urutanLiha
 const honor = computed(() => b.value?.jenis === 'honor')
 const siplah = computed(() => b.value?.cara === 'siplah')
 const st = computed(() => STATUS[b.value?.status] || STATUS.draf)
-const cek = computed(() => (b.value ? kelengkapan(b.value, { foto: foto.value.length }) : []))
+const cek = computed(() => (b.value ? kelengkapan(b.value, { foto: fotoDok.value.length }) : []))
 const persen = computed(() => persenLengkap(cek.value))
 const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value) : []))
 const nomorDok = (k) => b.value?.nomor?.[k] || (['kwitansi_besar', 'sampul'].includes(k) ? Object.values(b.value?.bnu || {}).filter(Boolean).join(', ') : '')
@@ -142,7 +175,7 @@ function mulaiSeret(e, f) {
 
 async function geserFoto(i, arah) {
   const j = i + arah
-  if (j < 0 || j >= foto.value.length) return
+  if (j < 0 || j >= fotoDok.value.length) return
   const a = foto.value[i], c = foto.value[j]
   foto.value.splice(i, 1, c); foto.value.splice(j, 1, a)
   try { await Promise.all(foto.value.map((f, n) => (f.urutan !== n ? ubahFoto(b.value, f, { urutan: (f.urutan = n) }) : null))) } catch (e) { notif.kabari(e.message, 'galat') }
@@ -186,14 +219,14 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
     </div>
     <template v-else>
       <!-- Navigasi antartransaksi (di luar kartu transaksi) -->
-      <nav class="flex items-center gap-1.5 rounded-2xl bg-slate-800 p-1.5 shadow-md dark:bg-slate-950" aria-label="Navigasi transaksi">
-        <button class="tombol bg-white/10 px-3 text-white ring-1 ring-white/20 hover:bg-white/20" title="Kembali ke halaman sebelumnya" @click="history.length > 1 ? router.back() : tutupRincian()"><Ikon nama="ArrowLeft" :ukuran="17" /> <span class="hidden sm:inline">Kembali</span></button>
+      <nav class="flex items-center gap-1.5 rounded-2xl bg-blue-50/90 p-1.5 shadow-sm ring-1 ring-blue-100 backdrop-blur dark:bg-slate-800/90 dark:ring-slate-700" aria-label="Navigasi transaksi">
+        <button class="tombol bg-white px-3 text-biru ring-1 ring-blue-200 hover:bg-blue-100 dark:bg-slate-900 dark:text-blue-300 dark:ring-slate-600" title="Kembali ke halaman sebelumnya" @click="history.length > 1 ? router.back() : tutupRincian()"><Ikon nama="ArrowLeft" :ukuran="17" /> <span class="hidden sm:inline">Kembali</span></button>
         <div class="mx-auto flex items-center gap-1.5">
-          <button class="tombol bg-biru px-3 text-white shadow hover:bg-blue-500 disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.replace(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="18" /> <span class="hidden min-[400px]:inline">Sebelumnya</span></button>
-          <span v-if="posisi >= 0" class="angka min-w-12 rounded-lg bg-white/10 px-2 py-1.5 text-center text-xs font-bold text-white">{{ posisi + 1 }} / {{ urutanLihat.length }}</span>
-          <button class="tombol bg-biru px-3 text-white shadow hover:bg-blue-500 disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.replace(`/belanja/lihat/${idBerikut}`)"><span class="hidden min-[400px]:inline">Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="18" /></button>
+          <button class="tombol bg-[#22A08D] px-3 text-white shadow-sm hover:bg-[#1c8a79] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-slate-700 dark:disabled:text-slate-500" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.replace(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="18" /> <span class="hidden min-[400px]:inline">Sebelumnya</span></button>
+          <span v-if="posisi >= 0" class="angka min-w-12 rounded-lg bg-white px-2 py-1.5 text-center text-xs font-bold text-biru ring-1 ring-blue-100 dark:bg-slate-900 dark:text-blue-300 dark:ring-slate-600">{{ posisi + 1 }} / {{ urutanLihat.length }}</span>
+          <button class="tombol bg-[#22A08D] px-3 text-white shadow-sm hover:bg-[#1c8a79] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-slate-700 dark:disabled:text-slate-500" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.replace(`/belanja/lihat/${idBerikut}`)"><span class="hidden min-[400px]:inline">Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="18" /></button>
         </div>
-        <button class="tombol bg-rose-600 px-3 text-white shadow hover:bg-rose-500" title="Tutup, kembali ke daftar" @click="tutupRincian"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Tutup</span></button>
+        <button class="tombol bg-rose-50 px-3 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-900" title="Tutup, kembali ke daftar" @click="tutupRincian"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Tutup</span></button>
       </nav>
 
       <!-- Kepala -->
@@ -244,7 +277,15 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <div class="text-right text-sm"><p class="angka font-bold">{{ rupiah(p.bruto) }}</p><p v-if="p.pph21" class="angka text-xs text-slate-500">PPh {{ rupiah(p.pph21) }}</p></div>
               </div>
             </div>
-            <div v-else class="divide-y divide-slate-100 dark:divide-slate-800">
+            <div v-if="honor && skHonor.length" class="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900 dark:bg-amber-950/20">
+              <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="FileBadge" :ukuran="16" class="text-amber-600" /> SK Honor / SK Penugasan (lampiran SPJ)</p>
+              <div v-for="(x, i) in skHonor" :key="i" class="flex flex-wrap items-center gap-2 py-1 text-sm">
+                <span class="min-w-0 flex-1"><b>{{ x.nama }}</b> <span class="kode text-xs text-slate-500">{{ x.nomor || 'nomor SK belum diisi' }}<template v-if="x.tanggal"> · {{ tanggalPendek(x.tanggal) }}</template></span></span>
+                <button v-if="x.berkas" type="button" class="tombol-garis bg-white px-2.5 py-1 text-xs dark:bg-slate-900" @click="lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}` }"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview SK</button>
+                <RouterLink v-else to="/pegawai" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"><Ikon nama="Upload" :ukuran="12" /> SK belum diunggah</RouterLink>
+              </div>
+            </div>
+            <div v-else-if="!honor" class="divide-y divide-slate-100 dark:divide-slate-800">
               <div v-for="it in b.item" :key="it.id" class="flex items-start gap-3 py-2.5">
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="it.jenis === 'jasa' ? 'Wrench' : it.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
                 <div class="min-w-0 flex-1"><p class="font-semibold leading-snug">{{ it.nama }}</p>
@@ -284,15 +325,15 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <!-- Foto -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
-              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Image" :ukuran="17" /></span> Foto dokumentasi ({{ foto.length }})</h2>
+              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Image" :ukuran="17" /></span> Foto dokumentasi ({{ fotoDok.length }})</h2>
               <template v-if="auth.bisa('belanja')">
                 <input ref="masukanFoto" type="file" accept="image/*" multiple class="hidden" @change="pilihFoto" />
                 <button class="tombol-utama py-2" :disabled="sibuk === 'foto'" @click="masukanFoto.click()"><Ikon :nama="sibuk === 'foto' ? 'RefreshCw' : 'Camera'" :ukuran="16" :class="sibuk === 'foto' && 'animate-spin'" /> Tambah</button>
               </template>
             </div>
-            <div v-if="!foto.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada foto. Foto diperkecil otomatis, tampil di lampiran cetak, dan aslinya diarsipkan ke Drive.</div>
+            <div v-if="!fotoDok.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada foto. Foto diperkecil otomatis, tampil di lampiran cetak, dan aslinya diarsipkan ke Drive.</div>
             <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <figure v-for="(f, i) in foto" :key="f.id" :data-foto-id="f.id"
+              <figure v-for="(f, i) in fotoDok" :key="f.id" :data-foto-id="f.id"
                       :class="['relative overflow-hidden rounded-xl border transition', seret === f.id ? 'scale-[0.97] border-biru opacity-70 ring-2 ring-biru' : 'border-slate-200 dark:border-slate-700']">
                 <img :src="f.data" :alt="f.keterangan || `Foto ${i + 1}`" class="aspect-[4/3] w-full select-none object-cover" draggable="false" />
                 <span class="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-md bg-black/55 px-1.5 text-xs font-bold text-white">{{ i + 1 }}</span>
@@ -311,9 +352,54 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               </figure>
             </div>
           </section>
+          <!-- Nota/kuitansi toko (Gelombang 3 no. 24) -->
+          <section v-if="!honor" class="kartu p-4 sm:p-5">
+            <div class="mb-3 flex items-center gap-2">
+              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="ReceiptText" :ukuran="17" /></span> Foto nota/kuitansi ({{ fotoNota.length }})</h2>
+              <template v-if="auth.bisa('belanja')">
+                <input ref="masukanNota" type="file" accept="image/*" multiple class="hidden" @change="pilihNota" />
+                <button class="tombol-garis py-2" :disabled="sibuk === 'nota'" @click="masukanNota.click()"><Ikon :nama="sibuk === 'nota' ? 'RefreshCw' : 'Camera'" :ukuran="16" :class="sibuk === 'nota' && 'animate-spin'" /> Foto nota</button>
+              </template>
+            </div>
+            <p v-if="!fotoNota.length" class="text-sm text-slate-500">Foto nota/struk toko tidak perlu ditempel lagi: unggah fotonya, SIBOS menyusun lembar <b>Lampiran Nota/Kuitansi</b> di Paket SPJ{{ b.dokumen?.lampiran_nota ? '' : ' (centang dokumennya di formulir langkah 4)' }}.</p>
+            <div v-else class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              <figure v-for="f in fotoNota" :key="f.id" class="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                <img :src="f.data" alt="Nota" class="aspect-[3/4] w-full object-cover" />
+                <button v-if="auth.bisa('belanja')" class="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-lg bg-white/90 text-rose-600 shadow" aria-label="Hapus foto nota" @click="buangFoto(f)"><Ikon nama="Trash2" :ukuran="14" /></button>
+              </figure>
+            </div>
+          </section>
         </div>
 
         <aside class="min-w-0 space-y-5">
+          <!-- Pembiayaan & pembayaran (Gelombang 3 no. 25, 32, 34, 45, 56) -->
+          <section class="kartu p-4 sm:p-5">
+            <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
+            <div class="mb-3 flex flex-wrap gap-1.5">
+              <span class="lencana bg-lime-50 text-lime-800 dark:bg-lime-950/40 dark:text-lime-300"><Ikon nama="PiggyBank" :ukuran="12" /> {{ namaSumberDana(b.sumber_dana) }}</span>
+              <span class="lencana bg-blue-50 text-biru dark:bg-blue-950/40 dark:text-blue-300"><Ikon nama="Layers" :ukuran="12" /> Tahap {{ tahapTransaksi(b) }}</span>
+              <span class="lencana bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"><Ikon :nama="CARA_BAYAR[b.cara_bayar || 'bank'].ikon" :ukuran="12" /> {{ CARA_BAYAR[b.cara_bayar || 'bank'].label }}</span>
+            </div>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="x in bayar" :key="x.ke" class="flex items-center justify-between gap-2"><span class="text-slate-500">{{ x.judul }}<template v-if="x.tanggal"> · {{ tanggalPendek(x.tanggal) }}</template></span><b class="angka">{{ rupiah(x.nilai) }}</b></li>
+              <li v-if="potong" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Pajak dipotong/dipungut</span><span class="angka">− {{ rupiah(potong) }}</span></li>
+              <li v-if="admin" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Biaya admin transfer</span><span class="angka">+ {{ rupiah(admin) }}</span></li>
+              <li v-if="potong || admin" class="flex justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800"><span class="font-semibold">Terdebit dari rekening</span><b class="angka">{{ rupiah((b.total || 0) - potong + admin) }}</b></li>
+            </ul>
+            <p v-if="b.cara_bayar !== 'tunai'" :class="['mt-2 flex items-center gap-1.5 text-xs font-semibold', (b.arsip?.bukti_transfer || []).length >= bayar.length ? 'text-emerald-600' : 'text-amber-600']">
+              <Ikon :nama="(b.arsip?.bukti_transfer || []).length >= bayar.length ? 'CircleCheck' : 'CircleAlert'" :ukuran="14" /> Bukti transfer CMS {{ (b.arsip?.bukti_transfer || []).length }}/{{ bayar.length }} diunggah (bagian Arsip)</p>
+            <div v-if="(b.pajak || []).length" class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <p class="mb-1.5 text-xs font-semibold text-slate-500">Setoran pajak</p>
+              <p v-if="!setoranPajak.length" class="text-xs text-amber-600">Belum disetor — catat di <RouterLink to="/pajak/terutang" class="font-semibold underline">Pajak Terutang</RouterLink>.</p>
+              <div v-for="st in setoranPajak" :key="st.id" class="flex flex-wrap items-center gap-2 py-1 text-xs">
+                <span v-for="j in [...new Set((st.butir || []).filter((x) => x.id_belanja === b.id).map((x) => x.jenis))]" :key="j" :class="['lencana', WARNA_PAJAK[j]]">{{ j }}</span>
+                <span class="kode min-w-0 flex-1 truncate">{{ st.ntpn || 'NTPN —' }} · {{ tanggalPendek(st.tanggal) }}</span>
+                <button v-if="st.bukti?.tautan" class="tombol-garis px-2 py-0.5 text-xs" @click="pratinjauArsip(st.bukti, 'Bukti setor pajak')"><Ikon nama="ScanEye" :ukuran="13" class="text-biru" /> Bukti</button>
+                <span v-else class="text-amber-600">bukti belum diunggah</span>
+              </div>
+            </div>
+          </section>
+
           <!-- Kelengkapan -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-3">
@@ -337,6 +423,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <li v-for="d in DOKUMEN_SIPLAH" :key="d.kunci" class="flex items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm dark:border-slate-700">
                 <Ikon :nama="b.siplah?.berkas?.[d.kunci] ? 'CircleCheck' : d.ikon" :ukuran="16" :class="b.siplah?.berkas?.[d.kunci] ? 'text-emerald-500' : 'text-slate-400'" />
                 <span class="min-w-0 flex-1 truncate">{{ d.judul }}</span>
+                <button v-if="b.siplah?.berkas?.[d.kunci]" class="text-biru" :aria-label="`Preview ${d.judul}`" title="Preview" @click="pratinjauArsip(b.siplah.berkas[d.kunci], d.judul)"><Ikon nama="ScanEye" :ukuran="16" /></button>
                 <a v-if="b.siplah?.berkas?.[d.kunci]" :href="b.siplah.berkas[d.kunci].tautan" target="_blank" rel="noopener" class="text-biru" :aria-label="`Buka ${d.judul}`"><Ikon nama="ExternalLink" :ukuran="15" /></a>
                 <button v-if="auth.bisa('belanja') && b.siplah?.berkas?.[d.kunci]" class="text-rose-500" :aria-label="`Lepas ${d.judul}`" @click="lepas('siplah', d.kunci, b.siplah.berkas[d.kunci])"><Ikon nama="X" :ukuran="15" /></button>
                 <button v-else-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /> PDF</button>
@@ -351,11 +438,12 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <div v-for="a in ARSIP" :key="a.kunci" class="mb-2 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
               <div class="flex items-center gap-2">
                 <Ikon :nama="a.ikon" :ukuran="16" :class="(b.arsip?.[a.kunci] || []).length ? 'text-emerald-500' : 'text-biru'" />
-                <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}</span>
+                <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}<span v-if="a.ket" class="block text-[11px] font-normal text-slate-500">{{ a.ket }}</span></span>
                 <button v-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
               </div>
               <div v-for="(x, i) in b.arsip?.[a.kunci] || []" :key="i" class="mt-1.5 flex items-center gap-2 pl-6 text-xs">
-                <a :href="x.tautan" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate text-biru hover:underline">{{ x.nama }}</a>
+                <button type="button" class="min-w-0 flex-1 truncate text-left text-biru hover:underline" title="Preview" @click="pratinjauArsip(x, a.judul)"><Ikon nama="ScanEye" :ukuran="13" class="inline" /> {{ x.nama }}</button>
+                <a :href="x.tautan" target="_blank" rel="noopener" class="text-slate-400 hover:text-biru" :aria-label="`Buka ${x.nama} di Drive`"><Ikon nama="ExternalLink" :ukuran="13" /></a>
                 <button v-if="auth.bisa('belanja')" class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
               </div>
             </div>
@@ -374,6 +462,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       </div>
 
       <WaTransaksi v-if="bukaWa && b" :b="b" @ubah="b = $event" @tutup="bukaWa = false" />
+      <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" @tutup="lihatDrive = null" />
       <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" @tutup="paket = null" />
     </template>
   </div>

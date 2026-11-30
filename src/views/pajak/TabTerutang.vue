@@ -1,4 +1,5 @@
 <script setup>
+import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Pajak Terutang: kewajiban dari belanja Lunas, centang beberapa → satu kode billing/NTPN.
 import { ref, computed } from 'vue'
@@ -7,13 +8,15 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { simpanSetoran, hapusSetoran } from '@/services/kas'
-import { hitungPajak, jatuhTempo } from '@/utils/pajak'
+import { pajakTerpilih, jatuhTempo } from '@/utils/pajak'
 import { WARNA_PAJAK, CARA_PAJAK } from '@/config/pajak'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, keIso, dariIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import Laci from '@/components/Laci.vue'
 import AsistenPajak from './AsistenPajak.vue'
+import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { unggahBerkas } from '@/services/penghubung'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -35,7 +38,7 @@ const hariIni = keIso()
 
 // Belanja lunas yang pajaknya berbeda dari aturan aktif (bukan manual/migrasi)
 const perluPeriksa = computed(() => belanja.daftar.filter((b) => b.status === 'lunas' && !b.pajak_manual && b.sumber !== 'migrasi' && b.jenis !== 'honor'
-  && JSON.stringify(hitungPajak(b).map((p) => [p.jenis, p.nilai])) !== JSON.stringify((b.pajak || []).filter((p) => p.nilai).map((p) => [p.jenis, p.nilai]))))
+  && JSON.stringify(pajakTerpilih(b).map((p) => [p.jenis, p.nilai])) !== JSON.stringify((b.pajak || []).filter((p) => p.nilai).map((p) => [p.jenis, p.nilai]))))
 const tampilPeriksa = ref(false)
 
 const statistik = computed(() => {
@@ -92,6 +95,22 @@ async function simpan() {
 async function hapus() {
   if (!(await konfirmasi('Hapus setoran ini? Kewajibannya kembali berstatus terutang.'))) return
   try { await hapusSetoran(form.value); form.value = null; await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
+}
+
+// Gelombang 3 (no. 45): bukti bayar/setor pajak (PDF/JPG) diunggah ke Drive; tampil juga di rincian transaksinya
+const mengunggahBukti = ref(false)
+const lihatBukti = ref(null)
+async function unggahBukti(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file || !form.value) return
+  mengunggahBukti.value = true
+  try {
+    const th = String(form.value.tanggal || keIso()).slice(0, 4)
+    const h = await unggahBerkas(file, [th, 'Pajak', 'Bukti Setor'], `Bukti setor ${form.value.ntpn || form.value.kode_billing || ''} ${file.name}`.trim())
+    form.value.bukti = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama || file.name }
+    notif.kabari('Bukti setor terunggah. Tekan Simpan setoran.')
+  } catch (err) { notif.kabari(err.message, 'galat') } finally { mengunggahBukti.value = false }
 }
 
 const asisten = ref(null)
@@ -166,6 +185,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
           <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-500">{{ tanggalPendek(s.tanggal) }} · masa {{ s.masa }}</span><b class="angka text-sm">{{ rupiah(s.total) }}</b></div>
           <p class="kode mt-1 truncate text-sm font-bold">{{ s.ntpn || 'NTPN belum diisi' }}</p>
           <p class="kode truncate text-xs text-slate-500">Billing {{ s.kode_billing || '-' }}<template v-if="s.bnu"> · {{ s.bnu }}</template></p>
+          <p :class="['mt-1 flex items-center gap-1 text-xs font-semibold', s.bukti?.tautan ? 'text-emerald-600' : 'text-amber-600']"><Ikon :nama="s.bukti?.tautan ? 'FileCheck2' : 'FileX'" :ukuran="13" /> {{ s.bukti?.tautan ? 'Bukti setor terunggah' : 'Bukti setor belum diunggah' }}</p>
           <p class="mt-1 flex flex-wrap gap-1"><span v-for="j in [...new Set((s.butir || []).map((x) => x.jenis))]" :key="j" :class="['lencana', WARNA_PAJAK[j]]">{{ j }}</span><span class="text-xs text-slate-500">{{ (s.butir || []).length }} kewajiban</span></p>
         </button>
       </div>
@@ -176,12 +196,22 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       <div class="space-y-4 p-5">
         <div class="grid gap-3 sm:grid-cols-2">
           <div><label class="label" for="st-tgl">Tanggal setor</label><input id="st-tgl" v-model="form.tanggal" type="date" class="masukan" /></div>
-          <div><label class="label" for="st-masa">Masa pajak</label><input id="st-masa" v-model="form.masa" type="month" class="masukan" /></div>
+          <div><label class="label" for="st-masa">Masa pajak</label><PilihBulan id="st-masa" v-model="form.masa" /></div>
           <div><label class="label" for="st-bil">Kode billing (15 digit)</label><input id="st-bil" v-model="form.kode_billing" inputmode="numeric" class="masukan kode" placeholder="0xxxxxxxxxxxxxx" /></div>
           <div><label class="label" for="st-ntpn">NTPN (16 karakter)</label><input id="st-ntpn" v-model="form.ntpn" class="masukan kode uppercase" /></div>
           <div><label class="label" for="st-bnu">BNU ARKAS setor pajak</label><input id="st-bnu" v-model="form.bnu" class="masukan kode" placeholder="BNU …" />
             <p v-if="jenisForm.length > 1" class="mt-1 text-xs text-slate-500">Beberapa jenis pajak: BNU per jenis bisa diisi di bawah.</p></div>
           <div><label class="label" for="st-dari">Dibayar dari</label><select id="st-dari" v-model="form.dari" class="masukan"><option value="bank">Rekening bank BOSP</option><option value="tunai">Kas tunai</option><option value="luar">Di luar rekening BOSP (ditanggung sekolah)</option></select></div>
+        </div>
+        <div class="rounded-xl border border-dashed border-slate-300 p-3 dark:border-slate-600">
+          <p class="mb-2 flex items-center gap-2 text-sm font-semibold"><Ikon nama="Paperclip" :ukuran="16" class="text-biru" /> Bukti bayar/setor (PDF atau JPG)</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button v-if="form.bukti?.tautan" type="button" class="tombol-garis py-1.5 text-sm" @click="lihatBukti = form.bukti"><Ikon nama="ScanEye" :ukuran="15" class="text-biru" /> Preview</button>
+            <label class="tombol-garis cursor-pointer py-1.5 text-sm"><Ikon :nama="mengunggahBukti ? 'RefreshCw' : 'Upload'" :ukuran="15" :class="mengunggahBukti && 'animate-spin'" /> {{ form.bukti?.tautan ? 'Ganti' : 'Unggah' }}
+              <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="mengunggahBukti" @change="unggahBukti" /></label>
+            <button v-if="form.bukti?.tautan" type="button" class="tombol px-2 py-1.5 text-sm text-rose-600" @click="form.bukti = null"><Ikon nama="X" :ukuran="15" /> Lepas</button>
+            <span class="text-xs text-slate-500">Ikut tampil di rincian transaksi yang pajaknya disetor.</span>
+          </div>
         </div>
         <div v-if="jenisForm.length > 1" class="grid gap-2 sm:grid-cols-2">
           <label v-for="j in jenisForm" :key="j" class="text-xs text-slate-500">BNU {{ j }}<input :value="form.bnu_jenis?.[j] || ''" class="masukan kode py-1.5" @input="form.bnu_jenis = { ...(form.bnu_jenis || {}), [j]: $event.target.value }" /></label>
@@ -205,6 +235,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       </template>
     </Laci>
 
+    <PratinjauDrive v-if="lihatBukti" :berkas="lihatBukti" judul="Bukti setor pajak" @tutup="lihatBukti = null" />
     <AsistenPajak v-if="asisten" :belanja="asisten" @tutup="asisten = null" />
   </div>
 </template>

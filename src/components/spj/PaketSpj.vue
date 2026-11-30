@@ -48,8 +48,11 @@ const halaman = computed(() => daftarB.value.flatMap((x, n) => {
   return susunPaket(x.b, {
     k, profil: props.bahan.profil, foto: x.foto, semua: props.semua, pegawai: props.bahan.pegawai,
     namaKeg: props.namaKeg, namaRek: props.namaRek, pilih: pilih.value,
-  }).map((h) => ({ ...h, id: `${n}-${h.id || h.kunci}`, judul: props.massal ? `${x.b.nama_pekerjaan} · ${h.judul}` : h.judul }))
+  }).map((h, i, arr) => ({ ...h, no: i + 1, dari: arr.length, id: `${n}-${h.id || h.kunci}`, judul: props.massal ? `${x.b.nama_pekerjaan} · ${h.judul}` : h.judul }))
 }))
+// Nomor halaman paket (1/n … n/n) — bisa dimatikan
+const nomorHalaman = ref(localStorage.getItem('sibos.noHalamanSpj') !== '0')
+function alihNomor() { nomorHalaman.value = !nomorHalaman.value; try { localStorage.setItem('sibos.noHalamanSpj', nomorHalaman.value ? '1' : '0') } catch {} }
 const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.length} transaksi)` : props.hanya?.length === 1 ? pilihan.value.find((p) => p.kunci === props.hanya[0])?.judul || 'Dokumen' : 'Paket SPJ'))
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
 const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
@@ -151,6 +154,7 @@ async function excel() {
             </label>
           </div>
         </div>
+        <button :class="['tombol px-3 ring-1 ring-white/25', nomorHalaman ? 'bg-white text-slate-800' : 'bg-white/10 text-white hover:bg-white/20']" title="Nomor halaman 1/n di pojok kanan atas" @click="alihNomor"><Ikon nama="Hash" :ukuran="17" /> <span class="hidden xl:inline">No. halaman</span></button>
         <button class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20 lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
           <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
         </button>
@@ -168,7 +172,7 @@ async function excel() {
       <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
         <SkalaPratinjau ref="skala" :asli="ukuranAsli">
           <div ref="wadah" class="paket" :style="gayaWadah">
-            <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul">
+            <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul" :no="nomorHalaman && h.dari > 1 ? h.no : 0" :dari="h.dari">
               <component :is="h.komponen" v-bind="h.props" />
             </Halaman>
             <p v-if="!halaman.length" class="py-20 text-center text-white/70">Tidak ada dokumen dipilih.</p>

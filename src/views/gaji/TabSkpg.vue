@@ -1,4 +1,5 @@
 <script setup>
+import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // SKPG — Surat Keterangan Perincian Gaji untuk PNS, PPPK, dan Honorer.
 // ASN: angka Daftar Gaji resmi bulan terpilih (bila sudah diimpor), selebihnya hitungan SIBOS.
@@ -97,7 +98,7 @@ const rincian = ref(false)
         </select>
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
-        <div><label class="label" for="sk-b">Bulan gaji</label><input id="sk-b" v-model="f.periode" type="month" class="masukan" /></div>
+        <div><label class="label" for="sk-b">Bulan gaji</label><PilihBulan id="sk-b" v-model="f.periode" /></div>
         <div><label class="label" for="sk-t">Tanggal surat</label><input id="sk-t" v-model="f.tanggal" type="date" class="masukan" /></div>
       </div>
       <div>

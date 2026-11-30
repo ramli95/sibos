@@ -73,6 +73,17 @@ async function alihAktif(p) {
   try { await ubahPeran(p, p.peran, aktif); p.aktif = aktif } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
+async function hapusAkun(p) {
+  if (p.uid === auth.pengguna?.uid) return notif.kabari('Akun sendiri tidak bisa dihapus.', 'galat')
+  if (!(await konfirmasi(`Hapus akun ${p.nama} (${p.username}) secara permanen? Ia tidak bisa login lagi. Data transaksi yang pernah ia catat tetap tersimpan.`, { judul: 'Hapus akun pengguna', ya: 'Hapus permanen', nada: 'bahaya' }))) return
+  if (modePratinjau) { daftar.value = daftar.value.filter((x) => x.uid !== p.uid); return notif.kabari('Mode Pratinjau: akun dihapus dari daftar contoh.', 'info') }
+  try {
+    await panggilFungsi('sibos_hapus_pengguna', { uid_target: p.uid })
+    daftar.value = daftar.value.filter((x) => x.uid !== p.uid)
+    notif.kabari(`Akun ${p.nama} dihapus.`)
+  } catch (e) { notif.kabari(e.message, 'galat') }
+}
+
 const mereset = ref('')
 async function resetPassword(p) {
   if (!(await konfirmasi(`Buat password sementara untuk ${p.nama}? Password lamanya tidak berlaku lagi.`))) return
@@ -200,10 +211,13 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
                   :class="['grid h-9 w-9 place-items-center rounded-lg', p.aktif === false ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40']">
             <Ikon nama="Power" :ukuran="17" />
           </button>
+          <button v-if="p.uid !== auth.pengguna?.uid" type="button" title="Hapus akun" :aria-label="`Hapus akun ${p.nama}`" class="grid h-9 w-9 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapusAkun(p)">
+            <Ikon nama="Trash2" :ukuran="17" />
+          </button>
         </li>
       </ul>
       <p class="flex gap-2 border-t border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700">
-        <Ikon nama="Info" :ukuran="14" class="mt-0.5" /> Tombol kunci kuning membuat password sementara (lewat penghubung Apps Script). Pengguna yang punya email juga bisa memakai "Lupa password" sendiri.
+        <Ikon nama="Info" :ukuran="14" class="mt-0.5" /> Tombol kunci kuning membuat password sementara, tombol daya menonaktifkan sementara, dan tombol tempat sampah menghapus akun secara permanen. Pengguna yang punya email juga bisa memakai "Lupa password" sendiri.
       </p>
     </section>
   </div>

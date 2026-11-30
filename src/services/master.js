@@ -14,6 +14,8 @@ export const KOLOM_PEGAWAI_UMUM = [
   // Gelombang 2: jenis ASN, SK pangkat & KGB terakhir, status nonaktif + tanggal, instansi induk, tautan akun pengguna
   'jenis_asn', 'sk_kp_nomor', 'sk_kp_tanggal', 'sk_kp_tmt', 'sk_kgb_nomor', 'sk_kgb_tanggal',
   'status_aktif', 'tanggal_nonaktif', 'ket_nonaktif', 'instansi_induk',
+  // Perbaikan 4: SK penugasan honorer (tanggal, TMT, berkas) — dilampirkan pada SPJ pembayaran honor
+  'sk_penugasan_tanggal', 'sk_penugasan_tmt', 'berkas_sk_penugasan',
 ]
 export const KOLOM_PEGAWAI_RAHASIA = [
   'nik', 'npwp', 'status_kawin', 'anak', 'jiwa', 'alamat', 'bank', 'no_rekening', 'atas_nama_rekening',
@@ -27,7 +29,7 @@ export const KOLOM_REKANAN = [
   'bentuk_usaha', 'bank', 'no_rekening', 'atas_nama_rekening', 'aktif', 'suket_umkm', 'jenis_usaha',
 ]
 
-const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' || k === 'anak_tanggungan' || k === 'riwayat_sk' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' ? null : '')]))
+const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' || k === 'anak_tanggungan' || k === 'riwayat_sk' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' || k === 'berkas_sk_penugasan' ? null : '')]))
 const beda = (a = {}, b = {}, kolom) => kolom.filter((k) => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? ''))
 const perangkat = () => navigator.userAgent.slice(0, 160)
 

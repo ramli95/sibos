@@ -2,7 +2,7 @@
 // pengelompokan kode rekening (kwitansi besar) dan kelengkapan dokumen.
 import { DOKUMEN_WAJIB, DOKUMEN_SIPLAH, JENIS_HONOR } from '@/config/belanja'
 import { kategoriRekening } from './arkas'
-import { hitungPajak, pph21Penerima } from './pajak'
+import { pajakTerpilih, pph21Penerima } from './pajak'
 
 /** Salinan data biasa (aman untuk objek reaktif Vue) */
 export const salin = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)))
@@ -52,6 +52,8 @@ export function rapikanItem(it) {
     spesifikasi: String(it.spesifikasi || '').trim(),
     jenis: it.jenis || 'barang',
     volume, satuan: String(it.satuan || '').trim(), harga, jumlah: Math.round(volume * harga),
+    // Gelombang 3 (no. 25): jumlah dipesan bisa berbeda dari jumlah diterima (BAST). Pembayaran = jumlah BAST (volume).
+    volume_pesan: it.volume_pesan === '' || it.volume_pesan == null || Number(it.volume_pesan) === volume ? null : Number(it.volume_pesan) || 0,
     harga_penawaran: Math.round(Number(it.harga_penawaran) || harga),
     harga_ssh: Math.round(Number(it.harga_ssh) || 0),
     kode_kegiatan: it.kode_kegiatan || '', kode_rekening: it.kode_rekening || '',
@@ -63,6 +65,43 @@ export function rapikanItem(it) {
 }
 
 export const totalItem = (item = []) => jumlah(item, (i) => i.jumlah)
+
+/** Item menurut pesanan (surat pesanan, perencanaan, negosiasi): volume_pesan bila berbeda dari BAST */
+export const itemPesanan = (item = []) => item.map((i) => (i.volume_pesan == null ? i : { ...i, volume: i.volume_pesan, jumlah: Math.round(i.volume_pesan * i.harga) }))
+export const adaBedaPesanan = (item = []) => item.some((i) => i.volume_pesan != null)
+
+/* ---------------- Gelombang 3: sumber dana, tahap, cara bayar, biaya admin, pembayaran bertahap ---------------- */
+export const SUMBER_DANA_AWAL = 'BOSP-REG'
+/** Tahap penyaluran: Januari–Juni = Tahap 1, Juli–Desember = Tahap 2 (bisa diubah per transaksi) */
+export function tahapTransaksi(b) {
+  if (b.tahap) return Number(b.tahap)
+  const t = b.tgl_lunas || b.tgl_kwitansi || b.tgl_kegiatan || b.tgl_terima || b.tgl_pesanan || ''
+  const bl = Number(String(t).slice(5, 7))
+  return bl ? (bl <= 6 ? 1 : 2) : 1
+}
+const NAMA_SUMBER = { 'BOSP-REG': 'BOSP Reguler', 'BOSP-KIN': 'BOSP Kinerja', 'BOSP-AFR': 'BOSP Afirmasi', BOSDA: 'BOS Daerah', LAIN: 'Lainnya' }
+export const namaSumberDana = (kode) => NAMA_SUMBER[kode || SUMBER_DANA_AWAL] || kode
+/** Teks sumber dana lengkap untuk sampul/kwitansi: "Dana BOSP Reguler Tahap 1 Tahun 2026" */
+export const teksSumberDana = (b) => `Dana ${namaSumberDana(b.sumber_dana)} Tahap ${tahapTransaksi(b)} Tahun ${b.tahun || String(b.tgl_lunas || b.tgl_pesanan || '').slice(0, 4)}`
+/** Penerima pada kwitansi besar/sampul untuk transaksi banyak penerima: "Daftar terlampir" atau penerima pertama mewakili (no. 43) */
+export function penerimaKwitansi(b) {
+  const p = b.penerima || []
+  if (p.length <= 1) return p[0] ? { nama: p[0].nama, nip: p[0].nip || '', sub: '' } : { nama: '', sub: '' }
+  if (b.penerima_kwitansi === 'mewakili') return { nama: p[0].nama, nip: p[0].nip || '', sub: `Mewakili ${p.length} penerima (daftar terlampir)` }
+  return { nama: 'Daftar terlampir', sub: `${p.length} penerima` }
+}
+export const CARA_BAYAR = { bank: { label: 'Non-tunai (bank)', ikon: 'Landmark' }, tunai: { label: 'Tunai', ikon: 'Banknote' } }
+export const biayaAdmin = (b) => (b.biaya_admin?.ada ? Math.round(Number(b.biaya_admin.nilai) || 0) : 0)
+/** Pembayaran: satu kali (bawaan) atau dua kali (panjar + pelunasan). Hasil [{ ke, jenis, tanggal, nilai }] */
+export function daftarPembayaran(b) {
+  const p = b.pembayaran
+  if (!p?.bertahap) return [{ ke: 1, jenis: 'lunas', judul: 'Pembayaran', tanggal: b.tgl_lunas || '', nilai: b.total || 0 }]
+  const panjar = Math.min(Math.round(Number(p.panjar) || 0), b.total || 0)
+  return [
+    { ke: 1, jenis: 'panjar', judul: 'Panjar / Pembayaran I', tanggal: p.tgl_panjar || '', nilai: panjar },
+    { ke: 2, jenis: 'pelunasan', judul: 'Pelunasan / Pembayaran II', tanggal: b.tgl_lunas || '', nilai: (b.total || 0) - panjar },
+  ]
+}
 
 /** Kategori transaksi: dari item terbanyak nilainya */
 export function kategoriBelanja(item = []) {
@@ -119,7 +158,7 @@ export const tanggalRealisasi = (b) => b.tgl_lunas || b.tgl_kwitansi || (b.jenis
 /* ---------------- Pajak (dari tabel aturan — lihat utils/pajak.js) ---------------- */
 
 /** Pajak per transaksi menurut aturan aktif (Pajak → Aturan Tarif) */
-export const perkiraanPajak = (b) => hitungPajak(b)
+export const perkiraanPajak = (b) => pajakTerpilih(b)
 
 /** Tarif PPh 21 seorang penerima (bruto dipakai untuk batas PTKP) */
 export const tarifPph21 = (p, jenis, bruto = Math.round((Number(p.besaran) || 0) * (Number(p.volume) || 0))) => pph21Penerima(p, jenis, bruto).tarif
@@ -153,7 +192,7 @@ export function syaratHonor(p) {
     daftar.push({ syarat: 'Memiliki NUPTK', ok: !!p.nuptk })
     daftar.push({ syarat: 'Belum menerima TPG', ok: !p.terima_tpg })
   } else {
-    daftar.push({ syarat: 'Ada SK/surat penugasan Kepala Sekolah', ok: !!p.sk_penugasan })
+    daftar.push({ syarat: 'Ada SK penugasan Kepala Sekolah (nomor & berkas diunggah)', ok: !!p.sk_penugasan && !!p.berkas_sk_penugasan?.tautan })
   }
   return daftar
 }
@@ -169,7 +208,7 @@ export function dokumenTransaksi(b) {
     const d = { ...Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true])), ...(b.dokumen || {}) }
     return ['sampul', 'kwitansi_besar', ...Object.keys(d).filter((k) => d[k] && !['sampul', 'kwitansi_besar'].includes(k))]
   }
-  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen'].filter((k) => b.dokumen?.[k])]
+  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'tanda_terima_orang'].filter((k) => b.dokumen?.[k])]
   const pilih = Object.keys(b.dokumen || {}).filter((k) => b.dokumen[k])
   return [...new Set([...DOKUMEN_WAJIB, ...pilih])]
 }

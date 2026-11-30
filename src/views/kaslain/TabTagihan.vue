@@ -1,6 +1,7 @@
 <script setup>
 // Tagihan per orang per periode (mis. Arisan November) dan setorannya. Setoran → kwitansi (F4, 2 rangkap),
 // pemasukan pos tercatat otomatis, dan konfirmasi WhatsApp (belum lunas / setoran diterima / lunas).
+import PilihBulan from '@/components/PilihBulan.vue'
 import InputAngka from '@/components/InputAngka.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -206,7 +207,7 @@ async function excel() {
     <Lembar v-if="formBuat" judul="Buat tagihan" sub="Untuk banyak orang sekaligus" ikon="ListTodo" chip="ikon-chip-kuning" lebar="max-w-2xl" @tutup="formBuat = false">
       <div class="grid gap-3 sm:grid-cols-2">
         <div><label class="label" for="b-pos">Pos</label><select id="b-pos" v-model="fb.pos_id" class="masukan"><option v-for="p in posAktif" :key="p.id" :value="p.id">{{ p.nama }}</option></select></div>
-        <div><label class="label" for="b-per">Periode (bulan)</label><input id="b-per" v-model="fb.periode" type="month" class="masukan" /></div>
+        <div><label class="label" for="b-per">Periode (bulan)</label><PilihBulan id="b-per" v-model="fb.periode" /></div>
         <div><label class="label" for="b-nom">Nominal per orang</label><InputAngka id="b-nom" v-model="fb.nominal" class="masukan" :desimal="0" /></div>
         <div><label class="label" for="b-tempo">Jatuh tempo</label><input id="b-tempo" v-model="fb.jatuh_tempo" type="date" class="masukan" /></div>
       </div>

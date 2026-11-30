@@ -41,7 +41,7 @@ export function dataKurang(p, { rahasia = false } = {}) {
     ['golongan', 'Golongan', asn], ['tmt_kgb_terakhir', 'TMT KGB terakhir', asn], ['sk_kp_nomor', 'Nomor SK pangkat terakhir', asn],
     ['sk_kgb_nomor', 'Nomor SK KGB terakhir', asn], ['status_dapodik', 'Status Dapodik', true], ['no_wa', 'Nomor WhatsApp', true],
     ['nik', 'NIK', rahasia], ['npwp', 'NPWP', rahasia], ['status_kawin', 'Status kawin', rahasia], ['no_rekening', 'Nomor rekening', rahasia],
-    ['berkas_kp', 'Berkas SK pangkat terakhir (PDF)', rahasia && asn], ['berkas_kgb', 'Berkas SK KGB terakhir (PDF)', rahasia && asn],
+    ['berkas_sk_penugasan', 'Berkas SK penugasan/SK honor (PDF)', !asn], ['berkas_kp', 'Berkas SK pangkat terakhir (PDF)', rahasia && asn], ['berkas_kgb', 'Berkas SK KGB terakhir (PDF)', rahasia && asn],
   ]
   return cek.filter(([k, , wajib]) => wajib && (p[k] === '' || p[k] == null || (typeof p[k] === 'object' && !p[k]?.tautan))).map(([, l]) => l)
 }
@@ -49,7 +49,7 @@ export function dataKurang(p, { rahasia = false } = {}) {
 /* ---------- Riwayat karier: SK pangkat (KP) & SK KGB ---------- */
 // Setiap SK yang pernah dicatat/diunggah disimpan di riwayat_sk (data rahasia) agar tetap bisa dilihat & dicetak.
 // { id, jenis: 'kp' | 'kgb', nomor, tanggal, tmt, golongan, mkg, berkas: { id_berkas_drive, tautan, nama }, dicatat }
-export const JENIS_SK = { kp: { label: 'SK Pangkat/Golongan/Jabatan', singkat: 'KP', ikon: 'Award' }, kgb: { label: 'SK/Pemberitahuan KGB', singkat: 'KGB', ikon: 'TrendingUp' } }
+export const JENIS_SK = { kp: { label: 'SK Pangkat/Golongan/Jabatan', singkat: 'KP', ikon: 'Award' }, kgb: { label: 'SK/Pemberitahuan KGB', singkat: 'KGB', ikon: 'TrendingUp' }, tugas: { label: 'SK Penugasan (Honor)', singkat: 'SK Tugas', ikon: 'FileBadge' } }
 
 const kunciSk = (x) => `${x.jenis}|${String(x.nomor || '').trim()}|${x.tmt || ''}|${x.berkas?.id_berkas_drive || ''}`
 
@@ -59,6 +59,7 @@ export function riwayatDenganTerkini(p, mkg = null) {
   const kini = [
     { jenis: 'kp', nomor: p.sk_kp_nomor, tanggal: p.sk_kp_tanggal, tmt: p.sk_kp_tmt, golongan: p.golongan, berkas: p.berkas_kp || null },
     { jenis: 'kgb', nomor: p.sk_kgb_nomor, tanggal: p.sk_kgb_tanggal, tmt: p.tmt_kgb_terakhir, golongan: p.golongan, mkg, berkas: p.berkas_kgb || null },
+    ...(['PNS', 'PPPK'].includes(p.status_kepegawaian) ? [] : [{ jenis: 'tugas', nomor: p.sk_penugasan, tanggal: p.sk_penugasan_tanggal, tmt: p.sk_penugasan_tmt, berkas: p.berkas_sk_penugasan || null }]),
   ].filter((x) => x.nomor || x.berkas?.tautan)
   for (const x of kini) {
     const ada = r.find((y) => kunciSk(y) === kunciSk(x))

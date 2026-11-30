@@ -1,4 +1,5 @@
 <script setup>
+import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Daftar Gaji per bulan: hitungan SIBOS dari Dasar Gaji, dibandingkan dengan Daftar Gaji resmi (bila sudah diimpor).
 // Bisa disimpan (dikunci) per bulan, diekspor ke Excel, dan dicetak F4 mendatar.
@@ -90,7 +91,7 @@ async function excel() {
   <div class="space-y-5">
     <div class="kartu flex flex-wrap items-center gap-3 p-3" data-tur="gaji-periode">
       <label class="flex items-center gap-2 text-sm font-semibold" for="periode-gaji"><Ikon nama="CalendarDays" :ukuran="18" class="text-biru" /> Bulan</label>
-      <input id="periode-gaji" type="month" class="masukan w-auto" :value="gaji.periode" @change="gaji.gantiPeriode($event.target.value)" />
+      <PilihBulan id="periode-gaji" class="!w-auto" :model-value="gaji.periode" @change="gaji.gantiPeriode($event)" />
       <span v-if="gaji.terkunci" class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Ikon nama="Lock" :ukuran="13" /> Tersimpan</span>
       <span v-else class="lencana bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"><Ikon nama="Calculator" :ukuran="13" /> Dihitung langsung</span>
       <span v-if="adaResmi" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"><Ikon nama="FileCheck" :ukuran="13" /> Ada daftar resmi</span>
