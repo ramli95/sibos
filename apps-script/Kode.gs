@@ -8,6 +8,8 @@
  *   Cadangan harian juga menjaga proyek Supabase gratis tetap aktif (tidak "tertidur").
  * v11 (Gelombang 2): Bendahara Pembantu & Bendahara Kas boleh mengunggah berkas; pengingat KGB melewati pegawai
  *   nonaktif, guru bantu instansi lain, dan yang sudah mencapai MKG maksimal (32 tahun).
+ * v12 (Gelombang 4): aksi 'ambil' — SIBOS mengambil isi berkas Drive (PDF/JPG di folder SIBOS) agar bisa
+ *   langsung dicetak dari jendela Preview tanpa membuka Google Drive.
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -17,7 +19,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 11;
+const VERSI = 12;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -44,6 +46,8 @@ function doPost(e) {
         });
       case 'unggah':
         return balas(unggah(m, p));
+      case 'ambil':
+        return balas(ambil(m, p));
       case 'cadangkan':
         wajibAdmin(p);
         return balas(cadangkan('manual', p.email));
@@ -106,6 +110,33 @@ function unggah(m, p) {
   const f = folder.createFile(blob);
   f.setDescription('Diunggah lewat SIBOS oleh ' + p.nama + ' (' + p.email + ')');
   return { ok: true, id_berkas_drive: f.getId(), tautan: f.getUrl(), nama: f.getName(), folder: jalur.join('/') };
+}
+
+/* ======================= AMBIL BERKAS (untuk cetak) ======================= */
+
+// Hanya berkas yang berada di dalam folder SIBOS (FOLDER_INDUK beserta subfoldernya), maksimal 20 MB.
+function ambil(m, p) {
+  if (!m.id) throw new Error('Id berkas kosong.');
+  const f = DriveApp.getFileById(String(m.id));
+  if (!diDalamSibos(f)) throw new Error('Berkas ini tidak berada di folder Drive SIBOS.');
+  if (f.getSize() > 20 * 1024 * 1024) throw new Error('Berkas lebih dari 20 MB, buka langsung di Drive untuk mencetak.');
+  const blob = f.getBlob();
+  return { ok: true, nama: f.getName(), mime: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function diDalamSibos(f) {
+  const antre = [];
+  const it = f.getParents();
+  while (it.hasNext()) antre.push(it.next());
+  let langkah = 0;
+  while (antre.length && langkah < 60) {
+    const d = antre.shift();
+    langkah++;
+    if (d.getId() === KONFIG.FOLDER_INDUK) return true;
+    const it2 = d.getParents();
+    while (it2.hasNext()) antre.push(it2.next());
+  }
+  return false;
 }
 
 function ambilFolder(induk, nama) {

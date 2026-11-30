@@ -37,14 +37,14 @@ const f = reactive({
   dokumen: { penerimaan_honor: true, daftar_hadir: true, foto: true }, lampiran: { baris_hadir: 30, foto_per_halaman: 4, peserta_pegawai: true },
   notulen: '', arsip: {}, jumlah_foto: 0, item: [],
   // Gelombang 3
-  sumber_dana: '', tahap: '', cara_bayar: 'bank', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, penerima_kwitansi: 'terlampir',
+  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, penerima_kwitansi: 'terlampir',
 })
 function lengkapiBaru() {
   if (!Object.keys(f.dokumen || {}).length) f.dokumen = Object.fromEntries((JENIS_HONOR[f.jenis_honor]?.dokumen || []).map((k) => [k, true]))
   f.biaya_admin = { ada: false, nilai: 2500, ...(f.biaya_admin || {}) }
   f.pembayaran = { bertahap: false, panjar: 0, tgl_panjar: '', ...(f.pembayaran || {}) }
   f.lampiran = { baris_hadir: 30, foto_per_halaman: 4, peserta_pegawai: true, mode_terima: 'kolektif', ...(f.lampiran || {}) }
-  f.cara_bayar ||= 'bank'; f.penerima_kwitansi ||= 'terlampir'
+  f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'; f.penerima_kwitansi ||= 'terlampir'
 }
 lengkapiBaru()
 /* Langkah formulir (Gelombang 3 no. 60) */

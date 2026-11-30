@@ -48,7 +48,7 @@ const f = reactive({
   pembanding: [], siplah: { nomor_sp: '', nomor_bast: '', nomor_invoice: '', berkas: {} }, catatan: '', notulen: '',
   arsip: {}, jumlah_foto: 0,
   // Gelombang 3
-  sumber_dana: '', tahap: '', cara_bayar: 'bank', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
+  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
 })
 // Lengkapi data lama yang belum punya isian Gelombang 3
 function lengkapiBaru() {
@@ -56,7 +56,7 @@ function lengkapiBaru() {
   f.pembayaran = { bertahap: false, panjar: 0, tgl_panjar: '', ...(f.pembayaran || {}) }
   f.pajak_pilih = { ...(f.pajak_pilih || {}) }
   f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', ...(f.lampiran || {}) }
-  f.cara_bayar ||= 'bank'
+  f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'
 }
 lengkapiBaru()
 

@@ -324,10 +324,11 @@ export function daftarKewajiban(belanja, setoran) {
         dasar: p.dasar || 0, tarif: p.tarif, nilai: p.nilai, kap: p.kap || '', kjs: p.kjs || '', ket: p.ket || '', dasar_hukum: p.dasar_hukum || '',
         tgl_pungut: b.tgl_lunas, bnu: Object.values(b.bnu || {})[0] || '', bnu_terima: p.bnu_terima || '',
         uraian: b.nama_pekerjaan, pihak: b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '',
-        npwp: b.rekanan?.npwp || '', sumber: b.sumber || 'sibos',
+        npwp: b.rekanan?.npwp || '', sumber: b.sumber || 'sibos', cara_pajak: b.cara_pajak || 'potong',
+        kode_kegiatan: (b.item || [])[0]?.kode_kegiatan || b.uraian_honor?.kode_kegiatan || '', siplah: b.cara === 'siplah', uraian_pembayaran: b.uraian_pembayaran || '',
         status: mitra || st ? 'disetor' : 'terutang',
         tgl_setor: mitra ? b.tgl_lunas : st?.setoran.tanggal || '', ntpn: st?.setoran.ntpn || '', kode_billing: st?.setoran.kode_billing || '',
-        id_setoran: st?.setoran.id || null, bnu_setor: st?.setoran.bnu_jenis?.[p.jenis] || st?.setoran.bnu || '', no_bupot: st?.no_bupot || '',
+        id_setoran: st?.setoran.id || null, no_terima_simakda: st?.setoran.no_terima_simakda || '', bnu_setor: st?.setoran.bnu_jenis?.[p.jenis] || st?.setoran.bnu || '', no_bupot: st?.no_bupot || '',
       })
     })
   })

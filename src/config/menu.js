@@ -118,7 +118,7 @@ export const MENU = [
       { judul: 'Standar Harga', ikon: 'Tags', ke: '/standar-harga', fase: 2 },
     ],
   },
-  { judul: 'Agenda Surat', ikon: 'Mailbox', ke: '/agenda-surat/daftar', warna: 'text-[#5FD3C0]', fase: 3 },
+  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/daftar', warna: 'text-[#5FD3C0]', fase: 3 },
   { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', warna: 'text-[#5FD3C0]', fase: 7, peran: ['bendahara'] },
   { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', warna: 'text-kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
   { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', warna: 'text-biru-muda', fase: 1, peran: ['bendahara'] },
@@ -163,12 +163,15 @@ export const TAB_BELANJA = [
 export const TAB_AGENDA = [
   { kunci: 'daftar', judul: 'Buku Agenda', ikon: 'Mailbox' },
   { kunci: 'pola', judul: 'Pola Penomoran', ikon: 'Hash' },
+  { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },
+  { kunci: 'usulan', judul: 'Usulan Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
 ]
 
 // Tab Papan Informasi (rute /informasi/:tab) — Fase 7
 export const TAB_INFORMASI = [
   { kunci: 'komite', judul: 'Ringkasan Komite', ikon: 'Handshake' },
   { kunci: 'poster', judul: 'Poster F4', ikon: 'Presentation' },
+  { kunci: 'realisasi', judul: 'Tabel Realisasi & Rencana', ikon: 'Table2' },
   { kunci: 'publik', judul: 'Tautan Publik', ikon: 'Globe', peran: ['bendahara'] },
 ]
 

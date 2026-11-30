@@ -45,3 +45,12 @@ export async function unggahBerkas(file, jalur, namaBaru) {
   if (file.size > 25 * 1024 * 1024) throw new Error('Ukuran berkas maksimal 25 MB.')
   return panggilPenghubung('unggah', { nama: namaBaru || file.name, mime: file.type, base64: await keBase64(file), jalur })
 }
+
+/** Ambil isi berkas Drive (penghubung v12) → Blob, untuk dicetak langsung dari Preview */
+export async function ambilBerkas(id) {
+  const j = await panggilPenghubung('ambil', { id })
+  const biner = atob(j.base64)
+  const bait = new Uint8Array(biner.length)
+  for (let i = 0; i < biner.length; i++) bait[i] = biner.charCodeAt(i)
+  return new Blob([bait], { type: j.mime || 'application/pdf' })
+}

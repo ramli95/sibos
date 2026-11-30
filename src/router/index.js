@@ -32,7 +32,7 @@ const routes = [
       { path: 'belanja/lihat/:id', component: () => import('@/views/belanja/LihatBelanja.vue'), meta: { judul: 'Rincian Belanja', ikon: 'ShoppingCart' } },
       { path: 'belanja/:tab', component: () => import('@/views/belanja/Belanja.vue'), meta: { judul: 'Belanja & Dokumen', ikon: 'ShoppingCart' } },
       { path: 'agenda-surat', redirect: '/agenda-surat/daftar' },
-      { path: 'agenda-surat/:tab', component: () => import('@/views/belanja/AgendaSurat.vue'), meta: { judul: 'Agenda Surat', ikon: 'Mailbox' } },
+      { path: 'agenda-surat/:tab', component: () => import('@/views/belanja/AgendaSurat.vue'), meta: { judul: 'Administrasi', ikon: 'FolderKanban' } },
       { path: 'pajak', redirect: '/pajak/terutang' },
       { path: 'pajak/:tab', component: () => import('@/views/pajak/Pajak.vue'), meta: { judul: 'Pajak', ikon: 'ReceiptText' } },
       { path: 'buku-kas', redirect: '/buku-kas/bku' },

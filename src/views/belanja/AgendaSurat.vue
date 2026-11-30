@@ -18,6 +18,8 @@ import { useTahun } from '@/stores/tahun'
 import GridStat from '@/components/GridStat.vue'
 import Laci from '@/components/Laci.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
+import TabSkTim from '@/views/administrasi/TabSkTim.vue'
+import TabUsulan from '@/views/administrasi/TabUsulan.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -122,9 +124,9 @@ async function simpanPola() {
     <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Mailbox" :ukuran="24" /></span>
       <div class="min-w-[12rem] flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Agenda Surat</p>
-        <h1 class="truncate text-lg font-extrabold sm:text-xl">Buku agenda &amp; penomoran {{ tahun }}</h1>
-        <p class="text-xs text-slate-500">Nomor dari belanja tercatat otomatis; surat lain bisa mengambil nomor di sini.</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Administrasi</p>
+        <h1 class="truncate text-lg font-extrabold sm:text-xl">Surat, SK &amp; usulan anggaran {{ tahun }}</h1>
+        <p class="text-xs text-slate-500">Buku agenda &amp; penomoran, SK Tim BOS, serta surat usulan pergeseran/perubahan RKAS.</p>
       </div>
       <div class="flex w-full gap-2 sm:w-auto">
         <PilihTahun id="tahun-agenda" v-model="tahun" />
@@ -132,7 +134,7 @@ async function simpanPola() {
       </div>
     </div>
 
-    <div class="kartu flex gap-1 overflow-x-auto p-1.5 tanpa-penggulir" role="tablist" aria-label="Bagian agenda surat">
+    <div class="kartu flex gap-1 overflow-x-auto p-1.5 tanpa-penggulir" role="tablist" aria-label="Bagian administrasi">
       <button v-for="t in TAB_AGENDA" :key="t.kunci" role="tab" :aria-selected="aktif === t.kunci"
               :class="['flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition', aktif === t.kunci ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']"
               @click="router.replace(`/agenda-surat/${t.kunci}`)">
@@ -141,6 +143,9 @@ async function simpanPola() {
     </div>
 
     <PitaArsip :tahun="tahun" />
+
+    <TabSkTim v-if="aktif === 'sk-tim'" :tahun="Number(tahun)" />
+    <TabUsulan v-if="aktif === 'usulan'" :tahun="Number(tahun)" />
 
     <template v-if="aktif === 'daftar'">
       <GridStat :daftar="statistik" :memuat="memuat" :bisa-klik="false" />
@@ -168,7 +173,7 @@ async function simpanPola() {
       </div>
     </template>
 
-    <section v-else class="kartu space-y-5 p-4 sm:p-5">
+    <section v-else-if="aktif === 'pola'" class="kartu space-y-5 p-4 sm:p-5">
       <div>
         <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Hash" :ukuran="17" /></span> Pola penomoran</h2>
         <p class="mt-1 text-sm text-slate-500">Nomor urut berlanjut per tahun dan tidak pernah dipakai ulang. Nomor di setiap transaksi tetap bisa diketik manual.</p>

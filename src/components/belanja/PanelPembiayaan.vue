@@ -46,6 +46,22 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
           <InputAngka v-model="f.biaya_admin.nilai" class="masukan angka w-32 py-1.5" aria-label="Biaya admin lainnya" />
         </div>
       </div>
+      <!-- Cara pembayaran pajak (2 kasus) -->
+      <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', (f.cara_pajak || 'potong') === 'potong' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
+            <input v-model="f.cara_pajak" type="radio" value="potong" class="sr-only" />
+            <b class="flex items-center gap-1.5"><Ikon nama="Scissors" :ukuran="14" class="text-violet-600" /> Dipotong langsung (CMS)</b>
+            <span class="text-xs text-slate-500">Ditransfer di luar pajak; sisanya dibuatkan e-billing &amp; dibayar lewat CMS bank.</span>
+          </label>
+          <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', f.cara_pajak === 'titip' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
+            <input v-model="f.cara_pajak" type="radio" value="titip" class="sr-only" />
+            <b class="flex items-center gap-1.5"><Ikon nama="HandCoins" :ukuran="14" class="text-violet-600" /> Dibayar penuh, pajak dititip</b>
+            <span class="text-xs text-slate-500">Rekanan/penanggung jawab menyetor pajaknya tunai ke Bendahara; e-billing dibayar lewat mobile banking/Kantor Pos.</span>
+          </label>
+        </div>
+      </div>
       <!-- Dua kali bayar -->
       <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <label class="flex cursor-pointer items-center gap-3"><input v-model="f.pembayaran.bertahap" type="checkbox" class="h-5 w-5 accent-biru" />

@@ -168,7 +168,7 @@ async function excel(jenis) {
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-sukses"><Ikon nama="FileSignature" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">SK Tim BOS</h3><p class="mt-1 text-xs text-slate-500">Pasal 65: Kepsek, bendahara, guru, Komite, orang tua.</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'sk'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview SK</button></div>
+        <div class="mt-auto flex gap-2 pt-3"><RouterLink to="/agenda-surat/sk-tim" class="tombol-garis flex-1"><Ikon nama="FolderKanban" :ukuran="16" class="text-biru" /> Buka di Administrasi</RouterLink></div>
       </div>
     </div>
 
@@ -202,28 +202,6 @@ async function excel(jenis) {
       </div>
     </section>
 
-    <!-- SK Tim BOS -->
-    <section class="kartu space-y-3 p-4 sm:p-5" data-tur="rekaplain-sk">
-      <h2 class="flex items-center gap-2 font-bold"><Ikon nama="UsersRound" :ukuran="18" class="text-[#22A08D]" /> Susunan Tim BOS TA {{ sk.tahun }}</h2>
-      <div class="grid gap-2 sm:grid-cols-3">
-        <input v-model="sk.nomor" class="masukan py-1.5" placeholder="Nomor SK" aria-label="Nomor SK" />
-        <input v-model="sk.tanggal" type="date" class="masukan py-1.5" aria-label="Tanggal SK" />
-        <input v-model.number="sk.tahun" type="number" class="masukan py-1.5" aria-label="Tahun anggaran SK" />
-      </div>
-      <div v-for="(a, i) in sk.anggota" :key="i" class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-2 dark:border-slate-700">
-        <span class="lencana bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ a.peran }}</span>
-        <input v-model="a.nama" class="masukan min-w-[10rem] flex-1 py-1.5 text-sm" placeholder="Nama & gelar" :aria-label="`Nama anggota ${i + 1}`" />
-        <input v-model="a.nip" class="masukan kode w-44 py-1.5 text-xs" placeholder="NIP (bila ada)" :aria-label="`NIP anggota ${i + 1}`" />
-        <input v-model="a.unsur" class="masukan w-56 py-1.5 text-xs" placeholder="Unsur" :aria-label="`Unsur anggota ${i + 1}`" />
-        <select class="masukan w-auto py-1 text-xs" :aria-label="`Pilih pegawai anggota ${i + 1}`" @change="pilihPegawai(a, $event.target.value); $event.target.value = ''"><option value="">Pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ p.nama }}</option></select>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="sk.anggota.push({ peran: 'Anggota', nama: '', nip: '', unsur: '' })"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Anggota</button>
-        <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="susunAwal"><Ikon nama="Undo2" :ukuran="14" class="text-slate-500" /> Susunan bawaan</button>
-        <button v-if="auth.isAdmin" class="tombol-garis ml-auto px-3 py-1.5 text-sm" @click="simpanSk"><Ikon nama="Save" :ukuran="16" class="text-biru" /> Simpan</button>
-        <button class="tombol-utama px-3 py-1.5 text-sm" @click="cetak = 'sk'"><Ikon nama="ScanEye" :ukuran="16" /> Preview SK</button>
-      </div>
-    </section>
 
     <CetakBuku v-if="cetak === 'non'" judul="Daftar Transaksi Belanja Non-SIPLah" :subjudul="`Dana BOSP Reguler — ${sub}`" :kolom="kolomNon" :baris="nonSiplah" :tanggal="tglAkhir" excel kecil @excel="excel('non')" @tutup="cetak = ''" />
     <CetakBuku v-if="cetak === 'kat'" judul="Rekapitulasi Belanja per Kategori — SIPLah dan Non-SIPLah" :subjudul="`Dana BOSP Reguler — ${sub}`" :kolom="kolomKat" :baris="rekapKat" :tanggal="tglAkhir" excel @excel="excel('kat')" @tutup="cetak = ''"
@@ -231,8 +209,5 @@ async function excel(jenis) {
     <CetakBuku v-if="cetak === 'matriks'" :judul="`Matriks SNP × Komponen Penggunaan Dana (${isiMatriks === 'anggaran' ? 'Anggaran' : 'Realisasi'})`" :subjudul="isiMatriks === 'anggaran' ? `RKAS ${rkas.versiBerlaku?.nama || ''} TA ${kas.tahun}` : sub"
                :kolom="kolomMatriks" :baris="matriks" :tanggal="tglAkhir" kecil excel :nomor="false" @excel="excel('matriks')" @tutup="cetak = ''"
                :ringkasan="KOMP.map((k) => [`${KOMPONEN_ARKAS[k].huruf}. ${KOMPONEN_ARKAS[k].nama}`, totKomp[k]])" />
-    <CetakSurat v-if="cetak === 'sk'" :judul="`SK Tim BOS TA ${sk.tahun}`" @tutup="cetak = ''">
-      <template #default="{ profil }"><DokSkTimBos :profil="profil" :sk="sk" :kepsek="kepsekSk" /></template>
-    </CetakSurat>
   </div>
 </template>

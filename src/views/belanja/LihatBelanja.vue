@@ -48,7 +48,8 @@ const kas = useKas()
 const setoranPajak = computed(() => (kas.setoran || []).filter((st) => (st.butir || []).some((x) => x.id_belanja === b.value?.id)))
 const bayar = computed(() => (b.value ? daftarPembayaran(b.value) : []))
 const admin = computed(() => (b.value ? biayaAdmin(b.value) : 0))
-const potong = computed(() => (b.value?.pajak || []).filter((p) => p.cara === 'potong' || p.cara === 'pungut').reduce((s2, p) => s2 + (p.nilai || 0), 0))
+const potong = computed(() => (b.value?.cara_pajak === 'titip' ? 0 : (b.value?.pajak || []).filter((p) => p.cara === 'potong' || p.cara === 'pungut').reduce((s2, p) => s2 + (p.nilai || 0), 0)))
+const pajakTitip = computed(() => (b.value?.cara_pajak === 'titip' ? (b.value?.pajak || []).filter((p) => p.cara !== 'mitra' && p.cara !== 'luar').reduce((s2, p) => s2 + (p.nilai || 0), 0) : 0))
 const fotoDok = computed(() => foto.value.filter((f) => f.kelompok !== 'nota'))
 const fotoNota = computed(() => foto.value.filter((f) => f.kelompok === 'nota'))
 const masukanNota = ref(null)
@@ -424,6 +425,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <ul class="space-y-1.5 text-sm">
               <li v-for="x in bayar" :key="x.ke" class="flex items-center justify-between gap-2"><span class="text-slate-500">{{ x.judul }}<template v-if="x.tanggal"> · {{ tanggalPendek(x.tanggal) }}</template></span><b class="angka">{{ rupiah(x.nilai) }}</b></li>
               <li v-if="potong" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Pajak dipotong/dipungut</span><span class="angka">− {{ rupiah(potong) }}</span></li>
+              <li v-if="pajakTitip" class="flex justify-between gap-2 text-xs"><span class="text-violet-600">Pajak dititip (disetor tunai rekanan ke Bendahara)</span><span class="angka">{{ rupiah(pajakTitip) }}</span></li>
               <li v-if="admin" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Biaya admin transfer</span><span class="angka">+ {{ rupiah(admin) }}</span></li>
               <li v-if="potong || admin" class="flex justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800"><span class="font-semibold">Terdebit dari rekening</span><b class="angka">{{ rupiah((b.total || 0) - potong + admin) }}</b></li>
             </ul>

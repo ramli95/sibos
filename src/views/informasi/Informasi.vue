@@ -14,6 +14,7 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabPoster from './TabPoster.vue'
 import TabKomite from './TabKomite.vue'
 import TabPublik from './TabPublik.vue'
+import TabRealisasiPapan from './TabRealisasi.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -70,6 +71,7 @@ onMounted(() => muat())
     <PitaArsip :tahun="kas.tahun" />
     <div v-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
     <TabPoster v-else-if="aktif === 'poster'" :periode="periode" />
+    <TabRealisasiPapan v-else-if="aktif === 'realisasi'" :tahun="kas.tahun" />
     <TabPublik v-else-if="aktif === 'publik'" :periode="periode" />
     <TabKomite v-else :periode="periode" />
   </div>

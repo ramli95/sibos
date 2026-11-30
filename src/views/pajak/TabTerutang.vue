@@ -65,7 +65,7 @@ const form = ref(null)
 function setorBaru() {
   const t = terpilih.value
   const akhir = t.map((p) => p.tgl_pungut).sort().at(-1)
-  form.value = { tanggal: keIso() < akhir ? akhir : keIso(), kode_billing: '', ntpn: '', bnu: '', masa: (akhir || keIso()).slice(0, 7), dari: 'bank', catatan: '',
+  form.value = { tanggal: keIso() < akhir ? akhir : keIso(), kode_billing: '', ntpn: '', no_terima_simakda: '', bnu: '', masa: (akhir || keIso()).slice(0, 7), dari: t.every((p) => p.cara_pajak === 'titip') ? 'tunai' : 'bank', catatan: '',
     butir: t.map((p) => ({ id_pajak: p.id, id_belanja: p.id_belanja, jenis: p.jenis, nilai: p.nilai, no_bupot: '', uraian: p.uraian })) }
 }
 function ubahSetoran(s) {
@@ -201,7 +201,8 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
           <div><label class="label" for="st-ntpn">NTPN (16 karakter)</label><input id="st-ntpn" v-model="form.ntpn" class="masukan kode uppercase" /></div>
           <div><label class="label" for="st-bnu">BNU ARKAS setor pajak</label><input id="st-bnu" v-model="form.bnu" class="masukan kode" placeholder="BNU …" />
             <p v-if="jenisForm.length > 1" class="mt-1 text-xs text-slate-500">Beberapa jenis pajak: BNU per jenis bisa diisi di bawah.</p></div>
-          <div><label class="label" for="st-dari">Dibayar dari</label><select id="st-dari" v-model="form.dari" class="masukan"><option value="bank">Rekening bank BOSP</option><option value="tunai">Kas tunai</option><option value="luar">Di luar rekening BOSP (ditanggung sekolah)</option></select></div>
+          <div><label class="label" for="st-sim">No. Terima SIMAKDA (opsional)</label><input id="st-sim" v-model="form.no_terima_simakda" class="masukan kode" placeholder="00016-1.01.0.00.0.00.01.0047-2026" /></div>
+          <div><label class="label" for="st-dari">Dibayar dari</label><select id="st-dari" v-model="form.dari" class="masukan"><option value="bank">Rekening bank BOSP (CMS)</option><option value="tunai">Kas tunai — e-billing via mobile banking/Kantor Pos</option><option value="luar">Di luar rekening BOSP (ditanggung sekolah)</option></select></div>
         </div>
         <div class="rounded-xl border border-dashed border-slate-300 p-3 dark:border-slate-600">
           <p class="mb-2 flex items-center gap-2 text-sm font-semibold"><Ikon nama="Paperclip" :ukuran="16" class="text-biru" /> Bukti bayar/setor (PDF atau JPG)</p>

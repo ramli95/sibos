@@ -30,7 +30,8 @@ export function susunBaris({ belanja = [], kewajiban = [], setoran = [], kas = [
   })
   kewajiban.forEach((p) => {
     if (p.cara === 'mitra' || p.cara === 'luar') return // tidak lewat rekening BOSP
-    const s = bayar.get(p.id_belanja) || 'bank'
+    // Pajak dititip (dibayar penuh ke rekanan, pajak disetor tunai ke Bendahara) → masuk kas tunai
+    const s = p.cara_pajak === 'titip' ? 'tunai' : bayar.get(p.id_belanja) || 'bank'
     baris.push({
       id: `pj|${p.id}`, tanggal: p.tgl_pungut, jenis: 'terima_pajak', bnu: p.bnu_terima || '', kode_kegiatan: '', kode_rekening: '',
       uraian: `Terima ${p.jenis} ${p.uraian}`, pajak: p.jenis, bank: s === 'bank' ? p.nilai : 0, tunai: s === 'tunai' ? p.nilai : 0, ref: { tipe: 'pajak', id: p.id, id_belanja: p.id_belanja },
@@ -242,3 +243,30 @@ export function tebakJenisMutasi(m) {
 
 /** Kolom cetak (DokBuku) → kolom Excel */
 export const kolomExcel = (kolom) => kolom.map((k) => ({ judul: k.judul, lebar: k.uang ? 16 : /uraian|kegiatan|nama|keterangan/i.test(k.judul) ? 55 : 15, nilai: k.nilai, jenis: k.uang ? 'uang' : 'teks' }))
+
+/* ---------------- Buku Pembantu Pajak format ARKAS & SIMAKDA ---------------- */
+
+/** Periode buku: { jenis: 'bulan'|'tahap'|'tahun', bulan (0–11), tahap (1|2), tahun } → { dari, sampai } (ISO) */
+export function rentangPeriode({ jenis, bulan = 0, tahap = 1, tahun }) {
+  const akhir = (m) => new Date(Number(tahun), m + 1, 0).getDate()
+  const iso = (m, d) => `${tahun}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  if (jenis === 'bulan') return { dari: iso(bulan, 1), sampai: iso(bulan, akhir(bulan)) }
+  if (jenis === 'tahap') return tahap === 2 ? { dari: iso(6, 1), sampai: iso(11, 31) } : { dari: iso(0, 1), sampai: iso(5, 30) }
+  return { dari: iso(0, 1), sampai: iso(11, 31) }
+}
+
+/**
+ * Kejadian pajak (terima & setor) termasuk pajak SIPLah, untuk satu rentang.
+ * Hasil: { saldoAwal, kejadian: [{ tanggal, arah, jenis, nilai, p }] } — urut tanggal, terima lebih dulu.
+ */
+export function kejadianPajak(kewajiban, { dari, sampai }) {
+  const semua = []
+  kewajiban.forEach((p) => {
+    if (p.cara === 'luar') return
+    if (p.tgl_pungut) semua.push({ tanggal: p.tgl_pungut, arah: 'terima', jenis: p.jenis, nilai: p.nilai, p })
+    if (p.status === 'disetor' && p.tgl_setor) semua.push({ tanggal: p.tgl_setor, arah: 'setor', jenis: p.jenis, nilai: p.nilai, p })
+  })
+  semua.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.p.id_belanja).localeCompare(String(b.p.id_belanja)) || (a.arah === 'terima' ? 0 : 1) - (b.arah === 'terima' ? 0 : 1))
+  const saldoAwal = semua.filter((x) => x.tanggal < dari).reduce((s, x) => s + (x.arah === 'terima' ? x.nilai : -x.nilai), 0)
+  return { saldoAwal, kejadian: semua.filter((x) => x.tanggal >= dari && x.tanggal <= sampai) }
+}
