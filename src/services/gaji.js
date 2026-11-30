@@ -78,7 +78,8 @@ export async function simpanAturanGaji(aturan) {
 /* ---------------- Dasar gaji ---------------- */
 
 export const KOLOM_DASAR = ['mkg', 'mkg_bulan', 'gaji_pokok', 'tunj_pasangan', 'anak_tunjangan', 'jiwa_beras', 'tj_fungsional', 'tj_pph', 'taperum',
-  'potongan_lain', 'ket_potongan_lain', 'tj_kinerja', 'tarif_pph_tpg', 'tmt_tugas']
+  'potongan_lain', 'ket_potongan_lain', 'tj_kinerja', 'tarif_pph_tpg', 'tmt_tugas',
+  'skema', 'gaji_tetap', 'tunjangan_tetap', 'pot_bpjs_tetap']
 
 export async function simpanDasar(idPegawai, data, namaPegawai) {
   const isi = Object.fromEntries(KOLOM_DASAR.map((k) => [k, data[k] === undefined ? null : data[k]]))

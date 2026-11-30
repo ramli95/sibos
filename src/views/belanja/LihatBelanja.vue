@@ -58,6 +58,8 @@ const urutanLihat = computed(() => {
   return belanja.daftar.filter((x) => (x.jenis === 'honor') === jenisHonor)
     .sort((x, y) => String(tanggalRealisasi(y)).localeCompare(String(tanggalRealisasi(x)))).map((x) => x.id)
 })
+const tutupRincian = () => router.push(b.value?.jenis === 'honor' ? '/belanja/honor' : '/belanja/daftar')
+const history = window.history
 const posisi = computed(() => urutanLihat.value.indexOf(route.params.id))
 const idSebelum = computed(() => (posisi.value > 0 ? urutanLihat.value[posisi.value - 1] : null))
 const idBerikut = computed(() => (posisi.value >= 0 && posisi.value < urutanLihat.value.length - 1 ? urutanLihat.value[posisi.value + 1] : null))
@@ -114,7 +116,7 @@ async function buangFoto(f) {
 // Seret-lepas foto (mouse & sentuh): tahan ikon ⠿ lalu geser ke posisi baru; urutan disimpan saat dilepas
 const seret = ref(null) // id foto yang sedang diseret
 function mulaiSeret(e, f) {
-  if (!auth.isAdmin) return
+  if (!auth.bisa('belanja')) return
   e.preventDefault()
   seret.value = f.id
   const gerak = (ev) => {
@@ -183,10 +185,20 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       <RouterLink to="/belanja/daftar" class="tombol-garis"><Ikon nama="ArrowLeft" :ukuran="17" /> Daftar belanja</RouterLink>
     </div>
     <template v-else>
+      <!-- Navigasi antartransaksi (di luar kartu transaksi) -->
+      <nav class="kartu flex items-center gap-1.5 p-1.5" aria-label="Navigasi transaksi">
+        <button class="tombol-garis px-3" title="Kembali ke halaman sebelumnya" @click="history.length > 1 ? router.back() : tutupRincian()"><Ikon nama="ArrowLeft" :ukuran="17" /> <span class="hidden sm:inline">Kembali</span></button>
+        <div class="mx-auto flex items-center gap-1.5">
+          <button class="tombol-garis px-3" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.replace(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden min-[400px]:inline">Sebelumnya</span></button>
+          <span v-if="posisi >= 0" class="angka min-w-12 text-center text-xs font-semibold text-slate-500">{{ posisi + 1 }} / {{ urutanLihat.length }}</span>
+          <button class="tombol-garis px-3" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.replace(`/belanja/lihat/${idBerikut}`)"><span class="hidden min-[400px]:inline">Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
+        </div>
+        <button class="tombol-garis px-3" title="Tutup, kembali ke daftar" @click="tutupRincian"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Tutup</span></button>
+      </nav>
+
       <!-- Kepala -->
       <div class="kartu p-4 sm:p-5">
         <div class="flex flex-wrap items-start gap-3">
-          <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.push(honor ? '/belanja/honor' : '/belanja/daftar')"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span :class="['lencana', st.lencana]"><Ikon :nama="st.ikon" :ukuran="12" /> {{ st.label }}</span>
@@ -202,17 +214,12 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <div class="flex w-full items-baseline justify-between gap-2 border-t border-slate-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          <div v-if="posisi >= 0" class="order-last flex w-full items-center gap-1 sm:order-none sm:ml-auto sm:w-auto">
-            <button class="tombol-garis flex-1 justify-center px-3 sm:flex-none" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.push(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span>Sebelumnya</span></button>
-            <span class="px-1 text-xs text-slate-500">{{ posisi + 1 }}/{{ urutanLihat.length }}</span>
-            <button class="tombol-garis flex-1 justify-center px-3 sm:flex-none" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.push(`/belanja/lihat/${idBerikut}`)"><span>Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
-          </div>
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="Printer" :ukuran="17" /> Cetak Paket SPJ</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
-          <template v-if="auth.isAdmin">
+          <template v-if="auth.bisa('belanja')">
             <RouterLink :to="ubahKe" class="tombol-garis"><Ikon nama="Pencil" :ukuran="17" class="text-biru" /> Ubah</RouterLink>
 
-            <button class="tombol text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapus"><Ikon nama="Trash2" :ukuran="17" /> <span class="hidden sm:inline">Hapus</span></button>
+            <button v-if="auth.isAdmin" class="tombol text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapus"><Ikon nama="Trash2" :ukuran="17" /> <span class="hidden sm:inline">Hapus</span></button>
           </template>
         </div>
         <!-- Langkah -->
@@ -278,7 +285,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
               <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Image" :ukuran="17" /></span> Foto dokumentasi ({{ foto.length }})</h2>
-              <template v-if="auth.isAdmin">
+              <template v-if="auth.bisa('belanja')">
                 <input ref="masukanFoto" type="file" accept="image/*" multiple class="hidden" @change="pilihFoto" />
                 <button class="tombol-utama py-2" :disabled="sibuk === 'foto'" @click="masukanFoto.click()"><Ikon :nama="sibuk === 'foto' ? 'RefreshCw' : 'Camera'" :ukuran="16" :class="sibuk === 'foto' && 'animate-spin'" /> Tambah</button>
               </template>
@@ -289,12 +296,12 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                       :class="['relative overflow-hidden rounded-xl border transition', seret === f.id ? 'scale-[0.97] border-biru opacity-70 ring-2 ring-biru' : 'border-slate-200 dark:border-slate-700']">
                 <img :src="f.data" :alt="f.keterangan || `Foto ${i + 1}`" class="aspect-[4/3] w-full select-none object-cover" draggable="false" />
                 <span class="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-md bg-black/55 px-1.5 text-xs font-bold text-white">{{ i + 1 }}</span>
-                <button v-if="auth.isAdmin && foto.length > 1" type="button" class="absolute right-1.5 top-1.5 grid h-8 w-8 cursor-grab touch-none place-items-center rounded-lg bg-white/90 text-slate-700 shadow active:cursor-grabbing"
+                <button v-if="auth.bisa('belanja') && foto.length > 1" type="button" class="absolute right-1.5 top-1.5 grid h-8 w-8 cursor-grab touch-none place-items-center rounded-lg bg-white/90 text-slate-700 shadow active:cursor-grabbing"
                         title="Tahan lalu seret untuk memindah urutan" :aria-label="`Seret foto ${i + 1}`" @pointerdown="mulaiSeret($event, f)"><Ikon nama="GripVertical" :ukuran="17" /></button>
                 <figcaption class="space-y-1.5 p-2">
-                  <input v-if="auth.isAdmin" v-model="f.keterangan" class="masukan px-2 py-1.5 text-xs" placeholder="Keterangan foto" @change="simpanKet(f)" />
+                  <input v-if="auth.bisa('belanja')" v-model="f.keterangan" class="masukan px-2 py-1.5 text-xs" placeholder="Keterangan foto" @change="simpanKet(f)" />
                   <p v-else class="text-xs">{{ f.keterangan }}</p>
-                  <div v-if="auth.isAdmin" class="flex items-center gap-1">
+                  <div v-if="auth.bisa('belanja')" class="flex items-center gap-1">
                     <button class="tombol px-1.5 py-1" :aria-label="`Geser foto ${i + 1} ke kiri`" @click="geserFoto(i, -1)"><Ikon nama="ChevronLeft" :ukuran="15" /></button>
                     <button class="tombol px-1.5 py-1" :aria-label="`Geser foto ${i + 1} ke kanan`" @click="geserFoto(i, 1)"><Ikon nama="ChevronRight" :ukuran="15" /></button>
                     <a v-if="f.tautan" :href="f.tautan" target="_blank" rel="noopener" class="tombol px-1.5 py-1 text-biru" aria-label="Buka arsip Drive"><Ikon nama="ExternalLink" :ukuran="15" /></a>
@@ -331,8 +338,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <Ikon :nama="b.siplah?.berkas?.[d.kunci] ? 'CircleCheck' : d.ikon" :ukuran="16" :class="b.siplah?.berkas?.[d.kunci] ? 'text-emerald-500' : 'text-slate-400'" />
                 <span class="min-w-0 flex-1 truncate">{{ d.judul }}</span>
                 <a v-if="b.siplah?.berkas?.[d.kunci]" :href="b.siplah.berkas[d.kunci].tautan" target="_blank" rel="noopener" class="text-biru" :aria-label="`Buka ${d.judul}`"><Ikon nama="ExternalLink" :ukuran="15" /></a>
-                <button v-if="auth.isAdmin && b.siplah?.berkas?.[d.kunci]" class="text-rose-500" :aria-label="`Lepas ${d.judul}`" @click="lepas('siplah', d.kunci, b.siplah.berkas[d.kunci])"><Ikon nama="X" :ukuran="15" /></button>
-                <button v-else-if="auth.isAdmin" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /> PDF</button>
+                <button v-if="auth.bisa('belanja') && b.siplah?.berkas?.[d.kunci]" class="text-rose-500" :aria-label="`Lepas ${d.judul}`" @click="lepas('siplah', d.kunci, b.siplah.berkas[d.kunci])"><Ikon nama="X" :ukuran="15" /></button>
+                <button v-else-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /> PDF</button>
               </li>
             </ul>
           </section>
@@ -345,11 +352,11 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <div class="flex items-center gap-2">
                 <Ikon :nama="a.ikon" :ukuran="16" :class="(b.arsip?.[a.kunci] || []).length ? 'text-emerald-500' : 'text-biru'" />
                 <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}</span>
-                <button v-if="auth.isAdmin" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
+                <button v-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
               </div>
               <div v-for="(x, i) in b.arsip?.[a.kunci] || []" :key="i" class="mt-1.5 flex items-center gap-2 pl-6 text-xs">
                 <a :href="x.tautan" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate text-biru hover:underline">{{ x.nama }}</a>
-                <button v-if="auth.isAdmin" class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
+                <button v-if="auth.bisa('belanja')" class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
               </div>
             </div>
           </section>

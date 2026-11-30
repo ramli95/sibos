@@ -34,7 +34,7 @@ onMounted(() => belanja.muat())
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <PilihTahun id="tahun-belanja" :model-value="belanja.tahun" @update:model-value="belanja.muat({ tahun: $event })" />
-        <template v-if="auth.isAdmin">
+        <template v-if="auth.bisa('belanja')">
           <RouterLink to="/belanja/honor/baru" class="tombol-garis"><Ikon nama="Wallet" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Honor/Transpor</span><span class="sm:hidden">Honor</span></RouterLink>
           <RouterLink to="/belanja/baru" class="tombol-utama"><Ikon nama="CirclePlus" :ukuran="17" /> Belanja Baru</RouterLink>
         </template>

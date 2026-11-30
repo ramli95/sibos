@@ -2,6 +2,7 @@
 import { ATURAN_GAJI_AWAL, tunjanganBawaan, tarifPphTpg, KOMPONEN_PENGHASILAN, KOMPONEN_POTONGAN } from '@/config/gaji'
 import { gajiPokokTabel, mkgBerikut } from '@/config/tabelGaji'
 import { tanggalRealisasi } from './belanja'
+import { MKG_MAKS } from './pegawai'
 
 const bulat = (n) => Math.round(Number(n) || 0)
 export const asn = (p) => ['PNS', 'PPPK'].includes(p?.status_kepegawaian)
@@ -36,6 +37,11 @@ export function dasarGaji(p, d = {}) {
     tarif_pph_tpg: ada('tarif_pph_tpg') ? Number(d.tarif_pph_tpg) : tarifPphTpg(p),
     terima_tpg: !!p.terima_tpg,
     tmt_tugas: d.tmt_tugas || '',
+    // No. 3: skema gaji — normal | cpns80 | tetap (bawaan mengikuti jenis ASN di Data Pegawai)
+    skema: d.skema || (p.jenis_asn === 'CPNS' ? 'cpns80' : p.jenis_asn === 'PPPK Paruh Waktu' ? 'tetap' : 'normal'),
+    gaji_tetap: Number(d.gaji_tetap) || 0,
+    tunjangan_tetap: Number(d.tunjangan_tetap) || 0,
+    pot_bpjs_tetap: Number(d.pot_bpjs_tetap) || 0,
     tersimpan: !!d.diperbarui,
   }
 }
@@ -43,7 +49,9 @@ export function dasarGaji(p, d = {}) {
 /** Komponen gaji satu bulan dari dasar gaji (dibulatkan per komponen ke rupiah) */
 export function hitungGaji(g, aturan = ATURAN_GAJI_AWAL) {
   const a = { ...ATURAN_GAJI_AWAL, ...aturan }
-  const gp = bulat(g.gaji_pokok)
+  if (g.skema === 'tetap') return hitungTetap(g)
+  // CPNS menerima 80% gaji pokok; tunjangan keluarga & iuran dihitung dari 80% itu
+  const gp = g.skema === 'cpns80' ? bulat(Number(g.gaji_pokok) * 0.8) : bulat(g.gaji_pokok)
   const tj_istri = g.tunj_pasangan ? bulat(gp * a.istri / 100) : 0
   const tj_anak = bulat(gp * a.anak / 100 * Math.min(Number(g.anak_tunjangan) || 0, a.anak_maks))
   const tk = tj_istri + tj_anak
@@ -76,6 +84,20 @@ export function hitungGaji(g, aturan = ATURAN_GAJI_AWAL) {
     ...pot, potongan, bersih: kotor - potongan,
     label_iwp8: pns ? 'Iuran Wajib 8%' : 'Jam. Hari Tua/JHT',
     tj_kinerja: bulat(g.tj_kinerja), tj_profesi: tpg, seluruhnya: kotor - potongan + bulat(g.tj_kinerja) + tpg,
+  }
+}
+
+/** Skema nominal tetap (PPPK paruh waktu / ketentuan daerah): tanpa tunjangan & iuran ASN, potongan tertentu saja */
+function hitungTetap(g) {
+  const gp = bulat(g.gaji_tetap)
+  const tunj = bulat(g.tunjangan_tetap)
+  const pot = { pot_pph: 0, pot_bpjs: bulat(g.pot_bpjs_tetap), pot_iwp1: 0, pot_iwp8: 0, pot_taperum: 0, pot_jkk: 0, pot_jkm: 0, pot_lain: bulat(g.potongan_lain) }
+  const potongan = Object.values(pot).reduce((s, x) => s + x, 0)
+  const kotor = gp + tunj
+  return {
+    gaji_pokok: gp, tj_istri: 0, tj_anak: 0, tj_fungsional: tunj, tj_beras: 0, tj_pph: 0, bpjs: 0, jkk: 0, jkm: 0, pembulatan: 0, kotor,
+    ...pot, potongan, bersih: kotor - potongan, label_iwp8: 'Iuran Wajib', tj_kinerja: bulat(g.tj_kinerja), tj_profesi: 0,
+    seluruhnya: kotor - potongan + bulat(g.tj_kinerja),
   }
 }
 
@@ -124,7 +146,10 @@ export function infoKgb(p, g, hari = hariIni()) {
   const sisa = jatuh ? selisihHari(hari, jatuh) : null
   const mkgBaru = g?.mkg !== '' && g?.mkg != null ? Number(g.mkg) + 2 : null
   const tabelBaru = mkgBaru != null ? (mkgBerikut(p.status_kepegawaian, p.golongan, Number(g.mkg) + 1) || null) : null
-  return { jatuh_tempo: jatuh, sisa, mkg_baru: tabelBaru?.mkg ?? mkgBaru, gaji_pokok_baru: tabelBaru?.gaji_pokok ?? null, gaji_pokok_lama: g?.gaji_pokok || 0 }
+  // No. 4: KGB berhenti di MKG 32 tahun — tidak ada jatuh tempo & pengingat lagi
+  const mentok = mkgBaru != null && mkgBaru > MKG_MAKS
+  if (mentok) return { jatuh_tempo: '', sisa: null, mentok: true, mkg_baru: null, gaji_pokok_baru: null, gaji_pokok_lama: g?.gaji_pokok || 0 }
+  return { jatuh_tempo: jatuh, sisa, mentok: false, mkg_baru: tabelBaru?.mkg ?? mkgBaru, gaji_pokok_baru: tabelBaru?.gaji_pokok ?? null, gaji_pokok_lama: g?.gaji_pokok || 0 }
 }
 
 /* ---------------- Honorer (dari menu Honor & Transpor) ---------------- */

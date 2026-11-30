@@ -2,24 +2,30 @@
 // Data sensitif pegawai (NIK, NPWP pribadi, status keluarga, alamat, rekening) disimpan terpisah di
 // pegawai/{id}/rahasia/data, yang hanya bisa dibaca Bendahara (lihat firestore.rules).
 import {
-  collection, doc, getDocs, getDoc, writeBatch, serverTimestamp, query, orderBy,
+  collection, doc, getDocs, getDoc, writeBatch, serverTimestamp, query, orderBy, where,
 } from '@/services/basisdata'
 import { db, auth } from './supabase'
+import { masihAktif } from '@/utils/pegawai'
 
 export const KOLOM_PEGAWAI_UMUM = [
   'nip', 'nuptk', 'nama', 'gelar_depan', 'gelar', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
   'golongan', 'pangkat', 'jabatan', 'status_kepegawaian', 'status_dapodik', 'sk_penugasan',
   'tmt_kgb_terakhir', 'terima_tpg', 'no_wa', 'email', 'aktif',
+  // Gelombang 2: jenis ASN, SK pangkat & KGB terakhir, status nonaktif + tanggal, instansi induk, tautan akun pengguna
+  'jenis_asn', 'sk_kp_nomor', 'sk_kp_tanggal', 'sk_kp_tmt', 'sk_kgb_nomor', 'sk_kgb_tanggal',
+  'status_aktif', 'tanggal_nonaktif', 'ket_nonaktif', 'instansi_induk',
 ]
 export const KOLOM_PEGAWAI_RAHASIA = [
   'nik', 'npwp', 'status_kawin', 'anak', 'jiwa', 'alamat', 'bank', 'no_rekening', 'atas_nama_rekening',
+  // Gelombang 2: rekening tambahan [{ bank, no_rekening, atas_nama }] & berkas SK di Drive { id_berkas_drive, tautan, nama }
+  'rekening_lain', 'berkas_kp', 'berkas_kgb',
 ]
 export const KOLOM_REKANAN = [
   'nama_usaha', 'pemilik', 'jabatan_pemilik', 'alamat', 'telepon', 'no_wa', 'npwp', 'status_pkp',
   'bentuk_usaha', 'bank', 'no_rekening', 'atas_nama_rekening', 'aktif', 'suket_umkm', 'jenis_usaha',
 ]
 
-const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : '')]))
+const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' ? null : '')]))
 const beda = (a = {}, b = {}, kolom) => kolom.filter((k) => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? ''))
 const perangkat = () => navigator.userAgent.slice(0, 160)
 
@@ -34,7 +40,11 @@ function log(b, aksi, keterangan, koleksi, id, sebelum = null, sesudah = null) {
 export async function muatPegawai({ denganRahasia }) {
   const s = await getDocs(query(collection(db, 'pegawai'), orderBy('nama')))
   const daftar = s.docs.map((d) => ({ id: d.id, ...d.data() }))
-  daftar.forEach((p) => { if (p.status_kepegawaian === 'PTT') p.status_kepegawaian = 'Honorer' })
+  daftar.forEach((p) => {
+    if (p.status_kepegawaian === 'PTT') p.status_kepegawaian = 'Honorer'
+    if (!p.status_aktif) p.status_aktif = p.aktif === false ? 'berhenti' : 'aktif'
+    p.aktif = masihAktif(p) // dihitung ulang setiap dimuat: nonaktif berlaku mulai tanggal_nonaktif
+  })
   if (denganRahasia) {
     await Promise.all(daftar.map(async (p) => {
       const r = await getDoc(doc(db, 'pegawai', p.id, 'rahasia', 'data'))
@@ -46,7 +56,10 @@ export async function muatPegawai({ denganRahasia }) {
 
 function tulisPegawai(b, id, data, denganRahasia) {
   const ref = id ? doc(db, 'pegawai', id) : doc(collection(db, 'pegawai'))
-  b.set(ref, { ...ambil(data, KOLOM_PEGAWAI_UMUM), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
+  const umum = ambil(data, KOLOM_PEGAWAI_UMUM)
+  umum.status_aktif = umum.status_aktif || (umum.aktif === false ? 'berhenti' : 'aktif')
+  umum.aktif = masihAktif(umum)
+  b.set(ref, { ...umum, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
   if (denganRahasia) b.set(doc(db, 'pegawai', ref.id, 'rahasia', 'data'), { ...ambil(data, KOLOM_PEGAWAI_RAHASIA), diperbarui: serverTimestamp() }, { merge: true })
   return ref.id
 }
@@ -122,4 +135,31 @@ export async function simpanMassal(jenis, daftar, namaBerkas) {
   log(b, 'impor', `Impor ${jenis} dari "${namaBerkas}": ${tambah} baru, ${ubah} diperbarui`, jenis, null, null, { tambah, ubah })
   await b.commit()
   return { tambah, ubah }
+}
+
+/**
+ * No. 16: setelah Data Pegawai diubah, pejabat yang masih menjabat (sampai kosong) dan akun pengguna
+ * yang tertaut ke pegawai ini ikut diperbarui (nama, gelar, pangkat, NIP), agar dokumen & daftar selalu sama.
+ */
+export async function sinkronDariPegawai(id, p) {
+  if (!id) return 0
+  const namaGelar = [p.gelar_depan, p.nama].filter(Boolean).join(' ')
+  const [pj, pg] = await Promise.all([
+    getDocs(query(collection(db, 'pejabat'), where('id_pegawai', '==', id))).catch(() => ({ docs: [] })),
+    getDocs(query(collection(db, 'pengguna'), where('id_pegawai', '==', id))).catch(() => ({ docs: [] })),
+  ])
+  const b = writeBatch(db)
+  let n = 0
+  pj.docs.filter((d) => !d.data().sampai).forEach((d) => {
+    const x = d.data()
+    const baru = { nama: namaGelar, gelar: p.gelar || '', pangkat: p.pangkat || x.pangkat || '', nip: p.nip || '' }
+    if (Object.keys(baru).some((k) => (x[k] || '') !== baru[k])) { b.update(d.ref, { ...baru, diubah: serverTimestamp() }); n++ }
+  })
+  pg.docs.forEach((d) => {
+    const x = d.data()
+    const baru = { nama: namaGelar + (p.gelar ? `, ${p.gelar}` : ''), nip: p.nip || '' }
+    if (x.nama !== baru.nama || (x.nip || '') !== baru.nip) { b.update(d.ref, { ...baru, diubah: serverTimestamp(), diubah_oleh: auth.currentUser.uid }); n++ }
+  })
+  if (n) await b.commit()
+  return n
 }

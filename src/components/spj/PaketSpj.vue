@@ -155,7 +155,7 @@ async function excel() {
           <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
         </button>
         <button class="tombol bg-emerald-600 px-3 text-white hover:bg-emerald-700" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" /> <span class="hidden sm:inline">Excel</span></button>
-        <button v-if="auth.isAdmin" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk || !halaman.length" title="Simpan PDF ke Google Drive" @click="simpanDrive">
+        <button v-if="auth.bisa('belanja')" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk || !halaman.length" title="Simpan PDF ke Google Drive" @click="simpanDrive">
           <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="sibuk === 'drive' && 'animate-spin'" /> <span class="hidden lg:inline">Simpan ke Drive</span>
         </button>
         <button class="tombol bg-biru px-3 text-white hover:bg-blue-700" :disabled="!!sibuk || !halaman.length" @click="unduhPdf">

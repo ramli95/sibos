@@ -53,7 +53,7 @@ function klikStat(k) { if (k.kunci === 'periksa') tampilPeriksa.value = !tampilP
 
 /* ---------- Pilih & setor ---------- */
 const pilih = ref(new Set())
-const bisaPilih = (p) => auth.isAdmin && p.status === 'terutang' && p.cara !== 'mitra'
+const bisaPilih = (p) => auth.bisa('belanja') && p.status === 'terutang' && p.cara !== 'mitra'
 function toggle(p) { const s = new Set(pilih.value); s.has(p.id) ? s.delete(p.id) : s.add(p.id); pilih.value = s }
 const terpilih = computed(() => kas.kewajiban.filter((p) => pilih.value.has(p.id)))
 function pilihSemua() { pilih.value = new Set(hasil.value.filter(bisaPilih).map((p) => p.id)) }
@@ -118,7 +118,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       <select v-model="status" class="masukan w-auto py-2.5" aria-label="Status"><option value="terutang">Terutang</option><option value="disetor">Sudah disetor</option><option value="mitra">Mitra SIPLah / luar BOSP</option><option value="semua">Semua</option></select>
       <select v-model="jenis" class="masukan w-auto py-2.5" aria-label="Jenis pajak"><option value="">Semua jenis</option><option v-for="j in ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)']" :key="j">{{ j }}</option></select>
       <select v-model="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option value="">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
-      <button v-if="auth.isAdmin && status === 'terutang' && hasil.some(bisaPilih)" class="tombol-garis" @click="pilihSemua"><Ikon nama="CopyCheck" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Pilih semua</span></button>
+      <button v-if="auth.bisa('belanja') && status === 'terutang' && hasil.some(bisaPilih)" class="tombol-garis" @click="pilihSemua"><Ikon nama="CopyCheck" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Pilih semua</span></button>
     </div>
 
     <div v-if="kas.memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat pajak…</div>
@@ -162,7 +162,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Riwayat setoran (kode billing & NTPN)</h2>
       <p v-if="!setoranUrut.length" class="text-sm text-slate-500">Belum ada setoran. Centang kewajiban terutang lalu “Catat setoran”.</p>
       <div v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        <button v-for="s in setoranTampil" :key="s.id" type="button" class="rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru/40 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40" @click="auth.isAdmin && ubahSetoran(s)">
+        <button v-for="s in setoranTampil" :key="s.id" type="button" class="rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru/40 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40" @click="auth.bisa('belanja') && ubahSetoran(s)">
           <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-500">{{ tanggalPendek(s.tanggal) }} · masa {{ s.masa }}</span><b class="angka text-sm">{{ rupiah(s.total) }}</b></div>
           <p class="kode mt-1 truncate text-sm font-bold">{{ s.ntpn || 'NTPN belum diisi' }}</p>
           <p class="kode truncate text-xs text-slate-500">Billing {{ s.kode_billing || '-' }}<template v-if="s.bnu"> · {{ s.bnu }}</template></p>

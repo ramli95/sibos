@@ -115,8 +115,8 @@ async function ekspor() {
           <button v-for="[k, ik, j] in [['kartu', 'LayoutGrid', 'Kartu'], ['baris', 'Rows3', 'Baris']]" :key="k" type="button" :title="j" :aria-pressed="tampilan === k"
                   :class="['grid h-8 w-9 place-items-center rounded-lg', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiTampilan(k)"><Ikon :nama="ik" :ukuran="16" /></button>
         </div>
-        <button class="tombol-garis px-3" :title="urutNaik ? 'Tanggal terlama di atas (A–Z)' : 'Tanggal terbaru di atas (Z–A)'" @click="balikUrut">
-          <Ikon :nama="urutNaik ? 'ArrowUpNarrowWide' : 'ArrowDownWideNarrow'" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">{{ urutNaik ? 'Terlama dulu' : 'Terbaru dulu' }}</span>
+        <button class="tombol-garis w-11 justify-center px-0" :title="urutNaik ? 'Urut tanggal A–Z (terlama di atas). Klik untuk Z–A.' : 'Urut tanggal Z–A (terbaru di atas). Klik untuk A–Z.'" :aria-label="urutNaik ? 'Urutan A sampai Z' : 'Urutan Z sampai A'" @click="balikUrut">
+          <Ikon :nama="urutNaik ? 'ArrowDownAZ' : 'ArrowDownZA'" :ukuran="19" class="text-biru" />
         </button>
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / Unduh</span></button>
       </div>
@@ -133,7 +133,7 @@ async function ekspor() {
     <div v-else-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon :nama="honor ? 'Wallet' : 'ShoppingCart'" :ukuran="26" /></span>
       <p class="font-semibold">{{ sumber.length ? 'Tidak ada yang cocok.' : honor ? 'Belum ada honor/transpor.' : 'Belum ada belanja.' }}</p>
-      <RouterLink v-if="!sumber.length && auth.isAdmin" :to="honor ? '/belanja/honor/baru' : '/belanja/baru'" class="tombol-utama"><Ikon nama="CirclePlus" :ukuran="17" /> {{ honor ? 'Catat honor/transpor' : 'Catat belanja pertama' }}</RouterLink>
+      <RouterLink v-if="!sumber.length && auth.bisa('belanja')" :to="honor ? '/belanja/honor/baru' : '/belanja/baru'" class="tombol-utama"><Ikon nama="CirclePlus" :ukuran="17" /> {{ honor ? 'Catat honor/transpor' : 'Catat belanja pertama' }}</RouterLink>
     </div>
     <div v-else-if="tampilan === 'kartu'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <KartuBelanja v-for="b in hasil" :key="b.id" :b="b" @wa="waB = $event" />

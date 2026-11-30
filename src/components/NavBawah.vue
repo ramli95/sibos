@@ -8,11 +8,16 @@ import Ikon from './Ikon.vue'
 const emit = defineEmits(['lainnya'])
 const route = useRoute()
 const auth = useAuth()
-const daftar = computed(() => [
+const daftar = computed(() => auth.hanyaKas ? [
+  { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/kas-lain/ringkasan', awal: '/kas-lain/ringkasan' },
+  { judul: 'Tagihan', ikon: 'ListTodo', ke: '/kas-lain/tagihan', awal: '/kas-lain/tagihan' },
+  { judul: 'Buku Kas', ikon: 'WalletCards', ke: '/kas-lain/pos', awal: '/kas-lain/pos' },
+  { judul: 'Laporan', ikon: 'FileBarChart', ke: '/kas-lain/laporan', awal: '/kas-lain/laporan' },
+] : [
   { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', awal: '/dasbor' },
   { judul: 'RKAS', ikon: 'ClipboardList', ke: '/rkas/ringkasan', awal: '/rkas' },
   { judul: 'Belanja', ikon: 'ShoppingCart', ke: '/belanja/daftar', awal: '/belanja' },
-  auth.punyaPeran('bendahara', 'tim_bos', 'kepala_sekolah')
+  auth.punyaPeran('bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu')
     ? { judul: 'Pegawai', ikon: 'Users', ke: '/pegawai', awal: '/pegawai' }
     : { judul: 'Rekanan', ikon: 'Store', ke: '/rekanan', awal: '/rekanan' },
 ])

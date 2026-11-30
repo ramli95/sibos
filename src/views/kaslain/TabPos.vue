@@ -97,10 +97,10 @@ async function excel() {
               @click="pilih = x.id">
         <span :class="['grid h-7 w-7 place-items-center rounded-lg', (WARNA_POS[x.warna] || WARNA_POS.biru).chip]"><Ikon :nama="x.ikon || 'WalletCards'" :ukuran="15" /></span>{{ x.nama }}
       </button>
-      <button v-if="auth.isAdmin" class="flex shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-slate-500 hover:border-biru hover:text-biru dark:border-slate-600" @click="bukaPos()"><Ikon nama="Plus" :ukuran="16" /> Pos baru</button>
+      <button v-if="auth.bisa('kas_lain')" class="flex shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-slate-500 hover:border-biru hover:text-biru dark:border-slate-600" @click="bukaPos()"><Ikon nama="Plus" :ukuran="16" /> Pos baru</button>
     </div>
 
-    <p v-if="!p" class="kartu p-8 text-center text-sm text-slate-500">Belum ada pos. {{ auth.isAdmin ? 'Tekan "Pos baru" atau pasang pos bawaan di tab Ringkasan.' : '' }}</p>
+    <p v-if="!p" class="kartu p-8 text-center text-sm text-slate-500">Belum ada pos. {{ auth.bisa('kas_lain') ? 'Tekan "Pos baru" atau pasang pos bawaan di tab Ringkasan.' : '' }}</p>
     <template v-else>
       <section class="kartu overflow-hidden">
         <div class="h-1.5" :style="{ background: w.garis }" />
@@ -110,7 +110,7 @@ async function excel() {
             <h2 class="font-extrabold">{{ p.nama }} <span v-if="p.aktif === false" class="lencana bg-slate-100 text-slate-500 dark:bg-slate-800">Nonaktif</span></h2>
             <p class="text-xs text-slate-500">{{ JENIS_POS[p.jenis]?.label }}{{ p.nominal ? ` · ${rupiah(p.nominal)}/orang ${p.periode === 'bulanan' ? 'per bulan' : ''}` : '' }}{{ p.ket ? ` · ${p.ket}` : '' }}</p>
           </div>
-          <button v-if="auth.isAdmin" class="tombol-garis" @click="bukaPos(p)"><Ikon nama="Settings" :ukuran="16" class="text-biru" /> Atur pos</button>
+          <button v-if="auth.bisa('kas_lain')" class="tombol-garis" @click="bukaPos(p)"><Ikon nama="Settings" :ukuran="16" class="text-biru" /> Atur pos</button>
         </div>
         <div class="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-800">
           <div v-for="[l, n, c] in [['Saldo awal ' + tahun, buku.awal, ''], ['Masuk', buku.masuk, 'text-emerald-600'], ['Keluar', buku.keluar, 'text-rose-600'], ['Saldo akhir', buku.akhir, 'text-biru dark:text-blue-300']]" :key="l" class="min-w-0 bg-white p-3 dark:bg-slate-900">
@@ -125,7 +125,7 @@ async function excel() {
         <div class="relative min-w-[10rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari uraian / pihak" aria-label="Cari" /></div>
         <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
         <button class="tombol-garis" aria-label="Cetak" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
-        <template v-if="auth.isAdmin">
+        <template v-if="auth.bisa('kas_lain')">
           <button class="tombol-garis" data-tur="kaslain-keluar" @click="bukaT('keluar')"><Ikon nama="ArrowUpRight" :ukuran="17" class="text-rose-600" /> Keluar</button>
           <button class="tombol-utama" @click="bukaT('masuk')"><Ikon nama="ArrowDownLeft" :ukuran="17" /> Masuk</button>
         </template>
@@ -145,7 +145,7 @@ async function excel() {
               <p class="angka text-[11px] text-slate-400">saldo {{ rupiahRingkas(x.saldo) }}</p>
             </div>
             <span v-if="otomatis(x)" class="shrink-0 text-slate-300" :title="x.tagihan_id ? 'Dari setoran tagihan' : 'Dari utang piutang'"><Ikon nama="Lock" :ukuran="15" /></span>
-            <template v-else-if="auth.isAdmin">
+            <template v-else-if="auth.bisa('kas_lain')">
               <button class="shrink-0 text-slate-400 hover:text-biru" :aria-label="`Ubah ${x.uraian}`" @click="bukaT(x.jenis, x)"><Ikon nama="Pencil" :ukuran="16" /></button>
               <button class="shrink-0 text-slate-400 hover:text-rose-600" :aria-label="`Hapus ${x.uraian}`" @click="hapusT(x)"><Ikon nama="Trash2" :ukuran="16" /></button>
             </template>

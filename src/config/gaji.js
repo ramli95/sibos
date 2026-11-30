@@ -84,3 +84,10 @@ export function statusKgb(sisaHari) {
   if (sisaHari <= 90) return { kunci: 'dekat', label: `${Math.ceil(sisaHari / 30)} bln lagi`, lencana: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', ikon: 'CalendarClock' }
   return { kunci: 'aman', label: `${Math.round(sisaHari / 30)} bln lagi`, lencana: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', ikon: 'CircleCheck' }
 }
+
+// Gelombang 2 (no. 3): skema gaji per pegawai
+export const SKEMA_GAJI = {
+  normal: { label: 'Penuh (100%)', ikon: 'BadgeCheck', ket: 'PNS & PPPK penuh waktu: gaji pokok tabel + tunjangan & potongan ASN.' },
+  cpns80: { label: 'CPNS 80%', ikon: 'Percent', ket: 'Gaji pokok 80% sampai diangkat PNS; tunjangan dihitung dari 80% itu.' },
+  tetap: { label: 'Nominal tetap', ikon: 'Wallet', ket: 'PPPK paruh waktu / ketentuan daerah: gaji diisi sendiri, potongan tertentu saja.' },
+}

@@ -21,7 +21,13 @@ export const JENIS_WA_KAS = {
   lunas: { judul: 'Konfirmasi Lunas', ikon: 'CheckCheck', warna: 'ikon-chip-sukses', ket: 'Ucapan terima kasih, tagihan sudah lunas.' },
   utang: { judul: 'Utang Piutang', ikon: 'HandCoins', warna: 'ikon-chip-tosca', ket: 'Pengingat atau konfirmasi pembayaran pinjaman.' },
 }
-export const SEMUA_JENIS_WA = { ...JENIS_WA, ...JENIS_WA_TRANSAKSI, ...JENIS_WA_KAS }
+// Kepegawaian (Gelombang 2, no. 10): konfirmasi ke pegawai yang bersangkutan
+export const JENIS_WA_PEGAWAI = {
+  pegawai_data: { judul: 'Lengkapi Data', ikon: 'UserPen', warna: 'ikon-chip-peringatan', ket: 'Mengingatkan data pegawai yang masih kosong.' },
+  kgb: JENIS_WA.kgb,
+  pegawai_gaji: { judul: 'Rincian Gaji', ikon: 'Wallet', warna: 'ikon-chip-sukses', ket: 'Rincian gaji yang diterima pada bulan terpilih.' },
+}
+export const SEMUA_JENIS_WA = { ...JENIS_WA, ...JENIS_WA_TRANSAKSI, ...JENIS_WA_KAS, ...JENIS_WA_PEGAWAI }
 
 export const TEMPLATE_AWAL = {
   kelengkapan: 'Assalamu\'alaikum, Yth. {nama}.\n\nMohon bantuan melengkapi dokumen SPJ Dana BOSP untuk kegiatan *{pekerjaan}* (lunas {tanggal}, {nominal}).\n\nYang masih kurang:\n{kekurangan}\n\nTerima kasih atas kerja samanya.\n{bendahara}\nBendahara Dana BOSP {sekolah}',
@@ -34,6 +40,8 @@ export const TEMPLATE_AWAL = {
   setoran: 'Yth. {nama},\n\nSetoran *{pos}* {periode} sebesar *{nominal}* telah kami terima pada {tanggal} (kwitansi {kwitansi}).\nSisa yang belum dibayar: *{sisa}*.\n\nTerima kasih.\n{bendahara}\n{sekolah}',
   lunas: 'Yth. {nama},\n\nTerima kasih, pembayaran *{pos}* {periode} sebesar *{nominal}* telah kami terima ({tanggal}, kwitansi {kwitansi}) dan dinyatakan *LUNAS*.\n\n{bendahara}\n{sekolah}',
   utang: 'Yth. {nama},\n\n{judul}: {uraian} tanggal {tanggal} sebesar {nominal}.\nSudah dibayar: {dibayar}\nSisa: *{sisa}*{tempo}\n{pesan}\n\nTerima kasih.\n{bendahara}\n{sekolah}',
+  pegawai_data: 'Yth. {nama},\n\nUntuk kelengkapan administrasi kepegawaian dan keuangan sekolah, mohon Bapak/Ibu melengkapi data berikut:\n{kekurangan}\n\nData/berkas dapat dikirim lewat WhatsApp ini. Terima kasih.\n{bendahara}\nBendahara {sekolah}',
+  pegawai_gaji: 'Yth. {nama},\n\nBerikut rincian gaji Bapak/Ibu bulan *{bulan}*:\n{rincian}\n\n*Gaji bersih: {bersih}*\n{pesan}\n\nTerima kasih.\n{bendahara}\nBendahara Gaji {sekolah}',
   kgb: 'Yth. {nama},\n\nKenaikan Gaji Berkala (KGB) Bapak/Ibu jatuh tempo pada *{tmt}*. Untuk pengusulan ke Dinas Pendidikan, mohon menyerahkan:\n1. Fotokopi SK pangkat terakhir\n2. Fotokopi SK KGB terakhir\n3. Fotokopi SKP/penilaian kinerja terakhir\n\nTerima kasih.\n{bendahara}\nBendahara Gaji {sekolah}',
 }
 
@@ -43,6 +51,8 @@ export const ISIAN_WA = {
   transfer: ['nama', 'pekerjaan', 'nominal', 'tanggal', 'bank', 'rekening', 'atas_nama', 'bendahara', 'sekolah'],
   rekanan: ['nama', 'usaha', 'pesan', 'bendahara', 'sekolah'],
   kgb: ['nama', 'tmt', 'gaji_baru', 'bendahara', 'sekolah'],
+  pegawai_data: ['nama', 'kekurangan', 'bendahara', 'sekolah'],
+  pegawai_gaji: ['nama', 'bulan', 'rincian', 'bersih', 'pesan', 'bendahara', 'sekolah'],
   tagih: ['nama', 'rincian', 'sisa', 'pesan', 'bendahara', 'sekolah'],
   setoran: ['nama', 'pos', 'periode', 'nominal', 'tanggal', 'kwitansi', 'sisa', 'bendahara', 'sekolah'],
   lunas: ['nama', 'pos', 'periode', 'nominal', 'tanggal', 'kwitansi', 'bendahara', 'sekolah'],

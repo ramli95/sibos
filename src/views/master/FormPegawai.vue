@@ -7,12 +7,26 @@ import {
 import { KOLOM_PEGAWAI_UMUM, KOLOM_PEGAWAI_RAHASIA } from '@/services/master'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import InputAngka from '@/components/InputAngka.vue'
+import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { STATUS_AKTIF, INSTANSI, STATUS_DAPODIK, JENIS_ASN, gajiDiSekolah, masihAktif } from '@/utils/pegawai'
+import { unggahBerkas } from '@/services/penghubung'
+import { gajiPokokTabel } from '@/config/tabelGaji'
+import { SKEMA_GAJI } from '@/config/gaji'
+import { rupiah, tanggalPanjang } from '@/utils/format'
+import { useNotifikasi } from '@/stores/notifikasi'
 
-const props = defineProps({ pegawai: Object, bolehUbah: Boolean, lihatRahasia: Boolean, menyimpan: Boolean })
+// dasar: isi gaji_dasar/{id} (hanya Bendahara) — diubah di tab Dasar Gaji dan ikut tersimpan bersama data pegawai
+const props = defineProps({ pegawai: Object, bolehUbah: Boolean, lihatRahasia: Boolean, menyimpan: Boolean, dasar: { type: Object, default: null } })
+const notif = useNotifikasi()
 const emit = defineEmits(['tutup', 'simpan', 'hapus'])
 
 const kosong = Object.fromEntries([...KOLOM_PEGAWAI_UMUM, ...KOLOM_PEGAWAI_RAHASIA].map((k) => [k, '']))
-const f = reactive({ ...kosong, aktif: true, terima_tpg: false, status_kepegawaian: 'PNS', ...(props.pegawai || {}) })
+const f = reactive({ ...kosong, aktif: true, terima_tpg: false, status_kepegawaian: 'PNS', status_aktif: 'aktif', instansi_induk: 'pemkot', rekening_lain: [], berkas_kp: null, berkas_kgb: null, ...(props.pegawai || {}) })
+if (!f.status_aktif) f.status_aktif = f.aktif === false ? 'berhenti' : 'aktif'
+if (!Array.isArray(f.rekening_lain)) f.rekening_lain = []
+// Dasar gaji (gaji_dasar) — skema, MKG, gaji pokok
+const g = reactive({ skema: '', mkg: '', mkg_bulan: '', gaji_pokok: '', gaji_tetap: '', tunjangan_tetap: '', pot_bpjs_tetap: '', tj_fungsional: '', taperum: '', potongan_lain: '', ket_potongan_lain: '', ...(props.dasar || {}) })
 const tab = ref('identitas')
 
 const tabs = computed(() => [
@@ -21,6 +35,7 @@ const tabs = computed(() => [
   ...(props.lihatRahasia ? [
     { kunci: 'keluarga', judul: 'Keluarga & Pajak', ikon: 'HeartHandshake', warna: '' },
     { kunci: 'rekening', judul: 'Kontak & Rekening', ikon: 'Landmark', warna: '' },
+    ...(props.dasar && ['PNS', 'PPPK'].includes(f.status_kepegawaian) && gajiDiSekolah(f) ? [{ kunci: 'gaji', judul: 'Dasar Gaji', ikon: 'Calculator', warna: '' }] : []),
   ] : [{ kunci: 'kontak', judul: 'Kontak', ikon: 'Phone', warna: '' }]),
 ])
 
@@ -34,6 +49,40 @@ watch(() => f.nip, (v) => {
 })
 
 const asn = computed(() => ['PNS', 'PPPK'].includes(f.status_kepegawaian))
+const pilihanDapodik = computed(() => (f.status_dapodik && !STATUS_DAPODIK.includes(f.status_dapodik) ? [...STATUS_DAPODIK, f.status_dapodik] : STATUS_DAPODIK))
+const nonaktif = computed(() => f.status_aktif !== 'aktif')
+watch(() => f.status_kepegawaian, (st) => { if (!(JENIS_ASN[st] || []).includes(f.jenis_asn)) f.jenis_asn = JENIS_ASN[st]?.[0] || '' }, { immediate: true })
+// Skema gaji bawaan mengikuti jenis ASN (CPNS 80%, PPPK paruh waktu nominal tetap) — tetap bisa diubah
+watch(() => f.jenis_asn, (j, lama) => {
+  if (!props.dasar || (g.skema && lama !== undefined && g.skema !== (lama === 'CPNS' ? 'cpns80' : lama === 'PPPK Paruh Waktu' ? 'tetap' : 'normal'))) return
+  g.skema = j === 'CPNS' ? 'cpns80' : j === 'PPPK Paruh Waktu' ? 'tetap' : 'normal'
+}, { immediate: true })
+const tabelGp = computed(() => (asn.value && g.mkg !== '' && g.mkg != null ? gajiPokokTabel(f.status_kepegawaian, f.golongan, Number(g.mkg)) : null))
+
+/* ---------- Rekening tambahan ---------- */
+const tambahRekening = () => f.rekening_lain.push({ bank: '', no_rekening: '', atas_nama: f.atas_nama_rekening || '' })
+function jadikanUtama(i) {
+  const r = f.rekening_lain[i]
+  f.rekening_lain.splice(i, 1, { bank: f.bank, no_rekening: f.no_rekening, atas_nama: f.atas_nama_rekening })
+  Object.assign(f, { bank: r.bank, no_rekening: r.no_rekening, atas_nama_rekening: r.atas_nama })
+  f.rekening_lain = f.rekening_lain.filter((x) => x.bank || x.no_rekening)
+}
+
+/* ---------- Berkas SK KP & KGB (Google Drive) ---------- */
+const unggah = ref('')
+const lihatBerkas = ref(null)
+async function pilihBerkas(kunci, e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  unggah.value = kunci
+  try {
+    const jenis = kunci === 'berkas_kp' ? 'SK Pangkat' : 'SK KGB'
+    const h = await unggahBerkas(file, ['Kepegawaian', f.nama || 'Pegawai'], `${jenis} ${f.nama || ''} ${file.name}`.trim())
+    f[kunci] = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama, diunggah: new Date().toISOString().slice(0, 10) }
+    notif.kabari(`${jenis} terunggah ke Drive. Tekan Simpan agar tercatat.`)
+  } catch (err) { notif.kabari(err.message, 'galat') } finally { unggah.value = '' }
+}
 const pilihanGolongan = computed(() => f.status_kepegawaian === 'PNS' ? Object.keys(PANGKAT_PNS) : f.status_kepegawaian === 'PPPK' ? GOLONGAN_PPPK : [])
 watch(() => f.golongan, (g) => { if (f.status_kepegawaian === 'PNS' && PANGKAT_PNS[g]) f.pangkat = PANGKAT_PNS[g] })
 
@@ -55,9 +104,16 @@ const sah = computed(() => !!f.nama.trim() && cekNip.value.sah && (!props.lihatR
 
 function simpan() {
   if (!sah.value) return
+  if (nonaktif.value && !f.tanggal_nonaktif) { notif.kabari('Isi tanggal mulai nonaktif.', 'galat'); tab.value = 'kepegawaian'; return }
   const data = { ...f, nama: f.nama.trim(), nip: hanyaAngka(f.nip), nik: hanyaAngka(f.nik), npwp: formatNpwp(f.npwp), no_wa: normalWa(f.no_wa),
-    anak: f.anak === '' ? '' : Number(f.anak), jiwa: f.jiwa === '' ? '' : Number(f.jiwa) }
-  emit('simpan', data)
+    anak: f.anak === '' ? '' : Number(f.anak), jiwa: f.jiwa === '' ? '' : Number(f.jiwa),
+    tanggal_nonaktif: nonaktif.value ? f.tanggal_nonaktif : '', ket_nonaktif: nonaktif.value ? f.ket_nonaktif : '',
+    rekening_lain: f.rekening_lain.filter((x) => x.bank || x.no_rekening).map((x) => ({ ...x, no_rekening: hanyaAngka(x.no_rekening) })) }
+  data.aktif = masihAktif(data)
+  const n = (v) => (v === '' || v == null ? null : Number(v))
+  const dasar = props.dasar ? { ...g, mkg: n(g.mkg), mkg_bulan: n(g.mkg_bulan) ?? 0, gaji_pokok: n(g.gaji_pokok) ?? tabelGp.value?.gaji_pokok ?? null, gaji_tetap: n(g.gaji_tetap),
+    tunjangan_tetap: n(g.tunjangan_tetap), pot_bpjs_tetap: n(g.pot_bpjs_tetap), tj_fungsional: n(g.tj_fungsional), taperum: n(g.taperum), potongan_lain: n(g.potongan_lain) } : null
+  emit('simpan', data, dasar)
 }
 
 const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data pegawai' : 'Data pegawai') : 'Tambah pegawai')
@@ -127,26 +183,89 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
             </label>
           </div>
         </div>
+        <div v-if="asn" class="grid grid-cols-2 gap-2">
+          <label v-for="j in JENIS_ASN[f.status_kepegawaian]" :key="j"
+                 :class="['flex cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-sm font-semibold', f.jenis_asn === j ? 'border-biru bg-biru/10 text-biru' : 'border-slate-300 dark:border-slate-600']">
+            <input v-model="f.jenis_asn" type="radio" :value="j" class="sr-only" />{{ j }}
+          </label>
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <div><label class="label" for="jb">Jabatan</label><input id="jb" v-model="f.jabatan" class="masukan" placeholder="Guru Mata Pelajaran IPA" /></div>
           <div>
             <label class="label" for="gol">Golongan</label>
-            <select v-if="pilihanGolongan.length" id="gol" v-model="f.golongan" class="masukan"><option value="">—</option><option v-for="g in pilihanGolongan" :key="g">{{ g }}</option></select>
+            <select v-if="pilihanGolongan.length" id="gol" v-model="f.golongan" class="masukan"><option value="">—</option><option v-for="x in pilihanGolongan" :key="x">{{ x }}</option></select>
             <input v-else id="gol" v-model="f.golongan" class="masukan" placeholder="—" />
           </div>
-          <div><label class="label" for="pk">Pangkat</label><input id="pk" v-model="f.pangkat" class="masukan" /></div>
-          <div><label class="label" for="kgb">TMT KGB terakhir</label><input id="kgb" v-model="f.tmt_kgb_terakhir" type="date" class="masukan" /></div>
-          <div><label class="label" for="dp">Status Dapodik</label><input id="dp" v-model="f.status_dapodik" class="masukan" placeholder="Terdaftar / Belum" /></div>
-          <div><label class="label" for="sk">SK penugasan</label><input id="sk" v-model="f.sk_penugasan" class="masukan" placeholder="Nomor SK" /></div>
+          <div>
+            <label class="label" for="pk">Pangkat</label>
+            <select v-if="f.status_kepegawaian === 'PNS'" id="pk" v-model="f.golongan" class="masukan">
+              <option value="">—</option><option v-for="(pk, gl) in PANGKAT_PNS" :key="gl" :value="gl">{{ pk }} ({{ gl }})</option>
+            </select>
+            <input v-else id="pk" v-model="f.pangkat" class="masukan" />
+          </div>
+          <div>
+            <label class="label" for="dp">Status Dapodik</label>
+            <select id="dp" v-model="f.status_dapodik" class="masukan"><option value="">—</option><option v-for="x in pilihanDapodik" :key="x">{{ x }}</option></select>
+          </div>
+          <div><label class="label" for="ins">Instansi induk</label>
+            <select id="ins" v-model="f.instansi_induk" class="masukan"><option v-for="(l, k) in INSTANSI" :key="k" :value="k">{{ l }}</option></select></div>
+          <div><label class="label" for="sk">SK penugasan di sekolah</label><input id="sk" v-model="f.sk_penugasan" class="masukan" placeholder="Nomor SK" /></div>
         </div>
+        <p v-if="!gajiDiSekolah(f)" class="flex gap-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+          <Ikon nama="Info" :ukuran="16" class="mt-0.5 shrink-0" />Tetap terdata sebagai pegawai sekolah, tetapi gaji, SKPG, dan KGB-nya diurus instansi induk, jadi tidak muncul di menu Gaji & KGB.
+        </p>
+
+        <!-- SK terakhir -->
+        <div v-if="asn" class="grid gap-3 lg:grid-cols-2">
+          <section class="rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 dark:border-blue-900 dark:bg-blue-950/20">
+            <h3 class="mb-2.5 flex items-center gap-2 text-sm font-bold text-biru dark:text-blue-300"><Ikon nama="Award" :ukuran="16" /> SK Pangkat / Golongan / Jabatan terakhir</h3>
+            <div class="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              <div class="sm:col-span-3 lg:col-span-1 xl:col-span-3"><label class="label" for="kpn">Nomor SK</label><input id="kpn" v-model="f.sk_kp_nomor" class="masukan" placeholder="800/…/BKPSDM/2024" /></div>
+              <div><label class="label" for="kpt">Tanggal SK</label><input id="kpt" v-model="f.sk_kp_tanggal" type="date" class="masukan" /></div>
+              <div><label class="label" for="kptmt">TMT</label><input id="kptmt" v-model="f.sk_kp_tmt" type="date" class="masukan" /></div>
+            </div>
+            <div v-if="props.lihatRahasia" class="mt-2.5 flex flex-wrap items-center gap-2">
+              <button v-if="f.berkas_kp?.tautan" type="button" class="tombol-garis bg-white py-1.5 text-sm dark:bg-slate-900" @click="lihatBerkas = { b: f.berkas_kp, j: 'SK Pangkat terakhir' }"><Ikon nama="Eye" :ukuran="15" class="text-biru" /> Lihat berkas</button>
+              <label class="tombol-garis cursor-pointer bg-white py-1.5 text-sm dark:bg-slate-900"><Ikon :nama="unggah === 'berkas_kp' ? 'RefreshCw' : 'Upload'" :ukuran="15" :class="unggah === 'berkas_kp' && 'animate-spin'" /> {{ f.berkas_kp?.tautan ? 'Ganti' : 'Unggah' }} PDF/JPG
+                <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="!!unggah" @change="pilihBerkas('berkas_kp', $event)" /></label>
+            </div>
+          </section>
+          <section class="rounded-2xl border border-teal-200 bg-teal-50/60 p-3.5 dark:border-teal-900 dark:bg-teal-950/20">
+            <h3 class="mb-2.5 flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300"><Ikon nama="TrendingUp" :ukuran="16" /> SK KGB terakhir</h3>
+            <div class="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              <div class="sm:col-span-3 lg:col-span-1 xl:col-span-3"><label class="label" for="kgn">Nomor SK / Surat Pemberitahuan</label><input id="kgn" v-model="f.sk_kgb_nomor" class="masukan" /></div>
+              <div><label class="label" for="kgt">Tanggal SK</label><input id="kgt" v-model="f.sk_kgb_tanggal" type="date" class="masukan" /></div>
+              <div><label class="label" for="kgb">TMT KGB</label><input id="kgb" v-model="f.tmt_kgb_terakhir" type="date" class="masukan" /></div>
+            </div>
+            <div v-if="props.dasar" class="mt-2.5 grid grid-cols-2 gap-2.5">
+              <div><label class="label" for="mkgt">Masa kerja (tahun)</label><input id="mkgt" v-model="g.mkg" type="number" min="0" max="40" class="masukan angka" /></div>
+              <div><label class="label" for="mkgb">Masa kerja (bulan)</label><input id="mkgb" v-model="g.mkg_bulan" type="number" min="0" max="11" class="masukan angka" /></div>
+            </div>
+            <div v-if="props.lihatRahasia" class="mt-2.5 flex flex-wrap items-center gap-2">
+              <button v-if="f.berkas_kgb?.tautan" type="button" class="tombol-garis bg-white py-1.5 text-sm dark:bg-slate-900" @click="lihatBerkas = { b: f.berkas_kgb, j: 'SK KGB terakhir' }"><Ikon nama="Eye" :ukuran="15" class="text-teal-600" /> Lihat berkas</button>
+              <label class="tombol-garis cursor-pointer bg-white py-1.5 text-sm dark:bg-slate-900"><Ikon :nama="unggah === 'berkas_kgb' ? 'RefreshCw' : 'Upload'" :ukuran="15" :class="unggah === 'berkas_kgb' && 'animate-spin'" /> {{ f.berkas_kgb?.tautan ? 'Ganti' : 'Unggah' }} PDF/JPG
+                <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="!!unggah" @change="pilihBerkas('berkas_kgb', $event)" /></label>
+            </div>
+          </section>
+        </div>
+
         <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <input v-model="f.terima_tpg" type="checkbox" class="h-5 w-5 accent-biru" />
           <span><b class="block text-sm">Menerima TPG (tunjangan profesi)</b><span class="text-xs text-slate-500">Penerima TPG tidak boleh menerima honor dari BOSP.</span></span>
         </label>
-        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-          <input v-model="f.aktif" type="checkbox" class="h-5 w-5 accent-biru" />
-          <span><b class="block text-sm">Masih aktif bertugas</b><span class="text-xs text-slate-500">Matikan untuk pegawai yang pindah/pensiun; datanya tetap tersimpan.</span></span>
-        </label>
+
+        <!-- Status keaktifan -->
+        <section :class="['rounded-2xl border p-3.5', nonaktif ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20' : 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20']">
+          <h3 class="mb-2.5 flex items-center gap-2 text-sm font-bold"><Ikon :nama="STATUS_AKTIF[f.status_aktif]?.ikon || 'UserCheck'" :ukuran="16" /> Status bertugas</h3>
+          <div class="grid gap-2.5 sm:grid-cols-3">
+            <div><label class="label" for="sta">Status</label><select id="sta" v-model="f.status_aktif" class="masukan"><option v-for="(x, k) in STATUS_AKTIF" :key="k" :value="k">{{ x.label }}</option></select></div>
+            <template v-if="nonaktif">
+              <div><label class="label" for="tna">Mulai tanggal <span class="text-merah">*</span></label><input id="tna" v-model="f.tanggal_nonaktif" type="date" class="masukan" /></div>
+              <div><label class="label" for="kna">Keterangan / nomor SK</label><input id="kna" v-model="f.ket_nonaktif" class="masukan" placeholder="Mis. SK Pensiun …" /></div>
+            </template>
+          </div>
+          <p v-if="nonaktif" class="mt-2 text-xs text-slate-600 dark:text-slate-300">Data tetap tersimpan di kelompok <b>Nonaktif</b>. Mulai {{ f.tanggal_nonaktif ? tanggalPanjang(f.tanggal_nonaktif) : 'tanggal itu' }}, namanya tidak muncul lagi sebagai penerima dana BOS, gaji, maupun KGB.</p>
+        </section>
         <div v-if="!asn && wajibHonorer.length && props.lihatRahasia" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
           <Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5" /><span>Honorer wajib dilengkapi: <b>{{ wajibHonorer.join(', ') }}</b>.</span>
         </div>
@@ -172,6 +291,48 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
         </div>
       </template>
 
+      <!-- Dasar Gaji (Bendahara) -->
+      <template v-else-if="tab === 'gaji'">
+        <div>
+          <span class="label">Skema gaji</span>
+          <div class="grid gap-2 sm:grid-cols-3">
+            <label v-for="(x, k) in SKEMA_GAJI" :key="k"
+                   :class="['cursor-pointer rounded-xl border p-3', g.skema === k ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
+              <input v-model="g.skema" type="radio" :value="k" class="sr-only" />
+              <span class="flex items-center gap-2 text-sm font-bold"><Ikon :nama="x.ikon" :ukuran="16" class="text-biru" /> {{ x.label }}</span>
+              <span class="mt-0.5 block text-xs text-slate-500">{{ x.ket }}</span>
+            </label>
+          </div>
+        </div>
+        <template v-if="g.skema !== 'tetap'">
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div><label class="label" for="dmkg">MKG (tahun)</label><input id="dmkg" v-model="g.mkg" type="number" min="0" max="40" class="masukan angka" /></div>
+            <div><label class="label" for="dmkb">MKG (bulan)</label><input id="dmkb" v-model="g.mkg_bulan" type="number" min="0" max="11" class="masukan angka" /></div>
+            <div><label class="label" for="dgp">Gaji pokok {{ g.skema === 'cpns80' ? '(100%)' : '' }}</label><InputAngka id="dgp" v-model="g.gaji_pokok" :desimal="0" class="masukan angka" :placeholder="tabelGp ? rupiah(tabelGp.gaji_pokok, { tanpaRp: true }) : 'Isi MKG'" /></div>
+          </div>
+          <p class="text-xs text-slate-500">Kosongkan gaji pokok agar diambil dari tabel gaji ({{ f.golongan || 'golongan belum diisi' }}, MKG {{ g.mkg || '—' }}): <b>{{ tabelGp ? rupiah(tabelGp.gaji_pokok) : '—' }}</b>.
+            <template v-if="g.skema === 'cpns80'"> CPNS menerima 80%: <b>{{ rupiah(Math.round((Number(g.gaji_pokok) || tabelGp?.gaji_pokok || 0) * 0.8)) }}</b>.</template></p>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div><label class="label" for="dtf">Tunjangan fungsional</label><InputAngka id="dtf" v-model="g.tj_fungsional" :desimal="0" class="masukan angka" placeholder="Bawaan" /></div>
+            <div><label class="label" for="dtp">Taperum</label><InputAngka id="dtp" v-model="g.taperum" :desimal="0" class="masukan angka" /></div>
+            <div><label class="label" for="dpl">Potongan lain</label><InputAngka id="dpl" v-model="g.potongan_lain" :desimal="0" class="masukan angka" /></div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div><label class="label" for="dgt">Gaji per bulan <span class="text-merah">*</span></label><InputAngka id="dgt" v-model="g.gaji_tetap" :desimal="0" class="masukan angka" /></div>
+            <div><label class="label" for="dtt">Tunjangan tetap</label><InputAngka id="dtt" v-model="g.tunjangan_tetap" :desimal="0" class="masukan angka" placeholder="0" /></div>
+            <div><label class="label" for="dbt">Potongan BPJS Kesehatan</label><InputAngka id="dbt" v-model="g.pot_bpjs_tetap" :desimal="0" class="masukan angka" placeholder="0" /></div>
+            <div><label class="label" for="dpl2">Potongan lain</label><InputAngka id="dpl2" v-model="g.potongan_lain" :desimal="0" class="masukan angka" placeholder="0" /></div>
+            <div class="sm:col-span-2"><label class="label" for="dkp">Keterangan potongan lain</label><input id="dkp" v-model="g.ket_potongan_lain" class="masukan" /></div>
+          </div>
+          <p class="text-xs text-slate-500">Nominal ditentukan sendiri sesuai keputusan daerah. Tunjangan keluarga, beras, dan iuran wajib ASN tidak dihitung.</p>
+        </template>
+        <p class="flex gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-900/50 dark:text-slate-300">
+          <Ikon nama="Info" :ukuran="15" class="shrink-0 text-biru" /> Tunjangan keluarga, beras, PPh, dan tunjangan kinerja diatur lengkap di Kepegawaian → Dasar Gaji.
+        </p>
+      </template>
+
       <!-- Kontak & Rekening -->
       <template v-else>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -180,11 +341,27 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
         </div>
         <template v-if="props.lihatRahasia">
           <div><label class="label" for="al">Alamat</label><textarea id="al" v-model="f.alamat" rows="2" class="masukan" /></div>
-          <div class="grid gap-4 sm:grid-cols-3">
-            <div><label class="label" for="bk">Bank</label><input id="bk" v-model="f.bank" class="masukan" placeholder="Bank Sulselbar" /></div>
-            <div><label class="label" for="rk">No. rekening</label><input id="rk" v-model="f.no_rekening" class="masukan kode" inputmode="numeric" /></div>
-            <div><label class="label" for="an2">Atas nama</label><input id="an2" v-model="f.atas_nama_rekening" class="masukan" /></div>
-          </div>
+          <section class="rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 dark:border-blue-900 dark:bg-blue-950/20">
+            <h3 class="mb-2.5 flex items-center gap-2 text-sm font-bold text-biru dark:text-blue-300"><Ikon nama="Landmark" :ukuran="16" /> Rekening utama <span class="font-normal text-slate-500">(dipakai di dokumen & transfer)</span></h3>
+            <div class="grid gap-2.5 sm:grid-cols-3">
+              <div><label class="label" for="bk">Bank</label><input id="bk" v-model="f.bank" class="masukan" placeholder="Bank Sulselbar" /></div>
+              <div><label class="label" for="rk">No. rekening</label><input id="rk" v-model="f.no_rekening" class="masukan kode" inputmode="numeric" /></div>
+              <div><label class="label" for="an2">Atas nama</label><input id="an2" v-model="f.atas_nama_rekening" class="masukan" /></div>
+            </div>
+          </section>
+          <section v-for="(r, i) in f.rekening_lain" :key="i" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-700 dark:bg-slate-900/40">
+            <div class="mb-2 flex items-center gap-2">
+              <h3 class="flex-1 text-sm font-bold">Rekening lain {{ i + 1 }}</h3>
+              <button type="button" class="tombol-garis py-1 text-xs" @click="jadikanUtama(i)"><Ikon nama="Star" :ukuran="13" /> Jadikan utama</button>
+              <button type="button" class="tombol px-2 py-1 text-rose-600" :aria-label="`Hapus rekening lain ${i + 1}`" @click="f.rekening_lain.splice(i, 1)"><Ikon nama="Trash2" :ukuran="15" /></button>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-3">
+              <input v-model="r.bank" class="masukan" placeholder="Bank" :aria-label="`Bank rekening lain ${i + 1}`" />
+              <input v-model="r.no_rekening" class="masukan kode" inputmode="numeric" placeholder="No. rekening" :aria-label="`Nomor rekening lain ${i + 1}`" />
+              <input v-model="r.atas_nama" class="masukan" placeholder="Atas nama" :aria-label="`Atas nama rekening lain ${i + 1}`" />
+            </div>
+          </section>
+          <button type="button" class="tombol-garis" @click="tambahRekening"><Ikon nama="CirclePlus" :ukuran="16" class="text-biru" /> Tambah rekening bank lain</button>
         </template>
       </template>
     </fieldset>
@@ -197,5 +374,6 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
       <button v-if="props.pegawai?.id" class="tombol ml-auto text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="emit('hapus')"><Ikon nama="Trash2" :ukuran="16" /> Hapus</button>
       <p v-if="!f.nama.trim()" class="w-full text-xs text-slate-500">Nama wajib diisi.</p>
     </template>
+    <PratinjauDrive v-if="lihatBerkas" :berkas="lihatBerkas.b" :judul="`${lihatBerkas.j} · ${f.nama}`" @tutup="lihatBerkas = null" />
   </Laci>
 </template>

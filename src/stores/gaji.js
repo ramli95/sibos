@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { muatSemuaGaji, muatBulan } from '@/services/gaji'
 import { dasarGaji, hitungGaji, selisih, infoKgb, asn, hariIni } from '@/utils/gaji'
+import { gajiDiSekolah } from '@/utils/pegawai'
 import { statusKgb } from '@/config/gaji'
 import { pasangTabelGaji } from '@/config/tabelGaji'
 
@@ -38,7 +39,8 @@ export const useGaji = defineStore('gaji', () => {
   async function muatUlangBulan() { bulan.value = await muatBulan(periode.value).catch(() => null) }
 
   const aktif = computed(() => pegawai.value.filter((p) => p.aktif !== false))
-  const pegawaiAsn = computed(() => aktif.value.filter(asn).sort(urutGaji))
+  // Gaji/SKPG/KGB hanya untuk ASN yang gajinya diurus sekolah (bukan guru bantu Kemenag/instansi lain)
+  const pegawaiAsn = computed(() => aktif.value.filter((p) => asn(p) && gajiDiSekolah(p)).sort(urutGaji))
   const honorer = computed(() => aktif.value.filter((p) => p.status_kepegawaian === 'Honorer'))
   const dasarDari = (p) => dasarGaji(p, dasar.value[p.id] || {})
 
@@ -61,16 +63,19 @@ export const useGaji = defineStore('gaji', () => {
   const terkunci = computed(() => !!bulan.value?.simpanan?.baris?.length)
 
   /** KGB semua ASN, urut dari yang paling dekat jatuh tempo */
-  const daftarKgb = computed(() => pegawaiAsn.value.map((p) => {
+  const semuaKgb = computed(() => pegawaiAsn.value.map((p) => {
     const g = dasarDari(p)
     const i = infoKgb(p, g)
     return { p, g, ...i, st: statusKgb(i.sisa) }
   }).sort((a, b) => (a.sisa ?? 99999) - (b.sisa ?? 99999)))
+  // No. 4: yang sudah MKG maksimal (32 th) keluar dari antrean usul KGB & pengingat
+  const daftarKgb = computed(() => semuaKgb.value.filter((x) => !x.mentok))
+  const kgbMentok = computed(() => semuaKgb.value.filter((x) => x.mentok))
   const kgbH30 = computed(() => daftarKgb.value.filter((x) => x.sisa != null && x.sisa <= 30))
 
   return {
     sudahDimuat: () => dimuat, pegawai, dasar, kgb, skpg, aturan, tabel, periode, bulan, memuat, galat, muat, segarkan, gantiPeriode, muatUlangBulan,
-    aktif, pegawaiAsn, honorer, dasarDari, baris, terkunci, daftarKgb, kgbH30,
+    aktif, pegawaiAsn, honorer, dasarDari, baris, terkunci, daftarKgb, kgbMentok, kgbH30,
   }
 })
 

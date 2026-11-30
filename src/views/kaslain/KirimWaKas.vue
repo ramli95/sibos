@@ -56,7 +56,7 @@ async function kirim() {
             <input id="wak-no" v-model="no" class="masukan kode" inputmode="tel" placeholder="0812… (kosongkan untuk memilih kontak)" />
             <p v-if="no && !nomorWa(no)" class="mt-1 text-xs text-rose-600">Nomor tampak belum lengkap.</p>
           </div>
-          <div v-if="pilih === 'tagih' || pilih === 'utang'">
+          <div v-if="['tagih', 'utang', 'pegawai_gaji', 'pegawai_data'].includes(pilih)">
             <label class="label" for="wak-tambah">Catatan tambahan (opsional)</label>
             <input id="wak-tambah" v-model="tambahan" class="masukan" placeholder="mis. Bisa transfer ke rekening …" />
           </div>

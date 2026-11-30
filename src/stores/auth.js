@@ -4,11 +4,21 @@ import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi } from '@/servic
 import { supabase, db, modePratinjau, DOMAIN_AKUN, muatSesi, setelSesi, uidDari } from '@/services/supabase'
 import { catatAktivitas } from '@/services/log'
 import { PEMILIK_AWAL } from '@/config/sekolahAwal'
+import { HAK } from '@/config/peran'
 
 // Login memakai username ATAU email. Username dipetakan ke email di belakang layar:
 //  - email asli bila pengguna mendaftarkan email (koleksi akun_login/{username})
 //  - email sintetis username@akun.sibos-smpn19.id bila tidak punya email (reset oleh Admin)
 // Login & sesi memakai Supabase Auth. UID SIBOS = UID lama Firebase (app_metadata.uid_sibos) atau id akun Supabase.
+// Tabel per jenis di Table Editor Supabase (view hanya-baca) disegarkan sekali sehari saat Bendahara membuka SIBOS
+function segarkanTabelHarian() {
+  try {
+    const hari = new Date().toISOString().slice(0, 10)
+    if (localStorage.getItem('sibos.tabelDisegarkan') === hari) return
+    panggilFungsi('sibos_segarkan_tabel').then(() => localStorage.setItem('sibos.tabelDisegarkan', hari)).catch(() => {})
+  } catch { /* abaikan */ }
+}
+
 export const useAuth = defineStore('auth', () => {
   const pengguna = ref(null) // { uid, username, nama, peran[], wajib_ganti_password, email }
   const siap = ref(false)
@@ -17,8 +27,12 @@ export const useAuth = defineStore('auth', () => {
   const akunFirebase = ref(null)
 
   const peran = computed(() => pengguna.value?.peran || [])
-  const punyaPeran = (...daftar) => daftar.length === 0 || daftar.some((p) => peran.value.includes(p))
+  // Bendahara Kas saja (tanpa peran lain): hanya menu Kas Lain & Iuran
+  const hanyaKas = computed(() => peran.value.length > 0 && peran.value.every((p) => p === 'bendahara_kas'))
+  const punyaPeran = (...daftar) => (daftar.length === 0 ? !hanyaKas.value : daftar.some((p) => peran.value.includes(p)))
   const isAdmin = computed(() => peran.value.includes('bendahara'))
+  /** Hak per fitur (config/peran.js → HAK), mis. bisa('belanja') untuk Bendahara & Bendahara Pembantu */
+  const bisa = (fitur) => (HAK[fitur] || ['bendahara']).some((p) => peran.value.includes(p))
 
   async function emailDariUsername(masukan) {
     const u = masukan.trim().toLowerCase()
@@ -35,6 +49,7 @@ export const useAuth = defineStore('auth', () => {
     const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch(() => null)
     if (snap?.exists() && snap.data().aktif !== false) {
       pengguna.value = { uid: user.uid, ...snap.data(), ...(pemulihan.value ? { wajib_ganti_password: true } : {}) }
+      if ((pengguna.value.peran || []).includes('bendahara')) segarkanTabelHarian()
       return
     }
     // Belum ada profil: bila ini email pemilik & sistem belum disiapkan → Penyiapan Awal
@@ -129,7 +144,7 @@ export const useAuth = defineStore('auth', () => {
   }
 
   return {
-    pengguna, siap, peran, isAdmin, perluPenyiapan, akunFirebase,
+    pengguna, siap, peran, isAdmin, bisa, hanyaKas, perluPenyiapan, akunFirebase,
     punyaPeran, mulai, masuk, muatUlangProfil, buatPassword, lupaPassword, keluar,
   }
 })

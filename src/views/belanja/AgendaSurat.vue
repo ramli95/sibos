@@ -88,7 +88,7 @@ async function hapusSurat() {
 }
 function buka(a) {
   if (a.id_belanja) router.push(`/belanja/lihat/${a.id_belanja}`)
-  else if (auth.isAdmin) formSurat.value = { ...a }
+  else if (auth.bisa('belanja')) formSurat.value = { ...a }
 }
 
 const cetakTerbuka = ref(false)
@@ -128,7 +128,7 @@ async function simpanPola() {
       </div>
       <div class="flex w-full gap-2 sm:w-auto">
         <PilihTahun id="tahun-agenda" v-model="tahun" />
-        <button v-if="auth.isAdmin" class="tombol-utama flex-1 sm:flex-none" @click="suratBaru"><Ikon nama="CirclePlus" :ukuran="17" /> Ambil nomor</button>
+        <button v-if="auth.bisa('belanja')" class="tombol-utama flex-1 sm:flex-none" @click="suratBaru"><Ikon nama="CirclePlus" :ukuran="17" /> Ambil nomor</button>
       </div>
     </div>
 

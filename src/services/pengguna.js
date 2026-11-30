@@ -36,7 +36,7 @@ export async function buatAkunLogin(emailLogin, sandi) {
   return data.user.id
 }
 
-export async function buatPengguna({ username, nama, email, peran, nip }) {
+export async function buatPengguna({ username, nama, email, peran, nip, id_pegawai: idPegawai }) {
   const u = username.trim().toLowerCase()
   if (!/^[a-z0-9._]{3,30}$/.test(u)) throw new Error('Username 3–30 karakter: huruf kecil, angka, titik, atau garis bawah.')
   if ((await getDoc(doc(db, 'akun_login', u))).exists()) throw new Error(`Username "${u}" sudah dipakai.`)
@@ -47,7 +47,7 @@ export async function buatPengguna({ username, nama, email, peran, nip }) {
 
   const b = writeBatch(db)
   b.set(doc(db, 'pengguna', uid), {
-    username: u, nama, email: email ? emailLogin : '', nip: nip || '', peran, aktif: true,
+    username: u, nama, email: email ? emailLogin : '', nip: nip || '', id_pegawai: idPegawai || '', peran, aktif: true,
     wajib_ganti_password: true, dibuat: serverTimestamp(), dibuat_oleh: auth.currentUser.uid,
   })
   b.set(doc(db, 'akun_login', u), { email: emailLogin })

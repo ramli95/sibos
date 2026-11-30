@@ -1,4 +1,5 @@
 <script setup>
+import { masihAktif } from '@/utils/pegawai'
 // Formulir honor, narasumber, transpor & insentif: penerima dari data pegawai atau orang luar (tersimpan otomatis),
 // besaran dari Standar Harga, PPh 21 dihitung, syarat honor Pasal 43 diperiksa untuk komponen pembayaran honor.
 import InputAngka from '@/components/InputAngka.vue'
@@ -84,7 +85,8 @@ const terpilih = ref([])
 const cariPegawai = ref('')
 const hasilPegawai = computed(() => {
   const q = cariPegawai.value.trim().toLowerCase()
-  return (bahan.value?.pegawai || []).filter((p) => p.aktif !== false && (!q || [p.nama, p.jabatan, p.nip].some((v) => String(v || '').toLowerCase().includes(q))))
+  // No. 6: pegawai nonaktif (pensiun/pindah/meninggal) tidak muncul untuk kegiatan sejak tanggal nonaktifnya
+  return (bahan.value?.pegawai || []).filter((p) => masihAktif(p, f.tgl_kegiatan || f.tgl_lunas || undefined) && (!q || [p.nama, p.jabatan, p.nip].some((v) => String(v || '').toLowerCase().includes(q))))
 })
 const sudahAda = (id) => f.penerima.some((p) => p.sumber === 'pegawai' && p.id === id)
 function tambahPegawai() {
