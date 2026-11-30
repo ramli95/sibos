@@ -1,16 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import {
-  onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, sendPasswordResetEmail,
-} from 'firebase/auth'
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
-import { auth, db, modePratinjau, DOMAIN_AKUN } from '@/services/firebase'
+import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi } from '@/services/basisdata'
+import { supabase, db, modePratinjau, DOMAIN_AKUN, muatSesi, setelSesi, uidDari } from '@/services/supabase'
 import { catatAktivitas } from '@/services/log'
 import { PEMILIK_AWAL } from '@/config/sekolahAwal'
 
 // Login memakai username ATAU email. Username dipetakan ke email di belakang layar:
 //  - email asli bila pengguna mendaftarkan email (koleksi akun_login/{username})
 //  - email sintetis username@akun.sibos-smpn19.id bila tidak punya email (reset oleh Admin)
+// Login & sesi memakai Supabase Auth. UID SIBOS = UID lama Firebase (app_metadata.uid_sibos) atau id akun Supabase.
 export const useAuth = defineStore('auth', () => {
   const pengguna = ref(null) // { uid, username, nama, peran[], wajib_ganti_password, email }
   const siap = ref(false)
@@ -25,16 +23,18 @@ export const useAuth = defineStore('auth', () => {
   async function emailDariUsername(masukan) {
     const u = masukan.trim().toLowerCase()
     if (u.includes('@')) return { email: u, asli: true }
-    const snap = await getDoc(doc(db, 'akun_login', u))
-    return { email: snap.exists() ? snap.data().email : `${u}@${DOMAIN_AKUN}`, asli: snap.exists() && !snap.data().email.endsWith(DOMAIN_AKUN) }
+    const email = await panggilFungsi('sibos_email_login', { nama_pengguna: u }).catch(() => null)
+    return { email: email || `${u}@${DOMAIN_AKUN}`, asli: !!email && !email.endsWith(DOMAIN_AKUN) }
   }
 
-  async function muatProfil(user) {
+  // user: akun Supabase → { uid, email }
+  async function muatProfil(userSupabase) {
+    const user = { uid: uidDari(userSupabase), email: (userSupabase.email || '').toLowerCase() }
     akunFirebase.value = user
     perluPenyiapan.value = false
     const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch(() => null)
     if (snap?.exists() && snap.data().aktif !== false) {
-      pengguna.value = { uid: user.uid, ...snap.data() }
+      pengguna.value = { uid: user.uid, ...snap.data(), ...(pemulihan.value ? { wajib_ganti_password: true } : {}) }
       return
     }
     // Belum ada profil: bila ini email pemilik & sistem belum disiapkan → Penyiapan Awal
@@ -46,20 +46,33 @@ export const useAuth = defineStore('auth', () => {
         return
       }
     }
-    await signOut(auth)
+    await supabase.auth.signOut()
     akunFirebase.value = null
     throw new Error('Akun belum terdaftar atau dinonaktifkan. Hubungi Bendahara.')
   }
 
+  // Tautan "lupa password" dari email membuka SIBOS dalam mode pemulihan → wajib membuat password baru
+  const pemulihan = ref(false)
+  let mulaiJanji = null
   function mulai() {
     if (modePratinjau) { siap.value = true; return Promise.resolve() }
-    return new Promise((selesai) => {
-      onAuthStateChanged(auth, async (user) => {
-        try { if (user) await muatProfil(user); else { pengguna.value = null; akunFirebase.value = null } } catch { pengguna.value = null }
-        siap.value = true
-        selesai()
-      })
+    if (mulaiJanji) return mulaiJanji
+    supabase.auth.onAuthStateChange((e, s) => {
+      setelSesi(s)
+      if (e === 'PASSWORD_RECOVERY') {
+        pemulihan.value = true
+        if (pengguna.value) pengguna.value = { ...pengguna.value, wajib_ganti_password: true }
+      }
+      if (e === 'SIGNED_OUT') { pengguna.value = null; akunFirebase.value = null }
     })
+    mulaiJanji = (async () => {
+      try {
+        const s = await muatSesi()
+        if (s?.user) await muatProfil(s.user); else { pengguna.value = null; akunFirebase.value = null }
+      } catch { pengguna.value = null }
+      siap.value = true
+    })()
+    return mulaiJanji
   }
 
   async function masuk(username, password) {
@@ -72,26 +85,27 @@ export const useAuth = defineStore('auth', () => {
       return
     }
     const { email } = await emailDariUsername(username)
-    try {
-      const { user } = await signInWithEmailAndPassword(auth, email, password)
-      await muatProfil(user)
-      if (pengguna.value) await catatAktivitas('masuk', 'Masuk ke SIBOS')
-    } catch (e) {
-      if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(e.code)) {
-        throw new Error('Username atau password salah.')
-      }
-      if (e.code === 'auth/too-many-requests') throw new Error('Terlalu banyak percobaan. Coba lagi beberapa menit lagi.')
-      throw e
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      if (error.status === 429 || /rate/i.test(error.message)) throw new Error('Terlalu banyak percobaan. Coba lagi beberapa menit lagi.')
+      if (/invalid|credentials|not found/i.test(error.message)) throw new Error('Username atau password salah.')
+      throw new Error(error.message)
     }
+    setelSesi(data.session)
+    await muatProfil(data.user)
+    if (pengguna.value) await catatAktivitas('masuk', 'Masuk ke SIBOS')
   }
 
   async function muatUlangProfil() {
-    if (akunFirebase.value) await muatProfil(akunFirebase.value)
+    const { data } = await supabase.auth.getUser()
+    if (data?.user) await muatProfil(data.user)
   }
 
   async function buatPassword(baru) {
     if (modePratinjau) { pengguna.value.wajib_ganti_password = false; return }
-    await updatePassword(auth.currentUser, baru)
+    const { error } = await supabase.auth.updateUser({ password: baru })
+    if (error) throw new Error(/different|same/i.test(error.message) ? 'Password baru harus berbeda dari password lama.' : /weak|short|least/i.test(error.message) ? 'Password terlalu lemah. Gunakan minimal 8 karakter.' : error.message)
+    pemulihan.value = false
     await updateDoc(doc(db, 'pengguna', pengguna.value.uid), { wajib_ganti_password: false, password_diubah: serverTimestamp() })
     pengguna.value.wajib_ganti_password = false
     await catatAktivitas('ubah_password', 'Membuat password baru')
@@ -102,12 +116,13 @@ export const useAuth = defineStore('auth', () => {
     if (modePratinjau) return 'terkirim'
     const { email, asli } = await emailDariUsername(username)
     if (!asli) return 'hubungi_admin'
-    await sendPasswordResetEmail(auth, email)
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${import.meta.env.BASE_URL}` })
+    if (error) throw new Error(/rate/i.test(error.message) ? 'Batas pengiriman email tercapai. Coba lagi satu jam lagi atau minta Bendahara mereset password.' : error.message)
     return 'terkirim'
   }
 
   async function keluar() {
-    if (!modePratinjau) { if (pengguna.value) await catatAktivitas('keluar', 'Keluar dari SIBOS'); await signOut(auth) }
+    if (!modePratinjau) { if (pengguna.value) await catatAktivitas('keluar', 'Keluar dari SIBOS').catch(() => {}); await supabase.auth.signOut() }
     pengguna.value = null
     akunFirebase.value = null
     perluPenyiapan.value = false

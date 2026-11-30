@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { bacaPenghubung } from '@/services/sistem'
 import { panggilPenghubung, lupakanUrl } from '@/services/penghubung'
 import { catatAktivitas } from '@/services/log'
@@ -96,7 +96,7 @@ const susunan = [
         <Ikon :nama="uji.ok ? 'CircleCheck' : 'TriangleAlert'" :ukuran="19" />
         <div v-if="uji.ok">
           <b>Tersambung.</b> Folder induk: <b>{{ uji.folder }}</b> · pemilik penghubung: {{ uji.pemilik }} · versi {{ uji.versi || 1 }}.
-          <span v-if="(uji.versi || 1) < 9" class="block font-semibold text-amber-700 dark:text-amber-300">Penghubung belum versi terbaru (9). Perbarui Kode.gs lalu Terapkan → Kelola deployment → Versi baru.</span>
+          <span v-if="(uji.versi || 1) < 10" class="block font-semibold text-amber-700 dark:text-amber-300">Penghubung belum versi terbaru (10, untuk Supabase). Perbarui Kode.gs lalu Terapkan → Kelola deployment → Versi baru.</span>
           <span class="block text-xs opacity-80">Jangan lupa klik Simpan bila URL baru.</span>
         </div>
         <div v-else><b>Gagal.</b> {{ uji.pesan }}</div>

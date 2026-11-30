@@ -8,8 +8,8 @@
 // Semua angka uang disimpan sebagai bilangan bulat rupiah.
 import {
   collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, where, orderBy,
-} from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+} from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { muatReferensi, simpanReferensi } from './referensi'
 import { kategoriRekening, pecahKode } from '@/utils/arkas'
 

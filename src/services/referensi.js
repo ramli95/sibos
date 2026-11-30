@@ -1,5 +1,5 @@
-import { doc, getDoc, writeBatch, collection, serverTimestamp } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { doc, getDoc, writeBatch, collection, serverTimestamp } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { JENIS_REFERENSI } from '@/config/referensiAwal'
 
 const cache = {}

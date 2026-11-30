@@ -33,7 +33,7 @@ async function siapkan() {
     router.replace('/dasbor')
   } catch (e) {
     galat.value = e.code === 'permission-denied'
-      ? 'Ditolak oleh aturan Firestore. Pastikan aturan (Rules) SIBOS sudah dipasang dan penyiapan belum pernah dijalankan.'
+      ? 'Ditolak oleh aturan database. Pastikan penyiapan belum pernah dijalankan dan Anda masuk dengan email pemilik.'
       : e.message
   } finally { memuat.value = false }
 }
@@ -46,6 +46,10 @@ async function siapkan() {
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
       Masuk sebagai <b>{{ auth.akunFirebase?.email }}</b>. Langkah ini hanya dijalankan sekali dan akan membuat:
     </p>
+    <RouterLink to="/pindah" class="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200">
+      <Ikon nama="DatabaseZap" :ukuran="17" class="mt-0.5 shrink-0" />
+      <span>Sudah memakai SIBOS dengan Firebase? Jangan jalankan Penyiapan Awal. <b>Buka Pindah Data</b> untuk menyalin data lama.</span>
+    </RouterLink>
     <ul class="mt-4 space-y-2">
       <li v-for="a in akanDibuat" :key="a.teks" class="flex items-center gap-3 text-sm">
         <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg', a.warna]"><Ikon :nama="a.ikon" :ukuran="16" /></span>{{ a.teks }}

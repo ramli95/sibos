@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { catatAktivitas } from '@/services/log'
 import { SEKOLAH_AWAL } from '@/config/sekolahAwal'
 import { useNotifikasi } from '@/stores/notifikasi'

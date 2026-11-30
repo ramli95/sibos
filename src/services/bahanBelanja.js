@@ -1,6 +1,6 @@
 // Bahan formulir & dokumen belanja: rekanan, pegawai, standar harga, pejabat, orang luar, profil sekolah.
 // Dimuat sekali per sesi (bisa disegarkan); Mode Pratinjau memakai data contoh.
-import { modePratinjau } from './firebase'
+import { modePratinjau } from './supabase'
 import { muatRekanan, muatPegawai } from './master'
 import { muatStandarHarga } from './rkas'
 import { muatPejabat } from './pejabat'

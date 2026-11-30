@@ -6,7 +6,7 @@
 import { ref, computed } from 'vue'
 import { muatSemua, simpanSatu, hapusSatu } from '@/services/catatan'
 import { muatBahan, namaGelar } from '@/services/bahanBelanja'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { rupiah, romawi } from '@/utils/format'
 import { POS_BAWAAN, hitungTagihan, hitungUtang, saldoPos, idAcak, labelPeriode, nomorKwitansi } from '@/utils/kasLain'
 

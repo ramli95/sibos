@@ -4,7 +4,7 @@
 import { ref, reactive, computed } from 'vue'
 import { KOLEKSI_DATA, DEF_KOLEKSI } from '@/config/dataSibos'
 import { eksporData, bacaBerkasData, rencanakan, terapkan, waktuInfo } from '@/services/dataSibos'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '@/components/Ikon.vue'
 

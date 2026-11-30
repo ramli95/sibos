@@ -1,6 +1,6 @@
 // Pengaturan cetak & data bersama untuk dokumen (profil sekolah, kop, pejabat).
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, modePratinjau } from './firebase'
+import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
+import { db, modePratinjau } from './supabase'
 import { catatAktivitas } from './log'
 import { SEKOLAH_AWAL } from '@/config/sekolahAwal'
 

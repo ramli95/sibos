@@ -4,8 +4,8 @@
 // Peralihan tidak menghapus data apa pun; sisa saldo dapat dibawa sebagai saldo awal tahun baru.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { doc, getDoc, writeBatch, collection, serverTimestamp } from 'firebase/firestore'
-import { db, auth, modePratinjau } from '@/services/firebase'
+import { doc, getDoc, writeBatch, collection, serverTimestamp } from '@/services/basisdata'
+import { db, auth, modePratinjau } from '@/services/supabase'
 
 export const TAHUN_MULAI = 2026
 const contoh = { aktif: 2026, mulai: TAHUN_MULAI, riwayat: [] }

@@ -20,7 +20,7 @@ const notif = useNotifikasi()
 const kl = pakaiKasLain()
 const aktif = computed(() => (TAB_KAS_LAIN.some((t) => t.kunci === route.params.tab) ? route.params.tab : 'ringkasan'))
 const KOMPONEN = { ringkasan: TabRingkasan, tagihan: TabTagihan, 'per-orang': TabPerOrang, pos: TabPos, utang: TabUtang, laporan: TabLaporan }
-onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denied' ? 'Ditolak: perbarui Firestore Rules (Kas Lain) terlebih dahulu.' : e.message, 'galat')))
+onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak membuka data ini.' : e.message, 'galat')))
 </script>
 
 <template>

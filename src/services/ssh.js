@@ -8,8 +8,8 @@
 //     k = kode, g = kelompok, u = uraian, s = spesifikasi, t = satuan, h = harga (bilangan bulat rupiah)
 // Bila SSH bawaan diubah, seluruh isinya disalin ke Firestore lalu dipakai sebagai pengganti berkas bawaan.
 import { ref } from 'vue'
-import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, orderBy } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, orderBy } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { bacaBerkas, eksporExcel, unduhTemplat } from '@/utils/excel'
 
 export const BAWAAN = [

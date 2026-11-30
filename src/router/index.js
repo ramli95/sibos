@@ -8,6 +8,8 @@ const routes = [
   { path: '/lupa-password', name: 'lupa', component: () => import('@/views/akun/LupaPassword.vue'), meta: { publik: true, judul: 'Lupa Password' } },
   { path: '/penyiapan-awal', name: 'penyiapan', component: () => import('@/views/akun/PenyiapanAwal.vue'), meta: { judul: 'Penyiapan Awal' } },
   // Halaman publik tanpa login (QR di papan pengumuman)
+  // Pindah data dari Firebase ke Supabase (sekali jalan, oleh Bendahara pemilik)
+  { path: '/pindah', component: () => import('@/views/akun/PindahData.vue'), meta: { terbuka: true, judul: 'Pindah Data' } },
   { path: '/info-bos', component: () => import('@/views/PublikBos.vue'), meta: { terbuka: true, judul: 'Informasi Dana BOSP' } },
   { path: '/cetak/uji', component: () => import('@/views/CetakUji.vue'), meta: { judul: 'Uji Cetak F4', peran: ['bendahara'] } },
   { path: '/buat-password', name: 'buat-password', component: () => import('@/views/akun/BuatPassword.vue'), meta: { judul: 'Buat Password' } },

@@ -10,8 +10,8 @@
 // Uang selalu bilangan bulat rupiah; tanggal disimpan 'yyyy-mm-dd'.
 import {
   collection, doc, getDoc, getDocs, query, where, writeBatch, runTransaction, serverTimestamp, setDoc, increment, orderBy,
-} from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+} from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { unggahBerkas } from './penghubung'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
 import { salin, rapikanItem, totalItem, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima } from '@/utils/belanja'

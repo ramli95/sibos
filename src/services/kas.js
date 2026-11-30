@@ -10,8 +10,8 @@
 //   rekening_koran/{tahun-bulan} → mutasi bank hasil impor PDF + pasangan baris BKU
 // Kewajiban pajak TIDAK disimpan terpisah: dibentuk dari belanja.pajak (Lunas) + setoran_pajak,
 // sehingga mengubah belanja otomatis mengubah pajaknya tanpa data ganda.
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteField } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteField } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { rapikanAturan, pasangAturan } from '@/utils/pajak'
 
 const perangkat = () => navigator.userAgent.slice(0, 160)

@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { muatPegawai, muatRekanan, simpanMassal } from '@/services/master'
 import { muatStandarHarga, simpanHargaMassal } from '@/services/rkas'
 import { JENIS_IMPOR, tebakPemetaan, cariBarisJudul, normalJudul } from '@/config/impor'

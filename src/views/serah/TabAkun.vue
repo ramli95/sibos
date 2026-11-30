@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { daftarPengguna } from '@/services/pengguna'
 import { serahTerimaBendahara } from '@/services/sistem'
 import { useAuth } from '@/stores/auth'
@@ -51,7 +51,7 @@ const bisaLanjut = computed(() => (langkah.value === 1 ? !!f.uidBaru && !!f.nama
 
 // Pekerjaan di luar aplikasi yang ikut berpindah (dicentang manual)
 const tugasLuar = reactive([
-  { ikon: 'Database', teks: 'Firebase: tambahkan email bendahara baru sebagai Owner (⚙ → Users and permissions).', ok: false },
+  { ikon: 'Database', teks: 'Supabase: undang email bendahara baru ke organisasi (Organization → Team → Invite) sebagai Owner.', ok: false },
   { ikon: 'HardDrive', teks: 'Google Drive: bagikan folder SIBOS ke bendahara baru sebagai Editor, atau salin ke akunnya.', ok: false },
   { ikon: 'Link', teks: 'Penghubung Apps Script: bila folder pindah akun, pasang ulang penghubung dan perbarui URL di Pengaturan → Drive & Cadangan.', ok: false },
   { ikon: 'Mail', teks: 'Pastikan akun bendahara baru memakai email aktif agar bisa reset password sendiri.', ok: false },

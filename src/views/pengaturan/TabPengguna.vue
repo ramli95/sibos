@@ -1,9 +1,9 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { PERAN, SEMUA_PERAN } from '@/config/peran'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { daftarPengguna, buatPengguna, ubahPeran } from '@/services/pengguna'
-import { panggilPenghubung } from '@/services/penghubung'
+import { panggilFungsi } from '@/services/basisdata'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useAuth } from '@/stores/auth'
 import Ikon from '@/components/Ikon.vue'
@@ -57,7 +57,7 @@ async function resetPassword(p) {
   if (!confirm(`Buat password sementara untuk ${p.nama}? Password lamanya tidak berlaku lagi.`)) return
   mereset.value = p.uid
   try {
-    const r = await panggilPenghubung('reset_password', { uid: p.uid })
+    const r = await panggilFungsi('sibos_reset_password', { uid_target: p.uid })
     hasilAkun.value = { username: r.username, password: r.password, reset: true }
     p.wajib_ganti_password = true
   } catch (e) { notif.kabari(e.message, 'galat') } finally { mereset.value = '' }

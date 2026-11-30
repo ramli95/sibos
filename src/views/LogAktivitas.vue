@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { collection, getDocs, query, where, orderBy, limit, Timestamp } from 'firebase/firestore'
-import { db, modePratinjau } from '@/services/firebase'
+import { collection, getDocs, query, where, orderBy, limit, Timestamp } from '@/services/basisdata'
+import { db, modePratinjau } from '@/services/supabase'
 import { daftarPengguna } from '@/services/pengguna'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { tanggalPendek } from '@/utils/format'

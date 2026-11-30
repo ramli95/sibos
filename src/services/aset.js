@@ -11,8 +11,8 @@
 //   persediaan/{id}      → mutasi persediaan manual { tahun, jenis:'awal'|'keluar'|'opname', tanggal, butir[], penerima, keperluan }
 //   barang_kelas/{tahun} → { peta: { 'idBelanja:idItem': 'kib'|'ekstra'|'persediaan'|'abaikan' } } — hanya pilihan yang diubah
 // Bendahara & Pengurus Barang boleh menulis; BAST bernomor hanya Bendahara (memakai penghitung nomor surat).
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, runTransaction, serverTimestamp, setDoc, deleteField } from 'firebase/firestore'
-import { db, auth, modePratinjau } from './firebase'
+import { collection, doc, getDoc, getDocs, query, where, writeBatch, runTransaction, serverTimestamp, setDoc, deleteField } from '@/services/basisdata'
+import { db, auth, modePratinjau } from './supabase'
 import { isiPola } from '@/utils/belanja'
 import { muatPolaNomor } from './belanja'
 

@@ -74,5 +74,8 @@ async function masuk() {
         {{ memuat ? 'Memeriksa…' : 'Masuk' }}
       </button>
     </form>
+    <RouterLink to="/pindah" class="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 hover:text-biru">
+      <Ikon nama="DatabaseZap" :ukuran="15" /> Bendahara: pindahkan data dari SIBOS lama (Firebase)
+    </RouterLink>
   </TataLetakAkun>
 </template>

@@ -4,7 +4,7 @@
 // Bisa disaring per kategori (Operasional / Alat & Mesin / Aset Tetap Lainnya).
 // F4 mendatar, Times New Roman, kop sekolah, tanda tangan Kepala Sekolah · Komite · Bendahara.
 import { ref, computed, onMounted } from 'vue'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'

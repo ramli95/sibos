@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { JENIS_REFERENSI } from '@/config/referensiAwal'
 import { muatReferensi, simpanReferensi, pasangSemuaAwal } from '@/services/referensi'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { eksporExcel, bacaBerkas } from '@/utils/excel'

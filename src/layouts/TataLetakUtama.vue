@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { PERAN } from '@/config/peran'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { onClickOutside } from '@/utils/klikLuar'
 import Ikon from '@/components/Ikon.vue'
 import MenuSamping from '@/components/MenuSamping.vue'
@@ -11,7 +11,6 @@ import LoncengNotifikasi from '@/components/LoncengNotifikasi.vue'
 import TombolPasang from '@/components/TombolPasang.vue'
 import NavBawah from '@/components/NavBawah.vue'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { dengarkanPushDepan } from '@/services/push'
 import { useTampilan } from '@/stores/tampilan'
 import { usePanduan } from '@/stores/panduan'
 import { turUntukRute } from '@/config/panduan'
@@ -24,7 +23,6 @@ const auth = useAuth()
 const notif = useNotifikasi()
 onMounted(() => {
   if (auth.pengguna) notif.mulai(auth.pengguna.uid)
-  dengarkanPushDepan((judul, isi) => notif.kabari(`${judul}: ${isi}`, 'info'))
 })
 onBeforeUnmount(() => notif.hentikan())
 const laciTerbuka = ref(false)

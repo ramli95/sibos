@@ -4,7 +4,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useRkas } from '@/stores/rkas'
-import { modePratinjau } from '@/services/firebase'
+import { modePratinjau } from '@/services/supabase'
 import { muatDaftarVersi, muatUraian, buatDraf, muatStandarHarga, simpanHargaMassal } from '@/services/rkas'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
