@@ -215,7 +215,7 @@ async function ekspor() {
       </div>
       <select v-model="kelompok" class="masukan w-auto"><option value="semua">Semua kelompok</option><option v-for="k in daftarKelompok" :key="k" :value="k">{{ k }}</option></select>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
         <template v-if="auth.isAdmin">
           <button class="tombol-garis" @click="siapkanDariRkas"><Ikon nama="ClipboardList" :ukuran="17" class="text-biru" /> Ambil dari RKAS</button>

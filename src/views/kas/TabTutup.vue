@@ -43,7 +43,7 @@ const angka = (v) => (v === '' || v == null ? null : Number(v))
 const selisih = (v) => (angka(v) == null ? null : angka(v) - r.value.saldo_bank)
 
 const periksa = computed(() => [
-  { judul: 'Transaksi bulan ini sudah Lunas', ok: !draf.value.length, ket: draf.value.length ? `${draf.value.length} masih Draf/Dipesan/Diterima` : 'Tidak ada transaksi tertunda', ke: '/belanja/daftar', ikon: 'ListChecks' },
+  { judul: 'Transaksi bulan ini sudah Lunas', ok: !draf.value.length, ket: draf.value.length ? `${draf.value.length} masih Draf/Dipesan/Diterima` : 'Tidak ada transaksi tertunda', ke: '/belanja/semua', ikon: 'ListChecks' },
   { judul: 'Semua belanja ber-BNU ARKAS', ok: !r.value.tanpa_bnu, ket: r.value.tanpa_bnu ? `${r.value.tanpa_bnu} baris belum ber-BNU` : 'Lengkap', ke: '/buku-kas/bku', ikon: 'Hash' },
   { judul: 'Pajak sudah disetor', ok: !terutang.value.length, ket: terutang.value.length ? `${terutang.value.length} kewajiban ${rupiah(terutang.value.reduce((s, p) => s + p.nilai, 0))}` : 'Tidak ada pajak terutang', ke: '/pajak/terutang', ikon: 'ReceiptText' },
   { judul: 'Rekening koran dicocokkan', ok: !!koran.value && !belumCocok.value && koran.value.saldo_akhir === r.value.saldo_bank,
@@ -131,7 +131,7 @@ async function arsipkan() {
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="flex flex-1 items-center gap-2 font-bold"><span :class="['grid h-9 w-9 place-items-center rounded-xl', GAYA[status(bulan)][0]]"><Ikon :nama="GAYA[status(bulan)][1]" :ukuran="18" /></span>
             {{ NAMA_BULAN[bulan] }} {{ kas.tahun }} <span class="hidden text-sm font-normal text-slate-500 sm:inline">· {{ GAYA[status(bulan)][2] }}</span></h2>
-          <button class="tombol-garis" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Laporan</button>
+          <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Laporan</button>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div v-for="[l, v] in [['Saldo awal', r.saldo_awal], ['Penerimaan', r.masuk], ['Pengeluaran', r.keluar], ['Saldo akhir', r.saldo_akhir]]" :key="l" class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50">

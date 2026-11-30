@@ -6,6 +6,8 @@ import { pakaiWa } from '@/views/whatsapp/pakaiWa'
 import { useAuth } from '@/stores/auth'
 import { SEMUA_JENIS_WA, nomorWa } from '@/utils/wa'
 import Ikon from '@/components/Ikon.vue'
+import EditorWa from '@/components/EditorWa.vue'
+import TombolWa from '@/components/TombolWa.vue'
 
 const props = defineProps({
   nama: { type: String, default: '' },
@@ -39,9 +41,9 @@ async function kirim() {
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[70] grid place-items-end bg-slate-900/40 sm:place-items-center sm:p-4" @click.self="emit('tutup')">
-      <div class="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-slate-900">
+      <div class="flex max-h-[94dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl lg:max-w-5xl dark:bg-slate-900">
         <header class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300"><Ikon nama="MessageCircle" :ukuran="20" /></span>
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style="background-color: #25d366"><Ikon nama="MessageCircle" :ukuran="20" /></span>
           <div class="min-w-0 flex-1"><h2 class="font-bold">Kirim WhatsApp</h2><p class="truncate text-xs text-slate-500">{{ props.nama || 'Pilih kontak di WhatsApp' }}</p></div>
           <button class="text-slate-400" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="20" /></button>
         </header>
@@ -61,13 +63,13 @@ async function kirim() {
             <input id="wak-tambah" v-model="tambahan" class="masukan" placeholder="mis. Bisa transfer ke rekening …" />
           </div>
           <div>
-            <label class="label" for="wak-pesan">Pesan</label>
-            <textarea id="wak-pesan" v-model="pesan" rows="10" class="masukan text-sm" />
+            <span class="label">Pesan</span>
+            <EditorWa v-model="pesan" :nama="props.nama" />
           </div>
         </div>
         <footer class="flex gap-2 border-t border-slate-100 p-4 dark:border-slate-800">
           <button class="tombol-garis flex-1" @click="susun"><Ikon nama="RefreshCw" :ukuran="16" /> Susun ulang</button>
-          <button class="tombol-utama flex-1 !bg-emerald-600" @click="kirim"><Ikon nama="Send" :ukuran="16" /> Buka WhatsApp</button>
+          <TombolWa class="flex-1" label="Kirim lewat WhatsApp" @click="kirim" />
         </footer>
       </div>
     </div>

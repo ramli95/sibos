@@ -216,3 +216,20 @@ export function isiPola(pola, { urut, tanggal, rekanan }) {
     .replaceAll('{tahun}', String(d.getFullYear()))
     .replaceAll('{rekanan}', singkatan(rekanan))
 }
+
+/** Jenis transaksi untuk daftar gabungan: Barang/Jasa/Konsumsi/Modal atau jenis honor (Honor, Transpor, Narasumber, …) */
+export function jenisTransaksi(b) {
+  if (b.jenis === 'honor') return JENIS_HONOR_LABEL[b.jenis_honor] || 'Honor'
+  if (b.kategori === 'alat_mesin' || b.kategori === 'aset_lain') return 'Belanja Modal'
+  const j = new Set((b.item || []).map((i) => i.jenis))
+  if (j.has('konsumsi') && j.size === 1) return 'Konsumsi'
+  if (j.has('jasa') && j.size === 1) return 'Jasa'
+  if (j.has('jasa')) return 'Barang & Jasa'
+  return 'Barang'
+}
+const JENIS_HONOR_LABEL = { honor: 'Honor', narasumber: 'Narasumber', transpor: 'Transpor', insentif: 'Insentif/Lainnya', upah: 'Upah Kerja', uang_saku: 'Uang Saku/Hadiah' }
+/** Penyedia (belanja) atau ringkasan penerima (honor/transpor) */
+export const pihakTransaksi = (b) => (b.jenis === 'honor'
+  ? ((b.penerima || []).length === 1 ? b.penerima[0].nama : `${(b.penerima || []).length} penerima${b.penerima?.[0]?.nama ? ` (${b.penerima[0].nama}, dkk.)` : ''}`)
+  : b.rekanan?.nama_usaha || '')
+export const bnuTransaksi = (b) => Object.values(b.bnu || {}).filter(Boolean).join(', ')

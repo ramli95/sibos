@@ -153,22 +153,22 @@ async function excel(jenis) {
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon nama="ShoppingCart" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Transaksi Non-SIPLah</h3><p class="mt-1 text-xs text-slate-500">{{ nonSiplah.length }} transaksi · {{ rupiahRingkas(nonSiplah.reduce((s, r) => s + r.nilai, 0)) }}</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'non'"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button><button class="tombol-garis" aria-label="Excel Non-SIPLah" @click="excel('non')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'non'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel Non-SIPLah" @click="excel('non')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Split" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Rekap Kategori SIPLah / Non</h3><p class="mt-1 text-xs text-slate-500">SIPLah {{ rupiahRingkas(totKat.siplah) }} · Non {{ rupiahRingkas(totKat.non) }}</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'kat'"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button><button class="tombol-garis" aria-label="Excel rekap kategori" @click="excel('kat')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'kat'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel rekap kategori" @click="excel('kat')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Grid3x3" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Matriks SNP × Komponen</h3><p class="mt-1 text-xs text-slate-500">{{ matriks.length }} SNP × 12 komponen</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'matriks'"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button><button class="tombol-garis" aria-label="Excel matriks" @click="excel('matriks')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'matriks'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel matriks" @click="excel('matriks')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-sukses"><Ikon nama="FileSignature" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">SK Tim BOS</h3><p class="mt-1 text-xs text-slate-500">Pasal 65: Kepsek, bendahara, guru, Komite, orang tua.</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'sk'"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak SK</button></div>
+        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'sk'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview SK</button></div>
       </div>
     </div>
 
@@ -221,7 +221,7 @@ async function excel(jenis) {
         <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="sk.anggota.push({ peran: 'Anggota', nama: '', nip: '', unsur: '' })"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Anggota</button>
         <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="susunAwal"><Ikon nama="Undo2" :ukuran="14" class="text-slate-500" /> Susunan bawaan</button>
         <button v-if="auth.isAdmin" class="tombol-garis ml-auto px-3 py-1.5 text-sm" @click="simpanSk"><Ikon nama="Save" :ukuran="16" class="text-biru" /> Simpan</button>
-        <button class="tombol-utama px-3 py-1.5 text-sm" @click="cetak = 'sk'"><Ikon nama="Printer" :ukuran="16" /> Cetak SK</button>
+        <button class="tombol-utama px-3 py-1.5 text-sm" @click="cetak = 'sk'"><Ikon nama="ScanEye" :ukuran="16" /> Preview SK</button>
       </div>
     </section>
 

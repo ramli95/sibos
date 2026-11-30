@@ -137,7 +137,7 @@ const dokumen = [
           <div class="min-w-0 flex-1"><h3 class="font-bold leading-tight">{{ d.judul }}</h3><p class="mt-1 text-xs text-slate-500">{{ d.ket }}</p><p class="mt-1 text-[11px] font-semibold text-biru dark:text-blue-300">{{ d.dasar }}</p></div>
         </div>
         <div class="mt-auto flex gap-2 pt-3">
-          <button class="tombol-garis flex-1" @click="cetak = d.kunci"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button>
+          <button class="tombol-garis flex-1" @click="cetak = d.kunci"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
           <button class="tombol-garis" :aria-label="`Excel ${d.judul}`" @click="excel(d.kunci)"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button>
         </div>
       </div>

@@ -128,7 +128,7 @@ const MODE = [...OBJEK_BELANJA.map((o) => ({ kunci: o.kunci, judul: KATEGORI[o.k
       <span class="text-xs text-slate-500">{{ teksPeriode }}</span>
       <div class="ml-auto flex gap-2">
         <button v-if="mode === 'rekening'" class="tombol-garis" @click="excelRekening"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel semua rekening</span></button>
-        <button class="tombol-garis" :disabled="!buku" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+        <button class="tombol-garis" :disabled="!buku" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
       </div>
     </div>
 

@@ -173,7 +173,7 @@ async function simpanKop() {
     <section class="kartu p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <h3 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="Eye" :ukuran="18" class="text-biru" /> Pratinjau (lebar F4 tegak)</h3>
-        <button class="tombol-utama px-3 py-2" @click="ujiCetak = true"><Ikon nama="Printer" :ukuran="16" /> Uji cetak F4</button>
+        <button class="tombol-utama px-3 py-2" @click="ujiCetak = true"><Ikon nama="ScanEye" :ukuran="16" /> Preview F4</button>
       </div>
       <div class="gulir-halus overflow-x-auto rounded-xl bg-slate-200 p-4 dark:bg-slate-900">
         <div class="mx-auto bg-white shadow" style="width: 215mm; min-width: 215mm; padding: 1.5cm 2cm 1.5cm 3cm">

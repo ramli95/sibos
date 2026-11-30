@@ -16,7 +16,7 @@ const route = useRoute()
 const router = useRouter()
 const belanja = useBelanja()
 const auth = useAuth()
-const aktif = computed(() => route.params.tab || 'daftar')
+const aktif = computed(() => route.params.tab || 'semua')
 onMounted(() => belanja.muat())
 </script>
 
@@ -55,6 +55,6 @@ onMounted(() => belanja.muat())
     <div v-if="belanja.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ belanja.galat }}</div>
     <TabArsip v-else-if="aktif === 'arsip'" />
     <TabMassal v-else-if="aktif === 'massal'" />
-    <TabDaftar v-else :key="aktif" :jenis="aktif === 'honor' ? 'honor' : 'pengadaan'" />
+    <TabDaftar v-else :key="aktif" :jenis="aktif === 'honor' ? 'honor' : aktif === 'semua' ? 'semua' : 'pengadaan'" />
   </div>
 </template>

@@ -103,7 +103,7 @@ async function ekspor() {
         <input v-model="cari" class="masukan pl-9" placeholder="Cari nama usaha, pemilik, NPWP…" />
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.bisa('belanja')">
           <RouterLink to="/impor?jenis=rekanan" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="Plus" :ukuran="17" /> Tambah</button>

@@ -107,7 +107,7 @@ async function excel() {
         <button class="tombol-garis" @click="buka('awal')"><Ikon nama="PiggyBank" :ukuran="17" class="text-[#E3A414]" /> <span class="hidden sm:inline">Saldo awal</span></button>
       </template>
       <select v-model="periode" class="masukan w-auto py-2" aria-label="Periode laporan"><option value="1">Semester I</option><option value="2">Semester II</option><option value="t">Setahun</option></select>
-      <button class="tombol-garis" @click="cetak = 'laporan'"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Laporan</span></button>
+      <button class="tombol-garis" @click="cetak = 'laporan'"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Laporan</span></button>
     </div>
 
     <div class="kartu flex items-start gap-3 p-4 text-sm text-slate-600 dark:text-slate-300">

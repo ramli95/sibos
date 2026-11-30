@@ -141,7 +141,7 @@ async function excel() {
       <select v-model="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option value="">Setahun</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
       <div class="relative min-w-[11rem] flex-1"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari uraian, BNU, rekening…" /></div>
       <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-      <button class="tombol-garis" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / PDF</span></button>
+      <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
       <button v-if="auth.isAdmin" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> <span>{{ props.buku === 'tunai' ? 'Tarik/setor tunai' : 'Catat kas' }}</span></button>
     </div>
 

@@ -89,7 +89,7 @@ const labelRuang = computed(() => (cetakLabel.value?.barang || []).flatMap((a) =
           <div :class="['rounded-lg py-1.5', r.rusak ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-slate-50 dark:bg-slate-800/50']"><p class="angka font-bold">{{ r.rusak }}</p><p class="text-[11px] opacity-70">rusak</p></div>
         </div>
         <div class="mt-3 flex gap-2">
-          <button class="tombol-garis flex-1 text-sm" :disabled="!r.barang.length" @click="kir = r"><Ikon nama="Printer" :ukuran="15" class="text-biru" /> KIR</button>
+          <button class="tombol-garis flex-1 text-sm" :disabled="!r.barang.length" @click="kir = r"><Ikon nama="ScanEye" :ukuran="15" class="text-biru" /> KIR</button>
           <button class="tombol-garis flex-1 text-sm" :disabled="!r.barang.length" @click="cetakLabel = r"><Ikon nama="QrCode" :ukuran="15" class="text-[#22A08D]" /> Label</button>
         </div>
       </div>

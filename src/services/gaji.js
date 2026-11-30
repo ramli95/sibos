@@ -11,6 +11,7 @@
 import { collection, doc, getDoc, getDocs, writeBatch, runTransaction, serverTimestamp, query, orderBy } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 import { muatPegawai } from './master'
+import { riwayatDenganTerkini } from '@/utils/pegawai'
 import { muatPolaNomor } from './belanja'
 import { ATURAN_GAJI_AWAL } from '@/config/gaji'
 import { isiPola, salin } from '@/utils/belanja'
@@ -227,7 +228,7 @@ export async function simpanUsulanKgb(isi, { id = null, nomor = '' } = {}) {
 export async function catatSkKgb(p, sk) {
   const isi = bersih({
     jenis: 'sk', id_pegawai: p.id, nama: p.nama, nip: p.nip || '', golongan: p.golongan || '',
-    nomor_sk: sk.nomor_sk, tanggal_sk: sk.tanggal_sk, pejabat_sk: sk.pejabat_sk || '', tmt: sk.tmt,
+    nomor_sk: sk.nomor_sk, tanggal_sk: sk.tanggal_sk, pejabat_sk: sk.pejabat_sk || '', tmt: sk.tmt, berkas: sk.berkas || null,
     gaji_pokok_lama: Number(sk.gaji_pokok_lama) || 0, gaji_pokok_baru: Number(sk.gaji_pokok_baru) || 0,
     mkg_lama: sk.mkg_lama ?? null, mkg_baru: Number(sk.mkg_baru), tmt_lama: p.tmt_kgb_terakhir || null, id_usulan: sk.id_usulan || null,
   })
@@ -241,7 +242,10 @@ export async function catatSkKgb(p, sk) {
   const b = writeBatch(db)
   const ref = doc(collection(db, 'kgb'))
   b.set(ref, { ...isi, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
-  b.set(doc(db, 'pegawai', p.id), { tmt_kgb_terakhir: sk.tmt, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
+  // Tersinkron ke Data Pegawai: SK KGB terakhir (nomor, tanggal, TMT), berkasnya, dan riwayat karier
+  b.set(doc(db, 'pegawai', p.id), { tmt_kgb_terakhir: sk.tmt, sk_kgb_nomor: sk.nomor_sk || '', sk_kgb_tanggal: sk.tanggal_sk || '', diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
+  const baru = { ...p, tmt_kgb_terakhir: sk.tmt, sk_kgb_nomor: sk.nomor_sk || '', sk_kgb_tanggal: sk.tanggal_sk || '', berkas_kgb: sk.berkas || p.berkas_kgb || null }
+  b.set(doc(db, 'pegawai', p.id, 'rahasia', 'data'), { ...(sk.berkas ? { berkas_kgb: sk.berkas } : {}), riwayat_sk: riwayatDenganTerkini(baru, Number(sk.mkg_baru)), diperbarui: serverTimestamp() }, { merge: true })
   b.set(doc(db, 'gaji_dasar', p.id), { gaji_pokok: isi.gaji_pokok_baru, mkg: isi.mkg_baru, mkg_bulan: 0, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
   log(b, 'tambah', `Mencatat KGB ${p.nama}: SK ${sk.nomor_sk || '-'}, TMT ${sk.tmt} (TMT KGB & gaji pokok diperbarui)`, 'kgb', ref.id)
   await b.commit()

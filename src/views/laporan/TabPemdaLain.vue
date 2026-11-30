@@ -146,7 +146,7 @@ const dokumen = computed(() => [
           <div class="min-w-0 flex-1"><h3 class="font-bold leading-tight">{{ d.judul }}</h3><p class="mt-1 text-xs text-slate-500">{{ d.ket }}</p></div>
         </div>
         <div class="mt-auto flex gap-2 pt-3">
-          <button class="tombol-garis flex-1" @click="cetak = d.kunci"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button>
+          <button class="tombol-garis flex-1" @click="cetak = d.kunci"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
           <button class="tombol-garis" :aria-label="`Excel ${d.judul}`" @click="excel(d.kunci)"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button>
         </div>
       </div>
@@ -175,7 +175,7 @@ const dokumen = computed(() => [
         <div class="flex flex-wrap gap-2">
           <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="sts.baris.push({ kode: '', uraian: '', nilai: 0 })"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Baris</button>
           <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="isiBunga"><Ikon nama="Percent" :ukuran="14" class="text-[#22A08D]" /> Isi jasa giro {{ NAMA_BULAN[bulan] }}</button>
-          <button class="tombol-utama ml-auto px-3 py-1.5 text-sm" @click="cetak = 'sts'"><Ikon nama="Printer" :ukuran="16" /> Cetak STS</button>
+          <button class="tombol-utama ml-auto px-3 py-1.5 text-sm" @click="cetak = 'sts'"><Ikon nama="ScanEye" :ukuran="16" /> Preview STS</button>
         </div>
       </section>
 
@@ -194,7 +194,7 @@ const dokumen = computed(() => [
           <tr v-for="[k, l, v] in sptjm.belanja" :key="k"><td class="py-0.5 text-slate-500">− {{ l }}</td><td class="angka text-right">{{ rupiah(v) }}</td></tr>
           <tr class="border-t border-slate-200 font-bold dark:border-slate-700"><td class="py-1">Sisa dana</td><td class="angka text-right">{{ rupiah(sptjm.sisa) }}</td></tr>
         </table>
-        <button class="tombol-utama w-full" @click="cetak = 'sptjm'"><Ikon nama="Printer" :ukuran="16" /> Cetak SPTJM {{ judulS }}</button>
+        <button class="tombol-utama w-full" @click="cetak = 'sptjm'"><Ikon nama="ScanEye" :ukuran="16" /> Preview SPTJM {{ judulS }}</button>
       </section>
     </div>
 

@@ -14,6 +14,8 @@ import { kelengkapan } from '@/utils/belanja'
 import { rupiah, tanggalPanjang, formatWaktuRelatif } from '@/utils/format'
 import { formatWa } from '@/utils/validasi'
 import Ikon from './Ikon.vue'
+import EditorWa from './EditorWa.vue'
+import TombolWa from './TombolWa.vue'
 
 const props = defineProps({ b: { type: Object, required: true } })
 const emit = defineEmits(['tutup', 'ubah'])
@@ -102,6 +104,7 @@ const pesanOtomatis = computed(() => {
 const draf = ref('')
 const diubah = ref(false)
 watch(pesanOtomatis, (v) => { if (!diubah.value) draf.value = v }, { immediate: true })
+watch(draf, (v) => { if (v !== pesanOtomatis.value) diubah.value = true })
 function kembalikan() { diubah.value = false; draf.value = pesanOtomatis.value }
 
 async function kirim() {
@@ -114,10 +117,10 @@ const riwayat = computed(() => wa.riwayat.value.filter((x) => String(x.ref || ''
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[70] flex items-end bg-slate-900/45 sm:items-center sm:justify-center sm:p-4" @click.self="emit('tutup')">
-      <div class="flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:max-w-xl sm:rounded-3xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Kirim WhatsApp">
+      <div class="flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:max-w-xl lg:max-w-5xl sm:rounded-3xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Kirim WhatsApp">
         <!-- Kepala -->
         <div class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Ikon nama="MessageCircle" :ukuran="20" /></span>
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#25D366] text-white"><Ikon nama="MessageCircle" :ukuran="20" /></span>
           <div class="min-w-0 flex-1"><p class="font-bold">WhatsApp transaksi</p><p class="truncate text-xs text-slate-500">{{ props.b.nama_pekerjaan }} · {{ rupiah(props.b.total) }}</p></div>
           <button class="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="20" /></button>
         </div>
@@ -158,7 +161,7 @@ const riwayat = computed(() => wa.riwayat.value.filter((x) => String(x.ref || ''
               </button>
             </div>
             <input v-if="['progres', 'bebas'].includes(jenis)" v-model="tambahan" class="masukan mt-2 py-2 text-sm" :placeholder="jenis === 'bebas' ? 'Tulis pesan…' : 'Catatan tambahan (opsional)'" aria-label="Pesan tambahan" />
-            <textarea v-model="draf" rows="9" class="masukan mt-2 text-sm" aria-label="Pratinjau pesan" @input="diubah = true" />
+            <EditorWa v-model="draf" class="mt-2" />
             <button v-if="diubah" class="mt-1 text-xs font-semibold text-slate-500 hover:underline" @click="kembalikan"><Ikon nama="Undo2" :ukuran="13" class="inline" /> Kembalikan pesan otomatis</button>
           </section>
 
@@ -177,7 +180,7 @@ const riwayat = computed(() => wa.riwayat.value.filter((x) => String(x.ref || ''
 
         <div class="flex gap-2 border-t border-slate-100 p-4 dark:border-slate-800">
           <button class="tombol-garis flex-1" @click="emit('tutup')">Tutup</button>
-          <button class="tombol flex-[2] bg-emerald-600 text-white hover:bg-emerald-700" :disabled="!draf.trim() || (pilih === 'lain' && !nomorWa(manual.no))" @click="kirim"><Ikon nama="Send" :ukuran="17" /> Buka WhatsApp</button>
+          <TombolWa class="flex-[2]" label="Kirim lewat WhatsApp" :disabled="!draf.trim() || (pilih === 'lain' && !nomorWa(manual.no))" @click="kirim" />
         </div>
       </div>
     </div>

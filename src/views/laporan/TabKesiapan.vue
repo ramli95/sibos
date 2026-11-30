@@ -116,7 +116,7 @@ async function excel() {
       </div>
       <div class="ml-auto flex gap-2">
         <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-        <button class="tombol-garis" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Daftar periksa</span></button>
+        <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Daftar periksa</span></button>
       </div>
     </div>
 

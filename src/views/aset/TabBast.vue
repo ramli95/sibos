@@ -66,7 +66,7 @@ const cetak = ref(null)
           <p class="line-clamp-1 text-xs text-slate-500">{{ (b.butir || []).map((x) => x.nama).join(', ') }}</p>
         </div>
         <div class="flex gap-2">
-          <button class="tombol-garis" @click="cetak = b"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button>
+          <button class="tombol-garis" @click="cetak = b"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
           <button v-if="bolehUbah" class="tombol-garis" :aria-label="`Ubah ${b.nomor}`" @click="buka(b)"><Ikon nama="Pencil" :ukuran="16" /></button>
         </div>
       </div>

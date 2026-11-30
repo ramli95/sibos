@@ -106,7 +106,7 @@ function ekspor() {
       </div>
       <select v-model="jenis" class="masukan w-auto"><option value="semua">Semua aksi</option><option v-for="a in jenisAda" :key="a" :value="a">{{ gaya(a).label }}</option></select>
       <select v-model.number="hari" class="masukan w-auto" @change="muat"><option :value="7">7 hari</option><option :value="30">30 hari</option><option :value="90">90 hari</option><option :value="183">6 bulan</option></select>
-      <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+      <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
     </div>
 
     <CetakDaftar v-if="cetakTerbuka" judul="Log Aktivitas" :subjudul="`${hari} hari terakhir`" :kolom="kolomCetak" :baris="hasil" :tanda-tangan="false" excel

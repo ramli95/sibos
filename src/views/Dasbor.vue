@@ -42,7 +42,7 @@ const kartuRkas = computed(() => [
   { judul: 'Pagu RKAS', nilai: rupiahRingkas(rk.value.jumlah), ikon: 'ClipboardList', nada: 'gelap', sub: rupiah(rk.value.jumlah) },
   { judul: 'Tahap I', nilai: rupiahRingkas(rk.value.tahap1), ikon: 'Flag', nada: 'primer', sub: 'Januari – Juni' },
   { judul: 'Tahap II', nilai: rupiahRingkas(rk.value.tahap2), ikon: 'Target', nada: 'primer', sub: 'Juli – Desember' },
-  { judul: 'Dibelanjakan', nilai: rupiahRingkas(belanja.totalRealisasi), ikon: 'ShoppingCart', nada: 'sukses', sub: `${fPersen(rk.value.jumlah ? (belanja.totalRealisasi / rk.value.jumlah) * 100 : 0, 1)} dari RKAS · ${belanja.lunas.length} lunas`, persen: rk.value.jumlah ? (belanja.totalRealisasi / rk.value.jumlah) * 100 : 0, ke: '/belanja/daftar' },
+  { judul: 'Dibelanjakan', nilai: rupiahRingkas(belanja.totalRealisasi), ikon: 'ShoppingCart', nada: 'sukses', sub: `${fPersen(rk.value.jumlah ? (belanja.totalRealisasi / rk.value.jumlah) * 100 : 0, 1)} dari RKAS · ${belanja.lunas.length} lunas`, persen: rk.value.jumlah ? (belanja.totalRealisasi / rk.value.jumlah) * 100 : 0, ke: '/belanja/semua' },
 ])
 
 const pintasBelanja = computed(() => [

@@ -59,7 +59,7 @@ async function ekspor(b = bulan.value) { try { await eksporRkas(rkas, { bulan: b
         </div>
         <p class="angka text-xl font-extrabold">{{ rupiah(totalBulan) }}</p>
         <div class="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button class="tombol-garis" @click="cetak = { mode: 'bulan', bulan }"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak bulan ini</button>
+          <button class="tombol-garis" @click="cetak = { mode: 'bulan', bulan }"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview bulan ini</button>
           <button class="tombol-garis" @click="cetak = { mode: 'rekap' }"><Ikon nama="Table2" :ukuran="17" class="text-biru" /> Rekap 12 bulan</button>
           <button class="tombol-garis" @click="ekspor()"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
         </div>

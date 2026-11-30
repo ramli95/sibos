@@ -19,13 +19,15 @@ export const KOLOM_PEGAWAI_RAHASIA = [
   'nik', 'npwp', 'status_kawin', 'anak', 'jiwa', 'alamat', 'bank', 'no_rekening', 'atas_nama_rekening',
   // Gelombang 2: rekening tambahan [{ bank, no_rekening, atas_nama }] & berkas SK di Drive { id_berkas_drive, tautan, nama }
   'rekening_lain', 'berkas_kp', 'berkas_kgb',
+  // Perbaikan 3: keluarga (pasangan, anak tanggungan) & riwayat karier SK
+  'nama_pasangan', 'anak_tanggungan', 'riwayat_sk',
 ]
 export const KOLOM_REKANAN = [
   'nama_usaha', 'pemilik', 'jabatan_pemilik', 'alamat', 'telepon', 'no_wa', 'npwp', 'status_pkp',
   'bentuk_usaha', 'bank', 'no_rekening', 'atas_nama_rekening', 'aktif', 'suket_umkm', 'jenis_usaha',
 ]
 
-const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' ? null : '')]))
+const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' || k === 'anak_tanggungan' || k === 'riwayat_sk' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' ? null : '')]))
 const beda = (a = {}, b = {}, kolom) => kolom.filter((k) => JSON.stringify(a[k] ?? '') !== JSON.stringify(b[k] ?? ''))
 const perangkat = () => navigator.userAgent.slice(0, 160)
 

@@ -150,7 +150,7 @@ async function excel(kunci) {
         <input v-if="x.nomor" v-model="nomorSptjm" class="masukan py-2 text-sm" placeholder="Nomor SPTJM, mis. 421/600/UPT.SPF.SMPN.19/VI/2026" aria-label="Nomor SPTJM" />
         <div class="mt-auto flex gap-2">
           <button v-if="x.excel" class="tombol-garis flex-1" @click="excel(x.kunci)"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>
-          <button class="tombol-utama flex-1" @click="cetak = x.kunci"><Ikon nama="Printer" :ukuran="16" /> Cetak</button>
+          <button class="tombol-utama flex-1" @click="cetak = x.kunci"><Ikon nama="ScanEye" :ukuran="16" /> Preview</button>
         </div>
       </section>
     </div>

@@ -79,7 +79,7 @@ const saringKat = [
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis px-3" title="Buka semua" @click="bukaSemua(true)"><Ikon nama="ChevronsUpDown" :ukuran="17" class="text-biru" /></button>
         <button class="tombol-garis px-3" title="Tutup semua" @click="bukaSemua(false)"><Ikon nama="ChevronsDownUp" :ukuran="17" class="text-biru" /></button>
-        <button class="tombol-garis" @click="bukaCetak"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh{{ kategori !== 'semua' ? ` (${KATEGORI[kategori].nama})` : '' }}</button>
+        <button class="tombol-garis" @click="bukaCetak"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview{{ kategori !== 'semua' ? ` (${KATEGORI[kategori].nama})` : '' }}</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
     </div>

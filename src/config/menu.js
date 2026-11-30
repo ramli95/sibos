@@ -18,6 +18,7 @@ export const MENU = [
   {
     judul: 'Belanja & Dokumen', ikon: 'ShoppingCart', warna: 'text-[#5FD3C0]', fase: 3,
     anak: [
+      { judul: 'Semua Transaksi', ikon: 'Rows3', ke: '/belanja/semua', fase: 3 },
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
       { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
@@ -151,6 +152,7 @@ export const TAB_RKAS = [
 
 // Tab halaman Belanja (rute /belanja/:tab)
 export const TAB_BELANJA = [
+  { kunci: 'semua', judul: 'Semua Transaksi', ikon: 'Rows3' },
   { kunci: 'daftar', judul: 'Daftar Belanja', ikon: 'ListChecks' },
   { kunci: 'honor', judul: 'Honor & Transpor', ikon: 'Wallet' },
   { kunci: 'arsip', judul: 'Arsip & Kelengkapan', ikon: 'Archive' },

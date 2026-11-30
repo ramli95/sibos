@@ -159,7 +159,7 @@ const label = computed(() => (terpilih.value.length ? terpilih.value : daftar.va
         <div class="ml-auto flex flex-wrap gap-2">
           <button v-if="bolehUbah" class="tombol-utama" @click="form = { jenis: 'ekstra', asal: 'Hibah/lainnya' }"><Ikon nama="Plus" :ukuran="17" /> <span class="hidden sm:inline">Tambah manual</span></button>
           <button class="tombol-garis" @click="cetak = 'label'"><Ikon nama="QrCode" :ukuran="17" class="text-[#22A08D]" /> <span class="hidden sm:inline">Label QR</span></button>
-          <button class="tombol-garis" @click="cetak = 'buku'"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></button>
+          <button class="tombol-garis" @click="cetak = 'buku'"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
         </div>
       </div>
     </div>

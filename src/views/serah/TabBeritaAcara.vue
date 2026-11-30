@@ -188,7 +188,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
 
     <div class="flex flex-wrap justify-end gap-2">
       <button v-if="auth.punyaPeran('bendahara', 'kepala_sekolah')" class="tombol-garis" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="['text-biru', menyimpan && 'animate-spin']" /> Simpan</button>
-      <button class="tombol-utama" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" /> Pratinjau & cetak BA</button>
+      <button class="tombol-utama" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" /> Preview BA</button>
     </div>
 
     <CetakSurat v-if="cetak" :judul="`Berita Acara Serah Terima Bendahara ${tanggalPanjang(f.tanggal)}`" @tutup="cetak = false">

@@ -55,7 +55,7 @@ async function excel() {
       <label class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"><input v-model="mitra" type="checkbox" class="h-4 w-4 accent-[#1A56DB]" /> Tampilkan pajak SIPLah (terima-setor)</label>
       <div class="ml-auto flex gap-2">
         <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-        <button class="tombol-garis" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / PDF</span></button>
+        <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
       </div>
     </div>
 

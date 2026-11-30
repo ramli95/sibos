@@ -6,7 +6,7 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { STATUS, KATEGORI_LABEL, JENIS_HONOR } from '@/config/belanja'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso } from '@/utils/format'
-import { tanggalRealisasi } from '@/utils/belanja'
+import { tanggalRealisasi, jenisTransaksi, pihakTransaksi, bnuTransaksi } from '@/utils/belanja'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -22,20 +22,25 @@ const router = useRouter()
 const auth = useAuth()
 const notif = useNotifikasi()
 const honor = computed(() => props.jenis === 'honor')
+// No. 3: daftar gabungan semua transaksi (belanja barang/jasa/modal + honor, transpor, narasumber, upah, …)
+const semua = computed(() => props.jenis === 'semua')
+const jenisPilih = ref('')
+const JENIS_PILIHAN = ['Barang', 'Jasa', 'Barang & Jasa', 'Konsumsi', 'Belanja Modal', 'Honor', 'Transpor', 'Narasumber', 'Upah Kerja', 'Uang Saku/Hadiah', 'Insentif/Lainnya']
 
 const cari = ref('')
 const bulan = ref('')
 const saring = ref('semua')
 // Tampilan daftar: kartu atau baris (diingat per perangkat)
-const KUNCI_TAMPIL = 'sibos.tampilanBelanja'
-const tampilan = ref((() => { try { return localStorage.getItem(KUNCI_TAMPIL) || 'kartu' } catch { return 'kartu' } })())
+const KUNCI_TAMPIL = props.jenis === 'semua' ? 'sibos.tampilanSemua' : 'sibos.tampilanBelanja'
+const tampilan = ref((() => { try { return localStorage.getItem(KUNCI_TAMPIL) || (props.jenis === 'semua' ? 'baris' : 'kartu') } catch { return 'kartu' } })())
 function gantiTampilan(t) { tampilan.value = t; try { localStorage.setItem(KUNCI_TAMPIL, t) } catch { /* abaikan */ } }
 
-const sumber = computed(() => belanja.daftar.filter((b) => (honor.value ? b.jenis === 'honor' : b.jenis !== 'honor')))
+const sumber = computed(() => belanja.daftar.filter((b) => (semua.value ? true : honor.value ? b.jenis === 'honor' : b.jenis !== 'honor')))
 const hasil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return sumber.value
-    .filter((b) => saring.value === 'semua' || (saring.value === 'belum_lengkap' ? (b.persen_lengkap || 0) < 100 : saring.value === 'siplah' ? b.cara === 'siplah' : b.status === saring.value))
+    .filter((b) => saring.value === 'semua' || (saring.value === 'belum_lengkap' ? (b.persen_lengkap || 0) < 100 : saring.value === 'siplah' ? b.cara === 'siplah' : saring.value === 'non_siplah' ? b.jenis !== 'honor' && b.cara !== 'siplah' : b.status === saring.value))
+    .filter((b) => !jenisPilih.value || jenisTransaksi(b) === jenisPilih.value)
     .filter((b) => bulan.value === '' || dariIso(tanggalRealisasi(b))?.getMonth() === Number(bulan.value))
     .filter((b) => !q || [b.nama_pekerjaan, b.rekanan?.nama_usaha, ...(b.penerima || []).map((p) => p.nama), ...Object.values(b.nomor || {}), ...Object.values(b.bnu || {})].some((v) => String(v || '').toLowerCase().includes(q)))
     .sort((a, b) => (urutNaik.value ? 1 : -1) * String(tanggalRealisasi(a)).localeCompare(String(tanggalRealisasi(b))))
@@ -55,7 +60,7 @@ const statistik = computed(() => {
   const kurang = d.filter((b) => (b.persen_lengkap || 0) < 100)
   const pr = (x) => (d.length ? Math.round((x / d.length) * 100) : 0)
   return [
-    { judul: honor.value ? 'Honor & transpor' : 'Semua belanja', nilai: rupiahRingkas(jml(d)), ikon: honor.value ? 'Wallet' : 'ShoppingCart', nada: 'gelap', s: 'semua', sub: `${d.length} transaksi`, ringkas: true },
+    { judul: semua.value ? 'Semua transaksi' : honor.value ? 'Honor & transpor' : 'Semua belanja', nilai: rupiahRingkas(jml(d)), ikon: honor.value ? 'Wallet' : 'ShoppingCart', nada: 'gelap', s: 'semua', sub: `${d.length} transaksi`, ringkas: true },
     { judul: 'Lunas', nilai: rupiahRingkas(jml(lunas)), ikon: 'BadgeCheck', nada: 'sukses', s: 'lunas', sub: `${lunas.length} transaksi`, persen: pr(lunas.length), ringkas: true },
     { judul: 'Belum lunas', nilai: belum.length, ikon: 'Clock', nada: belum.length ? 'peringatan' : 'primer', s: honor.value ? 'dipesan' : 'diterima', sub: rupiah(jml(belum)) },
     { judul: 'Belum lengkap', nilai: kurang.length, ikon: 'ListChecks', nada: kurang.length ? 'peringatan' : 'sukses', s: 'belum_lengkap', sub: 'Arsip/foto/BNU kurang', persen: pr(d.length - kurang.length) },
@@ -66,11 +71,20 @@ const chip = computed(() => [
   ['semua', 'Semua', 'Layers'],
   ...Object.entries(STATUS).filter(([k]) => !honor.value || ['draf', 'dipesan', 'lunas'].includes(k)).map(([k, v]) => [k, v.label, v.ikon]),
   ...(honor.value ? [] : [['siplah', 'SIPLah', 'ShoppingBag']]),
+  ...(semua.value ? [['non_siplah', 'Non-SIPLah', 'Store']] : []),
   ['belum_lengkap', 'Belum lengkap', 'ListChecks'],
 ])
 
 const cetakTerbuka = ref(false)
-const kolomCetak = computed(() => [
+const kolomCetak = computed(() => (semua.value ? [
+  { judul: 'Tanggal', nilai: (b) => tanggalPendek(tanggalRealisasi(b)), lebar: '2cm' },
+  { judul: 'BNU', nilai: bnuTransaksi, lebar: '2.2cm' },
+  { judul: 'Kegiatan / Pekerjaan', nilai: (b) => b.nama_pekerjaan },
+  { judul: 'Penyedia / Penerima', nilai: pihakTransaksi, lebar: '4.2cm' },
+  { judul: 'Jenis', nilai: jenisTransaksi, lebar: '2.4cm' },
+  { judul: 'Status', nilai: (b) => STATUS[b.status]?.label || '', lebar: '1.7cm' },
+  { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(b.total, { tanpaRp: true }), lebar: '2.8cm', rata: 'kanan' },
+] : [
   { judul: 'Tanggal', nilai: (b) => tanggalPendek(tanggalRealisasi(b)), lebar: '2.2cm' },
   { judul: honor.value ? 'Kegiatan' : 'Pekerjaan', nilai: (b) => b.nama_pekerjaan },
   { judul: honor.value ? 'Jenis' : 'Penyedia', nilai: (b) => (honor.value ? JENIS_HONOR[b.jenis_honor]?.label : b.rekanan?.nama_usaha) || '', lebar: '4.5cm' },
@@ -78,12 +92,13 @@ const kolomCetak = computed(() => [
   { judul: 'BNU', nilai: (b) => Object.values(b.bnu || {}).filter(Boolean).join(', '), lebar: '2.6cm' },
   { judul: 'Status', nilai: (b) => STATUS[b.status]?.label || '', lebar: '1.9cm' },
   { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(b.total, { tanpaRp: true }), lebar: '3cm', rata: 'kanan' },
-])
+]))
 async function ekspor() {
   const kolom = [
     { judul: 'Tanggal', lebar: 12, nilai: (b) => tanggalPendek(tanggalRealisasi(b)) },
-    { kunci: 'nama_pekerjaan', judul: honor.value ? 'Kegiatan' : 'Pekerjaan', lebar: 40 },
-    { judul: honor.value ? 'Jenis' : 'Penyedia', lebar: 28, nilai: (b) => (honor.value ? JENIS_HONOR[b.jenis_honor]?.label : b.rekanan?.nama_usaha) || '' },
+    { kunci: 'nama_pekerjaan', judul: semua.value ? 'Kegiatan / Pekerjaan' : honor.value ? 'Kegiatan' : 'Pekerjaan', lebar: 40 },
+    ...(semua.value ? [{ judul: 'Penyedia / Penerima', lebar: 30, nilai: pihakTransaksi }, { judul: 'Jenis', lebar: 16, nilai: jenisTransaksi }]
+      : [{ judul: honor.value ? 'Jenis' : 'Penyedia', lebar: 28, nilai: (b) => (honor.value ? JENIS_HONOR[b.jenis_honor]?.label : b.rekanan?.nama_usaha) || '' }]),
     { judul: 'Cara', lebar: 12, nilai: (b) => (b.jenis === 'honor' ? '-' : b.cara === 'siplah' ? 'SIPLah' : 'Non-SIPLah') },
     { judul: 'Kategori', lebar: 16, nilai: (b) => KATEGORI_LABEL[b.kategori] || '' },
     { judul: 'Kode Rekening', lebar: 30, nilai: (b) => [...new Set((b.item || []).map((i) => `${i.kode_kegiatan} ${i.kode_rekening}`))].join('; ') },
@@ -92,7 +107,8 @@ async function ekspor() {
     { kunci: 'total', judul: 'Jumlah', lebar: 16, jenis: 'uang' },
     { judul: 'Kelengkapan (%)', lebar: 12, nilai: (b) => b.persen_lengkap || 0 },
   ]
-  try { await eksporExcel({ judul: honor.value ? 'Daftar Honor & Transpor' : 'Daftar Belanja', kolom, baris: hasil.value, namaBerkas: `${honor.value ? 'Honor & Transpor' : 'Daftar Belanja'} ${belanja.tahun}` }) } catch (e) { notif.kabari(e.message, 'galat') }
+  const judul = semua.value ? 'Daftar Semua Transaksi' : honor.value ? 'Daftar Honor & Transpor' : 'Daftar Belanja'
+  try { await eksporExcel({ judul, kolom, baris: hasil.value, namaBerkas: `${judul} ${belanja.tahun}` }) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
 
@@ -111,6 +127,10 @@ async function ekspor() {
           <option value="">Semua bulan</option>
           <option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option>
         </select>
+        <template v-if="semua">
+          <label class="sr-only" for="jenis-transaksi">Jenis transaksi</label>
+          <select id="jenis-transaksi" v-model="jenisPilih" class="masukan w-auto py-2.5"><option value="">Semua jenis</option><option v-for="j in JENIS_PILIHAN" :key="j">{{ j }}</option></select>
+        </template>
         <div class="flex gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Tampilan daftar">
           <button v-for="[k, ik, j] in [['kartu', 'LayoutGrid', 'Kartu'], ['baris', 'Rows3', 'Baris']]" :key="k" type="button" :title="j" :aria-pressed="tampilan === k"
                   :class="['grid h-8 w-9 place-items-center rounded-lg', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiTampilan(k)"><Ikon :nama="ik" :ukuran="16" /></button>
@@ -118,7 +138,7 @@ async function ekspor() {
         <button class="tombol-garis w-11 justify-center px-0" :title="urutNaik ? 'Urut tanggal A–Z (terlama di atas). Klik untuk Z–A.' : 'Urut tanggal Z–A (terbaru di atas). Klik untuk A–Z.'" :aria-label="urutNaik ? 'Urutan A sampai Z' : 'Urutan Z sampai A'" @click="balikUrut">
           <Ikon :nama="urutNaik ? 'ArrowDownAZ' : 'ArrowDownZA'" :ukuran="19" class="text-biru" />
         </button>
-        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / Unduh</span></button>
+        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
       </div>
       <div class="tanpa-penggulir flex gap-1.5 overflow-x-auto">
         <button v-for="[k, l, ik] in chip" :key="k" type="button" @click="saring = k"
@@ -137,6 +157,28 @@ async function ekspor() {
     </div>
     <div v-else-if="tampilan === 'kartu'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <KartuBelanja v-for="b in hasil" :key="b.id" :b="b" @wa="waB = $event" />
+    </div>
+    <div v-else-if="semua" class="kartu overflow-x-auto">
+      <table class="w-full min-w-[900px] text-sm">
+        <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60">
+          <tr><th class="w-10 p-2.5 text-center">No.</th><th class="p-2.5 text-left">Tanggal</th><th class="p-2.5 text-left">BNU</th><th class="p-2.5 text-left">Kegiatan / Pekerjaan</th><th class="p-2.5 text-left">Penyedia / Penerima</th><th class="p-2.5 text-left">Jenis</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Jumlah</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="(b, i) in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
+            <td class="p-2.5 text-center text-xs text-slate-400">{{ i + 1 }}</td>
+            <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
+            <td class="kode whitespace-nowrap p-2.5 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
+            <td class="p-2.5"><span class="flex items-center gap-1.5"><span class="line-clamp-1 font-semibold">{{ b.nama_pekerjaan || 'Tanpa nama' }}</span>
+              <button type="button" class="grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-blue-50 hover:text-biru" title="Salin nama pekerjaan" @click.stop="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="13" /></button></span></td>
+            <td class="p-2.5"><span class="line-clamp-1">{{ pihakTransaksi(b) || '—' }}</span></td>
+            <td class="p-2.5"><span :class="['lencana', b.jenis === 'honor' ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : b.cara === 'siplah' ? 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300' : 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300']">
+              <Ikon :nama="b.jenis === 'honor' ? JENIS_HONOR[b.jenis_honor]?.ikon || 'Wallet' : b.cara === 'siplah' ? 'ShoppingBag' : 'Package'" :ukuran="11" /> {{ jenisTransaksi(b) }}{{ b.cara === 'siplah' ? ' · SIPLah' : '' }}</span></td>
+            <td class="p-2.5 text-center"><span :class="['lencana', (STATUS[b.status] || STATUS.draf).lencana]"><Ikon :nama="(STATUS[b.status] || STATUS.draf).ikon" :ukuran="11" /> {{ (STATUS[b.status] || STATUS.draf).label }}</span></td>
+            <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(b.total) }}</td>
+          </tr>
+        </tbody>
+        <tfoot><tr class="border-t-2 border-slate-200 bg-slate-50 font-bold dark:border-slate-700 dark:bg-slate-800/60"><td colspan="7" class="p-2.5 text-right">Jumlah {{ hasil.length }} transaksi</td><td class="angka whitespace-nowrap p-2.5 text-right">{{ rupiah(hasil.reduce((x, b) => x + (b.total || 0), 0)) }}</td></tr></tfoot>
+      </table>
     </div>
     <div v-else class="kartu overflow-x-auto">
       <table class="w-full min-w-[760px] text-sm">
@@ -159,7 +201,7 @@ async function ekspor() {
       </table>
     </div>
 
-    <CetakDaftar v-if="cetakTerbuka" :judul="honor ? 'Daftar Honor dan Transpor' : 'Daftar Belanja'" :subjudul="`Tahun Anggaran ${belanja.tahun}`" :kolom="kolomCetak" :baris="hasil" excel
+    <CetakDaftar v-if="cetakTerbuka" :judul="semua ? 'Daftar Semua Transaksi' : honor ? 'Daftar Honor dan Transpor' : 'Daftar Belanja'" :subjudul="`Tahun Anggaran ${belanja.tahun}`" :kolom="kolomCetak" :baris="hasil" excel
                  @tutup="cetakTerbuka = false" @excel="ekspor" />
     <WaTransaksi v-if="waB" :b="waB" @ubah="waB = $event" @tutup="waB = null" />
   </div>

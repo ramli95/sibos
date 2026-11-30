@@ -8,6 +8,8 @@ import { panggilFungsi } from '@/services/basisdata'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useAuth } from '@/stores/auth'
 import Ikon from '@/components/Ikon.vue'
+import TombolWa from '@/components/TombolWa.vue'
+import KirimWaKas from '@/views/kaslain/KirimWaKas.vue'
 import { muatPegawai } from '@/services/master'
 import { formatNip } from '@/utils/validasi'
 
@@ -48,7 +50,9 @@ async function simpan() {
   if (!f.peran.length) return notif.kabari('Pilih minimal satu peran.', 'galat')
   if (modePratinjau) return notif.kabari('Mode Pratinjau: akun tidak disimpan.', 'info')
   try {
-    hasilAkun.value = await buatPengguna({ ...f })
+    const pg = pegawai.value.find((x) => x.id === f.id_pegawai)
+    const info = { nama: f.nama, no: pg?.no_wa || '', peran: f.peran.map((k) => PERAN[k]?.label || k).join(', ') }
+    hasilAkun.value = { ...(await buatPengguna({ ...f })), ...info }
     Object.assign(f, { nama: '', username: '', email: '', nip: '', peran: ['tim_bos'], id_pegawai: '' })
     formTerbuka.value = false
     await muat()
@@ -75,11 +79,15 @@ async function resetPassword(p) {
   mereset.value = p.uid
   try {
     const r = await panggilFungsi('sibos_reset_password', { uid_target: p.uid })
-    hasilAkun.value = { username: r.username, password: r.password, reset: true }
+    hasilAkun.value = { username: r.username, password: r.password, reset: true, nama: p.nama, no: pegawaiDari(p)?.no_wa || '' }
     p.wajib_ganti_password = true
   } catch (e) { notif.kabari(e.message, 'galat') } finally { mereset.value = '' }
 }
 
+const tautanLogin = () => `${location.origin}${location.pathname}`
+const teksAkun = (h) => `Alamat: ${tautanLogin()}\nUsername: ${h.username}\nPassword sementara: ${h.password}`
+const waAkun = ref(false)
+const dataWaAkun = (j) => ({ nama: hasilAkun.value.nama || '', tautan: tautanLogin(), username: hasilAkun.value.username, password: hasilAkun.value.password, peran: hasilAkun.value.peran || '-', admin: auth.pengguna?.nama || 'Admin' })
 const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('Disalin.'))
 </script>
 
@@ -97,17 +105,33 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
       </div>
     </section>
 
-    <!-- Akun baru dibuat -->
-    <section v-if="hasilAkun" class="kartu border-emerald-300 p-5 dark:border-emerald-700">
-      <h3 class="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-300"><Ikon nama="CircleCheck" :ukuran="19" /> {{ hasilAkun.reset ? 'Password sementara dibuat' : 'Akun berhasil dibuat' }}</h3>
-      <p class="mt-1 text-sm text-slate-500">Berikan data ini kepada pemilik akun. Password sementara hanya tampil sekali; saat login pertama ia wajib membuat password sendiri.</p>
-      <div class="mt-3 flex flex-wrap gap-3">
-        <div class="rounded-xl bg-slate-100 px-4 py-2 dark:bg-slate-800"><span class="text-xs text-slate-500">Username</span><p class="kode font-semibold">{{ hasilAkun.username }}</p></div>
-        <div class="rounded-xl bg-slate-100 px-4 py-2 dark:bg-slate-800"><span class="text-xs text-slate-500">Password sementara</span><p class="kode font-semibold">{{ hasilAkun.password }}</p></div>
-        <button class="tombol-garis" @click="salin(`Username: ${hasilAkun.username}\nPassword sementara: ${hasilAkun.password}`)"><Ikon nama="Copy" :ukuran="16" /> Salin</button>
-        <button class="tombol-garis" @click="hasilAkun = null"><Ikon nama="X" :ukuran="16" /> Tutup</button>
+    <!-- Akun baru dibuat / password direset: pop-up -->
+    <Teleport to="body">
+      <div v-if="hasilAkun && !waAkun" class="fixed inset-0 z-[70] grid place-items-end bg-slate-900/45 sm:place-items-center sm:p-4">
+        <div class="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-slate-900" role="dialog" aria-modal="true">
+          <div class="flex items-start gap-3">
+            <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white', hasilAkun.reset ? 'bg-amber-500' : 'bg-emerald-600']"><Ikon :nama="hasilAkun.reset ? 'KeyRound' : 'UserPlus'" :ukuran="22" /></span>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-bold">{{ hasilAkun.reset ? 'Password sementara dibuat' : 'Akun berhasil dibuat' }}</h3>
+              <p class="truncate text-sm text-slate-500">{{ hasilAkun.nama || '—' }}</p>
+            </div>
+          </div>
+          <dl class="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
+            <div class="flex justify-between gap-3"><dt class="text-slate-500">Alamat login</dt><dd class="truncate font-medium">{{ tautanLogin() }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-500">Username</dt><dd class="kode font-semibold">{{ hasilAkun.username }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-500">Password sementara</dt><dd class="kode text-base font-bold text-biru dark:text-blue-300">{{ hasilAkun.password }}</dd></div>
+            <div v-if="hasilAkun.peran" class="flex justify-between gap-3"><dt class="text-slate-500">Peran</dt><dd class="text-right font-medium">{{ hasilAkun.peran }}</dd></div>
+          </dl>
+          <p class="mt-3 flex gap-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="mt-px shrink-0" /> Password sementara hanya tampil sekali. Saat login pertama, pengguna wajib membuat password sendiri.</p>
+          <div class="mt-4 grid gap-2 sm:grid-cols-2">
+            <TombolWa :label="hasilAkun.reset ? 'Kabari reset lewat WA' : 'Kirim info akun lewat WA'" class="sm:col-span-2" @click="waAkun = true" />
+            <button class="tombol-garis" @click="salin(teksAkun(hasilAkun))"><Ikon nama="Copy" :ukuran="16" /> Salin</button>
+            <button class="tombol bg-rose-600 text-white hover:bg-rose-700" @click="hasilAkun = null"><Ikon nama="X" :ukuran="16" /> Tutup</button>
+          </div>
+        </div>
       </div>
-    </section>
+    </Teleport>
+    <KirimWaKas v-if="hasilAkun && waAkun" :nama="hasilAkun.nama" :no="hasilAkun.no" :jenis="[hasilAkun.reset ? 'akun_reset' : 'akun_baru']" :data="dataWaAkun" :acuan="`akun:${hasilAkun.username}`" @tutup="waAkun = false" />
 
     <!-- Daftar pengguna -->
     <section class="kartu overflow-hidden">

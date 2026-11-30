@@ -8,7 +8,7 @@ import { ref, reactive, computed } from 'vue'
 import { useGaji, namaLengkap } from '@/stores/gaji'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { simpanUsulanKgb, catatSkKgb, hapusKgb } from '@/services/gaji'
-import { panggilPenghubung } from '@/services/penghubung'
+import { panggilPenghubung, unggahBerkas } from '@/services/penghubung'
 import { modePratinjau } from '@/services/supabase'
 import { hariIni } from '@/utils/gaji'
 import { rupiah, tanggalPanjang } from '@/utils/format'
@@ -76,8 +76,19 @@ const sk = ref(null)
 const s = reactive({})
 function bukaSk(x) {
   Object.assign(s, { nomor_sk: '', tanggal_sk: hariIni(), pejabat_sk: 'Kepala Dinas Pendidikan Kota Makassar', tmt: x.jatuh_tempo || hariIni(),
-    gaji_pokok_lama: x.gaji_pokok_lama || '', gaji_pokok_baru: x.gaji_pokok_baru || '', mkg_lama: x.g.mkg, mkg_baru: x.mkg_baru ?? '' })
+    gaji_pokok_lama: x.gaji_pokok_lama || '', gaji_pokok_baru: x.gaji_pokok_baru || '', mkg_lama: x.g.mkg, mkg_baru: x.mkg_baru ?? '', berkas: null })
   sk.value = x
+}
+const mengunggah = ref(false)
+async function unggahSk(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  mengunggah.value = true
+  try {
+    const h = await unggahBerkas(file, ['Kepegawaian', sk.value.p.nama || 'Pegawai'], `SK KGB ${sk.value.p.nama} ${s.tmt || ''} ${file.name}`.trim())
+    s.berkas = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama, diunggah: hariIni() }
+  } catch (err) { notif.kabari(err.message, 'galat') } finally { mengunggah.value = false }
 }
 async function simpanSk() {
   menyimpan.value = true
@@ -129,7 +140,7 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
                   :class="['tombol-garis px-2.5 py-1.5 text-xs', !x.p[k]?.tautan && 'opacity-50']" :title="x.p[k]?.tautan ? `Lihat & cetak ${j} terakhir` : `${j} terakhir belum diunggah (Data Pegawai → Kepegawaian)`"
                   @click="lihatBerkas = { b: x.p[k], j: `${j} terakhir · ${namaLengkap(x.p)}` }"><Ikon nama="FileText" :ukuran="14" class="text-biru" /> {{ j }}</button>
         </div>
-        <button class="tombol-garis" :disabled="!x.p.golongan" @click="bukaSk(x)"><Ikon nama="BadgeCheck" :ukuran="16" class="text-[#22A08D]" /> Catat SK</button>
+        <button class="tombol-garis" :disabled="!x.p.golongan" @click="bukaSk(x)"><Ikon nama="BadgeCheck" :ukuran="16" class="text-[#22A08D]" /> Catat SK KGB</button>
       </div>
       <p v-if="!daftar.length" class="kartu p-8 text-center text-sm text-slate-500">Tidak ada pegawai pada saringan ini.</p>
       <details v-if="gaji.kgbMentok.length" class="kartu p-4 text-sm">
@@ -153,7 +164,7 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
             <p class="text-xs text-slate-500">{{ x.nomor_sk || 'tanpa nomor' }} · TMT {{ tanggalPanjang(x.tmt) }} · GP <span class="angka">{{ rupiah(x.gaji_pokok_baru) }}</span> (MKG {{ x.mkg_baru }})</p>
           </template>
         </div>
-        <button v-if="x.jenis === 'usulan'" class="tombol-garis" @click="cetak = x"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button>
+        <button v-if="x.jenis === 'usulan'" class="tombol-garis" @click="cetak = x"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
         <button class="tombol-garis text-rose-600" aria-label="Hapus" @click="hapus(x)"><Ikon nama="Trash2" :ukuran="16" /></button>
       </div>
     </section>
@@ -199,7 +210,14 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
           <div><label class="label" for="sk-gb">Gaji pokok baru</label><InputAngka id="sk-gb" v-model="s.gaji_pokok_baru" class="masukan angka" /></div>
           <div><label class="label" for="sk-mk">MKG baru (tahun)</label><input id="sk-mk" v-model="s.mkg_baru" type="number" class="masukan angka" /></div>
         </div>
-        <p class="flex gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-950/40 dark:text-blue-200"><Ikon nama="Info" :ukuran="15" /> Setelah disimpan: TMT KGB terakhir di Data Pegawai menjadi {{ tanggalPanjang(s.tmt) }}, gaji pokok & MKG di Dasar Gaji diperbarui, dan KGB berikutnya dijadwalkan {{ tanggalPanjang(s.tmt ? String(Number(s.tmt.slice(0, 4)) + 2) + s.tmt.slice(4) : '') }}.</p>
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-teal-300 bg-teal-50/50 p-3 dark:border-teal-800 dark:bg-teal-950/20">
+          <Ikon :nama="s.berkas ? 'FileCheck2' : 'FileUp'" :ukuran="20" class="text-teal-600" />
+          <div class="min-w-0 flex-1 text-sm"><b class="block">Berkas SK/Pemberitahuan KGB</b><span class="text-xs text-slate-500">{{ s.berkas ? s.berkas.nama : 'PDF/JPG hasil pindai. Tersimpan di Drive & riwayat karier pegawai.' }}</span></div>
+          <button v-if="s.berkas" type="button" class="tombol-garis px-3 py-1.5 text-sm" @click="lihatBerkas = { b: s.berkas, j: 'SK KGB baru' }"><Ikon nama="Eye" :ukuran="15" /> Lihat</button>
+          <label class="tombol-garis cursor-pointer px-3 py-1.5 text-sm"><Ikon :nama="mengunggah ? 'RefreshCw' : 'Upload'" :ukuran="15" :class="mengunggah && 'animate-spin'" /> {{ s.berkas ? 'Ganti' : 'Unggah' }}
+            <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="mengunggah" @change="unggahSk" /></label>
+        </div>
+        <p class="flex gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-950/40 dark:text-blue-200"><Ikon nama="Info" :ukuran="15" /> Setelah disimpan: nomor, tanggal, TMT, dan berkas SK ini tersimpan di Data Pegawai (SK KGB terakhir & riwayat karier), TMT KGB menjadi {{ tanggalPanjang(s.tmt) }}, gaji pokok & MKG di Dasar Gaji diperbarui, dan KGB berikutnya dijadwalkan {{ tanggalPanjang(s.tmt ? String(Number(s.tmt.slice(0, 4)) + 2) + s.tmt.slice(4) : '') }}.</p>
       </div>
       <template #kaki>
         <button class="tombol-utama" :disabled="menyimpan || !s.tmt || !s.gaji_pokok_baru || s.mkg_baru === ''" @click="simpanSk"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>

@@ -86,7 +86,7 @@ async function excel() {
       <button type="button" :class="['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold', hanyaLunas ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']" @click="hanyaLunas = !hanyaLunas">
         <Ikon nama="BadgeCheck" :ukuran="13" /> Hanya lunas
       </button>
-      <button class="tombol-garis ml-auto" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+      <button class="tombol-garis ml-auto" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
     </div>
 
     <!-- Per mitra -->

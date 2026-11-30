@@ -58,7 +58,7 @@ const urutanLihat = computed(() => {
   return belanja.daftar.filter((x) => (x.jenis === 'honor') === jenisHonor)
     .sort((x, y) => String(tanggalRealisasi(y)).localeCompare(String(tanggalRealisasi(x)))).map((x) => x.id)
 })
-const tutupRincian = () => router.push(b.value?.jenis === 'honor' ? '/belanja/honor' : '/belanja/daftar')
+const tutupRincian = () => router.push(/^\/belanja\/(semua|daftar|honor|arsip|massal)/.test(history.state?.back || '') ? history.state.back : '/belanja/semua')
 const history = window.history
 const posisi = computed(() => urutanLihat.value.indexOf(route.params.id))
 const idSebelum = computed(() => (posisi.value > 0 ? urutanLihat.value[posisi.value - 1] : null))
@@ -186,14 +186,14 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
     </div>
     <template v-else>
       <!-- Navigasi antartransaksi (di luar kartu transaksi) -->
-      <nav class="kartu flex items-center gap-1.5 p-1.5" aria-label="Navigasi transaksi">
-        <button class="tombol-garis px-3" title="Kembali ke halaman sebelumnya" @click="history.length > 1 ? router.back() : tutupRincian()"><Ikon nama="ArrowLeft" :ukuran="17" /> <span class="hidden sm:inline">Kembali</span></button>
+      <nav class="flex items-center gap-1.5 rounded-2xl bg-slate-800 p-1.5 shadow-md dark:bg-slate-950" aria-label="Navigasi transaksi">
+        <button class="tombol bg-white/10 px-3 text-white ring-1 ring-white/20 hover:bg-white/20" title="Kembali ke halaman sebelumnya" @click="history.length > 1 ? router.back() : tutupRincian()"><Ikon nama="ArrowLeft" :ukuran="17" /> <span class="hidden sm:inline">Kembali</span></button>
         <div class="mx-auto flex items-center gap-1.5">
-          <button class="tombol-garis px-3" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.replace(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden min-[400px]:inline">Sebelumnya</span></button>
-          <span v-if="posisi >= 0" class="angka min-w-12 text-center text-xs font-semibold text-slate-500">{{ posisi + 1 }} / {{ urutanLihat.length }}</span>
-          <button class="tombol-garis px-3" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.replace(`/belanja/lihat/${idBerikut}`)"><span class="hidden min-[400px]:inline">Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
+          <button class="tombol bg-biru px-3 text-white shadow hover:bg-blue-500 disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none" :disabled="!idSebelum" title="Transaksi sebelumnya" @click="router.replace(`/belanja/lihat/${idSebelum}`)"><Ikon nama="ChevronLeft" :ukuran="18" /> <span class="hidden min-[400px]:inline">Sebelumnya</span></button>
+          <span v-if="posisi >= 0" class="angka min-w-12 rounded-lg bg-white/10 px-2 py-1.5 text-center text-xs font-bold text-white">{{ posisi + 1 }} / {{ urutanLihat.length }}</span>
+          <button class="tombol bg-biru px-3 text-white shadow hover:bg-blue-500 disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none" :disabled="!idBerikut" title="Transaksi berikutnya" @click="router.replace(`/belanja/lihat/${idBerikut}`)"><span class="hidden min-[400px]:inline">Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="18" /></button>
         </div>
-        <button class="tombol-garis px-3" title="Tutup, kembali ke daftar" @click="tutupRincian"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Tutup</span></button>
+        <button class="tombol bg-rose-600 px-3 text-white shadow hover:bg-rose-500" title="Tutup, kembali ke daftar" @click="tutupRincian"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Tutup</span></button>
       </nav>
 
       <!-- Kepala -->
@@ -214,7 +214,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <div class="flex w-full items-baseline justify-between gap-2 border-t border-slate-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="Printer" :ukuran="17" /> Cetak Paket SPJ</button>
+          <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
           <template v-if="auth.bisa('belanja')">
             <RouterLink :to="ubahKe" class="tombol-garis"><Ikon nama="Pencil" :ukuran="17" class="text-biru" /> Ubah</RouterLink>
@@ -269,13 +269,13 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
               <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen ({{ dokumen.length }})</h2>
-              <button class="tombol-garis py-2" @click="paket = { hanya: null }"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Paket</button>
+              <button class="tombol-garis py-2" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Paket</button>
             </div>
             <div class="grid gap-2 sm:grid-cols-2">
               <button v-for="d in dokumen" :key="d.kunci" type="button" class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru dark:border-slate-700" @click="paket = { hanya: [d.kunci] }">
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="d.ikon" :ukuran="17" /></span>
                 <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (DOKUMEN[d.kunci].mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
-                <Ikon nama="Printer" :ukuran="16" class="text-slate-400" />
+                <Ikon nama="ScanEye" :ukuran="16" class="text-slate-400" />
               </button>
             </div>
             <p v-if="siplah" class="mt-3 text-xs text-slate-500">Surat pesanan, BAST dan invoice SIPLah memakai dokumen dari mitra — unggah PDF-nya di bawah.</p>

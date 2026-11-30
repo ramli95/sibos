@@ -109,7 +109,7 @@ async function excel() {
       </div>
       <div class="relative min-w-[12rem] flex-1"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama, NIP, NPWP…" /></div>
       <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-      <button class="tombol-garis" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></button>
+      <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
     </div>
     <div class="kartu flex flex-wrap items-center gap-2 p-3">
       <span class="grid h-9 w-9 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileCheck" :ukuran="17" /></span>

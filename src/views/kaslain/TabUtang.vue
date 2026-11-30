@@ -137,7 +137,7 @@ async function excel() {
       <select v-model="status" class="masukan w-auto py-2" aria-label="Status"><option value="berjalan">Belum lunas</option><option value="lunas">Lunas</option><option value="semua">Semua</option></select>
       <div class="relative min-w-[9rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama / uraian" aria-label="Cari" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
-      <button class="tombol-garis" aria-label="Cetak" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
+      <button class="tombol-garis" aria-label="Preview" title="Preview" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /></button>
       <button v-if="auth.bisa('kas_lain')" class="tombol-utama" @click="bukaForm()"><Ikon nama="Plus" :ukuran="17" /> Catat {{ ARAH[arah].label.toLowerCase() }}</button>
     </div>
 
@@ -207,7 +207,7 @@ async function excel() {
         <ul class="divide-y divide-slate-100 dark:divide-slate-800">
           <li v-for="b in u.bayar" :key="b.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(b.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(b.tanggal) }}{{ b.ket ? ` · ${b.ket}` : '' }} <span class="kode">{{ b.no_kwitansi }}</span></span></span>
-            <button class="text-slate-400 hover:text-biru" aria-label="Cetak kwitansi" @click="cetakKw(u, b)"><Ikon nama="Printer" :ukuran="16" /></button>
+            <button class="text-slate-400 hover:text-biru" aria-label="Preview kwitansi" title="Preview kwitansi" @click="cetakKw(u, b)"><Ikon nama="ScanEye" :ukuran="16" /></button>
             <button v-if="auth.bisa('kas_lain')" class="text-slate-400 hover:text-rose-600" aria-label="Batalkan pembayaran" @click="batalBayar(b)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </li>
         </ul>

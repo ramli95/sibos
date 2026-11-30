@@ -45,3 +45,26 @@ export function dataKurang(p, { rahasia = false } = {}) {
   ]
   return cek.filter(([k, , wajib]) => wajib && (p[k] === '' || p[k] == null || (typeof p[k] === 'object' && !p[k]?.tautan))).map(([, l]) => l)
 }
+
+/* ---------- Riwayat karier: SK pangkat (KP) & SK KGB ---------- */
+// Setiap SK yang pernah dicatat/diunggah disimpan di riwayat_sk (data rahasia) agar tetap bisa dilihat & dicetak.
+// { id, jenis: 'kp' | 'kgb', nomor, tanggal, tmt, golongan, mkg, berkas: { id_berkas_drive, tautan, nama }, dicatat }
+export const JENIS_SK = { kp: { label: 'SK Pangkat/Golongan/Jabatan', singkat: 'KP', ikon: 'Award' }, kgb: { label: 'SK/Pemberitahuan KGB', singkat: 'KGB', ikon: 'TrendingUp' } }
+
+const kunciSk = (x) => `${x.jenis}|${String(x.nomor || '').trim()}|${x.tmt || ''}|${x.berkas?.id_berkas_drive || ''}`
+
+/** Gabungkan SK terakhir yang sedang tercatat di data pegawai ke riwayat (tanpa duplikat) */
+export function riwayatDenganTerkini(p, mkg = null) {
+  const r = Array.isArray(p.riwayat_sk) ? [...p.riwayat_sk] : []
+  const kini = [
+    { jenis: 'kp', nomor: p.sk_kp_nomor, tanggal: p.sk_kp_tanggal, tmt: p.sk_kp_tmt, golongan: p.golongan, berkas: p.berkas_kp || null },
+    { jenis: 'kgb', nomor: p.sk_kgb_nomor, tanggal: p.sk_kgb_tanggal, tmt: p.tmt_kgb_terakhir, golongan: p.golongan, mkg, berkas: p.berkas_kgb || null },
+  ].filter((x) => x.nomor || x.berkas?.tautan)
+  for (const x of kini) {
+    const ada = r.find((y) => kunciSk(y) === kunciSk(x))
+    if (ada) continue
+    // SK yang sama (nomor & TMT sama) tetapi berkasnya baru → perbarui berkas, berkas lama tetap tercatat sebagai entri tersendiri
+    r.push({ id: `${x.jenis}-${Date.now().toString(36)}-${r.length}`, ...x, dicatat: new Date().toISOString().slice(0, 10) })
+  }
+  return r.sort((a, b) => String(b.tmt || b.tanggal || '').localeCompare(String(a.tmt || a.tanggal || '')))
+}

@@ -94,7 +94,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
         </div>
       </div>
       <p class="text-center text-xs text-slate-500">F4 tegak · kiri {{ c.portrait.kiri }} cm, sisi lain {{ c.portrait.atas }}/{{ c.portrait.kanan }}/{{ c.portrait.bawah }} cm</p>
-      <button class="tombol-utama w-full" @click="uji = true"><Ikon nama="Printer" :ukuran="17" /> Uji cetak kop di F4</button>
+      <button class="tombol-utama w-full" @click="uji = true"><Ikon nama="ScanEye" :ukuran="17" /> Preview kop F4</button>
       <p class="text-xs text-slate-500">Saat dialog cetak terbuka, pilih ukuran kertas <b>F4/Folio</b> (atau 215 × 330 mm) dan skala <b>100% / Ukuran sebenarnya</b>.</p>
     </aside>
     <JendelaUjiCetak v-if="uji" @tutup="uji = false" />

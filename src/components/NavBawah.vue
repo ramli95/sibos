@@ -16,7 +16,7 @@ const daftar = computed(() => auth.hanyaKas ? [
 ] : [
   { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', awal: '/dasbor' },
   { judul: 'RKAS', ikon: 'ClipboardList', ke: '/rkas/ringkasan', awal: '/rkas' },
-  { judul: 'Belanja', ikon: 'ShoppingCart', ke: '/belanja/daftar', awal: '/belanja' },
+  { judul: 'Belanja', ikon: 'ShoppingCart', ke: '/belanja/semua', awal: '/belanja' },
   auth.punyaPeran('bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu')
     ? { judul: 'Pegawai', ikon: 'Users', ke: '/pegawai', awal: '/pegawai' }
     : { judul: 'Rekanan', ikon: 'Store', ke: '/rekanan', awal: '/rekanan' },

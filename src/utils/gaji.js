@@ -50,8 +50,14 @@ export function dasarGaji(p, d = {}) {
 export function hitungGaji(g, aturan = ATURAN_GAJI_AWAL) {
   const a = { ...ATURAN_GAJI_AWAL, ...aturan }
   if (g.skema === 'tetap') return hitungTetap(g)
-  // CPNS menerima 80% gaji pokok; tunjangan keluarga & iuran dihitung dari 80% itu
-  const gp = g.skema === 'cpns80' ? bulat(Number(g.gaji_pokok) * 0.8) : bulat(g.gaji_pokok)
+  // CPNS: hanya komponen gaji pokok yang 80%; tunjangan & potongan lain tetap dihitung seperti biasa (perbaikan no. 5)
+  if (g.skema === 'cpns80') {
+    const r = hitungGaji({ ...g, skema: 'normal' }, aturan)
+    const gp80 = bulat(Number(g.gaji_pokok) * 0.8)
+    const selisih = r.gaji_pokok - gp80
+    return { ...r, gaji_pokok: gp80, gaji_pokok_penuh: r.gaji_pokok, kotor: r.kotor - selisih, bersih: r.bersih - selisih, seluruhnya: (r.seluruhnya ?? r.bersih) - selisih }
+  }
+  const gp = bulat(g.gaji_pokok)
   const tj_istri = g.tunj_pasangan ? bulat(gp * a.istri / 100) : 0
   const tj_anak = bulat(gp * a.anak / 100 * Math.min(Number(g.anak_tunjangan) || 0, a.anak_maks))
   const tk = tj_istri + tj_anak

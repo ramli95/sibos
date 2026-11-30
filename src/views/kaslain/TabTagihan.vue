@@ -164,7 +164,7 @@ async function excel() {
       <select v-model="saringStatus" class="masukan w-[calc(50%-0.25rem)] py-2 sm:w-auto" aria-label="Status"><option value="">Semua status</option><option value="belum-lunas">Belum lunas</option><option value="belum">Belum bayar</option><option value="sebagian">Sebagian</option><option value="lunas">Lunas</option></select>
       <div class="relative min-w-[9rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama" aria-label="Cari nama" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
-      <button class="tombol-garis" aria-label="Cetak rekap" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
+      <button class="tombol-garis" aria-label="Preview rekap" title="Preview rekap" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /></button>
       <button v-if="auth.bisa('kas_lain')" class="tombol-utama" :disabled="!posAktif.length" data-tur="kaslain-buat" @click="bukaBuat"><Ikon nama="Plus" :ukuran="17" /> Buat tagihan</button>
     </div>
 
@@ -263,7 +263,7 @@ async function excel() {
       <div v-if="baru" class="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
         <p class="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><Ikon nama="CircleCheck" :ukuran="17" /> Setoran {{ baru.no_kwitansi }} tercatat ({{ rupiah(baru.nilai) }})</p>
         <div class="flex flex-wrap gap-2">
-          <button class="tombol-garis px-3 py-1.5 text-xs" @click="cetakKw(t, baru)"><Ikon nama="Printer" :ukuran="14" class="text-biru" /> Cetak kwitansi</button>
+          <button class="tombol-garis px-3 py-1.5 text-xs" @click="cetakKw(t, baru)"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview kwitansi</button>
           <button class="tombol-garis px-3 py-1.5 text-xs" @click="bukaWa(t, baru)"><Ikon nama="MessageCircle" :ukuran="14" class="text-emerald-600" /> WA {{ t.status === 'lunas' ? 'lunas' : 'konfirmasi' }}</button>
         </div>
       </div>
@@ -289,7 +289,7 @@ async function excel() {
         <ul class="divide-y divide-slate-100 dark:divide-slate-800">
           <li v-for="s in t.setoran" :key="s.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(s.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(s.tanggal) }} · {{ CARA_BAYAR[s.cara] || s.cara }}<br class="sm:hidden" /><span class="kode"> {{ s.no_kwitansi }}</span></span></span>
-            <button class="text-slate-400 hover:text-biru" :aria-label="`Cetak kwitansi ${s.no_kwitansi}`" @click="cetakKw(t, s)"><Ikon nama="Printer" :ukuran="16" /></button>
+            <button class="text-slate-400 hover:text-biru" :aria-label="`Cetak kwitansi ${s.no_kwitansi}`" @click="cetakKw(t, s)"><Ikon nama="ScanEye" :ukuran="16" /></button>
             <button v-if="auth.bisa('kas_lain')" class="text-slate-400 hover:text-rose-600" :aria-label="`Batalkan ${s.no_kwitansi}`" @click="batalSetor(s)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </li>
         </ul>

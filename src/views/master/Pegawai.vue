@@ -13,6 +13,8 @@ import FormPegawai from './FormPegawai.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import KirimWaKas from '@/views/kaslain/KirimWaKas.vue'
 import { useGaji } from '@/stores/gaji'
+import { pakaiKasLain } from '@/views/kaslain/pakaiKasLain'
+import { rincianWa, jumlah as jumlahKas } from '@/utils/kasLain'
 import { simpanDasar } from '@/services/gaji'
 import { STATUS_AKTIF, INSTANSI, dataKurang, gajiDiSekolah } from '@/utils/pegawai'
 import { KOMPONEN_PENGHASILAN, KOMPONEN_POTONGAN } from '@/config/gaji'
@@ -102,16 +104,24 @@ async function hapus() {
 
 /* ---------- WhatsApp ke pegawai (no. 10) ---------- */
 const periodeGaji = computed(() => gaji.periode)
-function bukaWa(p) {
+const kas = pakaiKasLain()
+// Tagihan iuran (Kas Lain) yang belum lunas milik pegawai ini
+const tagihanIuran = (p) => kas.tagihan.value.filter((t) => t.status !== 'lunas' && t.sisa > 0 && (t.orang?.id === p.id || samaNama(t.orang?.nama, p)))
+const bersih = (x) => String(x || '').toLowerCase().replace(/[^a-z]/g, '')
+const samaNama = (n, p) => !!n && [namaLengkap(p), p.nama].some((x) => bersih(x) === bersih(n))
+async function bukaWa(p) {
+  if (auth.bisa('kas_lain')) await kas.muat().catch(() => {})
+  const iuran = auth.bisa('kas_lain') ? tagihanIuran(p) : []
   const kurang = dataKurang(p, { rahasia: auth.isAdmin })
   const kgb = gaji.daftarKgb.find((x) => x.p.id === p.id)
   const barisGaji = gaji.baris.find((b) => b.id === p.id)
-  const jenis = ['pegawai_data', ...(kgb?.jatuh_tempo ? ['kgb'] : []), ...(auth.isAdmin && barisGaji?.lengkap ? ['pegawai_gaji'] : [])]
+  const jenis = ['pegawai_data', ...(kgb?.jatuh_tempo ? ['kgb'] : []), ...(auth.isAdmin && barisGaji?.lengkap ? ['pegawai_gaji'] : []), ...(iuran.length ? ['tagih'] : [])]
   waPegawai.value = {
     p, jenis, awal: kurang.length ? 'pegawai_data' : kgb?.sisa != null && kgb.sisa <= 60 ? 'kgb' : jenis[jenis.length - 1],
     data: (j) => {
       const nama = namaLengkap(p)
       if (j === 'pegawai_data') return { nama, kekurangan: kurang.length ? kurang.map((x, i) => `${i + 1}. ${x}`).join('\n') : '(semua data utama sudah lengkap — mohon periksa kembali bila ada perubahan)' }
+      if (j === 'tagih') return { nama, rincian: rincianWa(iuran, kas.namaPos), sisa: rupiah(jumlahKas(iuran, 'sisa')) }
       if (j === 'kgb') return { nama, tmt: kgb ? tanggalPanjang(kgb.jatuh_tempo) : '-', gaji_baru: kgb?.gaji_pokok_baru ? rupiah(kgb.gaji_pokok_baru) : '-' }
       const [th, bl] = String(periodeGaji.value).split('-')
       const komponen = [...KOMPONEN_PENGHASILAN, ...KOMPONEN_POTONGAN].filter((k) => barisGaji?.[k.kunci])
@@ -182,7 +192,7 @@ async function ekspor() {
                 :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold', kelompok === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']"><Ikon :nama="ik" :ukuran="14" /> {{ l }}</button>
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
+        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.isAdmin">
           <RouterLink to="/impor?jenis=pegawai" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="UserPlus" :ukuran="17" /> Tambah</button>

@@ -27,7 +27,12 @@ export const JENIS_WA_PEGAWAI = {
   kgb: JENIS_WA.kgb,
   pegawai_gaji: { judul: 'Rincian Gaji', ikon: 'Wallet', warna: 'ikon-chip-sukses', ket: 'Rincian gaji yang diterima pada bulan terpilih.' },
 }
-export const SEMUA_JENIS_WA = { ...JENIS_WA, ...JENIS_WA_TRANSAKSI, ...JENIS_WA_KAS, ...JENIS_WA_PEGAWAI }
+// Akun pengguna (Perbaikan 3, no. 9): info akun baru / password direset, ditandatangani admin
+export const JENIS_WA_AKUN = {
+  akun_baru: { judul: 'Akun Baru', ikon: 'UserPlus', warna: 'ikon-chip-sukses', ket: 'Info akun SIBOS baru beserta password sementara.' },
+  akun_reset: { judul: 'Password Direset', ikon: 'KeyRound', warna: 'ikon-chip-peringatan', ket: 'Pemberitahuan password akun direset ke password sementara.' },
+}
+export const SEMUA_JENIS_WA = { ...JENIS_WA, ...JENIS_WA_TRANSAKSI, ...JENIS_WA_KAS, ...JENIS_WA_PEGAWAI, ...JENIS_WA_AKUN }
 
 export const TEMPLATE_AWAL = {
   kelengkapan: 'Assalamu\'alaikum, Yth. {nama}.\n\nMohon bantuan melengkapi dokumen SPJ Dana BOSP untuk kegiatan *{pekerjaan}* (lunas {tanggal}, {nominal}).\n\nYang masih kurang:\n{kekurangan}\n\nTerima kasih atas kerja samanya.\n{bendahara}\nBendahara Dana BOSP {sekolah}',
@@ -42,6 +47,8 @@ export const TEMPLATE_AWAL = {
   utang: 'Yth. {nama},\n\n{judul}: {uraian} tanggal {tanggal} sebesar {nominal}.\nSudah dibayar: {dibayar}\nSisa: *{sisa}*{tempo}\n{pesan}\n\nTerima kasih.\n{bendahara}\n{sekolah}',
   pegawai_data: 'Yth. {nama},\n\nUntuk kelengkapan administrasi kepegawaian dan keuangan sekolah, mohon Bapak/Ibu melengkapi data berikut:\n{kekurangan}\n\nData/berkas dapat dikirim lewat WhatsApp ini. Terima kasih.\n{bendahara}\nBendahara {sekolah}',
   pegawai_gaji: 'Yth. {nama},\n\nBerikut rincian gaji Bapak/Ibu bulan *{bulan}*:\n{rincian}\n\n*Gaji bersih: {bersih}*\n{pesan}\n\nTerima kasih.\n{bendahara}\nBendahara Gaji {sekolah}',
+  akun_baru: 'Yth. {nama},\n\nAkun SIBOS (Sistem Informasi BOSP) Bapak/Ibu sudah dibuat.\n\nAlamat: {tautan}\nUsername: *{username}*\nPassword sementara: *{password}*\nPeran: {peran}\n\nSaat login pertama, Bapak/Ibu akan diminta membuat password sendiri. Mohon tidak membagikan password kepada siapa pun.\n\nSalam,\n{admin}\nAdministrator SIBOS {sekolah}',
+  akun_reset: 'Yth. {nama},\n\nPassword akun SIBOS Bapak/Ibu telah *direset*. Password lama tidak berlaku lagi.\n\nAlamat: {tautan}\nUsername: *{username}*\nPassword sementara: *{password}*\n\nSilakan login dan buat password baru. Bila Bapak/Ibu tidak meminta reset ini, mohon segera hubungi admin.\n\nSalam,\n{admin}\nAdministrator SIBOS {sekolah}',
   kgb: 'Yth. {nama},\n\nKenaikan Gaji Berkala (KGB) Bapak/Ibu jatuh tempo pada *{tmt}*. Untuk pengusulan ke Dinas Pendidikan, mohon menyerahkan:\n1. Fotokopi SK pangkat terakhir\n2. Fotokopi SK KGB terakhir\n3. Fotokopi SKP/penilaian kinerja terakhir\n\nTerima kasih.\n{bendahara}\nBendahara Gaji {sekolah}',
 }
 
@@ -54,6 +61,8 @@ export const ISIAN_WA = {
   pegawai_data: ['nama', 'kekurangan', 'bendahara', 'sekolah'],
   pegawai_gaji: ['nama', 'bulan', 'rincian', 'bersih', 'pesan', 'bendahara', 'sekolah'],
   tagih: ['nama', 'rincian', 'sisa', 'pesan', 'bendahara', 'sekolah'],
+  akun_baru: ['nama', 'tautan', 'username', 'password', 'peran', 'admin', 'sekolah'],
+  akun_reset: ['nama', 'tautan', 'username', 'password', 'admin', 'sekolah'],
   setoran: ['nama', 'pos', 'periode', 'nominal', 'tanggal', 'kwitansi', 'sisa', 'bendahara', 'sekolah'],
   lunas: ['nama', 'pos', 'periode', 'nominal', 'tanggal', 'kwitansi', 'bendahara', 'sekolah'],
   utang: ['nama', 'judul', 'uraian', 'tanggal', 'nominal', 'dibayar', 'sisa', 'tempo', 'pesan', 'bendahara', 'sekolah'],

@@ -148,7 +148,7 @@ async function simpanPola() {
         <div class="relative min-w-[13rem] flex-1"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nomor, perihal, tujuan…" /></div>
         <select v-model="jenis" class="masukan w-auto py-2.5" aria-label="Jenis surat"><option value="">Semua jenis</option><option v-for="j in jenisAda" :key="j" :value="j">{{ JENIS_AGENDA[j] || j }}</option></select>
         <select v-model="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option value="">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
-        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak / Unduh</span></button>
+        <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
       </div>
       <div v-if="memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat agenda…</div>
       <div v-else-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">

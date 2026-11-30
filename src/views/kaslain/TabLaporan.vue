@@ -95,7 +95,7 @@ async function excel(apa) {
         <span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip"><Ikon nama="Sheet" :ukuran="17" /></span>
         <h2 class="min-w-0 flex-1 font-bold">Rekap semua pos · {{ r.judul }}</h2>
         <button class="tombol-garis px-3 py-1.5 text-xs" aria-label="Excel rekap" @click="excel('rekap')"><Ikon nama="FileSpreadsheet" :ukuran="15" class="text-emerald-600" /></button>
-        <button class="tombol-utama px-3 py-1.5 text-xs" @click="cetak = 'rekap'"><Ikon nama="Printer" :ukuran="15" /> Cetak</button>
+        <button class="tombol-utama px-3 py-1.5 text-xs" @click="cetak = 'rekap'"><Ikon nama="ScanEye" :ukuran="15" /> Preview</button>
       </header>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[40rem] text-sm">
@@ -124,7 +124,7 @@ async function excel(apa) {
         <p v-if="bukuCetak" class="text-sm"><span class="angka font-semibold">{{ bukuCetak.baris.length }}</span> transaksi · saldo akhir <b class="angka">{{ rupiah(bukuCetak.akhir) }}</b></p>
         <div class="flex gap-2">
           <button class="tombol-garis flex-1" :disabled="!bukuCetak" @click="excel('buku')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>
-          <button class="tombol-utama flex-1" :disabled="!bukuCetak" @click="cetak = 'buku'"><Ikon nama="Printer" :ukuran="16" /> Cetak</button>
+          <button class="tombol-utama flex-1" :disabled="!bukuCetak" @click="cetak = 'buku'"><Ikon nama="ScanEye" :ukuran="16" /> Preview</button>
         </div>
       </section>
 
@@ -136,7 +136,7 @@ async function excel(apa) {
         <p v-if="posMatriks" class="text-sm"><span class="angka font-semibold">{{ matriks.length }}</span> orang · terkumpul <b class="angka">{{ rupiah(jumlah(matriks, 'dibayar')) }}</b> · sisa <b class="angka text-rose-600">{{ rupiah(jumlah(matriks, 'sisa')) }}</b></p>
         <div class="flex gap-2">
           <button class="tombol-garis flex-1" :disabled="!matriks.length" @click="excel('matriks')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>
-          <button class="tombol-utama flex-1" :disabled="!matriks.length" @click="cetak = 'matriks'"><Ikon nama="Printer" :ukuran="16" /> Cetak</button>
+          <button class="tombol-utama flex-1" :disabled="!matriks.length" @click="cetak = 'matriks'"><Ikon nama="ScanEye" :ukuran="16" /> Preview</button>
         </div>
       </section>
     </div>

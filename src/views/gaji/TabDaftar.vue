@@ -98,7 +98,7 @@ async function excel() {
         <button v-if="!gaji.terkunci" class="tombol-garis" :disabled="sibuk || !gaji.baris.length" @click="kunci"><Ikon nama="Lock" :ukuran="16" class="text-[#22A08D]" /> Simpan bulan ini</button>
         <button v-else class="tombol-garis" :disabled="sibuk" @click="lepas"><Ikon nama="LockOpen" :ukuran="16" class="text-amber-500" /> Buka kembali</button>
         <button class="tombol-garis" :disabled="!gaji.baris.length" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>
-        <button class="tombol-utama" :disabled="!gaji.baris.length" @click="cetak = true" data-tur="gaji-cetak"><Ikon nama="Printer" :ukuran="16" /> Cetak F4</button>
+        <button class="tombol-utama" :disabled="!gaji.baris.length" @click="cetak = true" data-tur="gaji-cetak"><Ikon nama="ScanEye" :ukuran="16" /> Preview F4</button>
       </div>
     </div>
 

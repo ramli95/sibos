@@ -149,7 +149,7 @@ const rincian = ref(false)
           <p class="text-xs text-slate-500">{{ tanggalPanjang(s.tanggal) }} · gaji {{ namaBulan(s.periode) }} · {{ (KEPERLUAN_SKPG.find((k) => k.kunci === s.keperluan)?.judul) || s.keperluan_lain || '-' }}</p>
         </div>
         <div class="flex gap-2">
-          <button class="tombol-garis" @click="cetak = s"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</button>
+          <button class="tombol-garis" @click="cetak = s"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
           <button class="tombol-garis text-rose-600" :aria-label="`Hapus ${s.nomor}`" @click="hapus(s)"><Ikon nama="Trash2" :ukuran="16" /></button>
         </div>
       </div>

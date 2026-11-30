@@ -13,6 +13,8 @@ import { kelengkapan, persenLengkap } from '@/utils/belanja'
 import { rupiah, tanggalPanjang, keIso } from '@/utils/format'
 import { formatWa } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
+import EditorWa from '@/components/EditorWa.vue'
+import TombolWa from '@/components/TombolWa.vue'
 
 const wa = pakaiWa()
 const belanja = useBelanja()
@@ -148,7 +150,7 @@ async function kirimBerikut() {
             <option value="">Ganti tujuan…</option><option v-for="o in opsiTujuan" :key="o.k" :value="o.k">{{ o.label }}</option>
           </select>
           <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="lihat(x)"><Ikon nama="Eye" :ukuran="15" class="text-biru" /> Pesan</button>
-          <button class="tombol bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-700" @click="kirimSatu(x)"><Ikon nama="Send" :ukuran="15" /> Kirim</button>
+          <TombolWa kecil label="Kirim" @click="kirimSatu(x)" />
         </li>
       </ul>
     </section>
@@ -156,16 +158,16 @@ async function kirimBerikut() {
     <!-- Pratinjau pesan -->
     <Teleport to="body">
       <div v-if="buka" class="fixed inset-0 z-[70] grid place-items-end bg-slate-900/40 p-0 sm:place-items-center sm:p-4" @click.self="buka = null">
-        <div class="w-full max-w-lg rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-slate-900">
+        <div class="max-h-[94dvh] w-full max-w-lg overflow-y-auto lg:max-w-5xl rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-slate-900">
           <div class="mb-3 flex items-center gap-3">
-            <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Ikon nama="MessageCircle" :ukuran="19" /></span>
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#25D366] text-white"><Ikon nama="MessageCircle" :ukuran="19" /></span>
             <div class="min-w-0 flex-1"><p class="truncate font-bold">{{ buka.nama || 'Pilih kontak di WhatsApp' }}</p><p class="text-xs text-slate-500">{{ nomorWa(buka.no) ? formatWa(nomorWa(buka.no)) : 'Nomor belum ada — WhatsApp akan meminta Bapak memilih kontak' }}</p></div>
             <button class="text-slate-400" aria-label="Tutup" @click="buka = null"><Ikon nama="X" :ukuran="20" /></button>
           </div>
-          <textarea v-model="draf" rows="11" class="masukan text-sm" aria-label="Isi pesan" />
+          <EditorWa v-model="draf" :nama="buka.nama" />
           <div class="mt-3 flex justify-end gap-2">
             <button class="tombol-garis" @click="buka = null">Batal</button>
-            <button class="tombol bg-emerald-600 text-white hover:bg-emerald-700" @click="kirimSatu(buka, draf); buka = null"><Ikon nama="Send" :ukuran="17" /> Buka WhatsApp</button>
+            <TombolWa label="Kirim lewat WhatsApp" @click="kirimSatu(buka, draf); buka = null" />
           </div>
         </div>
       </div>

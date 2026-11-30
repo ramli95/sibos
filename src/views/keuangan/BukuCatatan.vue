@@ -93,7 +93,7 @@ async function excel() {
       <select v-model.number="tahun" class="masukan w-auto py-2" aria-label="Tahun"><option v-for="t in ta.daftar" :key="t" :value="t">{{ t }}</option></select>
       <div class="relative min-w-[10rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari uraian" aria-label="Cari catatan" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
-      <button v-if="props.bisaCetak" class="tombol-garis" aria-label="Cetak" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
+      <button v-if="props.bisaCetak" class="tombol-garis" aria-label="Preview" title="Preview" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /></button>
       <button v-if="props.bisaUbah" class="tombol-utama" @click="baru"><Ikon nama="Plus" :ukuran="17" /> Catat</button>
     </div>
 

@@ -64,7 +64,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
       <!-- Pengaturan cetak -->
       <section class="kartu space-y-4 p-4 sm:p-5" data-tur="poster-atur">
         <div class="flex items-center gap-3">
-          <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Printer" :ukuran="19" /></span>
+          <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ScanEye" :ukuran="19" /></span>
           <div><h2 class="font-bold">Cetak poster F4</h2><p class="text-xs text-slate-500">Tegak, Times New Roman, kop sekolah · per {{ tanggalPanjang(tanggal) }}</p></div>
         </div>
         <div>
@@ -82,7 +82,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
           Dana tersedia <b class="angka">{{ rupiah(r.danaTersedia) }}</b> · digunakan <b class="angka">{{ rupiah(r.realisasi) }}</b> ({{ persen(r.persen, 1) }}).
           Penerimaan diambil dari Buku Kas (penerimaan dana & saldo awal); realisasi dari belanja Lunas.
         </div>
-        <button class="tombol-utama w-full" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" /> Pratinjau & cetak poster</button>
+        <button class="tombol-utama w-full" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" /> Preview poster</button>
       </section>
     </div>
 

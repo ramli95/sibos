@@ -158,7 +158,7 @@ async function impor(e) {
           </div>
           <div class="flex flex-wrap gap-2">
             <template v-if="!ubah">
-              <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak / Unduh</button>
+              <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button>
               <template v-if="auth.isAdmin">
                 <label class="tombol-garis cursor-pointer"><Ikon nama="FileUp" :ukuran="16" class="text-biru" /> Impor<input type="file" accept=".xlsx,.csv" class="sr-only" @change="impor" /></label>
                 <button class="tombol-utama" @click="mulaiUbah"><Ikon nama="Pencil" :ukuran="16" /> Ubah</button>
