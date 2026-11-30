@@ -1,6 +1,6 @@
 <script setup>
 import { konfirmasi } from '@/utils/konfirmasi'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { PERAN, SEMUA_PERAN } from '@/config/peran'
 import { modePratinjau } from '@/services/supabase'
 import { daftarPengguna, buatPengguna, ubahPeran } from '@/services/pengguna'
@@ -8,6 +8,8 @@ import { panggilFungsi } from '@/services/basisdata'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useAuth } from '@/stores/auth'
 import Ikon from '@/components/Ikon.vue'
+import { muatPegawai } from '@/services/master'
+import { formatNip } from '@/utils/validasi'
 
 const notif = useNotifikasi()
 const auth = useAuth()
@@ -15,7 +17,19 @@ const daftar = ref([])
 const memuat = ref(true)
 const formTerbuka = ref(false)
 const hasilAkun = ref(null)
-const f = reactive({ nama: '', username: '', email: '', nip: '', peran: ['tim_bos'] })
+const f = reactive({ nama: '', username: '', email: '', nip: '', peran: ['tim_bos'], id_pegawai: '' })
+
+/* ---------- Sinkron dengan Data Pegawai (no. 16–17) ---------- */
+const pegawai = ref([])
+const namaGelar = (p) => [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? `, ${p.gelar}` : '')
+const pegawaiDari = (u) => pegawai.value.find((p) => p.id === u.id_pegawai) || (u.nip ? pegawai.value.find((p) => p.nip && p.nip === u.nip) : null)
+const belumPunyaAkun = computed(() => pegawai.value.filter((p) => p.aktif !== false && !daftar.value.some((u) => pegawaiDari(u)?.id === p.id)))
+function pilihPegawai(id) {
+  const p = pegawai.value.find((x) => x.id === id)
+  if (!p) return
+  const usr = String(p.nama || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, '').trim().split(/\s+/)
+  Object.assign(f, { nama: namaGelar(p), nip: p.nip || '', email: f.email || p.email || '', username: f.username || (usr.length > 1 ? `${usr[0]}.${usr[usr.length - 1]}` : usr[0] || ''), id_pegawai: p.id })
+}
 
 const CONTOH = [
   { uid: 'pratinjau', nama: 'Ramli, S.Pd., M.Pd., Gr.', username: 'ramli', email: 'ramli51@guru.sma.belajar.id', peran: ['bendahara'], aktif: true },
@@ -24,7 +38,9 @@ const CONTOH = [
 
 async function muat() {
   memuat.value = true
-  try { daftar.value = modePratinjau ? CONTOH : await daftarPengguna() } finally { memuat.value = false }
+  try {
+    ;[daftar.value, pegawai.value] = await Promise.all([modePratinjau ? CONTOH : daftarPengguna(), modePratinjau ? [] : muatPegawai({ denganRahasia: false }).catch(() => [])])
+  } finally { memuat.value = false }
 }
 onMounted(muat)
 
@@ -33,7 +49,7 @@ async function simpan() {
   if (modePratinjau) return notif.kabari('Mode Pratinjau: akun tidak disimpan.', 'info')
   try {
     hasilAkun.value = await buatPengguna({ ...f })
-    Object.assign(f, { nama: '', username: '', email: '', nip: '', peran: ['tim_bos'] })
+    Object.assign(f, { nama: '', username: '', email: '', nip: '', peran: ['tim_bos'], id_pegawai: '' })
     formTerbuka.value = false
     await muat()
   } catch (e) { notif.kabari(e.message, 'galat') }
@@ -96,7 +112,7 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
     <!-- Daftar pengguna -->
     <section class="kartu overflow-hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-700">
-        <h3 class="flex items-center gap-2.5 font-bold">
+        <h3 class="flex items-center gap-2.5 font-bold" :title="'Peran: ' + SEMUA_PERAN.map((k) => PERAN[k].label).join(', ')">
           <span class="grid h-8 w-8 place-items-center rounded-lg bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon nama="UsersRound" :ukuran="17" /></span>
           Pengguna & Peran
         </h3>
@@ -104,6 +120,14 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
       </div>
 
       <form v-if="formTerbuka" class="grid gap-3 border-b border-slate-200 bg-slate-50 p-5 sm:grid-cols-2 dark:border-slate-700 dark:bg-slate-900/40" @submit.prevent="simpan">
+        <div class="sm:col-span-2">
+          <label class="label" for="ppg">Ambil dari Data Pegawai</label>
+          <select id="ppg" class="masukan" :value="f.id_pegawai" @change="pilihPegawai($event.target.value)">
+            <option value="">— Bukan pegawai / isi manual (mis. Komite) —</option>
+            <option v-for="p in belumPunyaAkun" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ` · ${p.jabatan}` : '' }}</option>
+          </select>
+          <p class="mt-1 text-xs text-slate-500">Nama, NIP, dan email terisi dari Data Pegawai dan akun tertaut ke pegawai tersebut. {{ belumPunyaAkun.length }} pegawai aktif belum punya akun.</p>
+        </div>
         <div><label class="label" for="pn">Nama lengkap & gelar</label><input id="pn" v-model="f.nama" class="masukan" required /></div>
         <div><label class="label" for="pu">Username</label><input id="pu" v-model="f.username" class="masukan" autocapitalize="none" required placeholder="huruf kecil, mis. warham" /></div>
         <div><label class="label" for="pe">Email (opsional, untuk lupa password)</label><input id="pe" v-model="f.email" type="email" class="masukan" /></div>
@@ -118,6 +142,9 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
             </label>
           </div>
         </fieldset>
+        <ul v-if="f.peran.some((k) => PERAN[k].ket)" class="space-y-1 text-xs text-slate-600 sm:col-span-2 dark:text-slate-300">
+          <li v-for="k in f.peran.filter((x) => PERAN[x].ket)" :key="k" class="flex gap-1.5"><Ikon :nama="PERAN[k].ikon" :ukuran="13" class="mt-0.5 shrink-0 text-biru" /><span><b>{{ PERAN[k].label }}:</b> {{ PERAN[k].ket }}</span></li>
+        </ul>
         <div class="flex gap-2 sm:col-span-2">
           <button class="tombol-utama"><Ikon nama="UserPlus" :ukuran="17" /> Buat akun</button>
           <button type="button" class="tombol-garis" @click="formTerbuka = false">Batal</button>
@@ -132,6 +159,8 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
             <p class="font-semibold">{{ p.nama }}</p>
             <p class="text-xs text-slate-500">@{{ p.username }}<template v-if="p.email"> · {{ p.email }}</template>
               <span v-if="p.wajib_ganti_password" class="ml-1 text-amber-600">· belum login pertama</span></p>
+            <p class="mt-0.5 flex items-center gap-1 text-xs" :class="pegawaiDari(p) ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
+              <Ikon :nama="pegawaiDari(p) ? 'Link' : 'Unlink'" :ukuran="12" /> {{ pegawaiDari(p) ? `Data Pegawai: ${pegawaiDari(p).jabatan || pegawaiDari(p).status_kepegawaian}` : 'Tidak tertaut ke Data Pegawai' }}</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button v-for="k in SEMUA_PERAN" :key="k" type="button" @click="alihPeran(p, k)" :title="k === 'bendahara' ? 'Dialihkan lewat Serah Terima' : 'Klik untuk memberi/mencabut peran'"

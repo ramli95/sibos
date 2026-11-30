@@ -165,7 +165,7 @@ async function excel() {
       <div class="relative min-w-[9rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama" aria-label="Cari nama" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
       <button class="tombol-garis" aria-label="Cetak rekap" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
-      <button v-if="auth.isAdmin" class="tombol-utama" :disabled="!posAktif.length" data-tur="kaslain-buat" @click="bukaBuat"><Ikon nama="Plus" :ukuran="17" /> Buat tagihan</button>
+      <button v-if="auth.bisa('kas_lain')" class="tombol-utama" :disabled="!posAktif.length" data-tur="kaslain-buat" @click="bukaBuat"><Ikon nama="Plus" :ukuran="17" /> Buat tagihan</button>
     </div>
 
     <!-- Ringkasan -->
@@ -194,7 +194,7 @@ async function excel() {
               <span :class="['lencana', x.lewat ? 'bg-rose-600 text-white' : STATUS[x.status].kelas]">{{ x.lewat ? 'Lewat tempo' : STATUS[x.status].label }}</span>
             </span>
           </button>
-          <template v-if="auth.isAdmin">
+          <template v-if="auth.bisa('kas_lain')">
             <button class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/30" :aria-label="`WhatsApp ${x.orang?.nama}`" @click="bukaWa(x)"><Ikon nama="MessageCircle" :ukuran="17" /></button>
             <button v-if="x.status !== 'lunas'" class="hidden shrink-0 items-center gap-1 rounded-xl bg-biru px-3 py-2 text-xs font-semibold text-white sm:flex" @click="buka(x)"><Ikon nama="HandCoins" :ukuran="14" /> Setor</button>
           </template>
@@ -269,7 +269,7 @@ async function excel() {
       </div>
 
       <!-- Catat setoran -->
-      <div v-if="auth.isAdmin && t.status !== 'lunas'" class="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700" data-tur="kaslain-setor">
+      <div v-if="auth.bisa('kas_lain') && t.status !== 'lunas'" class="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700" data-tur="kaslain-setor">
         <p class="flex items-center gap-2 text-sm font-bold"><Ikon nama="HandCoins" :ukuran="16" class="text-biru" /> Catat setoran</p>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label" for="s-tgl">Tanggal</label><input id="s-tgl" v-model="fs.tanggal" type="date" class="masukan" /></div>
@@ -290,7 +290,7 @@ async function excel() {
           <li v-for="s in t.setoran" :key="s.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(s.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(s.tanggal) }} · {{ CARA_BAYAR[s.cara] || s.cara }}<br class="sm:hidden" /><span class="kode"> {{ s.no_kwitansi }}</span></span></span>
             <button class="text-slate-400 hover:text-biru" :aria-label="`Cetak kwitansi ${s.no_kwitansi}`" @click="cetakKw(t, s)"><Ikon nama="Printer" :ukuran="16" /></button>
-            <button v-if="auth.isAdmin" class="text-slate-400 hover:text-rose-600" :aria-label="`Batalkan ${s.no_kwitansi}`" @click="batalSetor(s)"><Ikon nama="Trash2" :ukuran="16" /></button>
+            <button v-if="auth.bisa('kas_lain')" class="text-slate-400 hover:text-rose-600" :aria-label="`Batalkan ${s.no_kwitansi}`" @click="batalSetor(s)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </li>
         </ul>
       </div>
@@ -307,7 +307,7 @@ async function excel() {
         <div class="flex justify-end gap-2"><button class="tombol-garis" @click="ubahT = false">Batal</button><button class="tombol-utama" @click="simpanUbah"><Ikon nama="Save" :ukuran="16" /> Simpan</button></div>
       </div>
 
-      <template v-if="auth.isAdmin" #kaki>
+      <template v-if="auth.bisa('kas_lain')" #kaki>
         <button class="tombol-garis mr-auto text-rose-600" aria-label="Hapus tagihan" @click="hapus"><Ikon nama="Trash2" :ukuran="16" /></button>
         <button class="tombol-garis" @click="ubahT = !ubahT"><Ikon nama="Pencil" :ukuran="16" class="text-biru" /> Ubah</button>
         <button class="tombol-utama !bg-emerald-600" @click="bukaWa(t)"><Ikon nama="MessageCircle" :ukuran="16" /> WhatsApp</button>

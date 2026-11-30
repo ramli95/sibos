@@ -15,6 +15,8 @@ import { rupiah, tanggalPanjang } from '@/utils/format'
 import { formatNip } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { MKG_MAKS } from '@/utils/pegawai'
 import GridStat from '@/components/GridStat.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPengantarKgb from '@/components/cetak/DokPengantarKgb.vue'
@@ -23,6 +25,7 @@ const gaji = useGaji()
 const notif = useNotifikasi()
 const saring = ref('semua')
 const pilih = ref(new Set())
+const lihatBerkas = ref(null)
 
 const hitung = (k) => gaji.daftarKgb.filter((x) => x.st.kunci === k).length
 const statistik = computed(() => [
@@ -121,9 +124,18 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
           <p v-if="x.gaji_pokok_baru" class="text-xs">GP <span class="angka">{{ rupiah(x.gaji_pokok_lama) }}</span> → <b class="angka text-emerald-700 dark:text-emerald-400">{{ rupiah(x.gaji_pokok_baru) }}</b> <span class="text-slate-500">(MKG {{ x.mkg_baru }})</span></p>
         </div>
         <span :class="['lencana', x.st.lencana]"><Ikon :nama="x.st.ikon" :ukuran="13" /> {{ x.st.label }}</span>
+        <div class="flex gap-1">
+          <button v-for="[k, j] in [['berkas_kp', 'SK KP'], ['berkas_kgb', 'SK KGB']]" :key="k" type="button" :disabled="!x.p[k]?.tautan"
+                  :class="['tombol-garis px-2.5 py-1.5 text-xs', !x.p[k]?.tautan && 'opacity-50']" :title="x.p[k]?.tautan ? `Lihat & cetak ${j} terakhir` : `${j} terakhir belum diunggah (Data Pegawai → Kepegawaian)`"
+                  @click="lihatBerkas = { b: x.p[k], j: `${j} terakhir · ${namaLengkap(x.p)}` }"><Ikon nama="FileText" :ukuran="14" class="text-biru" /> {{ j }}</button>
+        </div>
         <button class="tombol-garis" :disabled="!x.p.golongan" @click="bukaSk(x)"><Ikon nama="BadgeCheck" :ukuran="16" class="text-[#22A08D]" /> Catat SK</button>
       </div>
       <p v-if="!daftar.length" class="kartu p-8 text-center text-sm text-slate-500">Tidak ada pegawai pada saringan ini.</p>
+      <details v-if="gaji.kgbMentok.length" class="kartu p-4 text-sm">
+        <summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300"><Ikon nama="Flag" :ukuran="15" class="mr-1 inline text-slate-400" /> {{ gaji.kgbMentok.length }} pegawai sudah mencapai MKG maksimal ({{ MKG_MAKS }} tahun) — tidak ada KGB lagi</summary>
+        <ul class="mt-2 space-y-1 text-slate-600 dark:text-slate-300"><li v-for="x in gaji.kgbMentok" :key="x.p.id">{{ namaLengkap(x.p) }} · {{ x.p.golongan }} · MKG {{ x.g.mkg }}</li></ul>
+      </details>
     </div>
 
     <section v-if="riwayat.length" class="space-y-2">
@@ -160,8 +172,14 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
         </div>
         <div><label class="label" for="kg-b">Berkas yang dilampirkan (satu per baris)</label><textarea id="kg-b" v-model="u.berkas" rows="4" class="masukan text-sm" /></div>
         <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-700">
-          <li v-for="x in terpilih" :key="x.p.id" class="flex justify-between gap-3 p-2.5"><span>{{ namaLengkap(x.p) }} <span class="text-xs text-slate-500">{{ x.p.golongan }}</span></span><span class="text-xs">{{ tanggalPanjang(x.jatuh_tempo) }}</span></li>
+          <li v-for="x in terpilih" :key="x.p.id" class="flex flex-wrap items-center justify-between gap-2 p-2.5"><span>{{ namaLengkap(x.p) }} <span class="text-xs text-slate-500">{{ x.p.golongan }} · {{ tanggalPanjang(x.jatuh_tempo) }}</span></span>
+            <span class="flex gap-1">
+              <button v-for="[k, j] in [['berkas_kp', 'SK KP'], ['berkas_kgb', 'SK KGB']]" :key="k" type="button" :disabled="!x.p[k]?.tautan"
+                      :class="['lencana px-2 py-1', x.p[k]?.tautan ? 'bg-blue-50 text-biru hover:bg-blue-100 dark:bg-blue-950/40' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40']"
+                      @click="lihatBerkas = { b: x.p[k], j: `${j} terakhir · ${namaLengkap(x.p)}` }"><Ikon :nama="x.p[k]?.tautan ? 'FileText' : 'FileX'" :ukuran="12" /> {{ j }}{{ x.p[k]?.tautan ? '' : ' belum ada' }}</button>
+            </span></li>
         </ul>
+        <p class="text-xs text-slate-500">Usulan KGB wajib melampirkan SK KP & SK KGB terakhir. Klik untuk melihat lalu cetak dari pratinjau. Berkas diunggah di Data Pegawai → Kepegawaian.</p>
       </div>
       <template #kaki>
         <button class="tombol-utama" :disabled="menyimpan || !u.tanggal" @click="simpanUsulan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Printer'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan & cetak</button>
@@ -194,5 +212,6 @@ const riwayat = computed(() => [...gaji.kgb].sort((a, b) => String(b.tanggal || 
         <DokPengantarKgb :profil="profil" :u="cetak" :kepsek="pejabat('kepala_sekolah', cetak.tanggal)" />
       </template>
     </CetakSurat>
+    <PratinjauDrive v-if="lihatBerkas" :berkas="lihatBerkas.b" :judul="lihatBerkas.j" @tutup="lihatBerkas = null" />
   </div>
 </template>

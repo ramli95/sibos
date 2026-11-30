@@ -22,7 +22,7 @@ const nama = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '………�
       <td v-for="(s, i) in kolom" :key="i" :style="{ width: lebar }"><span v-if="s" :class="s !== kanan && 'tak-terlihat'">{{ tempat }}, {{ tanggalPanjang(tanggal) }}</span></td>
     </tr>
     <tr>
-      <td v-for="(s, i) in kolom" :key="i" class="label"><template v-if="s">{{ s.label }}</template></td>
+      <td v-for="(s, i) in kolom" :key="i" class="jabatan-ttd"><template v-if="s">{{ s.label }}</template></td>
     </tr>
     <tr>
       <td v-for="(s, i) in kolom" :key="i"><div v-if="s" class="ruang"><img v-if="gambar && s.pejabat?.tanda_tangan" :src="s.pejabat.tanda_tangan" alt="" /></div></td>
@@ -42,7 +42,7 @@ const nama = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '………�
 <style scoped>
 .ttd { width: 100%; table-layout: fixed; margin-top: 0.8cm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
 .ttd td { vertical-align: top; padding-left: 1.6cm; } /* ruang stempel di kiri tanda tangan */
-.ttd td.label { white-space: pre-line; }
+.ttd td.jabatan-ttd { white-space: pre-line; } /* jangan pakai kelas "label" (kelas formulir global: display block) */
 .nama { white-space: nowrap; }
 .tak-terlihat { visibility: hidden; }
 .ruang { height: 2.1cm; position: relative; }

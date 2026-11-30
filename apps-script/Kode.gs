@@ -6,6 +6,8 @@
  * v10 (Des 2026): database pindah dari Firebase ke Supabase. Reset password kini di SIBOS (fungsi database),
  *   notifikasi push dihapus. Kunci rahasia Supabase disimpan di Script Properties: SUPABASE_KUNCI_RAHASIA.
  *   Cadangan harian juga menjaga proyek Supabase gratis tetap aktif (tidak "tertidur").
+ * v11 (Gelombang 2): Bendahara Pembantu & Bendahara Kas boleh mengunggah berkas; pengingat KGB melewati pegawai
+ *   nonaktif, guru bantu instansi lain, dan yang sudah mencapai MKG maksimal (32 tahun).
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -15,7 +17,8 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 10;
+const VERSI = 11;
+const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
 const POLA_WAKTU = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
@@ -85,7 +88,7 @@ function wajibAdmin(p) {
 /* ======================= UNGGAH BERKAS ======================= */
 
 function unggah(m, p) {
-  const boleh = ['bendahara', 'tim_bos', 'pengurus_barang'];
+  const boleh = ['bendahara', 'bendahara_pembantu', 'bendahara_kas', 'tim_bos', 'pengurus_barang'];
   if (!p.peran.some(function (x) { return boleh.indexOf(x) >= 0; })) throw new Error('Peran Anda tidak diizinkan mengunggah berkas.');
   if (!m.base64 || !m.nama) throw new Error('Berkas kosong.');
   const jalur = (m.jalur || []).map(function (s) { return String(s).replace(/[\\/]/g, '-').trim(); }).filter(String);
@@ -133,9 +136,15 @@ function pengingatKgb(paksa) {
   const status = bacaDok('sistem/kgb') || {};
   const sudah = status.dikabari || {};
   const docs = ambilKoleksi('pegawai').map(function (x) { const d = x.data; d.id = x.id; return d; });
+  const dasar = {};
+  ambilKoleksi('gaji_dasar').forEach(function (x) { dasar[x.id] = x.data || {}; });
   const daftar = [];
   docs.forEach(function (p) {
     if (p.aktif === false || ['PNS', 'PPPK'].indexOf(p.status_kepegawaian) < 0 || !p.tmt_kgb_terakhir) return;
+    if (p.status_aktif && p.status_aktif !== 'aktif' && (!p.tanggal_nonaktif || hariIni >= p.tanggal_nonaktif)) return; // pensiun/pindah/meninggal
+    if ((p.instansi_induk || 'pemkot') !== 'pemkot') return; // guru bantu: KGB diurus instansi induk
+    const mkg = dasar[p.id] && dasar[p.id].mkg;
+    if (mkg !== undefined && mkg !== null && mkg !== '' && Number(mkg) + 2 > MKG_MAKS) return; // KGB sudah maksimal
     const t = String(p.tmt_kgb_terakhir).slice(0, 10).split('-');
     if (t.length !== 3) return;
     const jatuh = (Number(t[0]) + 2) + '-' + t[1] + '-' + t[2];

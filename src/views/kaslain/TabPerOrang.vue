@@ -88,7 +88,7 @@ async function excel() {
           <select v-if="daftarTahun.length > 1" v-model="tahun" class="masukan w-auto py-2" aria-label="Tahun"><option value="">Semua tahun</option><option v-for="t in daftarTahun" :key="t" :value="t">{{ t }}</option></select>
           <button class="tombol-garis" aria-label="Excel" :disabled="!tgh.length" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
           <button class="tombol-garis" :disabled="!tgh.length" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak</button>
-          <button v-if="auth.isAdmin" class="tombol-utama !bg-emerald-600" :disabled="!o.sisa" @click="wa = true"><Ikon nama="MessageCircle" :ukuran="17" /> WA tagihan</button>
+          <button v-if="auth.bisa('kas_lain')" class="tombol-utama !bg-emerald-600" :disabled="!o.sisa" @click="wa = true"><Ikon nama="MessageCircle" :ukuran="17" /> WA tagihan</button>
         </div>
       </div>
 

@@ -106,7 +106,7 @@ async function unduhPdf() {
           </button>
         </div>
         <button v-if="props.excel" class="tb-bilah bg-emerald-600 text-white hover:bg-emerald-700" @click="emit('excel')"><Ikon nama="FileSpreadsheet" :ukuran="17" /> <span class="hidden sm:inline">Excel</span></button>
-        <button v-if="auth.isAdmin" class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk" title="Simpan PDF ke Google Drive sekolah" @click="simpanDrive">
+        <button v-if="auth.bisa('belanja')" class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk" title="Simpan PDF ke Google Drive sekolah" @click="simpanDrive">
           <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="sibuk === 'drive' && 'animate-spin'" /> <span class="hidden lg:inline">Simpan ke Drive</span>
         </button>
         <button class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk" @click="unduhPdf">

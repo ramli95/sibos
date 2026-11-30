@@ -25,7 +25,7 @@ const bahan = ref({ pegawai: [], rekanan: [], orangLuar: [] })
 onMounted(async () => {
   document.body.style.overflow = 'hidden'
   await wa.muat().catch(() => {})
-  bahan.value = await muatBahan({ rahasia: auth.isAdmin }).catch(() => bahan.value)
+  bahan.value = await muatBahan({ rahasia: auth.bisa('belanja') }).catch(() => bahan.value)
 })
 onBeforeUnmount(() => { document.body.style.overflow = '' })
 
@@ -140,7 +140,7 @@ const riwayat = computed(() => wa.riwayat.value.filter((x) => String(x.ref || ''
                 <input v-model="manual.no" class="masukan kode py-2" inputmode="tel" placeholder="08…" aria-label="Nomor WhatsApp" />
               </div>
             </div>
-            <div v-if="auth.isAdmin" class="mt-2">
+            <div v-if="auth.bisa('belanja')" class="mt-2">
               <button v-if="!ubahPa" class="text-xs font-semibold text-biru hover:underline" @click="ubahPa = true"><Ikon nama="UserCheck" :ukuran="13" class="inline" /> {{ props.b.pengguna_anggaran?.nama ? 'Ganti pengguna anggaran' : 'Tetapkan pengguna anggaran (penanggung jawab kegiatan)' }}</button>
               <select v-else class="masukan py-2 text-sm" aria-label="Pengguna anggaran" @change="setPa($event.target.value)">
                 <option value="">Pilih pegawai…</option><option v-for="p in bahan.pegawai.filter((x) => x.aktif !== false)" :key="p.id" :value="p.id">{{ p.nama }}{{ p.jabatan ? ` — ${p.jabatan}` : '' }}</option>

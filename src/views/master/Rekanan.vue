@@ -31,7 +31,7 @@ async function muat() {
   memuat.value = true
   try {
     if (modePratinjau) { daftar.value = CONTOH; return }
-    const [r, p] = await Promise.all([muatRekanan(), auth.isAdmin ? muatPegawai({ denganRahasia: true }) : Promise.resolve([])])
+    const [r, p] = await Promise.all([muatRekanan(), auth.bisa('belanja') ? muatPegawai({ denganRahasia: true }) : Promise.resolve([])])
     daftar.value = r
     pegawai.value = p
   } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
@@ -104,7 +104,7 @@ async function ekspor() {
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
-        <template v-if="auth.isAdmin">
+        <template v-if="auth.bisa('belanja')">
           <RouterLink to="/impor?jenis=rekanan" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="Plus" :ukuran="17" /> Tambah</button>
         </template>
@@ -115,7 +115,7 @@ async function ekspor() {
     <div v-else-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon nama="Store" :ukuran="26" /></span>
       <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada data rekanan.' }}</p>
-      <RouterLink v-if="!daftar.length && auth.isAdmin" to="/impor?jenis=rekanan" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
+      <RouterLink v-if="!daftar.length && auth.bisa('belanja')" to="/impor?jenis=rekanan" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
     </div>
     <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <button v-for="r in hasil" :key="r.id" type="button" @click="terpilih = r"
@@ -139,7 +139,7 @@ async function ekspor() {
     </div>
 
     <CetakDaftar v-if="cetakTerbuka" judul="Daftar Rekanan" :kolom="kolomCetak" :baris="hasil" excel @tutup="cetakTerbuka = false" @excel="ekspor" />
-    <FormRekanan v-if="terpilih" :rekanan="terpilih.id ? terpilih : null" :boleh-ubah="auth.isAdmin" :menyimpan="menyimpan" :pegawai="pegawai" :semua-rekanan="daftar"
+    <FormRekanan v-if="terpilih" :rekanan="terpilih.id ? terpilih : null" :boleh-ubah="auth.bisa('belanja')" :menyimpan="menyimpan" :pegawai="pegawai" :semua-rekanan="daftar"
                  @tutup="terpilih = null" @simpan="simpan" @hapus="hapus" />
   </div>
 </template>

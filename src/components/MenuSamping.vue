@@ -16,7 +16,7 @@ const auth = useAuth()
 const tampilan = useTampilan()
 const terbuka = ref({ RKAS: true, 'Belanja & Dokumen': true, Laporan: true, 'Barang & Aset': true, Kepegawaian: true, 'Master Data': true })
 
-const terlihat = (m) => !m.peran || auth.punyaPeran(...m.peran)
+const terlihat = (m) => auth.punyaPeran(...(m.peran || []))
 const aktif = (ke) => ke && route.path.startsWith(ke)
 const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
 </script>

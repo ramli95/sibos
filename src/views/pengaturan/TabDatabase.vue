@@ -32,6 +32,11 @@ async function muat() {
 }
 onMounted(muat)
 
+async function segarkanTabel() {
+  sibuk.value = 'tabel'
+  try { const n = await panggilFungsi('sibos_segarkan_tabel'); notif.kabari(`Tabel per jenis di Supabase diperbarui (${n} jenis data + rincian).`) } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }
+}
+
 async function buatSemua() {
   if (!(await konfirmasi(`Buat akun login untuk ${tanpaLogin.value.length} pengguna dengan password sementara?`))) return
   sibuk.value = 'akun'
@@ -64,6 +69,16 @@ async function buatSemua() {
           <Ikon nama="ExternalLink" :ukuran="16" /> Buka dasbor
         </a>
       </div>
+    </section>
+
+    <!-- Tabel per jenis -->
+    <section class="kartu flex flex-wrap items-center gap-3 p-4">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon nama="Sheet" :ukuran="18" /></span>
+      <div class="min-w-0 flex-1">
+        <h3 class="font-bold">Tabel per jenis di Supabase</h3>
+        <p class="text-sm text-slate-500">Di Table Editor tampil tabel <b>rekanan, pegawai, belanja, belanja_item, belanja_penerima, agenda_surat, rkas_uraian, setoran_pajak, kas</b>, dan lainnya. Tabel ini hanya-baca, jadi ubah datanya tetap lewat SIBOS. Kolom baru otomatis ikut setiap hari.</p>
+      </div>
+      <button class="tombol-garis" :disabled="!!sibuk" @click="segarkanTabel"><Ikon nama="RefreshCw" :ukuran="16" :class="sibuk === 'tabel' && 'animate-spin'" /> Segarkan sekarang</button>
     </section>
 
     <!-- Status pemindahan -->

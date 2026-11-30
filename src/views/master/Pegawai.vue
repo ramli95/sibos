@@ -4,13 +4,19 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
-import { muatPegawai, simpanPegawai, hapusPegawai } from '@/services/master'
+import { muatPegawai, simpanPegawai, hapusPegawai, sinkronDariPegawai } from '@/services/master'
 import { eksporExcel } from '@/utils/excel'
 import { formatNip, formatWa, STATUS_KEPEGAWAIAN } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import FormPegawai from './FormPegawai.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
+import KirimWaKas from '@/views/kaslain/KirimWaKas.vue'
+import { useGaji } from '@/stores/gaji'
+import { simpanDasar } from '@/services/gaji'
+import { STATUS_AKTIF, INSTANSI, dataKurang, gajiDiSekolah } from '@/utils/pegawai'
+import { KOMPONEN_PENGHASILAN, KOMPONEN_POTONGAN } from '@/config/gaji'
+import { rupiah, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
 
 const auth = useAuth()
 const notif = useNotifikasi()
@@ -18,7 +24,9 @@ const daftar = ref([])
 const memuat = ref(true)
 const cari = ref('')
 const saring = ref('Semua')
-const tampilNonaktif = ref(false)
+const kelompok = ref('aktif') // aktif | nonaktif (no. 6)
+const gaji = useGaji()
+const waPegawai = ref(null)
 const terpilih = ref(null) // objek pegawai atau {} untuk baru
 const menyimpan = ref(false)
 
@@ -35,10 +43,11 @@ async function muat() {
   catch (e) { notif.kabari(e.message, 'galat') }
   finally { memuat.value = false }
 }
-onMounted(muat)
+onMounted(() => { muat(); if (auth.isAdmin && !modePratinjau) gaji.muat().catch(() => {}) })
 
 const namaLengkap = (p) => [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? `, ${p.gelar}` : '')
-const aktifSaja = computed(() => daftar.value.filter((p) => tampilNonaktif.value || p.aktif !== false))
+const nonaktifList = computed(() => daftar.value.filter((p) => p.aktif === false))
+const aktifSaja = computed(() => daftar.value.filter((p) => (kelompok.value === 'nonaktif' ? p.aktif === false : p.aktif !== false)))
 const hasil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return aktifSaja.value.filter((p) =>
@@ -62,15 +71,23 @@ const statistik = computed(() => {
     { judul: 'PNS', nilai: n('PNS'), ikon: 'BadgeCheck', nada: 'primer', saring: 'PNS', sub: `${pr(n('PNS'))}% dari pegawai`, persen: pr(n('PNS')) },
     { judul: 'PPPK', nilai: n('PPPK'), ikon: 'Briefcase', nada: 'primer', saring: 'PPPK', sub: `${pr(n('PPPK'))}% dari pegawai`, persen: pr(n('PPPK')) },
     { judul: 'Honorer', nilai: n('Honorer'), ikon: 'UserRound', nada: 'primer', saring: 'Honorer', sub: `${pr(n('Honorer'))}% dari pegawai`, persen: pr(n('Honorer')) },
+    { judul: 'Nonaktif', nilai: nonaktifList.value.length, ikon: 'UserMinus', nada: 'gelap', saring: null, sub: 'Pensiun, pindah, meninggal' },
     { judul: 'Penerima TPG', nilai: tpg, ikon: 'Sparkles', nada: 'peringatan', saring: null, sub: 'Tidak boleh menerima honor BOS', persen: pr(tpg) },
   ]
 })
 
-async function simpan(data) {
+async function simpan(data, dasar) {
   if (modePratinjau) { notif.kabari('Mode Pratinjau: data tidak disimpan.', 'info'); terpilih.value = null; return }
   menyimpan.value = true
   try {
-    await simpanPegawai(terpilih.value?.id || null, data, terpilih.value)
+    const id = await simpanPegawai(terpilih.value?.id || null, data, terpilih.value)
+    // Dasar gaji ikut tersimpan bila tab Dasar Gaji/masa kerja diisi (Bendahara, ASN yang gajinya diurus sekolah)
+    if (dasar && auth.isAdmin && ['PNS', 'PPPK'].includes(data.status_kepegawaian) && gajiDiSekolah(data)) {
+      const lama = gaji.dasar[id] || {}
+      const berubah = Object.keys(dasar).some((k) => JSON.stringify(dasar[k] ?? null) !== JSON.stringify(lama[k] ?? null))
+      if (berubah) await simpanDasar(id, { ...lama, ...dasar }, data.nama)
+    }
+    if (terpilih.value?.id && auth.isAdmin) await sinkronDariPegawai(id, data).catch(() => 0)
     notif.kabari(`Data ${data.nama} tersimpan.`)
     terpilih.value = null
     await muat()
@@ -81,6 +98,30 @@ async function hapus() {
   const p = terpilih.value
   if (!(await konfirmasi(`Hapus data ${p.nama}? Bila pegawai hanya pindah/pensiun, sebaiknya matikan "Masih aktif bertugas" saja.`))) return
   try { await hapusPegawai(p); notif.kabari('Data pegawai dihapus.'); terpilih.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
+}
+
+/* ---------- WhatsApp ke pegawai (no. 10) ---------- */
+const periodeGaji = computed(() => gaji.periode)
+function bukaWa(p) {
+  const kurang = dataKurang(p, { rahasia: auth.isAdmin })
+  const kgb = gaji.daftarKgb.find((x) => x.p.id === p.id)
+  const barisGaji = gaji.baris.find((b) => b.id === p.id)
+  const jenis = ['pegawai_data', ...(kgb?.jatuh_tempo ? ['kgb'] : []), ...(auth.isAdmin && barisGaji?.lengkap ? ['pegawai_gaji'] : [])]
+  waPegawai.value = {
+    p, jenis, awal: kurang.length ? 'pegawai_data' : kgb?.sisa != null && kgb.sisa <= 60 ? 'kgb' : jenis[jenis.length - 1],
+    data: (j) => {
+      const nama = namaLengkap(p)
+      if (j === 'pegawai_data') return { nama, kekurangan: kurang.length ? kurang.map((x, i) => `${i + 1}. ${x}`).join('\n') : '(semua data utama sudah lengkap — mohon periksa kembali bila ada perubahan)' }
+      if (j === 'kgb') return { nama, tmt: kgb ? tanggalPanjang(kgb.jatuh_tempo) : '-', gaji_baru: kgb?.gaji_pokok_baru ? rupiah(kgb.gaji_pokok_baru) : '-' }
+      const [th, bl] = String(periodeGaji.value).split('-')
+      const komponen = [...KOMPONEN_PENGHASILAN, ...KOMPONEN_POTONGAN].filter((k) => barisGaji?.[k.kunci])
+      const rincian = [
+        '*Penghasilan*', ...KOMPONEN_PENGHASILAN.filter((k) => barisGaji?.[k.kunci]).map((k) => `- ${k.judul}: ${rupiah(barisGaji[k.kunci])}`), `Jumlah kotor: ${rupiah(barisGaji?.kotor)}`,
+        '', '*Potongan*', ...KOMPONEN_POTONGAN.filter((k) => barisGaji?.[k.kunci]).map((k) => `- ${k.judul}: ${rupiah(barisGaji[k.kunci])}`), `Jumlah potongan: ${rupiah(barisGaji?.potongan)}`,
+      ]
+      return { nama, bulan: `${NAMA_BULAN[Number(bl) - 1] || ''} ${th}`, rincian: komponen.length ? rincian.join('\n') : '-', bersih: rupiah(barisGaji?.bersih) }
+    },
+  }
 }
 
 const cetakTerbuka = ref(false)
@@ -123,7 +164,7 @@ async function ekspor() {
 <template>
   <div class="space-y-5">
     <!-- Statistik -->
-    <GridStat :daftar="statistik.map((s) => ({ ...s, bisaKlik: !!s.saring }))" :memuat="memuat" kolom="sm:grid-cols-3 xl:grid-cols-5"
+    <GridStat :daftar="statistik.map((s) => ({ ...s, bisaKlik: !!s.saring }))" :memuat="memuat" kolom="sm:grid-cols-3 xl:grid-cols-6"
               :aktif="(s) => !!s.saring && saring === s.saring && s.saring !== 'Semua'" @klik="(s) => (saring = s.saring)" />
 
     <!-- Alat -->
@@ -136,7 +177,10 @@ async function ekspor() {
         <button v-for="s in ['Semua', ...STATUS_KEPEGAWAIAN]" :key="s" @click="saring = s"
                 :class="['lencana px-3 py-1.5 text-[13px] transition', saring === s ? 'bg-biru text-white' : (warnaStatus[s] || 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')]">{{ s }}</button>
       </div>
-      <label class="flex items-center gap-1.5 px-1 text-xs text-slate-500"><input v-model="tampilNonaktif" type="checkbox" class="accent-biru" /> Tampilkan nonaktif</label>
+      <div class="flex gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Kelompok pegawai">
+        <button v-for="[k, l, ik] in [['aktif', 'Aktif', 'UserCheck'], ['nonaktif', `Nonaktif (${nonaktifList.length})`, 'UserMinus']]" :key="k" type="button" @click="kelompok = k"
+                :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold', kelompok === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']"><Ikon :nama="ik" :ukuran="14" /> {{ l }}</button>
+      </div>
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak / Unduh</button>
         <template v-if="auth.isAdmin">
@@ -158,14 +202,17 @@ async function ekspor() {
         <!-- Tabel (layar lebar) -->
         <table class="hidden w-full text-sm md:table">
           <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900/50">
-            <tr><th class="px-4 py-3">Nama</th><th class="px-3 py-3">NIP</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Jabatan</th><th class="px-3 py-3">Gol.</th><th class="px-3 py-3">WhatsApp</th><th class="w-12"></th></tr>
+            <tr><th class="px-4 py-3">Nama</th><th class="px-3 py-3">NIP</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Jabatan</th><th class="px-3 py-3">Gol.</th><th class="px-3 py-3">WhatsApp</th><th class="w-24"></th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="p in hasil" :key="p.id" class="cursor-pointer transition hover:bg-blue-50/50 dark:hover:bg-slate-800/50" :class="p.aktif === false && 'opacity-50'" @click="terpilih = p">
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ikon-chip']">{{ p.nama?.[0] }}</span>
-                  <div><p class="font-semibold">{{ namaLengkap(p) }}</p><p v-if="p.terima_tpg" class="text-xs text-amber-700 dark:text-amber-300">Penerima TPG</p></div>
+                  <div><p class="font-semibold">{{ namaLengkap(p) }}</p>
+                    <p v-if="p.aktif === false" class="text-xs text-rose-600">{{ STATUS_AKTIF[p.status_aktif]?.label || 'Nonaktif' }}{{ p.tanggal_nonaktif ? ` sejak ${tanggalPanjang(p.tanggal_nonaktif)}` : '' }}</p>
+                    <p v-else-if="!gajiDiSekolah(p)" class="text-xs text-biru">{{ INSTANSI[p.instansi_induk] }}</p>
+                    <p v-else-if="p.terima_tpg" class="text-xs text-amber-700 dark:text-amber-300">Penerima TPG</p></div>
                 </div>
               </td>
               <td class="kode px-3 py-3 text-xs">{{ formatNip(p.nip) || '—' }}</td>
@@ -173,7 +220,9 @@ async function ekspor() {
               <td class="px-3 py-3">{{ p.jabatan || '—' }}</td>
               <td class="px-3 py-3">{{ p.golongan || '—' }}</td>
               <td class="kode px-3 py-3 text-xs">{{ formatWa(p.no_wa) || '—' }}</td>
-              <td class="px-3"><Ikon :nama="auth.isAdmin ? 'Pencil' : 'Eye'" :ukuran="16" class="text-slate-400" /></td>
+              <td class="px-3"><div class="flex items-center justify-end gap-1">
+                <button v-if="auth.isAdmin" type="button" class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${p.nama}`" @click.stop="bukaWa(p)"><Ikon nama="MessageCircle" :ukuran="16" /></button>
+                <Ikon :nama="auth.isAdmin ? 'Pencil' : 'Eye'" :ukuran="16" class="text-slate-400" /></div></td>
             </tr>
           </tbody>
         </table>
@@ -186,6 +235,7 @@ async function ekspor() {
               <p class="kode truncate text-xs text-slate-500">{{ formatNip(p.nip) || p.jabatan }}</p>
             </div>
             <span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian }}</span>
+            <button v-if="auth.isAdmin" type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${p.nama}`" @click.stop="bukaWa(p)"><Ikon nama="MessageCircle" :ukuran="17" /></button>
           </li>
         </ul>
         <p class="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500 dark:border-slate-800">{{ hasil.length }} dari {{ aktifSaja.length }} pegawai</p>
@@ -194,7 +244,9 @@ async function ekspor() {
 
     <CetakDaftar v-if="cetakTerbuka" judul="Daftar Pegawai" :subjudul="saring === 'Semua' ? null : `Status ${saring}`" :kolom="kolomCetak" :baris="hasil" excel
                  @tutup="cetakTerbuka = false" @excel="ekspor" />
+    <KirimWaKas v-if="waPegawai" :nama="namaLengkap(waPegawai.p)" :no="waPegawai.p.no_wa || ''" :jenis="waPegawai.jenis" :awal="waPegawai.awal" :data="waPegawai.data" :acuan="`pegawai:${waPegawai.p.id}`" @tutup="waPegawai = null" />
     <FormPegawai v-if="terpilih" :pegawai="terpilih.id ? terpilih : null" :boleh-ubah="auth.isAdmin" :lihat-rahasia="auth.isAdmin" :menyimpan="menyimpan"
+                 :dasar="auth.isAdmin ? { ...(gaji.dasar[terpilih.id] || {}) } : null"
                  @tutup="terpilih = null" @simpan="simpan" @hapus="hapus" />
   </div>
 </template>

@@ -138,7 +138,7 @@ async function excel() {
       <div class="relative min-w-[9rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama / uraian" aria-label="Cari" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
       <button class="tombol-garis" aria-label="Cetak" @click="cetak = true"><Ikon nama="Printer" :ukuran="17" class="text-biru" /></button>
-      <button v-if="auth.isAdmin" class="tombol-utama" @click="bukaForm()"><Ikon nama="Plus" :ukuran="17" /> Catat {{ ARAH[arah].label.toLowerCase() }}</button>
+      <button v-if="auth.bisa('kas_lain')" class="tombol-utama" @click="bukaForm()"><Ikon nama="Plus" :ukuran="17" /> Catat {{ ARAH[arah].label.toLowerCase() }}</button>
     </div>
 
     <section class="kartu overflow-hidden">
@@ -156,7 +156,7 @@ async function excel() {
               <span :class="['lencana', x.lewat ? 'bg-rose-600 text-white' : STATUS[x.status].kelas]">{{ x.lewat ? 'Lewat tempo' : STATUS[x.status].label }}</span>
             </span>
           </button>
-          <button v-if="auth.isAdmin" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/30" :aria-label="`WhatsApp ${x.pihak?.nama}`" @click="bukaWa(x)"><Ikon nama="MessageCircle" :ukuran="17" /></button>
+          <button v-if="auth.bisa('kas_lain')" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/30" :aria-label="`WhatsApp ${x.pihak?.nama}`" @click="bukaWa(x)"><Ikon nama="MessageCircle" :ukuran="17" /></button>
         </li>
       </ul>
     </section>
@@ -192,7 +192,7 @@ async function excel() {
         <span v-if="u.jatuh_tempo">Jatuh tempo {{ tanggalPendek(u.jatuh_tempo) }}</span>
         <span v-if="u.pos_id">Pos: {{ namaPos(u.pos_id) }}</span>
       </p>
-      <div v-if="auth.isAdmin && u.status !== 'lunas'" class="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
+      <div v-if="auth.bisa('kas_lain') && u.status !== 'lunas'" class="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
         <p class="flex items-center gap-2 text-sm font-bold"><Ikon nama="HandCoins" :ukuran="16" class="text-biru" /> Catat pembayaran</p>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label" for="ub-tgl">Tanggal</label><input id="ub-tgl" v-model="fb.tanggal" type="date" class="masukan" /></div>
@@ -208,11 +208,11 @@ async function excel() {
           <li v-for="b in u.bayar" :key="b.id" class="flex items-center gap-2 py-2 text-sm">
             <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(b.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(b.tanggal) }}{{ b.ket ? ` · ${b.ket}` : '' }} <span class="kode">{{ b.no_kwitansi }}</span></span></span>
             <button class="text-slate-400 hover:text-biru" aria-label="Cetak kwitansi" @click="cetakKw(u, b)"><Ikon nama="Printer" :ukuran="16" /></button>
-            <button v-if="auth.isAdmin" class="text-slate-400 hover:text-rose-600" aria-label="Batalkan pembayaran" @click="batalBayar(b)"><Ikon nama="Trash2" :ukuran="16" /></button>
+            <button v-if="auth.bisa('kas_lain')" class="text-slate-400 hover:text-rose-600" aria-label="Batalkan pembayaran" @click="batalBayar(b)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </li>
         </ul>
       </div>
-      <template v-if="auth.isAdmin" #kaki>
+      <template v-if="auth.bisa('kas_lain')" #kaki>
         <button class="tombol-garis mr-auto text-rose-600" aria-label="Hapus" @click="hapus"><Ikon nama="Trash2" :ukuran="16" /></button>
         <button class="tombol-garis" @click="bukaForm(u); detailId = null"><Ikon nama="Pencil" :ukuran="16" class="text-biru" /> Ubah</button>
         <button class="tombol-utama !bg-emerald-600" @click="bukaWa(u)"><Ikon nama="MessageCircle" :ukuran="16" /> WhatsApp</button>

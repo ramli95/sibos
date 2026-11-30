@@ -19,7 +19,7 @@ export const MENU = [
     judul: 'Belanja & Dokumen', ikon: 'ShoppingCart', warna: 'text-[#5FD3C0]', fase: 3,
     anak: [
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
-      { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara'] },
+      { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
       { judul: 'Arsip & Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
@@ -79,7 +79,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Kas Lain & Iuran', ikon: 'Vault', warna: 'text-kuning', fase: 9, peran: ['bendahara', 'kepala_sekolah'],
+    judul: 'Kas Lain & Iuran', ikon: 'Vault', warna: 'text-kuning', fase: 9, peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'],
     anak: [
       { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/kas-lain/ringkasan', fase: 9 },
       { judul: 'Tagihan & Setoran', ikon: 'ListTodo', ke: '/kas-lain/tagihan', fase: 9 },
@@ -100,7 +100,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Kepegawaian', ikon: 'IdCard', warna: 'text-biru-muda', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah'],
+    judul: 'Kepegawaian', ikon: 'IdCard', warna: 'text-biru-muda', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu'],
     anak: [
       { judul: 'Data Pegawai', ikon: 'Users', ke: '/pegawai', fase: 1 },
       { judul: 'Daftar Gaji', ikon: 'Wallet', ke: '/gaji/daftar', fase: 6, peran: ['bendahara'] },

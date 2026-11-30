@@ -67,7 +67,7 @@ async function pasang() {
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="WalletCards" :ukuran="26" /></span>
       <h2 class="font-bold">Belum ada pos kas</h2>
       <p class="max-w-md text-sm text-slate-500">Pasang pos bawaan (Uang Arisan, Dana Sosial, Zakat Profesi, Potongan Sertifikasi, Komite) lalu sesuaikan, atau buat pos sendiri di Buku Kas per Pos.</p>
-      <div v-if="auth.isAdmin" class="flex flex-wrap justify-center gap-2">
+      <div v-if="auth.bisa('kas_lain')" class="flex flex-wrap justify-center gap-2">
         <button class="tombol-utama" :disabled="memasang" data-tur="kaslain-pasang" @click="pasang"><Ikon :nama="memasang ? 'RefreshCw' : 'Sparkles'" :ukuran="17" :class="memasang && 'animate-spin'" /> Pasang pos bawaan</button>
         <button class="tombol-garis" @click="router.push('/kas-lain/pos')"><Ikon nama="Plus" :ukuran="17" /> Buat pos sendiri</button>
       </div>
@@ -116,7 +116,7 @@ async function pasang() {
               <p class="angka text-sm font-bold text-rose-600">{{ rupiah(o.sisa) }}</p>
               <span v-if="o.lewat" class="lencana bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">Lewat tempo</span>
             </div>
-            <button v-if="auth.isAdmin" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/30" :aria-label="`WhatsApp ${o.nama}`" @click="wa = o"><Ikon nama="MessageCircle" :ukuran="17" /></button>
+            <button v-if="auth.bisa('kas_lain')" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/30" :aria-label="`WhatsApp ${o.nama}`" @click="wa = o"><Ikon nama="MessageCircle" :ukuran="17" /></button>
           </li>
         </ul>
         <button v-if="penunggak.length > tampilPenunggak" class="w-full border-t border-slate-100 py-2 text-xs font-semibold text-biru dark:border-slate-800" @click="tampilPenunggak += 10">Tampilkan lebih banyak ({{ penunggak.length - tampilPenunggak }})</button>
