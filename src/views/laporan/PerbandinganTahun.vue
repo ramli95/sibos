@@ -220,7 +220,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <section class="kartu p-4 sm:p-5">
         <div class="mb-2 flex flex-wrap items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ChartColumn" :ukuran="19" /></span>
-          <div class="min-w-0 flex-1"><h2 class="font-bold">Total rencana & realisasi per tahun</h2><p class="text-xs text-slate-500">Persentase di atas batang realisasi = serapan terhadap rencana tahun itu</p></div>
+          <div class="min-w-0 flex-1"><h2 class="judul-bagian">Total rencana & realisasi per tahun</h2><p class="text-xs text-slate-500">Persentase di atas batang realisasi = serapan terhadap rencana tahun itu</p></div>
           <div class="flex items-center gap-3 text-xs"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: var(--viz-rencana)" /> Rencana</span><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: var(--viz-realisasi)" /> Realisasi</span></div>
           <button class="tombol-garis px-2 py-1 text-xs" @click="unduh(svg1, 'Total per tahun')"><Ikon nama="ImageDown" :ukuran="14" class="text-biru" /> PNG</button>
         </div>
@@ -246,7 +246,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <section class="kartu p-4 sm:p-5">
         <div class="mb-2 flex flex-wrap items-center gap-3">
           <span :class="['grid h-10 w-10 place-items-center rounded-xl', mode === 'snp' ? 'ikon-chip-bahaya' : 'ikon-chip-sukses']"><Ikon :nama="mode === 'snp' ? 'Layers' : 'Grid3x3'" :ukuran="19" /></span>
-          <div class="min-w-0 flex-1"><h2 class="font-bold">{{ ukuran === 'rencana' ? 'Rencana' : 'Realisasi' }} per {{ K.judul }}</h2><p class="text-xs text-slate-500">Satu batang per tahun · angka kanan = perubahan tahun terakhir dibanding tahun sebelumnya</p></div>
+          <div class="min-w-0 flex-1"><h2 class="judul-bagian">{{ ukuran === 'rencana' ? 'Rencana' : 'Realisasi' }} per {{ K.judul }}</h2><p class="text-xs text-slate-500">Satu batang per tahun · angka kanan = perubahan tahun terakhir dibanding tahun sebelumnya</p></div>
           <div class="flex flex-wrap items-center gap-3 text-xs"><span v-for="t in tabel.tahun" :key="t" class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" :style="{ background: warnaTahun(t) }" /> {{ t }}</span></div>
           <button class="tombol-garis px-2 py-1 text-xs" @click="unduh(svg2, `${ukuran} per ${K.singkat}`)"><Ikon nama="ImageDown" :ukuran="14" class="text-biru" /> PNG</button>
         </div>
@@ -275,7 +275,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <section v-if="tabel.baris.length && tabel.tahun.length > 1" class="kartu p-4 sm:p-5">
         <div class="mb-3 flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Activity" :ukuran="19" /></span>
-          <div><h2 class="font-bold">Fluktuasi tiap {{ K.singkat }}</h2><p class="text-xs text-slate-500">{{ ukuran === 'rencana' ? 'Rencana' : 'Realisasi' }} dari tahun ke tahun, dengan persentase naik/turun dan porsi terhadap total tahun itu</p></div>
+          <div><h2 class="judul-bagian">Fluktuasi tiap {{ K.singkat }}</h2><p class="text-xs text-slate-500">{{ ukuran === 'rencana' ? 'Rencana' : 'Realisasi' }} dari tahun ke tahun, dengan persentase naik/turun dan porsi terhadap total tahun itu</p></div>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <div v-for="b in tabel.baris" :key="b.kode" class="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
@@ -302,7 +302,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <section class="kartu overflow-hidden">
         <div class="flex items-center gap-3 p-4 sm:p-5">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Table2" :ukuran="19" /></span>
-          <div><h2 class="font-bold">Tabel perbandingan per {{ K.singkat }}</h2><p class="text-xs text-slate-500">Serapan = realisasi ÷ rencana · ▲▼ = perubahan realisasi dari tahun sebelumnya</p></div>
+          <div><h2 class="judul-bagian">Tabel perbandingan per {{ K.singkat }}</h2><p class="text-xs text-slate-500">Serapan = realisasi ÷ rencana · ▲▼ = perubahan realisasi dari tahun sebelumnya</p></div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[720px] border-collapse text-xs">
@@ -345,7 +345,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <section class="kartu p-4 sm:p-5">
         <div class="mb-3 flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-peringatan"><Ikon nama="DatabaseZap" :ukuran="19" /></span>
-          <div><h2 class="font-bold">Sumber data tiap tahun</h2><p class="text-xs text-slate-500">Rencana: RKAS ARKAS (Excel/PDF) diimpor di RKAS → Versi & Impor. Realisasi tahun sebelum SIBOS: impor Excel BKU/realisasi ARKAS atau isi manual.</p></div>
+          <div><h2 class="judul-bagian">Sumber data tiap tahun</h2><p class="text-xs text-slate-500">Rencana: RKAS ARKAS (Excel/PDF) diimpor di RKAS → Versi & Impor. Realisasi tahun sebelum SIBOS: impor Excel BKU/realisasi ARKAS atau isi manual.</p></div>
         </div>
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <div v-for="d in data" :key="d.tahun" class="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">

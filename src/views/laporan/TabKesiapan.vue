@@ -75,7 +75,7 @@ async function excel() {
       </div>
       <div class="space-y-3">
         <div>
-          <h2 class="font-bold">Skor kesiapan SPJ {{ kas.tahun }}</h2>
+          <h2 class="judul-bagian">Skor kesiapan SPJ {{ kas.tahun }}</h2>
           <p class="text-xs text-slate-500">Rata-rata berbobot nilai transaksi. Hijau ≥ {{ AMBANG_SKOR.hijau }}, kuning {{ AMBANG_SKOR.kuning }}–{{ AMBANG_SKOR.hijau - 1 }}, merah &lt; {{ AMBANG_SKOR.kuning }}. Skor tidak memblokir apa pun.</p>
         </div>
         <div v-for="(b, a) in BOBOT_SKOR" :key="a" class="flex items-center gap-3">
@@ -90,7 +90,7 @@ async function excel() {
 
     <!-- Per bulan -->
     <section class="kartu p-4" data-tur="kesiapan-bulan">
-      <div class="mb-3 flex items-center gap-2"><Ikon nama="CalendarDays" :ukuran="18" class="text-biru" /><h2 class="font-bold">Per bulan</h2><span class="text-xs text-slate-500">— ketuk untuk menyaring</span></div>
+      <div class="mb-3 flex items-center gap-2"><Ikon nama="CalendarDays" :ukuran="18" class="text-biru" /><h2 class="judul-bagian">Per bulan</h2><span class="text-xs text-slate-500">— ketuk untuk menyaring</span></div>
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12">
         <button v-for="m in perBulan" :key="m.i" :disabled="!m.jumlah" @click="bulan = bulan === m.i ? '' : m.i"
                 :class="['rounded-xl border p-2 text-left transition disabled:opacity-40', bulan === m.i ? 'border-biru ring-2 ring-biru/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">

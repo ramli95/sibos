@@ -118,7 +118,7 @@ async function excel(kunci) {
     <section class="kartu space-y-3 p-4" data-tur="simakda-periode">
       <div class="flex items-center gap-3">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon nama="CalendarRange" :ukuran="19" /></span>
-        <div class="min-w-0 flex-1"><h2 class="font-bold">Periode laporan</h2><p class="text-xs text-slate-500">Sama seperti SIMAKDA: bulanan atau tanggal mulai s.d. tanggal akhir.</p></div>
+        <div class="min-w-0 flex-1"><h2 class="judul-bagian">Periode laporan</h2><p class="text-xs text-slate-500">Sama seperti SIMAKDA: bulanan atau tanggal mulai s.d. tanggal akhir.</p></div>
       </div>
       <div class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         <button v-for="[k, l, i] in [['rentang', 'Rentang tanggal', 'CalendarRange'], ['bulan', 'Bulanan', 'CalendarDays'], ['semester', 'Semester', 'Split'], ['tahun', 'Setahun', 'CalendarCheck']]" :key="k"
@@ -150,7 +150,7 @@ async function excel(kunci) {
         <input v-if="x.nomor" v-model="nomorSptjm" class="masukan py-2 text-sm" placeholder="Nomor SPTJM, mis. 421/600/UPT.SPF.SMPN.19/VI/2026" aria-label="Nomor SPTJM" />
         <div class="mt-auto flex gap-2">
           <button v-if="x.excel" class="tombol-garis flex-1" @click="excel(x.kunci)"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>
-          <button class="tombol-utama flex-1" @click="cetak = x.kunci"><Ikon nama="ScanEye" :ukuran="16" /> Preview</button>
+          <button class="tombol-lembut nada-ungu flex-1" @click="cetak = x.kunci"><Ikon nama="ScanEye" :ukuran="16" /> Preview</button>
         </div>
       </section>
     </div>

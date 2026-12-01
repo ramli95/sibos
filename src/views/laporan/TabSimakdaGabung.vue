@@ -27,9 +27,9 @@ const pilih = (b) => router.replace({ query: { ...route.query, bagian: b.kunci =
   <div class="space-y-4">
     <div class="grid gap-2 sm:grid-cols-3 xl:grid-cols-5" role="tablist" aria-label="Bagian SIMAKDA">
       <button v-for="b in BAGIAN" :key="b.kunci" role="tab" :aria-selected="aktif.kunci === b.kunci"
-              :class="['flex items-start gap-2.5 rounded-2xl border p-3 text-left transition', aktif.kunci === b.kunci ? 'border-transparent bg-biru text-white shadow-lg' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="pilih(b)">
-        <Ikon :nama="b.ikon" :ukuran="18" :class="['mt-0.5 shrink-0', aktif.kunci === b.kunci ? 'text-white' : 'text-biru']" />
-        <span class="min-w-0"><b class="block text-sm leading-tight">{{ b.judul }}</b><span :class="['line-clamp-2 text-[11px]', aktif.kunci === b.kunci ? 'text-blue-100' : 'text-slate-500']">{{ b.ket }}</span></span>
+              :class="['flex items-start gap-2.5 rounded-2xl border p-3 text-left transition', aktif.kunci === b.kunci ? 'border-violet-300 bg-violet-50 text-violet-900 shadow-kartu ring-2 ring-violet-100 dark:border-violet-400/40 dark:bg-violet-400/15 dark:text-violet-100 dark:ring-0' : 'border-slate-200 bg-white hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900']" @click="pilih(b)">
+        <Ikon :nama="b.ikon" :ukuran="18" :class="['mt-0.5 shrink-0', aktif.kunci === b.kunci ? 'text-violet-600 dark:text-violet-300' : 'text-slate-400']" />
+        <span class="min-w-0"><b class="block text-sm leading-tight">{{ b.judul }}</b><span :class="['line-clamp-2 text-[11px]', aktif.kunci === b.kunci ? 'text-violet-700 dark:text-violet-200' : 'text-slate-500']">{{ b.ket }}</span></span>
       </button>
     </div>
     <component :is="aktif.k" />

@@ -108,7 +108,7 @@ async function excel() {
     <!-- Daftar transaksi -->
     <div class="kartu overflow-hidden">
       <div class="flex items-center gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ListChecks" :ukuran="16" /></span> Transaksi</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ListChecks" :ukuran="16" /></span> Transaksi</h2>
         <span v-if="mitra" class="lencana bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300">{{ mitra }} <button aria-label="Hapus saringan mitra" @click="mitra = ''"><Ikon nama="X" :ukuran="12" /></button></span>
         <span class="ml-auto text-xs text-slate-500">{{ baris.length }} transaksi · <b class="angka">{{ rupiah(baris.reduce((s, r) => s + r.nilai, 0)) }}</b></span>
       </div>

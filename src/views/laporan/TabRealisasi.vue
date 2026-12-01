@@ -80,8 +80,8 @@ async function excel() {
   <div class="space-y-5">
     <div class="flex flex-wrap gap-2" role="tablist" aria-label="Tampilan realisasi">
       <button v-for="[k, l, ik, ket] in [['tahun_ini', `Tahun ${kas.tahun}`, 'CalendarCheck', 'Realisasi tahun berjalan'], ['antar_tahun', 'Antar Tahun', 'GitCompareArrows', 'Bandingkan 2024 → sekarang']]" :key="k" role="tab" :aria-selected="tampilan === k"
-              :class="['flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-left transition', tampilan === k ? 'border-biru bg-biru text-white shadow' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="tampilan = k">
-        <Ikon :nama="ik" :ukuran="18" /><span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', tampilan === k ? 'text-blue-100' : 'text-slate-500']">{{ ket }}</span></span>
+              :class="['flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-left transition', tampilan === k ? 'border-violet-300 bg-violet-50 text-violet-900 shadow-kartu ring-2 ring-violet-100 dark:border-violet-400/40 dark:bg-violet-400/15 dark:text-violet-100 dark:ring-0' : 'border-slate-200 bg-white hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900']" @click="tampilan = k">
+        <Ikon :nama="ik" :ukuran="18" /><span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', tampilan === k ? 'text-violet-700 dark:text-violet-200' : 'text-slate-500']">{{ ket }}</span></span>
       </button>
     </div>
     <PerbandinganTahun v-if="tampilan === 'antar_tahun'" />
@@ -110,7 +110,7 @@ async function excel() {
       <div class="mb-3 flex items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Scale" :ukuran="19" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="font-bold">Proporsi realisasi menurut Juknis</h2>
+          <h2 class="judul-bagian">Proporsi realisasi menurut Juknis</h2>
           <p class="text-xs text-slate-500">Pasal 42 Permendikdasmen 8/2026 · realisasi s.d. {{ NAMA_BULAN[batas[1]] }} dibanding alokasi {{ rupiah(pagu) }}</p>
         </div>
       </div>
@@ -132,7 +132,7 @@ async function excel() {
     <section class="kartu p-5">
       <div class="mb-2 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="ChartColumn" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="font-bold">Rencana vs realisasi per bulan</h2><p class="text-xs text-slate-500">Rencana dari RKAS berlaku; realisasi dari belanja Lunas (tanggal lunas).</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Rencana vs realisasi per bulan</h2><p class="text-xs text-slate-500">Rencana dari RKAS berlaku; realisasi dari belanja Lunas (tanggal lunas).</p></div>
         <div class="flex items-center gap-3 text-xs">
           <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded-sm" style="background: var(--viz-rencana)" /> Rencana</span>
           <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded-sm" style="background: var(--viz-realisasi)" /> Realisasi</span>

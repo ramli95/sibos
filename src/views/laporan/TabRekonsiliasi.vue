@@ -93,7 +93,7 @@ const NADA = { cocok: 'bg-emerald-500', selisih: 'bg-amber-500', belum: 'bg-slat
     <section class="kartu overflow-hidden" data-tur="rekon-input">
       <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ListChecks" :ukuran="19" /></span>
-        <div class="min-w-0 flex-1"><h2 class="font-bold">Transaksi lunas {{ NAMA_BULAN[bulan] }} {{ kas.tahun }}</h2>
+        <div class="min-w-0 flex-1"><h2 class="judul-bagian">Transaksi lunas {{ NAMA_BULAN[bulan] }} {{ kas.tahun }}</h2>
           <p class="text-xs text-slate-500">{{ r.transaksi.length }} transaksi · belum ARKAS <b>{{ r.belumArkas }}</b> · belum SIMAKDA <b>{{ r.belumSimakda }}</b></p></div>
         <template v-if="auth.isAdmin && r.transaksi.length">
           <button class="tombol-garis px-3 py-1.5 text-xs" :disabled="!!sibuk || !r.belumArkas" @click="tandai(r.transaksi.filter((b) => !b.input_arkas), 'arkas', true)"><Ikon :nama="sibuk === 'arkas' ? 'RefreshCw' : 'CopyCheck'" :ukuran="14" :class="['text-[#B7820A]', sibuk === 'arkas' && 'animate-spin']" /> Semua ARKAS</button>

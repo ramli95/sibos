@@ -144,7 +144,7 @@ const dokumen = computed(() => [
     <section class="kartu overflow-hidden">
       <div class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Table2" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="font-bold">Laporan Realisasi Penerimaan & Belanja</h2><p class="text-xs text-slate-500">Bulan {{ periode }} · RKAS {{ rkas.versiBerlaku?.nama || '-' }}</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Laporan Realisasi Penerimaan & Belanja</h2><p class="text-xs text-slate-500">Bulan {{ periode }} · RKAS {{ rkas.versiBerlaku?.nama || '-' }}</p></div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[760px] text-sm">

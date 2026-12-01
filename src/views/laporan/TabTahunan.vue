@@ -111,7 +111,7 @@ const dokumen = [
     <section class="kartu p-5" data-tur="tahunan-tahap">
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Target" :ukuran="19" /></span>
-        <div class="min-w-0 flex-1"><h2 class="font-bold">Realisasi Tahap I (syarat penyaluran Tahap II)</h2><p class="text-xs text-slate-500">Pasal 58 ayat (2): minimal {{ TENGGAT.minimal_tahap1 }}% dana tahap I (ditambah sisa tahun lalu) telah digunakan</p></div>
+        <div class="min-w-0 flex-1"><h2 class="judul-bagian">Realisasi Tahap I (syarat penyaluran Tahap II)</h2><p class="text-xs text-slate-500">Pasal 58 ayat (2): minimal {{ TENGGAT.minimal_tahap1 }}% dana tahap I (ditambah sisa tahun lalu) telah digunakan</p></div>
         <span :class="['lencana', t.persenI >= TENGGAT.minimal_tahap1 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300']">
           <Ikon :nama="t.persenI >= TENGGAT.minimal_tahap1 ? 'BadgeCheck' : 'CircleAlert'" :ukuran="13" /> {{ t.persenI >= TENGGAT.minimal_tahap1 ? 'Memenuhi' : 'Belum memenuhi' }}
         </span>
@@ -147,7 +147,7 @@ const dokumen = [
     <section class="kartu p-5">
       <div class="mb-3 flex items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Scale" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="font-bold">Sisa dana per 31 Desember {{ kas.tahun }}</h2><p class="text-xs text-slate-500">Dari Buku Kas Umum; menjadi SiLPA setelah direviu APIP (Permendagri 3/2023 Pasal 36).</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Sisa dana per 31 Desember {{ kas.tahun }}</h2><p class="text-xs text-slate-500">Dari Buku Kas Umum; menjadi SiLPA setelah direviu APIP (Permendagri 3/2023 Pasal 36).</p></div>
       </div>
       <ul class="divide-y divide-slate-100 text-sm dark:divide-slate-800">
         <li v-for="r in barisSisa" :key="r.id" class="flex items-center justify-between gap-3 py-2"><span>{{ r.uraian }}</span><b :class="['angka', r.nilai < 0 && 'text-rose-600']">{{ rupiah(r.nilai) }}</b></li>

@@ -176,7 +176,7 @@ async function excel(jenis) {
     <section class="kartu overflow-hidden" data-tur="rekaplain-matriks">
       <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Grid3x3" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="font-bold">Matriks SNP × 12 komponen</h2><p class="text-xs text-slate-500">{{ isiMatriks === 'anggaran' ? `Anggaran RKAS ${rkas.versiBerlaku?.nama || ''}` : `Realisasi lunas · ${sub}` }}</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Matriks SNP × 12 komponen</h2><p class="text-xs text-slate-500">{{ isiMatriks === 'anggaran' ? `Anggaran RKAS ${rkas.versiBerlaku?.nama || ''}` : `Realisasi lunas · ${sub}` }}</p></div>
         <div class="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button v-for="[v, l] in [['anggaran', 'Anggaran'], ['realisasi', 'Realisasi']]" :key="v" @click="isiMatriks = v" :class="['rounded-lg px-3 py-1.5 text-xs font-semibold', isiMatriks === v ? 'bg-white shadow dark:bg-slate-700' : 'text-slate-500']">{{ l }}</button>
         </div>

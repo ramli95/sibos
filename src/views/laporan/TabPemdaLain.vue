@@ -157,7 +157,7 @@ const dokumen = computed(() => [
       <section class="kartu space-y-3 p-4 sm:p-5" data-tur="pemdalain-sts">
         <div class="flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-sukses"><Ikon nama="Banknote" :ukuran="19" /></span>
-          <div class="flex-1"><h3 class="font-bold">Surat Tanda Setoran (STS)</h3><p class="text-xs text-slate-500">Setoran ke Kas Daerah: pengembalian, jasa giro, temuan.</p></div>
+          <div class="flex-1"><h3 class="judul-bagian">Surat Tanda Setoran (STS)</h3><p class="text-xs text-slate-500">Setoran ke Kas Daerah: pengembalian, jasa giro, temuan.</p></div>
         </div>
         <div class="grid gap-2 sm:grid-cols-2">
           <input v-model="sts.nomor" class="masukan py-1.5" placeholder="Nomor STS" aria-label="Nomor STS" />
@@ -183,7 +183,7 @@ const dokumen = computed(() => [
       <section class="kartu space-y-3 p-4 sm:p-5" data-tur="pemdalain-sptjm">
         <div class="flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Stamp" :ukuran="19" /></span>
-          <div class="flex-1"><h3 class="font-bold">SPTJM Pemda</h3><p class="text-xs text-slate-500">Pernyataan tanggung jawab per semester / tahun (Permendagri 3/2023 Pasal 60).</p></div>
+          <div class="flex-1"><h3 class="judul-bagian">SPTJM Pemda</h3><p class="text-xs text-slate-500">Pernyataan tanggung jawab per semester / tahun (Permendagri 3/2023 Pasal 60).</p></div>
         </div>
         <div class="flex flex-wrap gap-2">
           <button v-for="[v, l] in [[1, 'Semester I'], [2, 'Semester II'], [3, 'Setahun']]" :key="v" @click="semester = v"

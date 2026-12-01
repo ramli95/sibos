@@ -117,6 +117,14 @@
   background: color-mix(in srgb, var(--n) 15%, #fff); color: var(--n-teks);
   &:where(.dark, .dark *) { background: color-mix(in srgb, var(--n) 20%, transparent); color: var(--n-teks-gelap); }
 }
+/* Tombol lembut mengikuti nada: untuk aksi yang berulang dalam satu halaman (mis. banyak "Preview") */
+@utility tombol-lembut {
+  @apply tombol;
+  background: color-mix(in srgb, var(--n) 11%, #fff); color: var(--n-teks);
+  &:hover { background: color-mix(in srgb, var(--n) 18%, #fff); }
+  &:where(.dark, .dark *) { background: color-mix(in srgb, var(--n) 20%, transparent); color: var(--n-teks-gelap); }
+  &:where(.dark, .dark *):hover { background: color-mix(in srgb, var(--n) 28%, transparent); }
+}
 @utility sorot-teks {
   color: var(--n-teks);
   &:where(.dark, .dark *) { color: var(--n-teks-gelap); }

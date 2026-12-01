@@ -135,7 +135,7 @@ const MODE = [...OBJEK_BELANJA.map((o) => ({ kunci: o.kunci, judul: KATEGORI[o.k
     <!-- Pilih rekening rinci -->
     <div v-if="mode === 'rekening'" class="kartu overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"><Ikon nama="Hash" :ukuran="16" /></span> Rekening rinci</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"><Ikon nama="Hash" :ukuran="16" /></span> Rekening rinci</h2>
         <div class="relative ml-auto min-w-[12rem] flex-1 sm:max-w-xs">
           <Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input v-model="cariRek" class="masukan py-2 pl-9" placeholder="Cari kode/nama rekening…" />
