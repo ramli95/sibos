@@ -20,6 +20,8 @@ import Laci from '@/components/Laci.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import TabSkTim from '@/views/administrasi/TabSkTim.vue'
 import TabUsulan from '@/views/administrasi/TabUsulan.vue'
+import TabSuratTugas from '@/views/administrasi/TabSuratTugas.vue'
+import TabTandaTerima from '@/views/administrasi/TabTandaTerima.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -61,7 +63,7 @@ const hasil = computed(() => {
 const jenisAda = computed(() => [...new Set(daftar.value.map((a) => a.jenis))])
 const statistik = computed(() => {
   const d = daftar.value
-  const surat = d.filter((a) => ['surat_pesanan', 'shp', 'bast', 'negosiasi', 'surat_tugas', 'undangan', 'lainnya'].includes(a.jenis))
+  const surat = d.filter((a) => ['surat_pesanan', 'shp', 'bast', 'negosiasi', 'surat_tugas', 'sppd', 'undangan', 'lainnya'].includes(a.jenis))
   return [
     { judul: 'Nomor terpakai', nilai: d.length, ikon: 'Mailbox', nada: 'gelap', sub: `Tahun ${tahun.value}`, bisaKlik: false },
     { judul: 'Surat keluar', nilai: surat.length, ikon: 'FileSignature', nada: 'primer', sub: `Urut terakhir ${penghitung.value.surat || 0}`, bisaKlik: false },
@@ -146,6 +148,8 @@ async function simpanPola() {
 
     <TabSkTim v-if="aktif === 'sk-tim'" :tahun="Number(tahun)" />
     <TabUsulan v-if="aktif === 'usulan'" :tahun="Number(tahun)" />
+    <TabSuratTugas v-if="aktif === 'surat-tugas'" :tahun="Number(tahun)" />
+    <TabTandaTerima v-if="aktif === 'tanda-terima'" :tahun="Number(tahun)" />
 
     <template v-if="aktif === 'daftar'">
       <GridStat :daftar="statistik" :memuat="memuat" :bisa-klik="false" />

@@ -134,8 +134,7 @@ export const TAB_PENGATURAN = [
   { kunci: 'pejabat', judul: 'Pejabat per Periode', ikon: 'UserCheck', warna: '' },
   { kunci: 'pengguna', judul: 'Pengguna & Peran', ikon: 'UsersRound', warna: '' },
   { kunci: 'cetak', judul: 'Pengaturan Cetak', ikon: 'Printer', warna: '' },
-  { kunci: 'drive', judul: 'Drive & Cadangan', ikon: 'HardDrive', warna: '' },
-  { kunci: 'database', judul: 'Database', ikon: 'DatabaseZap', warna: '' },
+  { kunci: 'penyimpanan', judul: 'Penyimpanan & Database', ikon: 'HardDrive', warna: '' },
   { kunci: 'panduan', judul: 'Panduan Input', ikon: 'Compass', warna: '' },
 ]
 
@@ -165,6 +164,8 @@ export const TAB_AGENDA = [
   { kunci: 'pola', judul: 'Pola Penomoran', ikon: 'Hash' },
   { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },
   { kunci: 'usulan', judul: 'Usulan Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
+  { kunci: 'surat-tugas', judul: 'Surat Tugas & SPPD', ikon: 'Bus' },
+  { kunci: 'tanda-terima', judul: 'Tanda Terima', ikon: 'PackageCheck' },
 ]
 
 // Tab Papan Informasi (rute /informasi/:tab) — Fase 7

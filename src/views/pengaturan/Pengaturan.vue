@@ -6,19 +6,20 @@ import Ikon from '@/components/Ikon.vue'
 import TabProfil from './TabProfil.vue'
 import TabPejabat from './TabPejabat.vue'
 import TabPengguna from './TabPengguna.vue'
-import TabDrive from './TabDrive.vue'
+import TabPenyimpanan from './TabPenyimpanan.vue'
 import TabTahun from './TabTahun.vue'
 import TabKop from './TabKop.vue'
 import TabCetak from './TabCetak.vue'
-import TabDatabase from './TabDatabase.vue'
 import SegeraHadir from '@/views/SegeraHadir.vue'
 import Panduan from '@/views/Panduan.vue'
 
 const route = useRoute()
 const router = useRouter()
-// Tautan lama tab Notifikasi diarahkan ke Drive & Cadangan
-const aktif = computed(() => (route.params.tab === 'notifikasi' ? 'drive' : route.params.tab || 'profil'))
-const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna: TabPengguna, cetak: TabCetak, drive: TabDrive, database: TabDatabase, tahun: TabTahun, panduan: Panduan }
+// Tautan lama (notifikasi, drive, database) diarahkan ke Penyimpanan & Database
+const LAMA = { notifikasi: 'drive', drive: 'drive', database: 'database' }
+const aktif = computed(() => (LAMA[route.params.tab] ? 'penyimpanan' : route.params.tab || 'profil'))
+const awalPenyimpanan = computed(() => LAMA[route.params.tab] || 'drive')
+const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna: TabPengguna, cetak: TabCetak, penyimpanan: TabPenyimpanan, tahun: TabTahun, panduan: Panduan }
 </script>
 
 <template>
@@ -31,6 +32,6 @@ const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna
         <Ikon :nama="t.ikon" :ukuran="17" :class="aktif === t.kunci ? 'text-white' : 'text-slate-400'" /> {{ t.judul }}
       </button>
     </div>
-    <component :is="komponen[aktif] || SegeraHadir" />
+    <component :is="komponen[aktif] || SegeraHadir" v-bind="aktif === 'penyimpanan' ? { awal: awalPenyimpanan, key: awalPenyimpanan } : {}" />
   </div>
 </template>

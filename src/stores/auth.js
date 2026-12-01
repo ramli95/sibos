@@ -16,6 +16,7 @@ function segarkanTabelHarian() {
     const hari = new Date().toISOString().slice(0, 10)
     if (localStorage.getItem('sibos.tabelDisegarkan') === hari) return
     panggilFungsi('sibos_segarkan_tabel').then(() => localStorage.setItem('sibos.tabelDisegarkan', hari)).catch(() => {})
+    panggilFungsi('sibos_kapasitas').catch(() => {}) // catat ukuran database harian (grafik kapasitas)
   } catch { /* abaikan */ }
 }
 
