@@ -131,7 +131,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
     <GridStat :daftar="statistik" :memuat="kas.memuat" :aktif="(k) => k.kunci === status || (k.kunci === 'periksa' && tampilPeriksa)" @klik="klikStat" />
 
     <section v-if="tampilPeriksa" class="kartu p-4">
-      <h2 class="mb-2 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-bahaya"><Ikon nama="Calculator" :ukuran="17" /></span> Pajak berbeda dari aturan tarif</h2>
+      <h2 class="judul-bagian mb-2"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-bahaya"><Ikon nama="Calculator" :ukuran="17" /></span> Pajak berbeda dari aturan tarif</h2>
       <p v-if="!perluPeriksa.length" class="text-sm text-slate-500">Semua transaksi sesuai aturan.</p>
       <button v-for="b in perluPeriksa" :key="b.id" class="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="asisten = b">
         <Ikon nama="Wand2" :ukuran="17" class="text-[#22A08D]" /><span class="min-w-0 flex-1 truncate text-sm">{{ b.nama_pekerjaan }}</span><span class="angka text-sm">{{ rupiah(b.total) }}</span>
@@ -185,7 +185,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
 
     <section class="kartu p-4 sm:p-5">
       <div class="mb-3 flex flex-wrap items-center gap-2">
-        <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Riwayat setoran (kode billing & NTPN)</h2>
+        <h2 class="judul-bagian flex-1"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Riwayat setoran (kode billing & NTPN)</h2>
         <button v-if="setoranUrut.length" class="tombol-garis px-3 py-1.5 text-sm" @click="rekapBukti = true"><Ikon nama="Files" :ukuran="16" class="text-[#22A08D]" /> Rekap bukti setor (1 PDF)</button>
       </div>
       <p v-if="!setoranUrut.length" class="text-sm text-slate-500">Belum ada setoran. Centang kewajiban terutang lalu “Catat setoran”.</p>

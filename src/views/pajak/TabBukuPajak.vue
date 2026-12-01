@@ -98,7 +98,7 @@ async function excel() {
 
     <!-- Format resmi ARKAS & SIMAKDA -->
     <section class="kartu space-y-3 p-4 sm:p-5">
-      <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Format resmi ARKAS &amp; SIMAKDA</h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Format resmi ARKAS &amp; SIMAKDA</h2>
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button v-for="[k, l] in [['bulan', 'Bulanan'], ['tahap', 'Tahap'], ['tahun', 'Tahunan']]" :key="k" type="button" :class="['rounded-lg px-3 py-1.5 text-sm font-semibold', resmi.jenis === k ? 'bg-white text-biru shadow dark:bg-slate-900 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300']" @click="resmi.jenis = k">{{ l }}</button>

@@ -80,11 +80,11 @@ const sisaPajak = computed(() => b.value.pajakPungut - b.value.pajakSetor)
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <section class="kartu p-4 sm:p-5">
-        <h2 class="mb-2 flex items-center gap-2 font-bold"><Ikon nama="ChartColumn" :ukuran="18" class="text-biru" /> Rencana RKAS vs realisasi per bulan</h2>
+        <h2 class="judul-bagian mb-2"><Ikon nama="ChartColumn" :ukuran="18" class="text-biru" /> Rencana RKAS vs realisasi per bulan</h2>
         <GrafikBulanan :rencana="rencana" :realisasi="realisasi" :tinggi="240" />
       </section>
       <section class="kartu p-4 sm:p-5">
-        <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Grid3x3" :ukuran="18" class="text-[#E3A414]" /> Komponen terbesar {{ NAMA_BULAN[bulan] }}</h2>
+        <h2 class="judul-bagian mb-3"><Ikon nama="Grid3x3" :ukuran="18" class="text-[#E3A414]" /> Komponen terbesar {{ NAMA_BULAN[bulan] }}</h2>
         <p v-if="!komponen.length" class="py-6 text-center text-sm text-slate-500">Belum ada belanja lunas bulan ini.</p>
         <ul class="space-y-2.5">
           <li v-for="k in komponen" :key="k.kode" class="text-sm">
@@ -97,7 +97,7 @@ const sisaPajak = computed(() => b.value.pajakPungut - b.value.pajakSetor)
 
     <!-- 12 bulan -->
     <section class="kartu overflow-hidden">
-      <div class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800"><span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Table2" :ukuran="19" /></span><h2 class="font-bold">Arus uang TA {{ kas.tahun }}</h2></div>
+      <div class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800"><span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Table2" :ukuran="19" /></span><h2 class="judul-bagian">Arus uang TA {{ kas.tahun }}</h2></div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[640px] text-sm">
           <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60"><tr>

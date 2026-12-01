@@ -115,7 +115,7 @@ const pratinjau = computed(() => barisTrx.value.slice(0, 5))
     <section class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-tosca"><Ikon nama="DatabaseZap" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <h2 class="font-bold">Migrasi / impor transaksi TA {{ kas.tahun }} dari luar SIBOS</h2>
+        <h2 class="judul-bagian">Migrasi / impor transaksi TA {{ kas.tahun }} dari luar SIBOS</h2>
         <p class="text-sm text-slate-500">Berkas .xlsx/.csv format apa pun (Jurnal Dana BOS, ekspor ARKAS/SIMAKDA, buku kas buatan sendiri). Lembar & kolom dikenali otomatis dan selalu bisa dipilih manual; lembar tersembunyi ikut terbaca. Bila formatnya sangat berbeda, salin datanya ke templat SIBOS. Tidak ada yang tersimpan sebelum “Simpan migrasi”.</p>
         <p v-if="jumlahMigrasi" class="mt-1 text-xs font-semibold text-[#167A6C] dark:text-[#5FD3C0]">{{ jumlahMigrasi }} belanja hasil migrasi sudah ada di SIBOS.</p>
       </div>
@@ -214,7 +214,7 @@ const pratinjau = computed(() => barisTrx.value.slice(0, 5))
 
       <!-- Ringkasan -->
       <section v-if="ringkas" class="kartu space-y-4 p-4 sm:p-5">
-        <h3 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ListChecks" :ukuran="17" /></span> Pemeriksaan sebelum disimpan</h3>
+        <h3 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ListChecks" :ukuran="17" /></span> Pemeriksaan sebelum disimpan</h3>
         <div :class="['rounded-2xl p-4', ringkas.s1Saldo === TARGET_SEMESTER_1 ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100']">
           <p class="flex items-center gap-2 text-sm font-bold"><Ikon :nama="ringkas.s1Saldo === TARGET_SEMESTER_1 ? 'BadgeCheck' : 'Target'" :ukuran="18" /> Perkiraan saldo bank 30 Juni: <span class="angka">{{ rupiah(ringkas.s1Saldo) }}</span></p>
           <p class="text-xs">Penerimaan Semester I {{ rupiah(ringkas.s1Terima) }} − belanja {{ rupiah(ringkas.s1Belanja) }} · target {{ rupiah(TARGET_SEMESTER_1) }}

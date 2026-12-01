@@ -146,7 +146,7 @@ async function lepas() {
         </button>
       </div>
       <section v-if="tidakDiKoran.length" class="kartu p-4">
-        <h3 class="mb-2 flex items-center gap-2 text-sm font-bold"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-peringatan"><Ikon nama="SearchX" :ukuran="15" /></span> Transaksi bank SIBOS yang tidak ada di koran</h3>
+        <h3 class="judul-bagian mb-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-peringatan"><Ikon nama="SearchX" :ukuran="15" /></span> Transaksi bank SIBOS yang tidak ada di koran</h3>
         <p v-for="c in tidakDiKoran" :key="c.id" class="flex justify-between gap-2 py-1 text-sm"><span class="truncate">{{ tanggalPendek(c.tanggal) }} · {{ c.uraian }}</span><b class="angka shrink-0">{{ rupiah(c.bank) }}</b></p>
         <p class="mt-1 text-xs text-slate-500">Periksa tanggal/nilai di SIBOS, atau transaksi memang belum dibukukan bank.</p>
       </section>
@@ -182,13 +182,13 @@ async function lepas() {
       <div class="space-y-5 p-5">
         <p class="text-sm">{{ aksi.m.uraian }}</p>
         <section class="space-y-2">
-          <h3 class="flex items-center gap-2 text-sm font-bold"><Ikon nama="CirclePlus" :ukuran="16" class="text-[#22A08D]" /> Catat ke Buku Kas</h3>
+          <h3 class="judul-bagian"><Ikon nama="CirclePlus" :ukuran="16" class="text-[#22A08D]" /> Catat ke Buku Kas</h3>
           <select v-model="aksi.jenis" class="masukan" aria-label="Jenis baris kas"><option v-for="(v, k) in JENIS_KAS" :key="k" :value="k">{{ v.label }}</option></select>
           <div class="grid gap-2 sm:grid-cols-2"><input v-model="aksi.bnu" class="masukan kode" placeholder="BNU ARKAS" aria-label="BNU" /><input v-model="aksi.uraian" class="masukan" aria-label="Uraian" /></div>
           <button class="tombol-utama" @click="catatKeKas"><Ikon nama="Save" :ukuran="16" /> Catat</button>
         </section>
         <section class="space-y-2">
-          <h3 class="flex items-center gap-2 text-sm font-bold"><Ikon nama="Link" :ukuran="16" class="text-biru" /> Pasangkan dengan transaksi SIBOS</h3>
+          <h3 class="judul-bagian"><Ikon nama="Link" :ukuran="16" class="text-biru" /> Pasangkan dengan transaksi SIBOS</h3>
           <select v-model="aksi.pasangan" class="masukan" aria-label="Transaksi pasangan">
             <option value="">— pilih transaksi bernilai sama —</option>
             <option v-for="c in aksi.pilihan" :key="c.id" :value="c.id">{{ tanggalPendek(c.tanggal) }} · {{ c.uraian.slice(0, 60) }} {{ c.bnu ? '· ' + c.bnu : '' }}</option>

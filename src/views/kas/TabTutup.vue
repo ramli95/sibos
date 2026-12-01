@@ -129,7 +129,7 @@ async function arsipkan() {
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <section class="kartu min-w-0 space-y-4 p-4 sm:p-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="flex flex-1 items-center gap-2 font-bold"><span :class="['grid h-9 w-9 place-items-center rounded-xl', GAYA[status(bulan)][0]]"><Ikon :nama="GAYA[status(bulan)][1]" :ukuran="18" /></span>
+          <h2 class="judul-bagian flex-1"><span :class="['grid h-9 w-9 place-items-center rounded-xl', GAYA[status(bulan)][0]]"><Ikon :nama="GAYA[status(bulan)][1]" :ukuran="18" /></span>
             {{ NAMA_BULAN[bulan] }} {{ kas.tahun }} <span class="hidden text-sm font-normal text-slate-500 sm:inline">· {{ GAYA[status(bulan)][2] }}</span></h2>
           <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Laporan</button>
         </div>
@@ -153,8 +153,8 @@ async function arsipkan() {
         <p v-if="tb.alasan_buka && tb.status === 'dibuka'" class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">Dibuka kembali: {{ tb.alasan_buka }}</p>
       </section>
 
-      <section class="kartu space-y-4 p-4 sm:p-5">
-        <h3 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Scale" :ukuran="17" /></span> Rekonsiliasi akhir bulan</h3>
+      <section class="sorot nada-tosca space-y-4 p-4 sm:p-5">
+        <h3 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg sorot-chip"><Ikon nama="Scale" :ukuran="17" /></span> Rekonsiliasi akhir bulan</h3>
         <div><label class="label" for="tb-arkas">Saldo ARKAS per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-arkas" v-model="isian.saldo_arkas" class="masukan angka" :disabled="!auth.isAdmin" />
           <p v-if="selisih(isian.saldo_arkas) != null" :class="['mt-1 text-xs font-semibold', selisih(isian.saldo_arkas) ? 'text-rose-600' : 'text-emerald-600']">{{ selisih(isian.saldo_arkas) ? `Selisih ${rupiah(selisih(isian.saldo_arkas))}` : 'Sama dengan SIBOS' }}</p></div>
         <div><label class="label" for="tb-sim">Saldo SIMAKDA per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-sim" v-model="isian.saldo_simakda" class="masukan angka" :disabled="!auth.isAdmin" />

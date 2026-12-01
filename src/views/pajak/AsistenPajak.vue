@@ -60,7 +60,7 @@ const hitungUlang = (p) => { if (p.tarif !== '' && p.tarif != null) p.nilai = Ma
       <div v-for="w in peringatan" :key="w" class="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w }}</div>
 
       <section>
-        <h3 class="mb-2 flex items-center gap-2 text-sm font-bold"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Wand2" :ukuran="15" /></span> Menurut aturan tarif (versi {{ aturan().versi || 1 }})</h3>
+        <h3 class="judul-bagian mb-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Wand2" :ukuran="15" /></span> Menurut aturan tarif (versi {{ aturan().versi || 1 }})</h3>
         <p v-if="!usulan.length" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">Tidak ada pajak yang dipungut/dipotong untuk transaksi ini.</p>
         <div v-else class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
           <div v-for="p in usulan" :key="p.kunci" class="flex items-start gap-3 p-3">
@@ -78,7 +78,7 @@ const hitungUlang = (p) => { if (p.tarif !== '' && p.tarif != null) p.nilai = Ma
       </section>
 
       <section>
-        <h3 class="mb-2 flex items-center gap-2 text-sm font-bold"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip"><Ikon nama="ReceiptText" :ukuran="15" /></span> Tersimpan di transaksi
+        <h3 class="judul-bagian mb-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip"><Ikon nama="ReceiptText" :ukuran="15" /></span> Tersimpan di transaksi
           <span v-if="b.pajak_manual" class="lencana bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Manual</span>
           <span v-else-if="sama" class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Sesuai aturan</span>
           <span v-else class="lencana bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">Berbeda</span></h3>

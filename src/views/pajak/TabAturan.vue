@@ -54,7 +54,7 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
 <template>
   <div class="space-y-5">
     <section class="kartu space-y-3 p-4 sm:p-5">
-      <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="BookMarked" :ukuran="17" /></span> Ringkasan kewajiban Bendahara BOSP</h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="BookMarked" :ukuran="17" /></span> Ringkasan kewajiban Bendahara BOSP</h2>
       <div class="grid gap-2 text-sm sm:grid-cols-2">
         <p class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><b>Memungut & menyetor pajak</b> adalah tugas Bendahara Dana BOS (Permendagri 3/2023 Pasal 10 huruf m). Buku Pembantu Pajak wajib ditutup tiap akhir bulan (Pasal 31).</p>
         <p class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><b>Batas setor</b> PPh potong/pungut: tanggal {{ JATUH_TEMPO.pph_setor }} bulan berikutnya; PPN yang dipungut: akhir bulan berikutnya sebelum SPT Masa PPN (PMK 81/2024). Bukti potong dibuat di Coretax (BP21, BPPU).</p>
@@ -64,7 +64,7 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
     </section>
 
     <section class="kartu space-y-4 p-4 sm:p-5">
-      <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Scale" :ukuran="17" /></span> Batas nilai <span class="text-sm font-normal text-slate-500">· versi aturan {{ a.versi || 1 }}</span></h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Scale" :ukuran="17" /></span> Batas nilai <span class="text-sm font-normal text-slate-500">· versi aturan {{ a.versi || 1 }}</span></h2>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="[k, l, ket, uang] in BATAS" :key="k">
           <label class="label" :for="`batas-${k}`">{{ l }}</label>
@@ -75,7 +75,7 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
     </section>
 
     <section class="kartu p-4 sm:p-5">
-      <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Percent" :ukuran="17" /></span> Tabel tarif</h2>
+      <h2 class="judul-bagian mb-3"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Percent" :ukuran="17" /></span> Tabel tarif</h2>
       <div class="mb-3 flex gap-1 overflow-x-auto tanpa-penggulir">
         <button v-for="j in JENIS" :key="j" type="button" @click="kelompok = j" :class="['shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold', kelompok === j ? WARNA_PAJAK[j] + ' ring-1 ring-current' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800']">{{ j }}</button>
       </div>
@@ -99,13 +99,13 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
       </div>
 
       <template v-if="kelompok === 'PPh 21'">
-        <h3 class="mb-2 mt-5 flex items-center gap-2 text-sm font-bold"><Ikon nama="UsersRound" :ukuran="16" class="text-[#22A08D]" /> Perlakuan per jenis penerima</h3>
+        <h3 class="judul-bagian mb-2 mt-5"><Ikon nama="UsersRound" :ukuran="16" class="text-[#22A08D]" /> Perlakuan per jenis penerima</h3>
         <div class="grid gap-2 sm:grid-cols-2">
           <div v-for="(k, kunci) in KATEGORI_PPH21" :key="kunci" class="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/50">
             <p class="text-sm font-semibold">{{ k.label }}</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ k.ket }}</p><p class="mt-0.5 italic text-slate-500">{{ k.dasar }}</p>
           </div>
         </div>
-        <h3 class="mb-2 mt-5 flex items-center gap-2 text-sm font-bold"><Ikon nama="Table2" :ukuran="16" class="text-biru" /> Tabel TER bulanan (Lampiran PP 58/2023)</h3>
+        <h3 class="judul-bagian mb-2 mt-5"><Ikon nama="Table2" :ukuran="16" class="text-biru" /> Tabel TER bulanan (Lampiran PP 58/2023)</h3>
         <div class="grid gap-3 lg:grid-cols-3">
           <div v-for="k in TER" :key="k" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
             <p class="bg-slate-50 px-3 py-2 text-xs font-bold dark:bg-slate-800/60">Kategori {{ k }} · {{ ptkpKategori(k) }}</p>
@@ -115,7 +115,7 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
             </tbody></table>
           </div>
         </div>
-        <h3 class="mb-2 mt-5 flex items-center gap-2 text-sm font-bold"><Ikon nama="Layers" :ukuran="16" class="text-[#E3A414]" /> Tarif Pasal 17 ayat (1) huruf a UU PPh (UU HPP)</h3>
+        <h3 class="judul-bagian mb-2 mt-5"><Ikon nama="Layers" :ukuran="16" class="text-[#E3A414]" /> Tarif Pasal 17 ayat (1) huruf a UU PPh (UU HPP)</h3>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div v-for="(l, i) in a.pasal17" :key="i" class="rounded-xl bg-slate-50 p-2.5 text-xs dark:bg-slate-800/50">
             <p class="text-slate-500">{{ l.sampai == null ? `> ${rupiah(a.pasal17[i - 1]?.sampai)}` : `s.d. ${rupiah(l.sampai)}` }}</p>

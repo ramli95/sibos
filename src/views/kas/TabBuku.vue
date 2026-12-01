@@ -152,7 +152,7 @@ async function excel() {
             <th class="px-3 py-2.5 text-left">Tanggal</th><th v-if="props.buku === 'bku'" class="px-3 py-2.5 text-left">Kode</th><th class="px-3 py-2.5 text-left">Bukti</th><th class="px-3 py-2.5 text-left">Uraian</th>
             <th class="px-3 py-2.5 text-right">Penerimaan</th><th class="px-3 py-2.5 text-right">Pengeluaran</th><th class="px-3 py-2.5 text-right">Saldo</th></tr></thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-if="bulan !== ''" class="bg-slate-50/60 dark:bg-slate-800/30"><td :colspan="props.buku === 'bku' ? 4 : 3" class="px-3 py-2 font-semibold">Saldo awal {{ NAMA_BULAN[bulan] }}</td><td /><td /><td class="angka px-3 py-2 text-right font-semibold">{{ rupiah(saldoAwal, { tanpaRp: true }) }}</td></tr>
+            <tr v-if="bulan !== ''" class="bg-teal-50/70 text-teal-900 dark:bg-teal-400/10 dark:text-teal-100"><td :colspan="props.buku === 'bku' ? 4 : 3" class="px-3 py-2 font-semibold">Saldo awal {{ NAMA_BULAN[bulan] }}</td><td /><td /><td class="angka px-3 py-2 text-right font-semibold">{{ rupiah(saldoAwal, { tanpaRp: true }) }}</td></tr>
             <tr v-for="r in baris" :key="r.id" class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="buka(r)">
               <td class="whitespace-nowrap px-3 py-2">{{ tanggalPendek(r.tanggal) }}</td>
               <td v-if="props.buku === 'bku'" class="kode whitespace-nowrap px-3 py-2 text-xs text-slate-500">{{ r.kode_kegiatan }}<br />{{ r.kode_rekening }}</td>
@@ -164,7 +164,7 @@ async function excel() {
             </tr>
             <tr v-if="!baris.length"><td colspan="7" class="px-3 py-8 text-center text-slate-500">Tidak ada transaksi pada periode ini.</td></tr>
           </tbody>
-          <tfoot v-if="baris.length" class="bg-slate-50 font-bold dark:bg-slate-800/60"><tr>
+          <tfoot v-if="baris.length" class="border-t-2 border-teal-200 bg-teal-50/70 font-bold text-teal-950 dark:border-teal-500/30 dark:bg-teal-400/10 dark:text-teal-50"><tr>
             <td :colspan="props.buku === 'bku' ? 4 : 3" class="px-3 py-2.5">Jumlah</td><td class="angka px-3 py-2.5 text-right">{{ rupiah(jml('masuk'), { tanpaRp: true }) }}</td>
             <td class="angka px-3 py-2.5 text-right">{{ rupiah(jml('keluar'), { tanpaRp: true }) }}</td><td class="angka px-3 py-2.5 text-right">{{ rupiah(saldoAkhir, { tanpaRp: true }) }}</td></tr></tfoot>
         </table>
