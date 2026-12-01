@@ -49,7 +49,7 @@ const tampil = computed(() => {
       <tr><td>TAHUN ANGGARAN</td><td>:</td><td>{{ u.tahun }}</td></tr>
     </table>
     <table class="tabel">
-      <colgroup><col style="width: 3.3cm" /><col /><col style="width: 0.9cm" /><col style="width: 1.4cm" /><col style="width: 0.8cm" /><col style="width: 1.2cm" /><col style="width: 1.8cm" /><col style="width: 2.1cm" />
+      <colgroup><col style="width: 3.6cm" /><col /><col style="width: 0.9cm" /><col style="width: 1.4cm" /><col style="width: 0.8cm" /><col style="width: 1.2cm" /><col style="width: 1.8cm" /><col style="width: 2.1cm" />
         <col /><col style="width: 0.9cm" /><col style="width: 1.4cm" /><col style="width: 0.8cm" /><col style="width: 1.2cm" /><col style="width: 1.8cm" /><col style="width: 2.1cm" /><col style="width: 2.1cm" /></colgroup>
       <thead>
         <tr><th rowspan="2">Kode Rekening</th><th rowspan="2">URAIAN</th><th colspan="6">SEBELUM {{ Kata }}</th><th rowspan="2">URAIAN</th><th colspan="6">SETELAH {{ Kata }}</th><th rowspan="2">Bertambah / Berkurang</th></tr>
@@ -61,7 +61,7 @@ const tampil = computed(() => {
         <template v-for="(t, i) in tampil" :key="i">
           <tr v-if="t.jenis !== 'item'" :class="t.jenis"><td colspan="16">{{ t.teks }}</td></tr>
           <tr v-else>
-            <td class="kode">{{ t.x.kode }}</td>
+            <td class="kd">{{ t.x.kode }}</td>
             <td>{{ t.x.a?.uraian || '' }}</td><td class="tengah">{{ t.x.a ? t.x.a.volume : '' }}</td><td class="tengah">{{ t.x.a?.satuan || '' }}</td><td class="tengah">{{ t.x.a ? 1 : '' }}</td><td class="tengah">{{ t.x.a ? '-' : '' }}</td><td class="kanan">{{ t.x.a ? r(t.x.a.harga) : '' }}</td><td class="kanan">{{ t.x.a ? r(t.x.a.jumlah) : '' }}</td>
             <td>{{ t.x.b?.uraian || '' }}</td><td class="tengah">{{ t.x.b ? t.x.b.volume : '' }}</td><td class="tengah">{{ t.x.b?.satuan || '' }}</td><td class="tengah">{{ t.x.b ? 1 : '' }}</td><td class="tengah">{{ t.x.b ? '-' : '' }}</td><td class="kanan">{{ t.x.b ? r(t.x.b.harga) : '' }}</td><td class="kanan">{{ t.x.b ? r(t.x.b.jumlah) : '' }}</td>
             <td class="kanan">{{ sel((t.x.b?.jumlah || 0) - (t.x.a?.jumlah || 0)) }}</td>
@@ -88,7 +88,7 @@ const tampil = computed(() => {
 .tabel th { text-align: center; vertical-align: middle; font-weight: bold; background: #f2f2f2; }
 .tabel thead { display: table-header-group; }
 .tabel tr { page-break-inside: avoid; break-inside: avoid; }
-.tengah { text-align: center; } .kanan { text-align: right; white-space: nowrap; } .kode { white-space: nowrap; }
+.tengah { text-align: center; } .kanan { text-align: right; white-space: nowrap; } .kd { font-family: "Times New Roman", Times, serif; font-size: 0.92em; word-break: break-all; }
 .total td { font-weight: bold; background: #ffff00; }
 .rincian td { font-weight: bold; text-align: center; }
 .snp td { font-weight: bold; background: #ffd7d7; }
