@@ -117,7 +117,11 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     f.cara = 'siplah'
     if (h.mitra) f.mitra_siplah = h.mitra
     f.siplah = { ...f.siplah, nomor_sp: h.nomor_sp || h.nomor_order || f.siplah.nomor_sp, nomor_bast: h.nomor_bast || f.siplah.nomor_bast, nomor_invoice: h.nomor_invoice || f.siplah.nomor_invoice,
-      nomor_order: h.nomor_order || '', nomor_kwitansi: h.nomor_kwitansi || '', berkas: { ...(f.siplah.berkas || {}) } }
+      nomor_order: h.nomor_order || '', nomor_kwitansi: h.nomor_kwitansi || '', berkas: { ...(f.siplah.berkas || {}) },
+      // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak
+      ppn: h.ppn ?? null, pph22: h.pph22 ?? null, total_dokumen: h.total || null }
+    // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dititip rekanan
+    if (item.some((it) => it.jenis !== 'barang')) f.cara_pajak = 'titip'
     if (h.tgl_pesanan) f.tgl_pesanan = h.tgl_pesanan
     if (h.tgl_terima) f.tgl_terima = h.tgl_terima
     if (h.tgl_invoice) f.tgl_invoice = h.tgl_invoice
@@ -144,10 +148,12 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     // PDF → Drive (folder SPJ transaksi / SIPLah)
     let naik = 0
     for (const b of berkas) {
-      if (f.siplah.berkas[b.jenis]) continue
+      const jenis = b.jenis.filter((j) => !f.siplah.berkas[j])
+      if (!jenis.length) continue
       try {
         const x = await unggahBerkas(b.file, [...namaFolder(f), 'SIPLah'])
-        f.siplah.berkas[b.jenis] = { nama: x.nama || b.file.name, tautan: x.tautan, id: x.id_berkas_drive, waktu: new Date().toISOString() }
+        const entri = { nama: x.nama || b.file.name, tautan: x.tautan, id: x.id_berkas_drive, waktu: new Date().toISOString() }
+        jenis.forEach((j) => { f.siplah.berkas[j] = entri }) // PDF gabungan: satu berkas untuk beberapa dokumen
         naik++
       } catch (e) { catatan.push(`PDF belum terunggah (${e.message})`); break }
     }

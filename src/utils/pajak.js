@@ -2,9 +2,11 @@
 // Aturan aktif disimpan di modul ini (pasangAturan) agar perhitungan belanja di mana pun memakai tarif terbaru.
 //
 // Ringkasan dasar hukum (rincian per baris ada di config/pajak.js):
-//  • PPN: dipungut bendahara instansi pemerintah atas penyerahan PKP > Rp2 juta (PMK 59/2022), efektif 11% (PMK 131/2024).
-//    Makanan/minuman restoran & jasa boga bukan objek PPN (objek pajak daerah).
-//  • PPh 22: pembelian barang dengan Dana BOS dikecualikan (PMK 34/2017 jo. PMK 41/PMK.010/2022).
+//  • PPN: dipungut bendahara instansi pemerintah atas penyerahan PKP > Rp2 juta (PMK 81/2024), efektif 11% (PMK 131/2024).
+//    Makanan/minuman restoran & jasa boga bukan objek PPN (objek pajak daerah). Buku pelajaran & kitab suci dibebaskan.
+//  • PPh 22: pembelian barang dengan Dana BOS dikecualikan (PMK 81/2024 Pasal 219 ayat 1 huruf e; dulu PMK 34/2017).
+//  • SIPLah: PPN & PPh 22 (0,5%) dipungut mitra (PMK 58/2022). PPh 21/23/4(2) atas jasa tetap kewajiban bendahara —
+//    pengecualian PPh 23 dalam PMK 81/2024 hanya untuk mekanisme Uang Persediaan.
 //  • PPh 23: sewa harta & jasa (PMK 141/2015) kepada badan; jasa oleh orang pribadi → PPh 21 bukan pegawai.
 //  • PPh 21: PNS final PP 80/2010; pegawai/ tidak tetap TER; bukan pegawai 50% × Ps 17; peserta 100% × Ps 17 (PMK 168/2023).
 //  • PPh 4(2): sewa tanah/bangunan, jasa konstruksi (final). Penyedia ber-Suket PP 55/2022: PPh final 0,5%.
@@ -146,51 +148,24 @@ function persen(t, dasar, npwp, ket) {
   return butir(t, dasar, (dasar * tarif) / 100, ket, { tarif })
 }
 
-/**
- * Hasil: [{ kunci, jenis, cara, dasar, tarif, nilai, kap, kjs, ket, dasar_hukum }]
- * Harga dari penyedia PKP dianggap sudah termasuk PPN (DPP = harga × 100/111).
- * Item.jenis: barang | jasa | konsumsi | honor. Rekanan: bentuk_usaha, status_pkp, npwp, suket_umkm, jenis_usaha.
- */
-export function hitungPajak(b, A = aktif) {
-  if (b.jenis === 'honor') {
-    const nilai = jumlah(b.penerima || [], (p) => p.pph21)
-    if (!nilai) return []
-    // dikelompokkan per perlakuan: final PNS (KJS 402) vs lainnya (KJS 100)
-    const final = jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final'), (p) => p.pph21)
-    const hasil = []
-    if (final) hasil.push({ kunci: 'pph21_final', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: final, kap: '411121', kjs: '402', ket: 'PPh 21 final PNS (PP 80/2010)', dasar_hukum: 'PP 80/2010' })
-    if (nilai - final) hasil.push({ kunci: 'pph21', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil !== 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: nilai - final, kap: '411121', kjs: '100', ket: 'PPh 21 dipotong dari penerima', dasar_hukum: 'PMK 168/2023' })
-    return hasil
-  }
-  const item = b.item || []
-  const r = b.rekanan || {}
-  const pkp = !!r.status_pkp
+/** PPh yang dipotong bendahara atas jasa/sewa/konstruksi/konsumsi (dipakai non-SIPLah & SIPLah) */
+function pphSekolah(item, r, A, dpp, { siplah = false } = {}) {
+  const hasil = []
   const npwp = !!r.npwp
   const badan = r.bentuk_usaha === 'badan'
   const umkm = !!r.suket_umkm && baris('pph_final_umkm', A)
   const restoran = r.jenis_usaha === 'rumah_makan'
-  const tPpn = baris(b.cara === 'siplah' ? 'ppn_siplah' : 'ppn', A)
-  const tarifPpn = tPpn ? Number(tPpn.tarif) : 11
-  const dpp = (n) => (pkp ? Math.round((n * 100) / (100 + tarifPpn)) : n)
-  const hasil = []
-
-  if (b.cara === 'siplah') {
-    const total = jumlah(item, (i) => i.jumlah)
-    if (pkp && tPpn) hasil.push({ ...butir(tPpn, dpp(total), total - dpp(total), 'Dipungut & disetor mitra SIPLah', { tarif: tarifPpn }) })
-    const t22 = baris('pph22_siplah', A)
-    if (t22) hasil.push(persen(t22, dpp(total), true, 'Dipungut mitra SIPLah'))
-    return hasil.filter((h) => h.nilai > 0)
-  }
-
   const tSewa42 = baris('pph42_sewa', A)
   const tKons = baris('pph42_konstruksi', A)
+  const tKonsul = baris('pph42_konsultansi', A)
   const tSewa23 = baris('pph23_sewa', A)
   const tJasa23 = baris('pph23_jasa', A)
-  const t22 = baris('pph22', A)
+  const t22 = siplah ? null : baris('pph22', A)
   // Klasifikasi item
-  const kel = { sewa42: [], konstruksi: [], sewa23: [], jasa: [], konsumsi: [], barang: [] }
+  const kel = { sewa42: [], konsultansi: [], konstruksi: [], sewa23: [], jasa: [], konsumsi: [], barang: [] }
   item.forEach((i) => {
     if (tSewa42 && cocok(i.nama, tSewa42)) kel.sewa42.push(i)
+    else if (tKonsul && i.jenis === 'jasa' && cocok(i.nama, tKonsul)) kel.konsultansi.push(i)
     else if (tKons && i.jenis === 'jasa' && cocok(i.nama, tKons)) kel.konstruksi.push(i)
     else if (tSewa23 && cocok(i.nama, tSewa23)) kel.sewa23.push(i)
     else if (i.jenis === 'jasa') kel.jasa.push(i)
@@ -199,13 +174,6 @@ export function hitungPajak(b, A = aktif) {
   })
   const n = Object.fromEntries(Object.entries(kel).map(([k, v]) => [k, jumlah(v, (i) => i.jumlah)]))
 
-  // PPN: bukan untuk konsumsi (pajak daerah) & item yang dikecualikan kata kunci
-  if (pkp && tPpn) {
-    const kenaPpn = item.filter((i) => !kel.konsumsi.includes(i) && !cocok(i.nama, tPpn))
-    const nilaiKena = jumlah(kenaPpn, (i) => i.jumlah)
-    const dppKena = dpp(nilaiKena)
-    if (dppKena > A.batas.ppn_instansi) hasil.push(butir(tPpn, dppKena, nilaiKena - dppKena, `PKP, pembayaran > ${rp(A.batas.ppn_instansi)} (PMK 59/2022)`, { tarif: tarifPpn }))
-  }
   // PPh final UMKM menggantikan PPh 21 jasa OP / 22 / 23
   if (umkm) {
     const dasar = dpp(n.jasa + n.sewa23 + n.konsumsi * (restoran ? 0 : 1) + (t22 ? n.barang : 0))
@@ -229,7 +197,69 @@ export function hitungPajak(b, A = aktif) {
     }
   }
   if (n.sewa42 && tSewa42) hasil.push(persen(tSewa42, dpp(n.sewa42), true, 'Sewa tanah/bangunan (final)'))
+  if (n.konsultansi && tKonsul) hasil.push(persen(tKonsul, dpp(n.konsultansi), true, 'Jasa konsultansi konstruksi (final)'))
   if (n.konstruksi && tKons) hasil.push(persen(tKons, dpp(n.konstruksi), true, 'Jasa konstruksi (final)'))
+  return hasil
+}
+
+/**
+ * Hasil: [{ kunci, jenis, cara, dasar, tarif, nilai, kap, kjs, ket, dasar_hukum }]
+ * Harga dari penyedia PKP dianggap sudah termasuk PPN (DPP = harga × 100/111).
+ * Item.jenis: barang | jasa | konsumsi | honor. Rekanan: bentuk_usaha, status_pkp, npwp, suket_umkm, jenis_usaha.
+ */
+export function hitungPajak(b, A = aktif) {
+  if (b.jenis === 'honor') {
+    const nilai = jumlah(b.penerima || [], (p) => p.pph21)
+    if (!nilai) return []
+    // dikelompokkan per perlakuan: final PNS (KJS 402) vs lainnya (KJS 100)
+    const final = jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final'), (p) => p.pph21)
+    const hasil = []
+    if (final) hasil.push({ kunci: 'pph21_final', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: final, kap: '411121', kjs: '402', ket: 'PPh 21 final PNS (PP 80/2010)', dasar_hukum: 'PP 80/2010' })
+    if (nilai - final) hasil.push({ kunci: 'pph21', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil !== 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: nilai - final, kap: '411121', kjs: '100', ket: 'PPh 21 dipotong dari penerima', dasar_hukum: 'PMK 168/2023' })
+    return hasil
+  }
+  const item = b.item || []
+  const r = b.rekanan || {}
+  const pkp = !!r.status_pkp
+  const tPpn = baris(b.cara === 'siplah' ? 'ppn_siplah' : 'ppn', A)
+  const tarifPpn = tPpn ? Number(tPpn.tarif) : 11
+  const dpp = (n) => (pkp ? Math.round((n * 100) / (100 + tarifPpn)) : n)
+  const hasil = []
+
+  const tBebas = baris('ppn_dibebaskan', A)
+  const bebasPpn = (i) => !!tBebas && cocok(i.nama, tBebas)
+
+  if (b.cara === 'siplah') {
+    // PPN & PPh 22 dipungut mitra SIPLah — pakai angka dokumen mitra bila terbaca dari PDF
+    const total = jumlah(item, (i) => i.jumlah)
+    const kena = jumlah(item.filter((i) => !bebasPpn(i)), (i) => i.jumlah)
+    const dppSiplah = (n) => Math.round((n * 100) / (100 + tarifPpn))
+    const sp = b.siplah || {}
+    if (tPpn) {
+      const nilai = sp.ppn != null && sp.ppn !== '' ? Number(sp.ppn) : kena - dppSiplah(kena)
+      if (nilai > 0) hasil.push(butir(tPpn, sp.ppn != null && sp.ppn !== '' ? total - nilai : dppSiplah(kena), nilai, 'Dipungut & disetor mitra SIPLah', { tarif: tarifPpn }))
+    }
+    const t22 = baris('pph22_siplah', A)
+    if (t22) {
+      const dasar = total - (hasil[0]?.nilai || 0)
+      hasil.push(sp.pph22 != null && sp.pph22 !== '' ? butir(t22, dasar, Number(sp.pph22), 'Dipungut mitra SIPLah (sesuai invoice)', { tarif: t22.tarif }) : persen(t22, dasar, true, 'Dipungut mitra SIPLah'))
+    }
+    // Jasa/sewa/konstruksi lewat SIPLah: PPh 21/23/4(2) tetap dipotong & disetor bendahara di luar SIPLah
+    const ppnSiplah = hasil[0]?.nilai || 0
+    const dppJasa = (n) => (ppnSiplah && kena ? Math.round((n * 100) / (100 + tarifPpn)) : n)
+    pphSekolah(item.filter((i) => i.jenis !== 'barang' || cocok(i.nama, baris('pph23_sewa', A)) || cocok(i.nama, baris('pph42_sewa', A))), r, A, dppJasa, { siplah: true })
+      .forEach((h) => hasil.push({ ...h, ket: `${h.ket} — di luar SIPLah, disetor bendahara` }))
+    return hasil.filter((h) => h.nilai > 0)
+  }
+
+  // PPN: bukan untuk konsumsi (pajak daerah) & item yang dikecualikan kata kunci
+  if (pkp && tPpn) {
+    const kenaPpn = item.filter((i) => i.jenis !== 'konsumsi' && !cocok(i.nama, tPpn) && !bebasPpn(i))
+    const nilaiKena = jumlah(kenaPpn, (i) => i.jumlah)
+    const dppKena = dpp(nilaiKena)
+    if (dppKena > A.batas.ppn_instansi) hasil.push(butir(tPpn, dppKena, nilaiKena - dppKena, `PKP, pembayaran > ${rp(A.batas.ppn_instansi)} (PMK 81/2024)`, { tarif: tarifPpn }))
+  }
+  pphSekolah(item, r, A, dpp).forEach((h) => hasil.push(h))
   return hasil.filter((h) => h.nilai > 0)
 }
 

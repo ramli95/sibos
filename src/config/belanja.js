@@ -7,18 +7,26 @@ export const CARA = {
   siplah: { label: 'SIPLah', ikon: 'ShoppingBag', ket: 'Dokumen dari mitra SIPLah diunggah sebagai PDF' },
 }
 
-export const MITRA_SIPLAH = ['Blibli', 'Telkom (PaDi UMKM)', 'Toko Ladang', 'Tokopedia', 'Eduqu', 'Mbizmarket', 'SIPLah Lainnya']
+// Mitra SIPLah yang bekerja sama dengan Kemendikdasmen (siplah.kemendikdasmen.go.id/penyedia-barang-jasa)
+export const MITRA_SIPLAH = ['Blibli', 'Eureka Bookhouse', 'Gramedia', 'Intan Pariwara', 'Masmedia', 'Telkom', 'Temprina', 'Toko Ladang', 'SIPLah Lainnya']
+export const PT_MITRA_SIPLAH = {
+  Blibli: 'PT Global Digital Niaga', 'Eureka Bookhouse': 'PT Eureka Bookhouse', Gramedia: 'PT Mitra Edukasi Nusantara', 'Intan Pariwara': 'PT Intan Pariwara',
+  Masmedia: 'PT Masmedia Buana Pustaka', Telkom: 'PT Telekomunikasi Indonesia', Temprina: 'PT Temprina Media Grafika', 'Toko Ladang': 'PT Ladang Karya Husada',
+}
 
 // Enam dokumen yang biasa diunduh dari mitra SIPLah
 export const DOKUMEN_SIPLAH = [
   { kunci: 'perencanaan', judul: 'Dokumen Perencanaan', ikon: 'ClipboardList', wajib: false },
+  { kunci: 'negosiasi', judul: 'Berita Acara Negosiasi', ikon: 'Handshake', wajib: false },
   { kunci: 'sp', judul: 'Surat Pesanan / PO', ikon: 'FileSignature' },
+  { kunci: 'spk', judul: 'Surat Perintah Kerja (SPK)', ikon: 'FilePen', wajib: false },
   { kunci: 'bast', judul: 'Berita Acara Serah Terima', ikon: 'PackageCheck' },
   { kunci: 'shp', judul: 'Surat Hasil Pemeriksaan', ikon: 'FileCheck2', wajib: false },
   { kunci: 'foto_bast', judul: 'Lampiran Gambar/Foto BAST', ikon: 'Camera', wajib: false },
   { kunci: 'proforma', judul: 'Proforma Invoice', ikon: 'FileText', wajib: false },
   { kunci: 'invoice', judul: 'Invoice / Tagihan', ikon: 'ReceiptText' },
   { kunci: 'kwitansi', judul: 'Kuitansi / Bukti Bayar', ikon: 'Banknote' },
+  { kunci: 'bukti_bayar', judul: 'Tanda Bukti Pembayaran', ikon: 'BadgeCheck', wajib: false },
   { kunci: 'faktur_pajak', judul: 'Faktur Pajak', ikon: 'Percent', wajib: false },
   { kunci: 'bukti_pajak', judul: 'Bukti Potong / Setor Pajak', ikon: 'Landmark', wajib: false },
 ]

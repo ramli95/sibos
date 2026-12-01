@@ -69,7 +69,9 @@ const cocokRekanan = computed(() => {
   const nama = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
   return props.rekanan.find((r) => npwp && hanyaAngka(r.npwp || '') === npwp) || props.rekanan.find((r) => nama(r.nama_usaha) && nama(r.nama_usaha) === nama(p.nama_usaha)) || null
 })
-const judulDok = (k) => DOKUMEN_SIPLAH.find((d) => d.kunci === k)?.judul || 'Tidak dikenali'
+// Nama yang menandakan jasa (PPh 21/23/4(2) tetap dipotong bendahara di luar SIPLah)
+const RE_JASA = /^(jasa|cetak|service|servis|perbaikan|pemeliharaan|perawatan|sewa|pelatihan|pemasangan|instalasi|langganan|desain|dokumentasi|katering|konsumsi)\b/i
+const judulDok = (k) => DOKUMEN_SIPLAH.find((d) => d.kunci === k)?.judul || (k === 'riwayat' ? 'Riwayat pesanan' : 'Tidak dikenali')
 const jumlahItem = computed(() => (hasil.value?.item || []).reduce((s, it) => s + it.volume * it.harga, 0))
 
 function terapkan() {
@@ -78,10 +80,10 @@ function terapkan() {
     hasil: h,
     rekanan: cocokRekanan.value,
     item: h.item.map((it, i) => ({
-      nama: it.nama, jenis: 'barang', volume: it.volume, volume_pesan: it.volume_pesan !== it.volume ? it.volume_pesan : null, satuan: it.satuan || 'Buah', harga: it.harga,
+      nama: it.nama, jenis: it.jasa || RE_JASA.test(it.nama) ? 'jasa' : 'barang', volume: it.volume, volume_pesan: it.volume_pesan !== it.volume ? it.volume_pesan : null, satuan: it.satuan || 'Buah', harga: it.harga,
       ...(pakaiKait.value[i] && it.rkas ? { kode_kegiatan: it.rkas.kode_kegiatan, kode_rekening: it.rkas.kode_rekening, uraian_rkas: it.rkas.uraian, harga_rkas: it.rkas.harga } : {}),
     })),
-    berkas: unggah.value ? berkas.value.map((b, i) => ({ file: b.file, jenis: h.berkas[i]?.jenis || '' })).filter((b) => b.jenis) : [],
+    berkas: unggah.value ? berkas.value.map((b, i) => ({ file: b.file, jenis: h.berkas[i]?.semua?.length ? h.berkas[i].semua : [h.berkas[i]?.jenis].filter(Boolean) })).filter((b) => b.jenis.length) : [],
   })
 }
 </script>
@@ -92,7 +94,7 @@ function terapkan() {
       <label :class="['flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition', membaca ? 'border-biru bg-blue-50 dark:bg-blue-950/30' : 'border-slate-300 hover:border-biru hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800/40']">
         <span class="grid h-12 w-12 place-items-center rounded-2xl ikon-chip"><Ikon :nama="membaca ? 'RefreshCw' : 'FileUp'" :ukuran="22" :class="membaca && 'animate-spin'" /></span>
         <b class="text-sm">{{ membaca ? 'Membaca PDF…' : berkas.length ? 'Tambah PDF lain' : 'Pilih PDF pesanan SIPLah' }}</b>
-        <span class="text-xs text-slate-500">Surat Pesanan, BAST, SHP, Proforma, Invoice, Kuitansi — boleh sekaligus. Blibli, Telkom, Toko Ladang sudah dikenali.</span>
+        <span class="text-xs text-slate-500">Surat Pesanan, BAST, SHP, Proforma, Invoice, Kuitansi — boleh sekaligus. Semua mitra SIPLah Kemendikdasmen (Blibli, Eureka, Gramedia, Intan Pariwara, Masmedia, Telkom, Temprina, Toko Ladang); PDF gabungan juga bisa.</span>
         <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="membaca" @change="pilih" />
       </label>
       <p v-if="galat" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{{ galat }}</p>
@@ -100,7 +102,7 @@ function terapkan() {
       <template v-if="hasil">
         <div class="flex flex-wrap gap-1.5">
           <span v-for="(b, i) in berkas" :key="b.nama" :class="['lencana gap-1', hasil.berkas[i]?.jenis ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300']">
-            <Ikon :nama="hasil.berkas[i]?.jenis ? 'FileCheck2' : 'FileX'" :ukuran="12" /> {{ judulDok(hasil.berkas[i]?.jenis) }}
+            <Ikon :nama="hasil.berkas[i]?.jenis ? 'FileCheck2' : 'FileX'" :ukuran="12" /> {{ (hasil.berkas[i]?.semua?.length ? hasil.berkas[i].semua : [hasil.berkas[i]?.jenis]).map(judulDok).join(' + ') }}
             <button class="ml-0.5 opacity-70 hover:opacity-100" :aria-label="`Buang ${b.nama}`" @click="buang(i)"><Ikon nama="X" :ukuran="11" /></button>
           </span>
         </div>
@@ -141,7 +143,7 @@ function terapkan() {
             <div v-for="(it, i) in hasil.item" :key="i" class="p-2.5 text-sm">
               <div class="flex items-start gap-2">
                 <span class="min-w-0 flex-1"><b class="block">{{ it.nama }}</b>
-                  <span class="text-xs text-slate-500">{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}<template v-if="it.ppn"> (DPP {{ rupiah(it.harga_dpp) }} + PPN {{ rupiah(it.ppn) }})</template><template v-if="it.volume_pesan && it.volume_pesan !== it.volume"> · dipesan {{ it.volume_pesan }}</template></span></span>
+                  <span class="text-xs text-slate-500"><span v-if="it.jasa || RE_JASA.test(it.nama)" class="mr-1 rounded bg-indigo-100 px-1 font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">jasa</span>{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}<template v-if="it.ppn"> (DPP {{ rupiah(it.harga_dpp) }} + PPN {{ rupiah(it.ppn) }})</template><template v-if="it.volume_pesan && it.volume_pesan !== it.volume"> · dipesan {{ it.volume_pesan }}</template></span></span>
                 <b class="angka">{{ rupiah(it.volume * it.harga) }}</b>
               </div>
               <label v-if="it.rkas" class="mt-1 flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">

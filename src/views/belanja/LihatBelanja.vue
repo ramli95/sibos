@@ -231,11 +231,13 @@ async function unggahBanyakSiplah(e) {
   const hasil = []
   try {
     for (const file of daftar) {
-      const jenis = kenaliJenis(await bacaBarisPdf(file), file.name)
-      if (!jenis) { hasil.push(`“${file.name}” tidak dikenali`); continue }
-      await unggahArsip(b.value, 'siplah', jenis, file)
-      b.value = await muatBelanja(b.value.id)
-      hasil.push(DOKUMEN_SIPLAH.find((d) => d.kunci === jenis)?.judul || jenis)
+      const hal = await bacaBarisPdf(file)
+      // PDF gabungan: kenali tiap halaman berjudul dokumen
+      const semua = [...new Set(hal.map((h) => kenaliJenis([h], file.name, { tanpaNama: true })).filter((j) => j && j !== 'riwayat'))]
+      const jenis = semua.length ? semua : [kenaliJenis(hal, file.name)].filter(Boolean)
+      if (!jenis.length) { hasil.push(`“${file.name}” tidak dikenali`); continue }
+      for (const j of jenis) { await unggahArsip(b.value, 'siplah', j, file); b.value = await muatBelanja(b.value.id) }
+      hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((d) => d.kunci === j)?.judul || j).join(' + '))
     }
     belanja.ganti(b.value)
     notif.kabari(`Diunggah: ${hasil.join(', ')}.`)

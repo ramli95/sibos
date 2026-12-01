@@ -49,6 +49,7 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
       <!-- Cara pembayaran pajak (2 kasus) -->
       <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
+        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN & PPh 22 sudah dipungut mitra. Bila ada jasa (PPh 21/23/4(2)), pajak itu dibayar di luar SIPLah — biasanya <b>Dibayar Rekanan</b>, karena pembayaran Virtual Account tidak bisa dipotong.</p>
         <div class="grid gap-2 sm:grid-cols-2">
           <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', (f.cara_pajak || 'potong') === 'potong' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
             <input v-model="f.cara_pajak" type="radio" value="potong" class="sr-only" />

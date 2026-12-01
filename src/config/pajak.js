@@ -54,7 +54,7 @@ export const TER_BULANAN = {
 export const ATURAN_PAJAK_AWAL = {
   versi: 2,
   batas: {
-    ppn_instansi: 2_000_000, // PPN tidak dipungut instansi pemerintah bila pembayaran ≤ batas (belum termasuk PPN) & tidak dipecah — PMK 59/2022 Pasal 18
+    ppn_instansi: 2_000_000, // PPN tidak dipungut instansi pemerintah bila pembayaran ≤ batas (belum termasuk PPN) & tidak dipecah — PMK 81/2024 (dulu PMK 59/2022 Pasal 18)
     ter_harian_nol: 450_000, // bruto sehari ≤ batas: 0%
     ter_harian_atas: 2_500_000, // bruto sehari ≤ batas: 0,5%; di atasnya 50% × Pasal 17
     tarif_ter_harian: 0.5,
@@ -65,18 +65,21 @@ export const ATURAN_PAJAK_AWAL = {
     // ---------------- PPN ----------------
     { kunci: 'ppn', jenis: 'PPN', judul: 'PPN dipungut bendahara (penyerahan oleh PKP)', tarif: 11, tarif_tanpa_npwp: 11, cara: 'pungut', kap: '411211', kjs: '900', aktif: true,
       kata_kunci: 'listrik, pdam, telepon, bbm, pertamina, tiket pesawat',
-      dasar: 'UU PPN Pasal 7 jo. UU HPP; PMK 131/2024 (12% × DPP nilai lain 11/12); PMK 59/2022 Pasal 18',
+      dasar: 'UU PPN Pasal 7 jo. UU HPP; PMK 131/2024 (12% × DPP nilai lain 11/12); PMK 81/2024 (pemungutan oleh instansi pemerintah)',
       ket: 'Efektif 11% dari harga jual (non-mewah). Tidak dipungut bila pembayaran ≤ Rp2 juta & tidak dipecah, atau item memuat kata kunci (ditagih & disetor langsung penyedia). Makanan restoran/katering bukan objek PPN (pajak daerah).' },
     { kunci: 'ppn_siplah', jenis: 'PPN', judul: 'PPN pengadaan melalui SIPLah', tarif: 11, tarif_tanpa_npwp: 11, cara: 'mitra', kap: '411211', kjs: '900', aktif: true,
-      dasar: 'PMK 58/2022 (pihak lain/PMSE)', ket: 'Dipungut & disetor mitra SIPLah; dicatat sebagai informasi, tidak lewat BKU.' },
+      dasar: 'PMK 58/2022 (pihak lain/PMSE); PMK 131/2024', ket: 'Dipungut & disetor mitra SIPLah; dicatat sebagai informasi, tidak lewat BKU. Bila PDF SIPLah dibaca, nilai PPN mengikuti invoice mitra.' },
+    { kunci: 'ppn_dibebaskan', jenis: 'PPN', judul: 'Dibebaskan PPN: buku pelajaran umum, buku agama & kitab suci', tarif: 0, tarif_tanpa_npwp: 0, cara: 'pungut', kap: '', kjs: '', aktif: true,
+      kata_kunci: 'buku teks, buku pelajaran, buku siswa, buku guru, buku paket, buku bacaan, buku cerita, buku literasi, buku pojok baca, buku perpustakaan, paket buku, novel, ensiklopedia, kamus, atlas, al-qur, alquran, al quran, iqra, kitab suci, alkitab, lks',
+      dasar: 'UU PPN Pasal 16B; PP 49/2022; PMK 5/PMK.010/2020', ket: 'Item yang namanya memuat kata kunci tidak dikenai PPN (fasilitas dibebaskan). Bukan untuk ATK seperti "buku tulis/agenda". Sesuaikan kata kunci bila perlu.' },
     // ---------------- PPh 22 ----------------
     { kunci: 'pph22', jenis: 'PPh 22', judul: 'PPh 22 pembelian barang oleh bendahara', tarif: 1.5, tarif_tanpa_npwp: 3, cara: 'pungut', kap: '411122', kjs: '910', aktif: false,
-      dasar: 'PMK 34/2017 jo. PMK 41/PMK.010/2022', ket: 'NONAKTIF: pembelian barang dengan Dana BOS dikecualikan dari pemungutan PPh 22. Aktifkan hanya untuk sumber dana lain.' },
+      dasar: 'PMK 81/2024 Pasal 219 ayat (1) huruf e (dulu PMK 34/2017 jo. PMK 41/2022)', ket: 'NONAKTIF: pembelian barang dengan Dana BOS dikecualikan dari pemungutan PPh 22. Aktifkan hanya untuk sumber dana lain.' },
     { kunci: 'pph22_siplah', jenis: 'PPh 22', judul: 'PPh 22 pengadaan melalui SIPLah', tarif: 0.5, tarif_tanpa_npwp: 0.5, cara: 'mitra', kap: '411122', kjs: '910', aktif: true,
-      dasar: 'PMK 58/2022', ket: 'Bila dipungut mitra SIPLah; informasi saja.' },
+      dasar: 'PMK 58/2022', ket: 'Dipungut mitra SIPLah 0,5% dari nilai di luar PPN (barang, jasa, sewa); informasi saja. PPh 21/23/4(2) atas jasa tetap dipotong bendahara di luar SIPLah (pengecualian PMK 81/2024 hanya untuk mekanisme Uang Persediaan).' },
     // ---------------- PPh 23 ----------------
     { kunci: 'pph23_jasa', jenis: 'PPh 23', judul: 'PPh 23 jasa teknik, manajemen, konsultan & jasa lain (penyedia badan)', tarif: 2, tarif_tanpa_npwp: 4, cara: 'potong', kap: '411124', kjs: '104', aktif: true,
-      dasar: 'UU PPh Pasal 23 ayat (1) huruf c angka 2; PMK 141/PMK.03/2015', ket: 'Perawatan/perbaikan, kebersihan, katering/jasa boga, percetakan, desain, dekorasi, EO, pelatih badan, dll. Penyedia orang pribadi → PPh 21 bukan pegawai.' },
+      dasar: 'UU PPh Pasal 23 ayat (1) huruf c angka 2; PMK 141/PMK.03/2015; PMK 81/2024', ket: 'Tanpa batas minimum. Perawatan/perbaikan, kebersihan, katering/jasa boga, percetakan, desain, dekorasi, EO, pelatih badan, dll. Penyedia orang pribadi → PPh 21 bukan pegawai. Tidak dipotong bila penyedia menyerahkan Suket PP 55/2022 atau SKB.' },
     { kunci: 'pph23_sewa', jenis: 'PPh 23', judul: 'PPh 23 sewa harta selain tanah/bangunan', tarif: 2, tarif_tanpa_npwp: 4, cara: 'potong', kap: '411124', kjs: '100', aktif: true,
       kata_kunci: 'sewa',
       dasar: 'UU PPh Pasal 23 ayat (1) huruf c angka 1', ket: 'Sewa kendaraan, tenda, kursi, sound system, kostum/baju adat, alat — dari badan maupun orang pribadi.' },
@@ -86,7 +89,10 @@ export const ATURAN_PAJAK_AWAL = {
       dasar: 'PP 34/2017', ket: 'Item yang namanya memuat kata kunci.' },
     { kunci: 'pph42_konstruksi', jenis: 'PPh 4(2)', judul: 'PPh 4(2) jasa konstruksi (final)', tarif: 1.75, tarif_tanpa_npwp: 4, cara: 'potong', kap: '411128', kjs: '409', aktif: true,
       kata_kunci: 'rehab, renovasi, konstruksi, pembangunan, pengecoran, pemasangan keramik, pemasangan kanopi, pengecatan gedung',
-      dasar: 'PP 9/2022', ket: 'Kualifikasi kecil/perseorangan bersertifikat 1,75%; menengah/besar 2,65%; tanpa sertifikat (kolom "tanpa NPWP" dipakai) 4%. Ubah tarif sesuai sertifikat penyedia.' },
+      dasar: 'PP 9/2022', ket: 'Pekerjaan konstruksi: SBU kualifikasi kecil/SKK perseorangan 1,75%; SBU menengah/besar 2,65%; tanpa SBU/SKK (kolom "tanpa NPWP" dipakai) 4%. Terintegrasi: SBU 2,65%, tanpa 4%. Ubah tarif sesuai sertifikat penyedia.' },
+    { kunci: 'pph42_konsultansi', jenis: 'PPh 4(2)', judul: 'PPh 4(2) jasa konsultansi konstruksi (final)', tarif: 3.5, tarif_tanpa_npwp: 6, cara: 'potong', kap: '411128', kjs: '409', aktif: true,
+      kata_kunci: 'konsultan perencana, konsultan pengawas, perencanaan konstruksi, pengawasan konstruksi, perencanaan teknis, gambar teknis, desain bangunan, rab bangunan',
+      dasar: 'PP 9/2022', ket: 'Penyedia ber-SBU/SKK 3,5%; tanpa SBU/SKK (kolom "tanpa NPWP") 6%.' },
     // ---------------- PPh Final UMKM ----------------
     { kunci: 'pph_final_umkm', jenis: 'PPh Final UMKM', judul: 'PPh final 0,5% penyedia ber-Surat Keterangan PP 55/2022', tarif: 0.5, tarif_tanpa_npwp: 0.5, cara: 'potong', kap: '411128', kjs: '420', aktif: true,
       dasar: 'PP 55/2022; PMK 164/2023 Pasal 8', ket: 'Menggantikan PPh 21 (jasa orang pribadi), 22 dan 23 bila penyedia menyerahkan salinan Suket PP 55/2022 yang masih berlaku.' },
@@ -113,6 +119,7 @@ export const JENIS_USAHA = {
 
 // Batas waktu (PMK 81/2024): setor PPh potong/pungut paling lambat tanggal 15 bulan berikutnya;
 // PPN yang dipungut pemungut: akhir bulan berikutnya & sebelum SPT Masa PPN disampaikan.
+// Lapor: SPT Masa PPh 21 & PPh Unifikasi tanggal 20 bulan berikutnya; SPT Masa PPN akhir bulan berikutnya.
 export const JATUH_TEMPO = { pph_setor: 15, pph_lapor: 20 }
 
 // Jenis baris Buku Kas yang dicatat manual (belanja & pajak muncul otomatis dari transaksi)
