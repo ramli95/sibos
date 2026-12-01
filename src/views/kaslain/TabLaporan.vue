@@ -141,13 +141,13 @@ async function excel(apa) {
       </section>
     </div>
 
-    <CetakBuku v-if="cetak === 'rekap'" judul="Rekapitulasi Kas Lain & Iuran" :subjudul="`${r.judul} · di luar Dana BOSP`" :kolom="kolomRekap" :baris="rekap" excel orientasi="portrait" :tanggal="r.sampai"
+    <CetakBuku v-if="cetak === 'rekap'" judul="Rekapitulasi Kas Lain & Iuran" :subjudul="`${r.judul}`" :kolom="kolomRekap" :baris="rekap" excel orientasi="portrait" :tanggal="r.sampai"
                :ringkasan="[['Piutang belum kembali', piutang], ['Utang belum dibayar', utangKas]]"
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui,\nKepala Sekolah' }" :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel('rekap')" @tutup="cetak = ''" />
-    <CetakBuku v-if="cetak === 'buku' && bukuCetak" :judul="`Buku Kas ${bukuCetak.p.nama}`" :subjudul="`${r.judul} · di luar Dana BOSP`" :kolom="kolomBuku" :baris="bukuCetak.baris" excel orientasi="portrait" kecil :tanggal="r.sampai"
+    <CetakBuku v-if="cetak === 'buku' && bukuCetak" :judul="`Buku Kas ${bukuCetak.p.nama}`" :subjudul="`${r.judul}`" :kolom="kolomBuku" :baris="bukuCetak.baris" excel orientasi="portrait" kecil :tanggal="r.sampai"
                :ringkasan="[['Saldo awal', bukuCetak.awal], ['Masuk', bukuCetak.masuk], ['Keluar', bukuCetak.keluar], ['Saldo akhir', bukuCetak.akhir]]"
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui,\nKepala Sekolah' }" :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel('buku')" @tutup="cetak = ''" />
-    <CetakBuku v-if="cetak === 'matriks'" :judul="`Rekap Setoran ${posUrut.find((p) => p.id === posMatriks)?.nama}`" :subjudul="`Tahun ${tahun} · * dibayar sebagian · di luar Dana BOSP`" :kolom="kolomMatriks" :baris="matriks" excel orientasi="landscape" kecil
+    <CetakBuku v-if="cetak === 'matriks'" :judul="`Rekap Setoran ${posUrut.find((p) => p.id === posMatriks)?.nama}`" :subjudul="`Tahun ${tahun} · * dibayar sebagian`" :kolom="kolomMatriks" :baris="matriks" excel orientasi="landscape" kecil
                :ringkasan="[['Total tagihan', jumlah(matriks, 'tagihan')], ['Terkumpul', jumlah(matriks, 'dibayar')], ['Belum dibayar', jumlah(matriks, 'sisa')]]"
                :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel('matriks')" @tutup="cetak = ''" />
   </div>

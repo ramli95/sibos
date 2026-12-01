@@ -17,6 +17,7 @@ const daftar = computed(() => auth.hanyaKas ? [
   { judul: 'Kegiatan', ikon: 'FolderKanban', ke: '/agenda-surat/paket', awal: '/agenda-surat/paket' },
   { judul: 'Surat Tugas', ikon: 'Bus', ke: '/agenda-surat/surat-tugas', awal: '/agenda-surat/surat-tugas' },
   { judul: 'Agenda', ikon: 'Mailbox', ke: '/agenda-surat/daftar', awal: '/agenda-surat/daftar' },
+  { judul: 'Barang', ikon: 'Warehouse', ke: '/barang/persediaan', awal: '/barang' },
   { judul: 'Pegawai', ikon: 'Users', ke: '/pegawai', awal: '/pegawai' },
 ] : [
   { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', awal: '/dasbor' },

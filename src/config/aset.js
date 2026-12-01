@@ -60,7 +60,9 @@ export const RUANG_AWAL = [
 // Jenis mutasi persediaan yang dicatat manual
 export const JENIS_PERSEDIAAN = {
   awal: { label: 'Saldo awal persediaan', ikon: 'PiggyBank' },
-  keluar: { label: 'Pengeluaran barang (bon)', ikon: 'PackageMinus' },
+  masuk: { label: 'Barang masuk', ikon: 'PackagePlus' },
+  keluar: { label: 'Barang keluar / diambil', ikon: 'PackageMinus' },
+  pesanan: { label: 'Surat pesanan barang', ikon: 'ClipboardList' },
   opname: { label: 'Stok opname', ikon: 'ClipboardCheck' },
 }
 

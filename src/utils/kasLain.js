@@ -32,6 +32,24 @@ export const POS_BAWAAN = [
 
 export const CARA_BAYAR = { tunai: 'Tunai', transfer: 'Transfer', potong: 'Potong gaji/tunjangan' }
 
+/** Tempat dana: kas tunai (dipegang siapa) atau rekening (bank, nomor, atas nama — boleh rekening pribadi) */
+export const JENIS_DOMPET = {
+  tunai: { label: 'Kas tunai', ikon: 'Banknote', chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+  rekening: { label: 'Rekening', ikon: 'Landmark', chip: 'bg-blue-100 text-[#1A62E8] dark:bg-blue-900/40 dark:text-blue-300' },
+}
+export const labelDompet = (d) => (!d ? 'Belum ditentukan' : d.jenis === 'rekening' ? `${d.bank || 'Rekening'} ${d.no_rek || ''} a.n. ${d.atas_nama || '-'}`.replace(/\s+/g, ' ').trim() : `Tunai${d.pemegang ? ' — dipegang ' + d.pemegang : ''}`)
+/** Saldo per tempat dana: saldo awal + masuk − keluar ± pindah dana */
+export function saldoDompet(d, transaksi, sampai = '9999-12-31') {
+  let s = Number(d.saldo_awal) || 0
+  for (const t of transaksi) {
+    if (String(t.tanggal) > sampai) continue
+    const n = Number(t.nilai) || 0
+    if (t.jenis === 'pindah') { if (t.ke_dompet === d.id) s += n; if (t.dari_dompet === d.id) s -= n }
+    else if (t.dompet_id === d.id) s += (t.jenis === 'masuk' ? 1 : -1) * n
+  }
+  return s
+}
+
 export const idAcak = () => Math.random().toString(36).slice(2, 10)
 export const jumlah = (arr, k = 'nilai') => (arr || []).reduce((s, x) => s + (Number(x[k]) || 0), 0)
 
@@ -70,7 +88,7 @@ export const STATUS = {
 /** Saldo pos per tanggal (inklusif). transaksi = semua baris kas_lain_transaksi */
 export function saldoPos(pos, transaksi, sampai = '9999-12-31') {
   let s = Number(pos.saldo_awal) || 0
-  for (const t of transaksi) if (t.pos_id === pos.id && String(t.tanggal) <= sampai) s += (t.jenis === 'masuk' ? 1 : -1) * (Number(t.nilai) || 0)
+  for (const t of transaksi) if (t.jenis !== 'pindah' && t.pos_id === pos.id && String(t.tanggal) <= sampai) s += (t.jenis === 'masuk' ? 1 : -1) * (Number(t.nilai) || 0)
   return s
 }
 

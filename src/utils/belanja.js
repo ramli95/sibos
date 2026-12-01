@@ -254,6 +254,8 @@ export function kelengkapan(b, { foto = b.jumlah_foto || 0 } = {}) {
   if (dok.includes('foto')) c.push({ kunci: 'foto', judul: 'Foto dokumentasi', ok: foto > 0, ket: foto ? `${foto} foto` : '' })
   c.push({ kunci: 'paket_ttd', judul: 'Paket SPJ bertanda tangan diunggah', ok: ada('paket_ttd') })
   if (b.jenis !== 'honor' && b.cara !== 'siplah' && !dok.includes('kwitansi_kecil')) c.push({ kunci: 'nota_asli', judul: 'Nota/kuitansi asli toko diunggah', ok: ada('nota_asli') })
+  // Jenis dokumen tambahan yang ditetapkan khusus untuk transaksi ini
+  ;(b.arsip_lain || []).forEach((x) => c.push({ kunci: x.kunci, judul: x.judul, ok: ada(x.kunci) }))
   return c
 }
 

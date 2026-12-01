@@ -102,13 +102,21 @@ export function ringkasInformasi({ uraian = [], belanja = [], kas = [], periode 
     .map((g) => ({ ...g, persen: g.anggaran ? (g.realisasi / g.anggaran) * 100 : 0 }))
     .sort((a, b) => a.kode.localeCompare(b.kode))
 
+  // Tiga jenis belanja ARKAS (Operasional, Alat & Mesin, Aset Tetap Lainnya): anggaran setahun & periode, realisasi periode
+  const jenisBelanja = Object.fromEntries(['operasional', 'alat_mesin', 'aset_lain'].map((k) => [k, { setahun: 0, anggaran: 0, realisasi: kategori[k] || 0 }]))
+  uraian.forEach((u) => { const k = jenisBelanja[u.kategori] ? u.kategori : 'operasional'; jenisBelanja[k].setahun += u.jumlah || 0; jenisBelanja[k].anggaran += jumlah(bulanUraian(u).filter((_, i) => dalam(i))) })
+  // Rencana vs realisasi per bulan (grafik seperti menu RKAS)
+  const bulanan = Array.from({ length: 12 }, () => ({ rencana: 0, realisasi: 0 }))
+  uraian.forEach((u) => bulanUraian(u).forEach((v, i) => { bulanan[i].rencana += Number(v) || 0 }))
+  item.forEach((i) => { if (i.bulan >= 0 && i.bulan < 12) bulanan[i.bulan].realisasi += i.jumlah || 0 })
+
   const matriks = susunMatriks(uraian, item)
   const realisasi = jumlah(komponen, (g) => g.realisasi)
   const danaTersedia = saldo + terimaP + sisaSebelum
   return {
     periode: p, pagu: jumlah(uraian, (u) => u.jumlah), anggaranPeriode: jumlah(komponen, (g) => g.anggaran),
     terima: terimaP, saldoAwal: saldo, sisaSebelum, danaTersedia, realisasi, sisa: danaTersedia - realisasi,
-    persen: danaTersedia ? (realisasi / danaTersedia) * 100 : 0, komponen, snp, matriks, kategori,
+    persen: danaTersedia ? (realisasi / danaTersedia) * 100 : 0, komponen, snp, matriks, kategori, jenisBelanja, bulanan,
   }
 }
 
@@ -136,6 +144,6 @@ export function dataPublik({ r, tahun, profil, kepsek, kontak = '', mode = 'komp
     komponen: r.komponen.filter((g) => g.anggaran || g.realisasi).map((g) => ({ kode: g.kode, huruf: g.huruf, nama: g.nama, warna: g.warna, anggaran: g.anggaran, realisasi: g.realisasi })),
     snp: r.snp.filter((g) => g.anggaran || g.realisasi).map((g) => ({ kode: g.kode, huruf: g.huruf, nama: g.nama, warna: g.warna, anggaran: g.anggaran, realisasi: g.realisasi })),
     matriks: r.matriks, mode, tampil_matriks: tampilMatriks,
-    kategori: r.kategori, kepala_sekolah: kepsek ? kepsek.nama + (kepsek.gelar ? ', ' + kepsek.gelar : '') : '', kontak,
+    kategori: r.kategori, jenis_belanja: r.jenisBelanja, bulanan: r.bulanan, kepala_sekolah: kepsek ? kepsek.nama + (kepsek.gelar ? ', ' + kepsek.gelar : '') : '', kontak,
   }
 }

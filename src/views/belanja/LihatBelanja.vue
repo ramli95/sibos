@@ -24,6 +24,7 @@ import { tanggalRealisasi } from '@/utils/belanja'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import { simpanSatu as simpanSatuCatatan } from '@/services/catatan'
 import PaketKegiatanBelanja from '@/components/belanja/PaketKegiatanBelanja.vue'
 import { cocokPegawai } from '@/utils/pegawai'
 import { useKas } from '@/stores/kas'
@@ -211,6 +212,20 @@ async function geserFoto(i, arah) {
 /* ---------- Arsip & SIPLah ---------- */
 const masukanArsip = ref(null)
 const targetArsip = ref(null)
+// Jenis dokumen tambahan khusus transaksi ini (dokumen pendukung berbeda-beda tiap kegiatan) — ikut di arsip & kelengkapan
+const arsipDaftar = computed(() => [...ARSIP, ...(b.value?.arsip_lain || []).map((x) => ({ kunci: x.kunci, judul: x.judul, ikon: 'FilePlus2', lain: true }))])
+const namaArsipBaru = ref('')
+async function tambahJenisArsip() {
+  const judul = namaArsipBaru.value.trim()
+  if (!judul) return
+  const arsip_lain = [...(b.value.arsip_lain || []), { kunci: `lain_${Date.now().toString(36)}`, judul }]
+  try { await simpanSatuCatatan('belanja', b.value.id, { arsip_lain }, `Menambah jenis dokumen "${judul}" pada ${b.value.nama_pekerjaan}`); b.value = { ...b.value, arsip_lain }; belanja.ganti(b.value); namaArsipBaru.value = '' } catch (e) { notif.kabari(e.message, 'galat') }
+}
+async function hapusJenisArsip(a) {
+  if ((b.value.arsip?.[a.kunci] || []).length) return notif.kabari('Lepas dulu berkasnya.', 'galat')
+  const arsip_lain = (b.value.arsip_lain || []).filter((x) => x.kunci !== a.kunci)
+  try { await simpanSatuCatatan('belanja', b.value.id, { arsip_lain }, ''); b.value = { ...b.value, arsip_lain }; belanja.ganti(b.value) } catch (e) { notif.kabari(e.message, 'galat') }
+}
 function pilihArsip(kelompok, kunci) { targetArsip.value = { kelompok, kunci }; masukanArsip.value.click() }
 async function unggah(e) {
   const f = e.target.files[0]
@@ -510,10 +525,11 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <section class="kartu p-4 sm:p-5">
             <h2 class="mb-1 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
             <p class="mb-3 text-xs text-slate-500">Pindai/foto dokumen yang sudah ditandatangani & nota asli. Tersimpan di Drive SIBOS/{{ b.tahun }}/…/SPJ.</p>
-            <div v-for="a in ARSIP" :key="a.kunci" class="mb-2 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+            <div v-for="a in arsipDaftar" :key="a.kunci" class="mb-2 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
               <div class="flex items-center gap-2">
                 <Ikon :nama="a.ikon" :ukuran="16" :class="(b.arsip?.[a.kunci] || []).length ? 'text-emerald-500' : 'text-biru'" />
                 <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}<span v-if="a.ket" class="block text-[11px] font-normal text-slate-500">{{ a.ket }}</span></span>
+                <button v-if="a.lain && auth.bisa('belanja') && !(b.arsip?.[a.kunci] || []).length" class="text-slate-400 hover:text-rose-500" :aria-label="`Hapus jenis ${a.judul}`" @click="hapusJenisArsip(a)"><Ikon nama="X" :ukuran="14" /></button>
                 <button v-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
               </div>
               <div v-for="(x, i) in b.arsip?.[a.kunci] || []" :key="i" class="mt-1.5 flex items-center gap-2 pl-6 text-xs">
@@ -521,6 +537,10 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <a :href="x.tautan" target="_blank" rel="noopener" class="text-slate-400 hover:text-biru" :aria-label="`Buka ${x.nama} di Drive`"><Ikon nama="ExternalLink" :ukuran="13" /></a>
                 <button v-if="auth.bisa('belanja')" class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
               </div>
+            </div>
+            <div v-if="auth.bisa('belanja')" class="mt-2 flex gap-2">
+              <input v-model="namaArsipBaru" class="masukan flex-1 py-1.5 text-sm" placeholder="Jenis dokumen lain, mis. Sertifikat lomba" aria-label="Jenis dokumen lain" @keyup.enter="tambahJenisArsip" />
+              <button class="tombol-garis px-2.5 text-xs" :disabled="!namaArsipBaru.trim()" @click="tambahJenisArsip"><Ikon nama="FilePlus2" :ukuran="14" class="text-biru" /> Tambah</button>
             </div>
           </section>
 

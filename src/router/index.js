@@ -9,6 +9,7 @@ const routes = [
   // Halaman publik tanpa login (QR di papan pengumuman)
   // Pindah data dari Firebase ke Supabase (sekali jalan, oleh Bendahara pemilik)
   { path: '/info-bos', component: () => import('@/views/PublikBos.vue'), meta: { terbuka: true, judul: 'Informasi Dana BOSP' } },
+  { path: '/info-kas', component: () => import('@/views/PublikKas.vue'), meta: { terbuka: true, judul: 'Laporan Kas Iuran' } },
   { path: '/cetak/uji', component: () => import('@/views/CetakUji.vue'), meta: { judul: 'Uji Cetak F4', peran: ['bendahara'] } },
   { path: '/buat-password', name: 'buat-password', component: () => import('@/views/akun/BuatPassword.vue'), meta: { judul: 'Buat Password' } },
   {
@@ -39,7 +40,7 @@ const routes = [
       { path: 'laporan/:tab', component: () => import('@/views/laporan/Laporan.vue'), meta: { judul: 'Laporan', ikon: 'FileBarChart' } },
       { path: 'barang', redirect: '/barang/klasifikasi' },
       { path: 'barang/aset/:id', component: () => import('@/views/aset/LihatAset.vue'), meta: { judul: 'Rincian Barang', ikon: 'Boxes' } },
-      { path: 'barang/:tab', component: () => import('@/views/aset/Aset.vue'), meta: { judul: 'Barang & Aset', ikon: 'Boxes', peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] } },
+      { path: 'barang/:tab', component: () => import('@/views/aset/Aset.vue'), meta: { judul: 'Barang & Aset', ikon: 'Boxes', peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] } },
       { path: 'gaji', redirect: '/gaji/daftar' },
       { path: 'gaji/:tab', component: () => import('@/views/gaji/Gaji.vue'), meta: { judul: 'Kepegawaian & Gaji', ikon: 'Banknote', peran: ['bendahara'] } },
       // Panduan Input kini di Pengaturan (Bendahara); peran lain tetap bisa membuka daftar tur di /panduan
@@ -58,7 +59,9 @@ const routes = [
       { path: 'kas-lain', redirect: '/kas-lain/ringkasan' },
       { path: 'kas-lain/:tab', component: () => import('@/views/kaslain/KasLain.vue'), meta: { judul: 'Kas Lain & Iuran', ikon: 'Vault', peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'] } },
       { path: 'keuangan', redirect: '/keuangan/bulanan' },
-      { path: 'keuangan/:tab', component: () => import('@/views/keuangan/Keuangan.vue'), meta: { judul: 'Keuangan Bendahara', ikon: 'PiggyBank', peran: ['bendahara', 'kepala_sekolah'] } },
+      { path: 'keuangan/kas-sekolah', redirect: '/kas-lain/catatan' },
+      { path: 'keuangan/pribadi', redirect: '/keuangan/bulanan' },
+      { path: 'keuangan/:tab', component: () => import('@/views/keuangan/Keuangan.vue'), meta: { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', peran: ['bendahara', 'kepala_sekolah'] } },
       { path: 'notifikasi', component: () => import('@/views/Notifikasi.vue'), meta: { judul: 'Notifikasi', ikon: 'Bell' } },
     ],
   },
@@ -76,7 +79,7 @@ router.beforeEach(async (ke) => {
   if (auth.pengguna.wajib_ganti_password && ke.name !== 'buat-password') return '/buat-password'
   // Bendahara Kas (tanpa peran lain) hanya membuka Kas Lain & Iuran, notifikasi, dan akunnya
   if (auth.hanyaKas && !/^\/(kas-lain|notifikasi|buat-password)/.test(ke.path)) return '/kas-lain/ringkasan'
-  if (auth.hanyaTu && !/^\/(agenda-surat|pegawai|notifikasi|buat-password)/.test(ke.path)) return '/agenda-surat/paket'
+  if (auth.hanyaTu && !/^\/(agenda-surat|pegawai|barang\/persediaan|notifikasi|buat-password)/.test(ke.path)) return '/agenda-surat/paket'
   if (ke.meta.peran && !auth.punyaPeran(...ke.meta.peran)) return '/dasbor'
   const tahun = useTahun()
   if (!tahun.siap) await tahun.muat()

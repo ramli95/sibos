@@ -177,7 +177,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f }))
 const status = computed(() => pratinjau.value.status)
 const kunciBnu = computed(() => (f.uraian_honor ? `${f.uraian_honor.kode_kegiatan} ${f.uraian_honor.kode_rekening}` : ''))
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
-const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat']
+const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'biodata']
 const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.uraian_honor && f.penerima.length > 0, 3: !!f.tgl_kegiatan, 4: true }))
 </script>
 

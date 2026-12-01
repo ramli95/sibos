@@ -61,7 +61,7 @@ async function pasang() {
 <template>
   <div class="space-y-5">
     <p class="flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="17" class="mt-0.5 shrink-0" />
-      <span>Uang yang dikelola bendahara <b>di luar Dana BOSP</b> — arisan, dana sosial, zakat profesi, potongan sertifikasi, komite, dll. Tidak masuk BKU, ARKAS, maupun SIMAKDA.</span></p>
+      <span>Uang yang dikelola bersama di luar anggaran sekolah — arisan, dana sosial, zakat profesi, potongan sertifikasi, komite, dll. Pencatatan terpisah dari buku kas sekolah.</span></p>
 
     <div v-if="!posUrut.length" class="kartu flex flex-col items-center gap-3 p-8 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="WalletCards" :ukuran="26" /></span>

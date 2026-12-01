@@ -41,7 +41,7 @@ const otomatis = (x) => !!(x.tagihan_id || x.utang_id)
 const formPos = ref(false)
 const fp = reactive({})
 function bukaPos(x = null) {
-  Object.assign(fp, { id: null, nama: '', jenis: 'iuran', ikon: 'WalletCards', warna: 'biru', periode: 'bulanan', nominal: 0, saldo_awal: 0, ket: '', aktif: true, urut: posUrut.value.length }, x ? { ...x } : {})
+  Object.assign(fp, { id: null, pj: null, nama: '', jenis: 'iuran', ikon: 'WalletCards', warna: 'biru', periode: 'bulanan', nominal: 0, saldo_awal: 0, ket: '', aktif: true, urut: posUrut.value.length }, x ? { ...x } : {})
   formPos.value = true
 }
 async function simpanPos() {
@@ -61,7 +61,7 @@ async function hapusPos() {
 const formT = ref(false)
 const ft = reactive({})
 function bukaT(jenis = 'masuk', x = null) {
-  Object.assign(ft, { id: null, jenis, tanggal: hariIni(), nilai: 0, uraian: '', pihak: '', no_bukti: '' }, x ? { ...x } : {})
+  Object.assign(ft, { id: null, jenis, tanggal: hariIni(), nilai: 0, uraian: '', pihak: '', no_bukti: '', dompet_id: kl.dompetBawaan('tunai') }, x ? { ...x } : {})
   formT.value = true
 }
 async function simpanT() {
@@ -168,12 +168,14 @@ async function excel() {
         <div><label class="label" for="t-pihak">{{ ft.jenis === 'masuk' ? 'Dari' : 'Kepada' }}</label><input id="t-pihak" v-model="ft.pihak" class="masukan" list="kl-orang" placeholder="opsional" /></div>
         <div><label class="label" for="t-bukti">No. bukti</label><input id="t-bukti" v-model="ft.no_bukti" class="masukan" placeholder="opsional" /></div>
       </div>
+      <div><label class="label" for="t-dompet">{{ ft.jenis === 'masuk' ? 'Uang masuk ke' : 'Uang diambil dari' }}</label>
+        <select id="t-dompet" v-model="ft.dompet_id" class="masukan"><option value="">— belum ditentukan —</option><option v-for="d in kl.dompetAktif.value" :key="d.id" :value="d.id">{{ d.nama }}</option></select></div>
       <datalist id="kl-orang"><option v-for="o in kl.orang.value" :key="o.id" :value="o.nama" /></datalist>
       <template #kaki><button class="tombol-garis" @click="formT = false">Batal</button><button class="tombol-utama" @click="simpanT"><Ikon nama="Save" :ukuran="17" /> Simpan</button></template>
     </Lembar>
 
     <!-- Form pos -->
-    <Lembar v-if="formPos" :judul="fp.id ? 'Atur pos' : 'Pos baru'" sub="Pos kas di luar Dana BOSP" ikon="WalletCards" :chip="(WARNA_POS[fp.warna] || WARNA_POS.biru).chip" @tutup="formPos = false">
+    <Lembar v-if="formPos" :judul="fp.id ? 'Atur pos' : 'Pos baru'" sub="Pos kas lain & iuran" ikon="WalletCards" :chip="(WARNA_POS[fp.warna] || WARNA_POS.biru).chip" @tutup="formPos = false">
       <div><label class="label" for="p-nama">Nama pos</label><input id="p-nama" v-model="fp.nama" class="masukan" placeholder="mis. Uang Arisan" /></div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="label" for="p-jenis">Jenis</label><select id="p-jenis" v-model="fp.jenis" class="masukan"><option v-for="(j, k) in JENIS_POS" :key="k" :value="k">{{ j.label }}</option></select></div>
@@ -195,7 +197,10 @@ async function excel() {
           <button v-for="i in IKON_POS" :key="i" type="button" :aria-label="i" :class="['grid h-9 w-9 place-items-center rounded-xl border', fp.ikon === i ? 'border-biru bg-biru/10 text-biru' : 'border-slate-200 text-slate-500 dark:border-slate-700']" @click="fp.ikon = i"><Ikon :nama="i" :ukuran="17" /></button>
         </div>
       </div>
-      <div><label class="label" for="p-ket">Keterangan</label><input id="p-ket" v-model="fp.ket" class="masukan" placeholder="opsional" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="p-pj">Penanggung jawab</label><select id="p-pj" class="masukan" :value="fp.pj?.id || ''" @change="fp.pj = $event.target.value ? (() => { const o = kl.orang.value.find((x) => x.id === $event.target.value); return { id: o.id, nama: o.nama, nip: o.nip || '' } })() : null"><option value="">— Bendahara —</option><option v-for="o in kl.orang.value" :key="o.id" :value="o.id">{{ o.nama }}</option></select></div>
+        <div><label class="label" for="p-ket">Keterangan</label><input id="p-ket" v-model="fp.ket" class="masukan" placeholder="opsional" /></div>
+      </div>
       <label class="flex items-center gap-2 text-sm"><input v-model="fp.aktif" type="checkbox" class="h-4 w-4 accent-[#1A62E8]" /> Pos aktif (tampil saat membuat tagihan)</label>
       <template #kaki>
         <button v-if="fp.id" class="tombol-garis mr-auto text-rose-600" @click="hapusPos"><Ikon nama="Trash2" :ukuran="16" /> Hapus</button>
@@ -203,7 +208,7 @@ async function excel() {
       </template>
     </Lembar>
 
-    <CetakBuku v-if="cetak && p" :judul="`Buku Kas ${p.nama}`" :subjudul="`Tahun ${tahun} · di luar Dana BOSP`" :kolom="kolom" :baris="buku.baris" excel orientasi="portrait" kecil
+    <CetakBuku v-if="cetak && p" :judul="`Buku Kas ${p.nama}`" :subjudul="`Tahun ${tahun}`" :kolom="kolom" :baris="buku.baris" excel orientasi="portrait" kecil
                :ringkasan="[['Saldo awal', buku.awal], ['Masuk', buku.masuk], ['Keluar', buku.keluar], ['Saldo akhir', buku.akhir]]"
                :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel" @tutup="cetak = false" />
   </div>

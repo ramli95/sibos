@@ -149,7 +149,7 @@ async function excel() {
     <KirimWaKas v-if="wa && o" :nama="o.nama" :no="o.no" :jenis="['tagih']" :acuan="`orang:${o.k}`"
                 :data="() => ({ nama: o.nama, rincian: rincianWa(o.tagihan.filter((t) => t.status !== 'lunas'), namaPos), sisa: rupiah(o.sisa) })" @tutup="wa = false" />
 
-    <CetakBuku v-if="cetak && o" :judul="`Daftar Setoran — ${o.nama}`" :subjudul="`${tahun ? 'Tahun ' + tahun : 'Semua periode'} · Kas Lain & Iuran (di luar Dana BOSP)`" :kolom="kolom" :baris="tgh" excel orientasi="landscape" kecil
+    <CetakBuku v-if="cetak && o" :judul="`Daftar Setoran — ${o.nama}`" :subjudul="`${tahun ? 'Tahun ' + tahun : 'Semua periode'} · Kas Lain & Iuran`" :kolom="kolom" :baris="tgh" excel orientasi="landscape" kecil
                :ringkasan="[['Total tagihan', ringkas.tagihan], ['Telah dibayar', ringkas.dibayar], ['Belum dibayar', ringkas.sisa]]"
                :ttd-kiri="{ label: 'Yang bersangkutan,', pejabat: { nama: o.nama } }" :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel" @tutup="cetak = false" />
   </div>

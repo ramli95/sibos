@@ -187,11 +187,10 @@ export const TUR = {
     ],
   },
   keuangan: {
-    judul: 'Keuangan bendahara', ikon: 'PiggyBank', warna: '#22A08D', rute: '/keuangan/bulanan', kelompok: 'Transparansi', peran: ['bendahara', 'kepala_sekolah'],
-    ket: 'Dasbor uang bulanan, catatan kas sekolah, catatan pribadi.',
+    judul: 'Dasbor bulanan', ikon: 'ChartColumn', warna: '#22A08D', rute: '/keuangan/bulanan', kelompok: 'Transparansi', peran: ['bendahara', 'kepala_sekolah'],
+    ket: 'Dasbor uang BOSP per bulan dari Buku Kas Umum.',
     langkah: [
       { pilih: ['[data-tur="bulanan-pilih"]'], judul: 'Pilih bulan', isi: 'Titik hijau = buku bulan itu sudah ditutup. Kartu menampilkan saldo awal, penerimaan, belanja, dan saldo akhir.' },
-      { pilih: [TAB], judul: 'Catatan lain', isi: 'Catatan Kas Sekolah untuk uang di luar Dana BOSP; Catatan Pribadi untuk talangan pribadi — hanya akun Anda yang bisa membukanya.' },
     ],
   },
   massal: {

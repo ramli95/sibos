@@ -1,6 +1,6 @@
 <script setup>
 import { konfirmasi } from '@/utils/konfirmasi'
-// Utang piutang (di luar Dana BOSP). Piutang = orang lain meminjam (kas/bendahara menagih);
+// Utang piutang (kas lain & iuran). Piutang = orang lain meminjam (kas/bendahara menagih);
 // Utang = kas/bendahara meminjam dari pihak lain. Pembayaran bertahap, kwitansi, WhatsApp, cetak daftar.
 import InputAngka from '@/components/InputAngka.vue'
 import { ref, reactive, computed } from 'vue'
@@ -227,7 +227,7 @@ async function excel() {
       </template>
     </CetakSurat>
 
-    <CetakBuku v-if="cetak" :judul="`Daftar ${ARAH[arah].label}`" :subjudul="`${status === 'berjalan' ? 'Belum lunas' : status === 'lunas' ? 'Lunas' : 'Semua'} · per ${tanggalPanjang(hariIni())} · di luar Dana BOSP`" :kolom="kolom" :baris="hasil" excel orientasi="landscape" kecil
+    <CetakBuku v-if="cetak" :judul="`Daftar ${ARAH[arah].label}`" :subjudul="`${status === 'berjalan' ? 'Belum lunas' : status === 'lunas' ? 'Lunas' : 'Semua'} · per ${tanggalPanjang(hariIni())}`" :kolom="kolom" :baris="hasil" excel orientasi="landscape" kecil
                :ringkasan="[['Total pinjaman', jumlah(hasil, 'nilai')], ['Telah dibayar', jumlah(hasil, 'dibayar')], ['Sisa', jumlah(hasil, 'sisa')]]"
                :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel" @tutup="cetak = false" />
   </div>

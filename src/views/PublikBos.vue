@@ -3,7 +3,7 @@
 // Isi = ringkasan yang diterbitkan Bendahara (publik/bos), bukan data langsung.
 import { ref, computed, onMounted } from 'vue'
 import { muatPublik } from '@/services/catatan'
-import { rupiah, persen, tanggalPanjang } from '@/utils/format'
+import { rupiah, rupiahRingkas, persen, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import LogoSibos from '@/components/LogoSibos.vue'
 
@@ -27,6 +27,10 @@ const totMat = computed(() => ['r1', 'p1', 'r2', 'p2'].reduce((o, k) => ({ ...o,
 const pctMat = (r, p) => (r ? persen((p / r) * 100, 0) : '—')
 const rpk = (n) => (n ? rupiah(n, { tanpaRp: true }) : '-')
 const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
+const JENIS = { operasional: ['Operasional', '#1A62E8', 'ShoppingBag'], alat_mesin: ['Alat & Mesin', '#F97316', 'Cpu'], aset_lain: ['Aset Tetap Lainnya', '#14B8A6', 'Library'] }
+const jenisBelanja = computed(() => Object.entries(d.value?.jenis_belanja || {}).map(([k, v]) => ({ k, nama: JENIS[k]?.[0] || k, warna: JENIS[k]?.[1] || '#64748b', ikon: JENIS[k]?.[2] || 'Wallet', ...v })).filter((x) => x.setahun || x.realisasi))
+const totalSetahun = computed(() => jenisBelanja.value.reduce((a, x) => a + x.setahun, 0) || 1)
+const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b) => Math.max(b.rencana, b.realisasi))))
 </script>
 
 <template>
@@ -91,6 +95,34 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
               <p class="ml-8 mt-0.5 text-xs text-slate-500"><span class="angka">{{ rupiah(g.realisasi) }}</span> dari <span class="angka">{{ rupiah(g.anggaran) }}</span></p>
             </li>
           </ul>
+        </section>
+
+        <section v-if="jenisBelanja.length" class="rounded-2xl bg-white p-4 shadow">
+          <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="ChartPie" :ukuran="18" class="text-biru" /> Jenis belanja TA {{ d.tahun }}</h2>
+          <div class="mb-3 flex h-4 overflow-hidden rounded-full"><div v-for="x in jenisBelanja" :key="x.k" :style="{ width: `${(x.setahun / totalSetahun) * 100}%`, background: x.warna }" class="border-r-2 border-white last:border-r-0" /></div>
+          <div class="grid gap-2 sm:grid-cols-3">
+            <div v-for="x in jenisBelanja" :key="x.k" class="rounded-xl border border-slate-100 p-3">
+              <p class="flex items-center gap-1.5 text-xs font-semibold" :style="{ color: x.warna }"><Ikon :nama="x.ikon" :ukuran="14" /> {{ x.nama }}</p>
+              <p class="text-lg font-extrabold">{{ rupiah(x.setahun) }}</p>
+              <p class="text-[11px] text-slate-500">{{ ((x.setahun / totalSetahun) * 100).toFixed(1) }}% anggaran setahun</p>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full" :style="{ width: lebar(x.anggaran ? (x.realisasi / x.anggaran) * 100 : 0), background: x.warna }" /></div>
+              <p class="mt-1 text-[11px] text-slate-500">Realisasi periode {{ rupiah(x.realisasi) }} dari {{ rupiah(x.anggaran) }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="d.bulanan?.length" class="rounded-2xl bg-white p-4 shadow">
+          <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="ChartColumn" :ukuran="18" class="text-[#22A08D]" /> Rencana & realisasi per bulan</h2>
+          <div class="flex h-44 items-end gap-1">
+            <div v-for="(b, i) in d.bulanan" :key="i" class="flex flex-1 flex-col items-center gap-0.5">
+              <div class="flex h-36 w-full items-end justify-center gap-0.5">
+                <div class="w-1/2 rounded-t bg-blue-200" :style="{ height: `${(b.rencana / maksBulan) * 100}%` }" :title="`Rencana ${rupiah(b.rencana)}`" />
+                <div class="w-1/2 rounded-t bg-[#22A08D]" :style="{ height: `${(b.realisasi / maksBulan) * 100}%` }" :title="`Realisasi ${rupiah(b.realisasi)}`" />
+              </div>
+              <span class="text-[9px] text-slate-500">{{ NAMA_BULAN[i].slice(0, 3) }}</span>
+            </div>
+          </div>
+          <p class="mt-2 flex gap-4 text-xs"><span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-blue-200" /> Rencana</span><span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-[#22A08D]" /> Realisasi</span></p>
         </section>
 
         <section v-if="mat.length" class="rounded-2xl bg-white p-4 shadow">

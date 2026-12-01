@@ -1,5 +1,5 @@
 <script setup>
-// Kas Lain & Iuran (di luar Dana BOSP): Arisan, Dana Sosial, Zakat Profesi, Potongan Sertifikasi, Komite, dll.
+// Kas Lain & Iuran (terpisah dari anggaran sekolah): Arisan, Dana Sosial, Zakat Profesi, Potongan Sertifikasi, Komite, dll.
 // Tagihan per orang, setoran + kwitansi, daftar setoran per orang, buku kas per pos, utang piutang, laporan.
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -13,13 +13,16 @@ import TabPerOrang from './TabPerOrang.vue'
 import TabPos from './TabPos.vue'
 import TabUtang from './TabUtang.vue'
 import TabLaporan from './TabLaporan.vue'
+import TabDompet from './TabDompet.vue'
+import TabPublikKas from './TabPublikKas.vue'
+import TabCatatan from './TabCatatan.vue'
 
 const route = useRoute()
 const router = useRouter()
 const notif = useNotifikasi()
 const kl = pakaiKasLain()
 const aktif = computed(() => (TAB_KAS_LAIN.some((t) => t.kunci === route.params.tab) ? route.params.tab : 'ringkasan'))
-const KOMPONEN = { ringkasan: TabRingkasan, tagihan: TabTagihan, 'per-orang': TabPerOrang, pos: TabPos, utang: TabUtang, laporan: TabLaporan }
+const KOMPONEN = { ringkasan: TabRingkasan, tagihan: TabTagihan, 'per-orang': TabPerOrang, pos: TabPos, utang: TabUtang, catatan: TabCatatan, dompet: TabDompet, laporan: TabLaporan, publik: TabPublikKas }
 onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denied' ? 'Ditolak: akun Anda tidak berhak membuka data ini.' : e.message, 'galat')))
 </script>
 
@@ -28,7 +31,7 @@ onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denie
     <div class="kartu flex items-center gap-3 p-4 sm:p-5">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Vault" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#9A6B00] dark:text-amber-300">Kas lain & iuran · di luar Dana BOSP</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#9A6B00] dark:text-amber-300">Kas lain & iuran pegawai</p>
         <h1 class="text-lg font-extrabold sm:text-xl">{{ TAB_KAS_LAIN.find((t) => t.kunci === aktif)?.judul }}</h1>
       </div>
       <button class="tombol-garis" :disabled="kl.memuat.value" aria-label="Muat ulang" @click="kl.muat({ segar: true })">

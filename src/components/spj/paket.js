@@ -22,6 +22,7 @@ import DokPenerimaanHonor from './DokPenerimaanHonor.vue'
 import DokNotulen from './DokNotulen.vue'
 import DokBeritaAcaraRapat from './DokBeritaAcaraRapat.vue'
 import DokHadirPekanan from './DokHadirPekanan.vue'
+import DokBiodata from './DokBiodata.vue'
 import DokTandaTerima from './DokTandaTerima.vue'
 import DokSuratTugas from '@/components/cetak/DokSuratTugas.vue'
 import DokSppd from '@/components/cetak/DokSppd.vue'
@@ -136,6 +137,7 @@ export function susunPaket(b, o) {
   if (ada('notulen')) h.push({ kunci: 'notulen', judul: 'Notulen', komponen: DokNotulen, props: dasar })
   if (ada('berita_acara_rapat')) h.push({ kunci: 'berita_acara_rapat', judul: 'Berita Acara Rapat', komponen: DokBeritaAcaraRapat, props: dasar })
   if (ada('penerimaan_honor')) h.push({ kunci: 'penerimaan_honor', judul: 'Daftar Penerimaan Honor', mendatar: true, komponen: DokPenerimaanHonor, props: dasar })
+  if (ada('biodata')) (b.penerima || []).filter((x) => x.sumber === 'luar' || !x.nip).forEach((x, i) => h.push({ kunci: 'biodata', judul: `Biodata ${x.nama}`, komponen: DokBiodata, props: { ...dasar, p: x }, id: `bio${i}` }))
   if (ada('tanda_terima_transpor')) h.push({ kunci: 'tanda_terima_transpor', judul: 'Tanda Terima Transpor', mendatar: true, komponen: DokPenerimaanHonor, props: { ...dasar, transpor: true } })
   // Gelombang 3 (no. 41): tanda terima individu untuk tiap penerima honor/transpor
   if (b.jenis === 'honor' && b.lampiran?.mode_terima === 'individu' && (ada('tanda_terima_transpor') || ada('penerimaan_honor'))) {

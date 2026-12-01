@@ -5,6 +5,7 @@ import { PERAN, SEMUA_PERAN } from '@/config/peran'
 import { modePratinjau } from '@/services/supabase'
 import { daftarPengguna, buatPengguna, ubahPeran } from '@/services/pengguna'
 import { panggilFungsi } from '@/services/basisdata'
+import { simpanSatu } from '@/services/catatan'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useAuth } from '@/stores/auth'
 import Ikon from '@/components/Ikon.vue'
@@ -57,6 +58,19 @@ async function simpan() {
     formTerbuka.value = false
     await muat()
   } catch (e) { notif.kabari(e.message, 'galat') }
+}
+
+// Sinkron dengan Data Pegawai: nama, NIP, dan tautan pegawai diperbarui untuk akun yang cocok (tautan atau NIP sama)
+const sinkron = ref(false)
+const perluSinkron = computed(() => daftar.value.map((u) => ({ u, pg: pegawaiDari(u) })).filter(({ u, pg }) => pg && (u.id_pegawai !== pg.id || (pg.nip && u.nip !== pg.nip) || u.nama !== namaGelar(pg))))
+async function sinkronkan() {
+  if (!perluSinkron.value.length) return notif.kabari('Semua akun sudah sesuai Data Pegawai.')
+  if (!(await konfirmasi(`Perbarui ${perluSinkron.value.length} akun mengikuti Data Pegawai (nama, NIP)?`))) return
+  sinkron.value = true
+  try {
+    for (const { u, pg } of perluSinkron.value) await simpanSatu('pengguna', u.uid, { nama: namaGelar(pg), nip: pg.nip || '', id_pegawai: pg.id }, `Menyinkronkan akun ${u.username || u.nama} dengan Data Pegawai`)
+    notif.kabari('Akun disinkronkan.'); await muat()
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { sinkron.value = false }
 }
 
 async function alihPeran(p, kunci) {
@@ -172,6 +186,7 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
           <span class="grid h-8 w-8 place-items-center rounded-lg bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon nama="UsersRound" :ukuran="17" /></span>
           Pengguna
         </h3>
+        <button class="tombol-garis" :disabled="sinkron" title="Samakan nama & NIP akun dengan Data Pegawai" @click="sinkronkan"><Ikon nama="RefreshCw" :ukuran="17" :class="['text-[#22A08D]', sinkron && 'animate-spin']" /> Sinkron pegawai<span v-if="perluSinkron.length" class="lencana bg-amber-100 text-amber-700">{{ perluSinkron.length }}</span></button>
         <button class="tombol-utama" @click="formTerbuka = !formTerbuka"><Ikon nama="UserPlus" :ukuran="17" /> Tambah pengguna</button>
       </div>
 

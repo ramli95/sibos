@@ -41,6 +41,7 @@ export const MENU = [
       { judul: 'Buku Kas Umum', ikon: 'BookOpenText', ke: '/buku-kas/bku', fase: 4 },
       { judul: 'Buku Bank', ikon: 'Landmark', ke: '/buku-kas/bank', fase: 4 },
       { judul: 'Kas Tunai', ikon: 'Banknote', ke: '/buku-kas/tunai', fase: 4 },
+      { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', ke: '/keuangan/bulanan', fase: 7 },
       { judul: 'Tutup Buku', ikon: 'CalendarCheck', ke: '/buku-kas/tutup', fase: 4 },
       { judul: 'Rekening Koran', ikon: 'FileSearch', ke: '/buku-kas/koran', fase: 4 },
       { judul: 'Uji Paralel', ikon: 'GitCompareArrows', ke: '/buku-kas/paralel', fase: 4 },
@@ -71,14 +72,7 @@ export const MENU = [
       { judul: 'Tautan Publik', ikon: 'Globe', ke: '/informasi/publik', fase: 7, peran: ['bendahara'] },
     ],
   },
-  {
-    judul: 'Keuangan Bendahara', ikon: 'PiggyBank', warna: 'text-[#5FD3C0]', fase: 7, peran: ['bendahara', 'kepala_sekolah'],
-    anak: [
-      { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', ke: '/keuangan/bulanan', fase: 7 },
-      { judul: 'Catatan Kas Sekolah', ikon: 'NotebookPen', ke: '/keuangan/kas-sekolah', fase: 7 },
-      { judul: 'Catatan Pribadi', ikon: 'LockKeyhole', ke: '/keuangan/pribadi', fase: 7, peran: ['bendahara'] },
-    ],
-  },
+
   {
     judul: 'Kas Lain & Iuran', ikon: 'Vault', warna: 'text-kuning', fase: 9, peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'],
     anak: [
@@ -87,17 +81,20 @@ export const MENU = [
       { judul: 'Setoran per Orang', ikon: 'Contact', ke: '/kas-lain/per-orang', fase: 9 },
       { judul: 'Buku Kas per Pos', ikon: 'WalletCards', ke: '/kas-lain/pos', fase: 9 },
       { judul: 'Utang Piutang', ikon: 'HandCoins', ke: '/kas-lain/utang', fase: 9 },
+      { judul: 'Catatan Kas', ikon: 'NotebookPen', ke: '/kas-lain/catatan', fase: 9 },
+      { judul: 'Tempat Dana', ikon: 'Wallet', ke: '/kas-lain/dompet', fase: 9 },
       { judul: 'Laporan', ikon: 'FileBarChart', ke: '/kas-lain/laporan', fase: 9 },
+      { judul: 'Publikasi', ikon: 'Megaphone', ke: '/kas-lain/publik', fase: 9 },
     ],
   },
   {
-    judul: 'Barang & Aset', ikon: 'Boxes', warna: 'text-[#5FD3C0]', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'],
+    judul: 'Barang & Aset', ikon: 'Boxes', warna: 'text-[#5FD3C0]', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'],
     anak: [
-      { judul: 'Barang dari Belanja', ikon: 'PackageSearch', ke: '/barang/klasifikasi', fase: 5 },
-      { judul: 'KIB & Inventaris', ikon: 'Boxes', ke: '/barang/inventaris', fase: 5 },
-      { judul: 'Ruangan & KIR', ikon: 'DoorOpen', ke: '/barang/ruang', fase: 5 },
-      { judul: 'BAST Pengurus Barang', ikon: 'PackageCheck', ke: '/barang/bast', fase: 5 },
-      { judul: 'Persediaan', ikon: 'Warehouse', ke: '/barang/persediaan', fase: 5 },
+      { judul: 'Barang dari Belanja', ikon: 'PackageSearch', ke: '/barang/klasifikasi', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
+      { judul: 'KIB & Inventaris', ikon: 'Boxes', ke: '/barang/inventaris', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
+      { judul: 'Ruangan & KIR', ikon: 'DoorOpen', ke: '/barang/ruang', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
+      { judul: 'BAST Pengurus Barang', ikon: 'PackageCheck', ke: '/barang/bast', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
+      { judul: 'Persediaan', ikon: 'Warehouse', ke: '/barang/persediaan', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] },
     ],
   },
   {
@@ -197,11 +194,12 @@ export const TAB_KAS_LAIN = [
   { kunci: 'per-orang', judul: 'Setoran per Orang', ikon: 'Contact' },
   { kunci: 'pos', judul: 'Buku Kas per Pos', ikon: 'WalletCards' },
   { kunci: 'utang', judul: 'Utang Piutang', ikon: 'HandCoins' },
+  { kunci: 'catatan', judul: 'Catatan Kas', ikon: 'NotebookPen' },
+  { kunci: 'dompet', judul: 'Tempat Dana', ikon: 'Wallet' },
   { kunci: 'laporan', judul: 'Laporan', ikon: 'FileBarChart' },
+  { kunci: 'publik', judul: 'Publikasi', ikon: 'Megaphone' },
 ]
 
 export const TAB_KEUANGAN = [
   { kunci: 'bulanan', judul: 'Dasbor Bulanan', ikon: 'ChartColumn' },
-  { kunci: 'kas-sekolah', judul: 'Catatan Kas Sekolah', ikon: 'NotebookPen' },
-  { kunci: 'pribadi', judul: 'Catatan Pribadi', ikon: 'LockKeyhole', peran: ['bendahara'] },
 ]

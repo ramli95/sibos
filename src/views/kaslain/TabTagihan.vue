@@ -8,7 +8,8 @@ import { useRoute } from 'vue-router'
 import { pakaiKasLain } from './pakaiKasLain'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { STATUS, CARA_BAYAR, WARNA_POS, labelPeriode, jumlah, rincianWa } from '@/utils/kasLain'
+import { STATUS, CARA_BAYAR, WARNA_POS, labelPeriode, jumlah, rincianWa, labelDompet } from '@/utils/kasLain'
+import { konfirmasi } from '@/utils/konfirmasi'
 import { rupiah, tanggalPendek, tanggalPanjang } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
@@ -17,12 +18,17 @@ import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokKwitansiSetoran from '@/components/cetak/DokKwitansiSetoran.vue'
 import Lembar from './Lembar.vue'
 import KirimWaKas from './KirimWaKas.vue'
+import BayarKolektif from './BayarKolektif.vue'
+import SuratTagihan from './SuratTagihan.vue'
 
 const route = useRoute()
 const auth = useAuth()
 const notif = useNotifikasi()
 const kl = pakaiKasLain()
-const { posUrut, posAktif, tagihan, orang, namaPos, cariPos, hariIni } = kl
+const { posUrut, posAktif, tagihan, orang, namaPos, cariPos, hariIni, dompetAktif, dompetBawaan } = kl
+const kolektif = ref(null) // { orang } untuk Bayar sekaligus
+const suratTagih = ref(null) // { orang } | {}
+function selesaiKolektif(h) { kolektif.value = null; kw.value = kl.susunKwitansi(h.no_kwitansi) }
 
 const bulanIni = new Date().toISOString().slice(0, 7)
 const saringPos = ref(route.query.pos || '')
@@ -81,13 +87,14 @@ async function buat() {
 /* ---------- Detail, setoran, kwitansi ---------- */
 const detailId = ref(null)
 const t = computed(() => tagihan.value.find((x) => x.id === detailId.value))
-const fs = reactive({ tanggal: '', nilai: 0, cara: 'tunai', ket: '' })
+const fs = reactive({ tanggal: '', nilai: 0, cara: 'tunai', ket: '', dompet_id: '' })
+watch(() => fs.cara, (c) => { fs.dompet_id = dompetBawaan(c) })
 const baru = ref(null) // setoran yang baru dicatat
 const ubahT = ref(false)
 const fu = reactive({ nominal: 0, jatuh_tempo: '', ket: '', no_wa: '' })
 function buka(x) {
   detailId.value = x.id; baru.value = null; ubahT.value = false
-  Object.assign(fs, { tanggal: hariIni(), nilai: x.sisa, cara: 'tunai', ket: '' })
+  Object.assign(fs, { tanggal: hariIni(), nilai: x.sisa, cara: 'tunai', ket: '', dompet_id: dompetBawaan('tunai') })
   Object.assign(fu, { nominal: x.nominal, jatuh_tempo: x.jatuh_tempo || '', ket: x.ket || '', no_wa: x.orang?.no_wa || '' })
 }
 async function setor() {
@@ -113,15 +120,14 @@ async function hapus() {
 
 // Kwitansi
 const kw = ref(null)
-function cetakKw(x, s) {
-  const sampai = (x.setoran || []).filter((y) => String(y.tanggal) < String(s.tanggal) || (y.tanggal === s.tanggal && (x.setoran || []).indexOf(y) <= (x.setoran || []).indexOf(s)))
-  const dibayar = jumlah(sampai)
-  kw.value = {
-    no: s.no_kwitansi, tanggal: s.tanggal, dari: x.orang?.nama, nilai: s.nilai, cara: CARA_BAYAR[s.cara] || s.cara,
-    untuk: `${namaPos(x.pos_id)} ${labelPeriode(x.periode)}${x.ket ? ` — ${x.ket}` : ''}`,
-    tagihan: x.nominal, dibayar, sisa: Math.max(0, x.nominal - dibayar), lunas: dibayar >= x.nominal, ket: s.ket,
-  }
+function waKw(k) {
+  const x = tagihan.value.find((t) => t.orang?.nama === k.dari)
+  wa.value = { nama: k.dari, no: x ? noWa(x) : '', jenis: k.lunas ? ['lunas', 'setoran'] : ['setoran', 'lunas'], acuan: `kwitansi:${k.no}`,
+    data: () => ({ nama: k.dari, pos: k.rincian.map((r) => r.untuk).join(', '), periode: '', nominal: rupiah(k.nilai), tanggal: tanggalPanjang(k.tanggal), kwitansi: k.no,
+      sisa: rupiah(k.sisa) }) }
 }
+// Satu nomor kwitansi bisa memuat beberapa tagihan (bayar sekaligus)
+function cetakKw(x, s) { kw.value = kl.susunKwitansi(s.no_kwitansi) }
 
 // WhatsApp
 const wa = ref(null)
@@ -166,7 +172,11 @@ async function excel() {
       <div class="relative min-w-[9rem] flex-1"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama" aria-label="Cari nama" /></div>
       <button class="tombol-garis" aria-label="Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /></button>
       <button class="tombol-garis" aria-label="Preview rekap" title="Preview rekap" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /></button>
-      <button v-if="auth.bisa('kas_lain')" class="tombol-utama" :disabled="!posAktif.length" data-tur="kaslain-buat" @click="bukaBuat"><Ikon nama="Plus" :ukuran="17" /> Buat tagihan</button>
+      <template v-if="auth.bisa('kas_lain')">
+        <button class="tombol-garis" :disabled="!tagihan.length" title="Surat tagihan resmi + WhatsApp untuk banyak orang" @click="suratTagih = {}"><Ikon nama="BellRing" :ukuran="17" class="text-rose-500" /> <span class="hidden sm:inline">Tagihan kolektif</span></button>
+        <button class="tombol-garis" :disabled="!tagihan.length" title="Satu orang membayar beberapa tagihan sekaligus" @click="kolektif = {}"><Ikon nama="Layers" :ukuran="17" class="text-[#22A08D]" /> <span class="hidden sm:inline">Bayar sekaligus</span></button>
+        <button class="tombol-utama" :disabled="!posAktif.length" data-tur="kaslain-buat" @click="bukaBuat"><Ikon nama="Plus" :ukuran="17" /> Buat tagihan</button>
+      </template>
     </div>
 
     <!-- Ringkasan -->
@@ -279,8 +289,13 @@ async function excel() {
         <div class="flex flex-wrap gap-2">
           <button v-for="(l, k) in CARA_BAYAR" :key="k" type="button" :class="['rounded-xl border px-3 py-1.5 text-xs font-semibold', fs.cara === k ? 'border-biru bg-biru/10 text-biru dark:text-blue-300' : 'border-slate-200 dark:border-slate-700']" @click="fs.cara = k">{{ l }}</button>
         </div>
+        <div><label class="label" for="s-dompet">Uang diterima di</label>
+          <select id="s-dompet" v-model="fs.dompet_id" class="masukan"><option value="">— belum ditentukan —</option><option v-for="d in dompetAktif" :key="d.id" :value="d.id">{{ d.nama }} · {{ labelDompet(d) }}</option></select></div>
         <input v-model="fs.ket" class="masukan" placeholder="Catatan (opsional)" aria-label="Catatan setoran" />
-        <button class="tombol-utama w-full" @click="setor"><Ikon nama="Save" :ukuran="17" /> Simpan setoran</button>
+        <div class="flex flex-wrap gap-2">
+          <button class="tombol-utama flex-1" @click="setor"><Ikon nama="Save" :ukuran="17" /> Simpan setoran</button>
+          <button class="tombol-garis" title="Bayar tagihan ini bersama tagihan lain orang yang sama" @click="kolektif = { orang: t.orang }"><Ikon nama="Layers" :ukuran="16" class="text-[#22A08D]" /> Bayar beberapa bulan/iuran</button>
+        </div>
       </div>
 
       <!-- Riwayat setoran -->
@@ -289,7 +304,7 @@ async function excel() {
         <p v-if="!(t.setoran || []).length" class="text-xs text-slate-500">Belum ada setoran.</p>
         <ul class="divide-y divide-slate-100 dark:divide-slate-800">
           <li v-for="s in t.setoran" :key="s.id" class="flex items-center gap-2 py-2 text-sm">
-            <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(s.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(s.tanggal) }} · {{ CARA_BAYAR[s.cara] || s.cara }}<br class="sm:hidden" /><span class="kode"> {{ s.no_kwitansi }}</span></span></span>
+            <span class="min-w-0 flex-1"><b class="angka">{{ rupiah(s.nilai) }}</b> <span class="text-xs text-slate-500">· {{ tanggalPendek(s.tanggal) }} · {{ CARA_BAYAR[s.cara] || s.cara }}<template v-if="s.dompet_id"> · {{ kl.cariDompet(s.dompet_id)?.nama }}</template><br class="sm:hidden" /><span class="kode"> {{ s.no_kwitansi }}</span></span></span>
             <button class="text-slate-400 hover:text-biru" :aria-label="`Cetak kwitansi ${s.no_kwitansi}`" @click="cetakKw(t, s)"><Ikon nama="ScanEye" :ukuran="16" /></button>
             <button v-if="auth.bisa('kas_lain')" class="text-slate-400 hover:text-rose-600" :aria-label="`Batalkan ${s.no_kwitansi}`" @click="batalSetor(s)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </li>
@@ -311,18 +326,22 @@ async function excel() {
       <template v-if="auth.bisa('kas_lain')" #kaki>
         <button class="tombol-garis mr-auto text-rose-600" aria-label="Hapus tagihan" @click="hapus"><Ikon nama="Trash2" :ukuran="16" /></button>
         <button class="tombol-garis" @click="ubahT = !ubahT"><Ikon nama="Pencil" :ukuran="16" class="text-biru" /> Ubah</button>
+        <button class="tombol-garis" @click="suratTagih = { orang: t.orang }"><Ikon nama="FileText" :ukuran="16" class="text-rose-500" /> Surat tagihan</button>
         <button class="tombol-utama !bg-emerald-600" @click="bukaWa(t)"><Ikon nama="MessageCircle" :ukuran="16" /> WhatsApp</button>
       </template>
     </Lembar>
 
+    <BayarKolektif v-if="kolektif" :orang-awal="kolektif.orang || null" @tutup="kolektif = null" @selesai="selesaiKolektif" />
+    <SuratTagihan v-if="suratTagih" :orang-awal="suratTagih.orang || null" @tutup="suratTagih = null" />
     <KirimWaKas v-if="wa" :nama="wa.nama" :no="wa.no" :jenis="wa.jenis" :data="wa.data" :acuan="wa.acuan" @tutup="wa = null" />
 
     <CetakSurat v-if="kw" :judul="`Kwitansi Setoran ${kw.no}`" @tutup="kw = null">
-      <template #default="{ profil, pejabat }"><DokKwitansiSetoran :profil="profil" :k="kw" :penerima="pejabat('bendahara_bosp', kw.tanggal)" label-penerima="Yang menerima, Bendahara" /></template>
+      <template #default="{ profil, pejabat }"><DokKwitansiSetoran :profil="profil" :k="kw" :penerima="kw.pj || pejabat('bendahara_bosp', kw.tanggal)" label-penerima="Yang menerima," /></template>
+      <template #alat><button class="tombol px-3 py-1.5 text-sm !bg-emerald-600 text-white" @click="waKw(kw)"><Ikon nama="MessageCircle" :ukuran="15" /> WhatsApp</button></template>
     </CetakSurat>
 
-    <CetakBuku v-if="cetak" :judul="judulRekap" :subjudul="`${subRekap} · di luar Dana BOSP`" :kolom="kolom" :baris="hasil" excel orientasi="portrait" kecil
+    <CetakBuku v-if="cetak" :judul="judulRekap" :subjudul="subRekap" :kolom="kolom" :baris="hasil" excel orientasi="portrait" kecil
                :ringkasan="[['Total tagihan', ringkas.tagihan], ['Terkumpul', ringkas.terkumpul], ['Belum dibayar', ringkas.sisa]]"
-               :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola,' }" @excel="excel" @tutup="cetak = false" />
+               :ttd-kanan="{ jabatan: 'bendahara_bosp', label: 'Pengelola Kas,' }" :ttd-kiri="null" @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

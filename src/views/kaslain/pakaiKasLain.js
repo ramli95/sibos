@@ -2,18 +2,20 @@
 //   kas_lain_pos        → pos kas (Arisan, Dana Sosial, …)
 //   kas_lain_transaksi  → buku kas per pos (masuk/keluar); setoran & pembayaran utang tercatat otomatis
 //   kas_lain_tagihan    → tagihan per orang per periode, berisi daftar setoran
+//   kas_lain_dompet     → tempat dana (kas tunai / rekening, termasuk rekening pribadi penanggung jawab)
 //   utang_piutang       → pinjaman (piutang = orang berutang ke kas; utang = kas berutang ke pihak lain)
 import { ref, computed } from 'vue'
 import { muatSemua, simpanSatu, hapusSatu } from '@/services/catatan'
 import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { modePratinjau } from '@/services/supabase'
 import { rupiah, romawi } from '@/utils/format'
-import { POS_BAWAAN, hitungTagihan, hitungUtang, saldoPos, idAcak, labelPeriode, nomorKwitansi } from '@/utils/kasLain'
+import { POS_BAWAAN, hitungTagihan, hitungUtang, saldoPos, saldoDompet, idAcak, labelPeriode, nomorKwitansi, CARA_BAYAR, labelDompet } from '@/utils/kasLain'
 
 const pos = ref([])
 const transaksi = ref([])
 const tagihanMentah = ref([])
 const utangMentah = ref([])
+const dompet = ref([])
 const orang = ref([]) // pegawai: { id, nama, no_wa, jabatan }
 const memuat = ref(false)
 let dimuat = false
@@ -50,13 +52,14 @@ export function pakaiKasLain() {
     memuat.value = true
     try {
       const bahan = await muatBahan().catch(() => ({ pegawai: [] }))
-      orang.value = (bahan.pegawai || []).filter((p) => p.aktif !== false).map((p) => ({ id: p.id, nama: namaGelar(p), no_wa: p.no_wa || '', jabatan: p.jabatan || '' }))
+      orang.value = (bahan.pegawai || []).filter((p) => p.aktif !== false).map((p) => ({ id: p.id, nama: namaGelar(p), no_wa: p.no_wa || '', jabatan: p.jabatan || '', nip: p.nip || '' }))
       let [a, b, c, d] = await Promise.all(['kas_lain_pos', 'kas_lain_transaksi', 'kas_lain_tagihan', 'utang_piutang'].map((k) => muatSemua(k)))
       if (modePratinjau && !a.length && !dimuat) {
         await isiContoh();
         [a, b, c, d] = await Promise.all(['kas_lain_pos', 'kas_lain_transaksi', 'kas_lain_tagihan', 'utang_piutang'].map((k) => muatSemua(k)))
       }
       pos.value = a; transaksi.value = b; tagihanMentah.value = c; utangMentah.value = d
+      dompet.value = await muatSemua('kas_lain_dompet').catch(() => [])
       dimuat = true
     } finally { memuat.value = false }
   }
@@ -69,6 +72,32 @@ export function pakaiKasLain() {
   const utang = computed(() => utangMentah.value.map(hitungUtang))
   const saldo = (p, sampai) => saldoPos(p, transaksi.value, sampai)
   const kwitansiBaru = (tanggal) => nomorKwitansi(tagihanMentah.value, utangMentah.value, tanggal)
+
+  /* ---------- Tempat dana ---------- */
+  const dompetAktif = computed(() => [...dompet.value].filter((d) => d.aktif !== false).sort((a, b) => (a.jenis === 'tunai' ? 0 : 1) - (b.jenis === 'tunai' ? 0 : 1) || String(a.nama).localeCompare(String(b.nama))))
+  const cariDompet = (id) => dompet.value.find((d) => d.id === id)
+  const saldoTempat = (d, sampai) => saldoDompet(d, transaksi.value, sampai)
+  /** Tempat bawaan untuk cara bayar: tunai → kas tunai pertama; transfer → rekening bertanda utama */
+  const dompetBawaan = (cara) => (cara === 'tunai' ? dompetAktif.value.find((d) => d.jenis === 'tunai') : dompetAktif.value.find((d) => d.jenis === 'rekening' && d.utama) || dompetAktif.value.find((d) => d.jenis === 'rekening'))?.id || ''
+  async function simpanDompet(id, data) {
+    const isi = { ...data, saldo_awal: Math.round(Number(data.saldo_awal) || 0), dibuat: cariDompet(id)?.dibuat || sekarang() }
+    delete isi.id
+    const k = await simpanSatu('kas_lain_dompet', id, isi, `${id ? 'Mengubah' : 'Menambah'} tempat dana "${data.nama}"`)
+    ganti(dompet, k, isi)
+    return k
+  }
+  async function hapusDompet(d) {
+    if (transaksi.value.some((t) => t.dompet_id === d.id || t.dari_dompet === d.id || t.ke_dompet === d.id)) throw new Error('Tempat dana sudah dipakai transaksi. Nonaktifkan saja.')
+    await hapusSatu('kas_lain_dompet', d.id, `Menghapus tempat dana "${d.nama}"`)
+    dompet.value = dompet.value.filter((x) => x.id !== d.id)
+  }
+  /** Pindah dana antar tempat (mis. setoran transfer ke rekening pribadi ditarik tunai) — tidak mengubah saldo pos */
+  async function pindahDana({ tanggal, nilai, dari_dompet, ke_dompet, ket }) {
+    const isi = { jenis: 'pindah', pos_id: '', tanggal, nilai: Math.round(Number(nilai) || 0), dari_dompet, ke_dompet, uraian: ket || `Pindah dana ${cariDompet(dari_dompet)?.nama} → ${cariDompet(ke_dompet)?.nama}`, dibuat: sekarang() }
+    const k = await simpanSatu('kas_lain_transaksi', null, isi, `Pindah dana ${rupiah(isi.nilai)}: ${cariDompet(dari_dompet)?.nama} → ${cariDompet(ke_dompet)?.nama}`)
+    ganti(transaksi, k, isi)
+    return k
+  }
 
   /* ---------- Pos ---------- */
   async function simpanPos(id, data) {
@@ -126,16 +155,30 @@ export function pakaiKasLain() {
     tagihanMentah.value = tagihanMentah.value.filter((x) => x.id !== t.id)
   }
   /** Catat setoran → tagihan diperbarui + pemasukan pos tercatat otomatis. Hasil: setoran */
-  async function catatSetoran(t, { tanggal, nilai, cara, ket }) {
-    const s = { id: idAcak(), tanggal, nilai: Math.round(Number(nilai) || 0), cara: cara || 'tunai', ket: ket || '', no_kwitansi: kwitansiBaru(tanggal) }
+  async function catatSetoran(t, { tanggal, nilai, cara, ket, dompet_id, no_kwitansi, grup }) {
+    const s = { id: idAcak(), tanggal, nilai: Math.round(Number(nilai) || 0), cara: cara || 'tunai', ket: ket || '', no_kwitansi: no_kwitansi || kwitansiBaru(tanggal), dompet_id: dompet_id ?? dompetBawaan(cara || 'tunai'), ...(grup ? { grup } : {}) }
     const lama = tagihanMentah.value.find((x) => x.id === t.id)
     await simpanTagihan(t.id, { setoran: [...(lama.setoran || []), s] }, false)
     await simpanSatu('kas_lain_transaksi', `st_${s.id}`, {
       pos_id: t.pos_id, tanggal, jenis: 'masuk', nilai: s.nilai, uraian: `Setoran ${namaPos(t.pos_id)} ${labelPeriode(t.periode)} — ${t.orang?.nama}`,
-      pihak: t.orang?.nama || '', orang_id: t.orang?.id || '', tagihan_id: t.id, setoran_id: s.id, no_bukti: s.no_kwitansi, dibuat: sekarang(),
+      pihak: t.orang?.nama || '', orang_id: t.orang?.id || '', tagihan_id: t.id, setoran_id: s.id, no_bukti: s.no_kwitansi, dompet_id: s.dompet_id || '', dibuat: sekarang(),
     }, `Menerima setoran ${namaPos(t.pos_id)} ${labelPeriode(t.periode)} dari ${t.orang?.nama} (${rupiah(s.nilai)}) — ${s.no_kwitansi}`)
-    ganti(transaksi, `st_${s.id}`, { pos_id: t.pos_id, tanggal, jenis: 'masuk', nilai: s.nilai, uraian: `Setoran ${namaPos(t.pos_id)} ${labelPeriode(t.periode)} — ${t.orang?.nama}`, pihak: t.orang?.nama || '', orang_id: t.orang?.id || '', tagihan_id: t.id, setoran_id: s.id, no_bukti: s.no_kwitansi })
+    ganti(transaksi, `st_${s.id}`, { pos_id: t.pos_id, tanggal, jenis: 'masuk', nilai: s.nilai, uraian: `Setoran ${namaPos(t.pos_id)} ${labelPeriode(t.periode)} — ${t.orang?.nama}`, pihak: t.orang?.nama || '', orang_id: t.orang?.id || '', tagihan_id: t.id, setoran_id: s.id, no_bukti: s.no_kwitansi, dompet_id: s.dompet_id || '' })
     return s
+  }
+  /**
+   * Bayar beberapa tagihan sekaligus (beda pos/bulan) dengan SATU kwitansi.
+   * butir: [{ t, nilai }]. Hasil: { no_kwitansi, tanggal, grup, butir:[{ t, s }] }
+   */
+  async function bayarKolektif(butir, { tanggal, cara, ket, dompet_id }) {
+    const no = kwitansiBaru(tanggal)
+    const grup = idAcak()
+    const hasil = []
+    for (const { t, nilai } of butir.filter((b) => Number(b.nilai) > 0)) {
+      const tt = tagihan.value.find((x) => x.id === t.id) || t
+      hasil.push({ t: tt, s: await catatSetoran(tt, { tanggal, nilai, cara, ket, dompet_id, no_kwitansi: no, grup }) })
+    }
+    return { no_kwitansi: no, tanggal, grup, cara, butir: hasil }
   }
   async function hapusSetoran(t, s) {
     const lama = tagihanMentah.value.find((x) => x.id === t.id)
@@ -185,8 +228,38 @@ export function pakaiKasLain() {
     utangMentah.value = utangMentah.value.filter((x) => x.id !== u.id)
   }
 
+  /**
+   * Data kwitansi untuk satu nomor (bisa beberapa tagihan dalam satu pembayaran).
+   * Sisa & status lunas dihitung sampai setoran tersebut (bukan keadaan hari ini).
+   */
+  function susunKwitansi(no) {
+    const rincian = []
+    let tanggal = '', cara = '', dompet_id = '', ket = '', dari = '', posIds = new Set()
+    tagihan.value.forEach((t) => {
+      const st = t.setoran || []
+      st.forEach((s, i) => {
+        if (s.no_kwitansi !== no) return
+        const sampai = st.slice(0, i + 1).reduce((a, x) => a + (Number(x.nilai) || 0), 0)
+        rincian.push({ untuk: `${namaPos(t.pos_id)} ${labelPeriode(t.periode)}${t.ket ? ` — ${t.ket}` : ''}`, nilai: s.nilai, tagihan: t.nominal, dibayar: sampai, sisa: Math.max(0, t.nominal - sampai) })
+        tanggal = s.tanggal; cara = s.cara; dompet_id = s.dompet_id || dompet_id; ket = s.ket || ket; dari = t.orang?.nama || dari; posIds.add(t.pos_id)
+      })
+    })
+    if (!rincian.length) return null
+    const nilai = rincian.reduce((a, x) => a + x.nilai, 0)
+    const satu = rincian.length === 1 ? rincian[0] : null
+    const pj = posIds.size === 1 ? cariPos([...posIds][0])?.pj : null
+    return {
+      no, tanggal, dari, nilai, cara: CARA_BAYAR[cara] || cara, tempat: (() => { const d = dompet_id && cariDompet(dompet_id); return !d ? '' : d.jenis === 'rekening' ? labelDompet(d) : `${d.nama}${d.pemegang ? ' (' + d.pemegang + ')' : ''}` })(), ket, rincian,
+      untuk: satu ? satu.untuk : rincian.map((x) => x.untuk).join('; '),
+      tagihan: satu?.tagihan, dibayar: satu?.dibayar, sisa: satu ? satu.sisa : rincian.reduce((a, x) => a + x.sisa, 0),
+      lunas: rincian.every((x) => x.sisa === 0), pj,
+    }
+  }
+
   return {
+    susunKwitansi,
     pos, posUrut, posAktif, transaksi, tagihan, utang, orang, memuat, muat, cariPos, namaPos, saldo, hariIni, kwitansiBaru,
+    dompet, dompetAktif, cariDompet, saldoTempat, dompetBawaan, simpanDompet, hapusDompet, pindahDana, bayarKolektif,
     simpanPos, pasangPosBawaan, hapusPos, simpanTransaksi, hapusTransaksi,
     simpanTagihan, buatTagihanMassal, hapusTagihan, catatSetoran, hapusSetoran,
     simpanUtang, catatBayarUtang, hapusBayarUtang, hapusUtang,

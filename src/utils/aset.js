@@ -118,9 +118,10 @@ export function bukuPersediaan(barang, mutasi = []) {
   barang.filter((x) => x.kelas === 'persediaan').forEach((x) => {
     ambil(x.nama, x.satuan).gerak.push({ tanggal: x.tanggal || x.tgl_lunas, urut: 1, jenis: 'masuk', uraian: `${x.nama_pekerjaan}${x.penyedia ? ' — ' + x.penyedia : ''}`, jumlah: x.volume, harga: x.harga, ref: x.id_belanja })
   })
-  mutasi.forEach((m) => (m.butir || []).forEach((u) => {
+  mutasi.filter((m) => m.jenis !== 'pesanan').forEach((m) => (m.butir || []).forEach((u) => {
     const g = ambil(u.nama, u.satuan, u.kunci || kunciPersediaan(u.nama, u.satuan))
     if (m.jenis === 'awal') g.gerak.push({ tanggal: m.tanggal, urut: 0, jenis: 'awal', uraian: 'Saldo awal', jumlah: Number(u.jumlah) || 0, harga: Number(u.harga) || 0, ref: m.id })
+    else if (m.jenis === 'masuk') g.gerak.push({ tanggal: m.tanggal, urut: 1, jenis: 'masuk', uraian: `Barang masuk${m.keterangan ? ' — ' + m.keterangan : ''}${m.penerima ? ' (diterima ' + m.penerima + ')' : ''}`, jumlah: Number(u.jumlah) || 0, harga: Number(u.harga) || 0, ref: m.id })
     else if (m.jenis === 'keluar') g.gerak.push({ tanggal: m.tanggal, urut: 2, jenis: 'keluar', uraian: `Dikeluarkan${m.penerima ? ' kepada ' + m.penerima : ''}${m.keperluan ? ' — ' + m.keperluan : ''}`, jumlah: Number(u.jumlah) || 0, ref: m.id })
     else if (m.jenis === 'opname') g.gerak.push({ tanggal: m.tanggal, urut: 3, jenis: 'opname', uraian: `Stok opname${m.keterangan ? ' — ' + m.keterangan : ''}`, fisik: Number(u.sisa_fisik) || 0, ref: m.id })
   }))
