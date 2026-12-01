@@ -16,6 +16,8 @@ import { KATEGORI } from '@/utils/arkas'
 import { rupiah, NAMA_BULAN, formatWaktuRelatif, dariIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import DetailAnggaran from './DetailAnggaran.vue'
+import CetakRkas from './CetakRkas.vue'
+import TabGrafik from './TabGrafik.vue'
 
 const rkas = useRkas()
 const belanja = useBelanja()
@@ -33,7 +35,8 @@ const jenisBaru = ref('pergeseran')
 const namaBaru = ref('')
 const membuat = ref(false)
 const usulNama = computed(() => `${JENIS_VERSI[jenisBaru.value].nama} ${NAMA_BULAN[new Date().getMonth()]} ${rkas.tahun}`)
-// Aturan ARKAS: Perubahan hanya sekali setahun; Pergeseran kapan saja tetapi tidak boleh menyeberang kode rekening.
+// Aturan ARKAS: Perubahan hanya sekali setahun; Pergeseran kapan saja tetapi hanya di dalam kategori anggaran yang sama
+// (Operasional ↔ Operasional, Alat & Mesin ↔ Alat & Mesin, Aset Tetap Lainnya ↔ Aset Tetap Lainnya).
 const perubahanAda = computed(() => rkas.daftarVersi.filter((v) => v.jenis === 'perubahan' && !v.draf))
 async function mulai() {
   const asal = rkas.versiBerlaku
@@ -54,16 +57,38 @@ const perKat = (daftar) => Object.fromEntries(Object.keys(KATEGORI).map((k) => [
 const katDraf = computed(() => perKat(rkas.uraian))
 const katSumber = computed(() => perKat(sumber.value))
 const total = computed(() => rkas.uraian.reduce((s, u) => s + u.jumlah, 0))
-// Total per kode rekening: pada pergeseran harus sama dengan versi sumber
-const perRek = (daftar) => daftar.reduce((m, u) => m.set(u.kode_rekening, (m.get(u.kode_rekening) || 0) + (Number(u.jumlah) || 0)), new Map())
+// Pergeseran: total tiap KATEGORI ANGGARAN (bukan tiap kode rekening) harus sama dengan versi sumber.
+// Kode rekening boleh berbeda selama kategorinya sama (mis. 5.1.02.01.01.0012 → 5.1.02.01.01.0052, sama-sama operasional).
 const langgar = computed(() => {
-  if (draf.value?.jenis !== 'pergeseran' || !sumber.value.length) return { rekening: [], kategori: [] }
-  const a = perRek(sumber.value), b = perRek(rkas.uraian)
-  const rekening = [...new Set([...a.keys(), ...b.keys()])].map((k) => ({ kode: k, lama: a.get(k) || 0, baru: b.get(k) || 0 })).filter((x) => x.lama !== x.baru)
+  if (draf.value?.jenis !== 'pergeseran' || !sumber.value.length) return { kategori: [], menyeberang: false }
   const kategori = Object.keys(KATEGORI).filter((k) => katDraf.value[k] !== katSumber.value[k]).map((k) => ({ kunci: k, nama: KATEGORI[k].nama, selisih: katDraf.value[k] - katSumber.value[k] }))
-  return { rekening, kategori }
+  // Menyeberang = ada kategori yang bertambah DAN kategori lain yang berkurang
+  const menyeberang = kategori.some((k) => k.selisih > 0) && kategori.some((k) => k.selisih < 0)
+  return { kategori, menyeberang }
 })
 const pagu = computed(() => draf.value?.pagu || total.value)
+const sisa = computed(() => pagu.value - total.value)
+// Syarat pengesahan: semua dana teralokasi (belum dianggarkan = 0) dan, untuk pergeseran, tidak berpindah kategori
+const alasanTolak = computed(() => {
+  const a = []
+  if (sisa.value !== 0) a.push(sisa.value > 0 ? `Masih ada ${rupiah(sisa.value)} yang belum dianggarkan.` : `Anggaran melebihi pagu ${rupiah(-sisa.value)}.`)
+  if (langgar.value.kategori.length) a.push('Total kategori anggaran berubah dari versi semula (pergeseran harus di dalam kategori yang sama).')
+  return a
+})
+// Warna lembut kartu kategori
+const WARNA_KAT = {
+  operasional: { kartu: 'border-sky-200 bg-sky-50/70 dark:border-sky-400/25 dark:bg-sky-400/[0.07]', chip: 'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300', angka: 'text-sky-700 dark:text-sky-300', kaki: 'bg-sky-100/70 dark:bg-sky-400/10' },
+  alat_mesin: { kartu: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-400/25 dark:bg-emerald-400/[0.07]', chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300', angka: 'text-emerald-700 dark:text-emerald-300', kaki: 'bg-emerald-100/70 dark:bg-emerald-400/10' },
+  aset_lain: { kartu: 'border-amber-200 bg-amber-50/70 dark:border-amber-400/25 dark:bg-amber-400/[0.07]', chip: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300', angka: 'text-amber-700 dark:text-amber-300', kaki: 'bg-amber-100/70 dark:bg-amber-400/10' },
+}
+
+/* ---------- Review & cetak draf ---------- */
+const review = ref(false)
+const pilihCetak = ref(false)
+const bulanCetak = ref(new Date().getMonth() + 1)
+const cetak = ref(null)
+function bukaCetak(c) { pilihCetak.value = false; cetak.value = c }
+const tampilPerlu = ref(false) // daftar "Belanja yang perlu disesuaikan" (klik judul untuk tampil/sembunyi)
 
 /* ---------- Tabel per bulan ---------- */
 const bulanAktif = ref(-1) // -1 = semua bulan
@@ -135,8 +160,7 @@ const bulanBeda = (a, b) => NAMA_BULAN.map((n, i) => ({ n: n.slice(0, 3), lama: 
 
 /* ---------- Tetapkan ---------- */
 async function tetapkan() {
-  const l = langgar.value
-  if ((l.rekening.length || l.kategori.length) && !(await konfirmasi(`Draf pergeseran ini mengubah total ${l.rekening.length} kode rekening${l.kategori.length ? ` dan ${l.kategori.length} jenis belanja` : ''}. Pergeseran hanya boleh di dalam kode rekening yang sama — ARKAS biasanya menolak. Tetap tetapkan?`))) return
+  if (alasanTolak.value.length) return notif.kabari('Belum bisa disahkan: ' + alasanTolak.value.join(' '), 'galat')
   if (!(await konfirmasi(`Draf "${draf.value.nama}" sudah disahkan di ARKAS? Draf akan menjadi RKAS berlaku dan dipakai belanja & laporan.`))) return
   try { await tetapkanDraf(draf.value, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari('Draf ditetapkan sebagai RKAS berlaku.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
@@ -172,7 +196,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
         <div class="grid gap-2 text-xs sm:grid-cols-2">
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900 dark:bg-amber-950/20">
             <p class="mb-1 flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300"><Ikon nama="ArrowRightLeft" :ukuran="14" /> Pergeseran — boleh kapan saja</p>
-            <p class="text-slate-600 dark:text-slate-300">Hanya di dalam <b>kode rekening yang sama</b>. Contoh: printer batal dibeli, dananya dialihkan ke laptop selama masih di rekening alat &amp; mesin yang sama. Tidak bisa menyeberang ke rekening lain; total per rekening tetap.</p>
+            <p class="text-slate-600 dark:text-slate-300">Hanya di dalam <b>kategori anggaran yang sama</b>: Operasional dengan Operasional, Alat &amp; Mesin dengan Alat &amp; Mesin, Aset Tetap Lainnya dengan Aset Tetap Lainnya. Kode rekening boleh berbeda. Contoh: printer batal dibeli, dananya dialihkan ke laptop (sama-sama alat &amp; mesin). Total tiap kategori tetap.</p>
           </div>
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
             <p class="mb-1 flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300"><Ikon nama="FilePen" :ukuran="14" /> Perubahan — hanya <u>1 kali</u> setahun</p>
@@ -197,46 +221,55 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
           <p class="text-xs text-slate-500">BOSP Reguler {{ rkas.tahun }} · {{ draf.nama }}</p>
         </div>
         <button v-if="auth.isAdmin" class="tombol-garis" @click="detail = { uraian: null, usulan: null, dibelanjakan: Array(12).fill(0) }"><Ikon nama="Plus" :ukuran="16" /> Tambah Kegiatan</button>
-        <button v-if="auth.isAdmin" class="tombol-utama" @click="tetapkan"><Ikon nama="BadgeCheck" :ukuran="16" /> Sudah disahkan ARKAS</button>
+        <button class="tombol-garis" @click="review = true"><Ikon nama="ChartColumn" :ukuran="16" class="text-biru" /> Review</button>
+        <button class="tombol-garis" @click="pilihCetak = true"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak draf</button>
+        <button v-if="auth.isAdmin" class="tombol-utama" :disabled="!!alasanTolak.length" :title="alasanTolak.join(' ')" @click="tetapkan"><Ikon nama="BadgeCheck" :ukuran="16" /> Sudah disahkan ARKAS</button>
+        <p v-if="auth.isAdmin && alasanTolak.length" class="flex w-full items-start gap-1.5 text-xs text-rose-600 dark:text-rose-400"><Ikon nama="Lock" :ukuran="13" class="mt-0.5 shrink-0" /> Belum bisa disahkan: {{ alasanTolak.join(' ') }}</p>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-3">
-        <div v-for="(k, kk) in KATEGORI" :key="kk" class="kartu overflow-hidden">
-          <p class="px-4 pt-3 text-xs text-slate-500">Total Anggaran {{ k.nama === 'Operasional' ? 'Dana Operasional' : k.nama === 'Alat & Mesin' ? 'Dana Alat dan Mesin' : 'Dana Aset' }}</p>
-          <div class="px-4 pb-3 text-right">
-            <p class="angka text-2xl font-bold text-biru dark:text-blue-300">{{ rupiah(katDraf[kk]) }}</p>
-            <p :class="['angka text-sm', katDraf[kk] - katSumber[kk] === 0 ? 'text-emerald-600' : katDraf[kk] > katSumber[kk] ? 'text-emerald-600' : 'text-rose-600']">({{ katDraf[kk] - katSumber[kk] > 0 ? '+' : '' }}{{ rupiah(katDraf[kk] - katSumber[kk], { tanpaRp: true }) }})</p>
+        <div v-for="(k, kk) in KATEGORI" :key="kk" :class="['overflow-hidden rounded-2xl border', WARNA_KAT[kk]?.kartu]">
+          <div class="flex items-center gap-2 px-4 pt-3">
+            <span :class="['grid h-8 w-8 place-items-center rounded-lg', WARNA_KAT[kk]?.chip]"><Ikon :nama="k.ikon" :ukuran="16" /></span>
+            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Total Anggaran {{ k.nama === 'Operasional' ? 'Dana Operasional' : k.nama === 'Alat & Mesin' ? 'Dana Alat dan Mesin' : 'Dana Aset' }}</p>
           </div>
-          <p class="angka bg-slate-50 px-4 py-2 text-right text-sm font-semibold dark:bg-slate-800/60">{{ rupiah(katSumber[kk]) }}</p>
+          <div class="px-4 pb-3 text-right">
+            <p :class="['angka text-2xl font-bold', WARNA_KAT[kk]?.angka]">{{ rupiah(katDraf[kk]) }}</p>
+            <p :class="['angka text-sm', katDraf[kk] - katSumber[kk] === 0 ? 'text-slate-500' : katDraf[kk] > katSumber[kk] ? 'text-emerald-600' : 'text-rose-600']">({{ katDraf[kk] - katSumber[kk] > 0 ? '+' : '' }}{{ rupiah(katDraf[kk] - katSumber[kk], { tanpaRp: true }) }})</p>
+          </div>
+          <p :class="['angka flex justify-between px-4 py-2 text-sm font-semibold', WARNA_KAT[kk]?.kaki]"><span class="text-xs font-normal text-slate-500">Semula</span>{{ rupiah(katSumber[kk]) }}</p>
         </div>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="kartu flex items-center justify-between gap-3 border border-biru/40 p-4"><span class="text-sm">Sudah Dianggarkan</span><b class="angka text-xl text-biru dark:text-blue-300">{{ rupiah(total) }}</b></div>
-        <div :class="['kartu flex items-center justify-between gap-3 border p-4', pagu - total === 0 ? 'border-emerald-400' : 'border-rose-400']">
+        <div :class="['kartu flex items-center justify-between gap-3 border p-4', pagu - total === 0 ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-400/10' : 'border-rose-400 bg-rose-50/60 dark:bg-rose-400/10']">
           <span class="text-sm">Belum Dianggarkan <span class="text-xs text-slate-500">(pagu {{ rupiah(pagu) }})</span></span>
           <b :class="['angka shrink-0 whitespace-nowrap text-xl', pagu - total === 0 ? 'text-emerald-600' : 'text-rose-600']">{{ rupiah(pagu - total) }}</b>
         </div>
       </div>
 
-      <!-- Pemeriksaan aturan pergeseran -->
-      <section v-if="draf.jenis === 'pergeseran' && (langgar.rekening.length || langgar.kategori.length)" class="kartu space-y-2 border-l-4 border-l-rose-500 p-4">
-        <h3 class="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-300"><Ikon nama="ShieldAlert" :ukuran="18" /> Pergeseran menyeberang rekening</h3>
-        <p class="text-xs text-slate-600 dark:text-slate-300">Pergeseran hanya boleh di dalam kode rekening yang sama, jadi total tiap rekening harus tetap. Kembalikan selisih di bawah ini, atau gunakan <b>Perubahan</b> (1× setahun) bila memang perlu memindahkan dana antar rekening/jenis belanja.</p>
-        <div v-if="langgar.kategori.length" class="flex flex-wrap gap-1.5"><span v-for="k in langgar.kategori" :key="k.kunci" class="lencana bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{{ k.nama }} {{ k.selisih > 0 ? '+' : '' }}{{ rupiah(k.selisih) }}</span></div>
-        <div class="overflow-x-auto"><table class="w-full min-w-[560px] text-sm">
-          <thead><tr class="text-left text-xs text-slate-500"><th class="p-1.5">Kode rekening</th><th class="p-1.5 text-right">Semula</th><th class="p-1.5 text-right">Draf</th><th class="p-1.5 text-right">Selisih</th></tr></thead>
-          <tbody><tr v-for="x in langgar.rekening" :key="x.kode" class="border-t border-slate-100 dark:border-slate-800">
-            <td class="p-1.5"><p class="kode text-xs">{{ x.kode }}</p><p class="text-xs text-slate-500">{{ rkas.nama.rekening(x.kode) }}</p></td>
-            <td class="angka p-1.5 text-right">{{ rupiah(x.lama) }}</td><td class="angka p-1.5 text-right">{{ rupiah(x.baru) }}</td>
-            <td :class="['angka p-1.5 text-right font-semibold', x.baru > x.lama ? 'text-emerald-600' : 'text-rose-600']">{{ x.baru > x.lama ? '+' : '' }}{{ rupiah(x.baru - x.lama) }}</td></tr></tbody>
-        </table></div>
+      <!-- Pemeriksaan aturan pergeseran (per kategori anggaran) -->
+      <section v-if="draf.jenis === 'pergeseran' && langgar.kategori.length" :class="['kartu space-y-2 border-l-4 p-4', langgar.menyeberang ? 'border-l-rose-500' : 'border-l-amber-500']">
+        <h3 :class="['flex items-center gap-2 font-bold', langgar.menyeberang ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300']">
+          <Ikon :nama="langgar.menyeberang ? 'ShieldAlert' : 'CircleAlert'" :ukuran="18" /> {{ langgar.menyeberang ? 'Pergeseran menyeberang kategori anggaran' : 'Dana kategori belum dialokasikan kembali' }}</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300">
+          <template v-if="langgar.menyeberang">Dana berpindah antar kategori. Pergeseran hanya boleh di dalam kategori yang sama (Operasional ↔ Operasional, Alat &amp; Mesin ↔ Alat &amp; Mesin, Aset ↔ Aset). Kembalikan selisihnya, atau gunakan <b>Perubahan</b> (1× setahun).</template>
+          <template v-else>Ada dana yang dikurangi/dihapus tetapi belum dialihkan ke uraian lain di kategori yang sama. Tambahkan atau naikkan uraian di kategori tersebut sampai selisihnya nol.</template>
+        </p>
+        <div class="flex flex-wrap gap-1.5"><span v-for="k in langgar.kategori" :key="k.kunci" :class="['lencana', k.selisih > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300']">{{ k.nama }} {{ k.selisih > 0 ? '+' : '' }}{{ rupiah(k.selisih) }}</span></div>
       </section>
-      <p v-else-if="draf.jenis === 'pergeseran' && sumber.length" class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"><Ikon nama="ShieldCheck" :ukuran="17" /> Sesuai aturan pergeseran: total setiap kode rekening tetap.</p>
+      <p v-else-if="draf.jenis === 'pergeseran' && sumber.length" class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"><Ikon nama="ShieldCheck" :ukuran="17" /> Sesuai aturan pergeseran: total setiap kategori anggaran tetap.</p>
 
       <!-- Perlu dimasukkan -->
       <section v-if="luarRkas.length || lewat.length" class="kartu space-y-3 border-l-4 border-l-amber-500 p-4">
-        <h3 class="judul-bagian"><Ikon nama="ShoppingBag" :ukuran="18" class="text-amber-500" /> Belanja yang perlu disesuaikan di anggaran</h3>
+        <button type="button" class="flex w-full items-center gap-2 text-left" :aria-expanded="tampilPerlu" @click="tampilPerlu = !tampilPerlu">
+          <span class="judul-bagian flex-1"><Ikon nama="ShoppingBag" :ukuran="18" class="text-amber-500" /> Belanja yang perlu disesuaikan di anggaran
+            <span class="lencana bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">{{ luarRkas.length + lewat.length }} uraian</span></span>
+          <span class="text-xs text-slate-500">{{ tampilPerlu ? 'Sembunyikan' : 'Tampilkan' }}</span>
+          <Ikon nama="ChevronDown" :ukuran="17" :class="['text-slate-500 transition', tampilPerlu && 'rotate-180']" />
+        </button>
+        <template v-if="tampilPerlu">
         <div v-for="x in luarRkas" :key="x.kunci" class="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50/70 p-3 text-sm dark:bg-amber-950/30">
           <span class="lencana bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100">{{ x.luar ? 'Di luar RKAS' : 'Uraian tidak ada' }}</span>
           <div class="min-w-0 flex-1"><p class="font-semibold">{{ x.uraian }}</p><p class="kode truncate text-xs text-slate-500">{{ x.kode_kegiatan }} · {{ x.kode_rekening }} · {{ [...x.transaksi].join('; ') }}</p>
@@ -250,6 +283,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
           <b class="angka text-rose-600">+{{ rupiah(Math.max(x.lebih, x.bulanLebih)) }}</b>
           <button v-if="auth.isAdmin" class="tombol-garis" @click="detail = { uraian: x.u, dibelanjakan: pakaiUraian(x.u) }"><Ikon nama="Pencil" :ukuran="15" /> Sesuaikan</button>
         </div>
+        </template>
       </section>
 
       <!-- Tabel per bulan -->
@@ -258,9 +292,12 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
           <select v-model="saringKat" class="masukan w-auto" aria-label="Jenis belanja"><option value="semua">Semua Jenis Belanja</option><option v-for="(k, kk) in KATEGORI" :key="kk" :value="kk">{{ k.nama }}</option></select>
           <div class="relative min-w-[12rem] flex-1"><Ikon nama="Search" :ukuran="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari uraian, kegiatan, rekening…" aria-label="Cari" /></div>
         </div>
-        <div class="flex gap-1 overflow-x-auto border-b border-slate-200 tanpa-penggulir dark:border-slate-700" role="tablist">
-          <button v-for="(n, i) in ['Semua', ...NAMA_BULAN]" :key="n" role="tab" :aria-selected="bulanAktif === i - 1" @click="bulanAktif = i - 1"
-                  :class="['shrink-0 border-b-2 px-3 py-2 text-sm font-semibold', bulanAktif === i - 1 ? 'border-biru text-biru dark:text-blue-300' : 'border-transparent text-slate-500 hover:text-slate-700']">{{ n }}</button>
+        <!-- Semua, Januari … Desember: rata penuh kiri–kanan -->
+        <div class="overflow-x-auto tanpa-penggulir">
+          <div class="grid min-w-[1000px] gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/60" role="tablist" style="grid-template-columns: repeat(13, minmax(0, 1fr))">
+            <button v-for="(n, i) in ['Semua', ...NAMA_BULAN]" :key="n" role="tab" :aria-selected="bulanAktif === i - 1" @click="bulanAktif = i - 1"
+                    :class="['whitespace-nowrap rounded-lg px-1 py-2 text-center text-[13px] font-semibold transition', bulanAktif === i - 1 ? 'bg-biru text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700']">{{ n }}</button>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[900px] text-sm">
@@ -299,6 +336,40 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
         </div>
       </section>
     </template>
+
+    <!-- Review draf: grafik proporsi (batas Juknis, kategori, SNP, jenis belanja) dari isi draf -->
+    <Teleport to="body">
+      <div v-if="review" class="tanpa-cetak fixed inset-0 z-[55] flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-6" @click.self="review = false">
+        <section class="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-3xl bg-latar shadow-2xl sm:rounded-3xl dark:bg-[#0E131D]" role="dialog" aria-modal="true" aria-label="Review draf">
+          <header class="flex items-center gap-3 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-[#161D2B]">
+            <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ChartColumn" :ukuran="19" /></span>
+            <div class="min-w-0 flex-1"><h2 class="text-lg font-bold">Review draf · {{ draf?.nama }}</h2><p class="text-xs text-slate-500">Periksa batas honor, pemeliharaan/rehab, dan buku sebelum diajukan ke ARKAS.</p></div>
+            <button class="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="review = false"><Ikon nama="X" :ukuran="19" /></button>
+          </header>
+          <div class="min-h-0 flex-1 overflow-y-auto p-4"><TabGrafik /></div>
+        </section>
+      </div>
+      <!-- Pilih format cetak draf -->
+      <div v-if="pilihCetak" class="tanpa-cetak fixed inset-0 z-[55] flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-6" @click.self="pilihCetak = false">
+        <section class="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-[#161D2B]" role="dialog" aria-modal="true" aria-label="Cetak draf">
+          <div class="mb-4 flex items-center gap-3">
+            <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Printer" :ukuran="19" /></span>
+            <div class="min-w-0 flex-1"><h2 class="font-bold">Cetak draf rincian kertas kerja</h2><p class="text-xs text-slate-500">{{ draf?.nama }} · belum disahkan</p></div>
+            <button class="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="pilihCetak = false"><Ikon nama="X" :ukuran="19" /></button>
+          </div>
+          <div class="space-y-2">
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'tahap' })"><Ikon nama="Layers" :ukuran="17" class="text-sky-600" /> Tahapan <span class="ml-auto text-xs font-normal text-slate-500">Tahap I & II</span></button>
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'triwulan' })"><Ikon nama="LayoutGrid" :ukuran="17" class="text-teal-600" /> Triwulan <span class="ml-auto text-xs font-normal text-slate-500">Triwulan I–IV</span></button>
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'rekap' })"><Ikon nama="Table2" :ukuran="17" class="text-violet-600" /> Bulanan (rekapitulasi) <span class="ml-auto text-xs font-normal text-slate-500">Januari–Desember</span></button>
+            <div class="flex gap-2">
+              <select v-model.number="bulanCetak" class="masukan flex-1" aria-label="Bulan"><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
+              <button class="tombol-garis" @click="bukaCetak({ mode: 'bulan', bulan: bulanCetak })"><Ikon nama="CalendarDays" :ukuran="17" class="text-amber-600" /> Per bulan</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </Teleport>
+    <CetakRkas v-if="cetak" v-bind="cetak" @tutup="cetak = null" />
 
     <DetailAnggaran v-if="detail" :uraian="detail.uraian" :usulan="detail.usulan" :dibelanjakan="detail.dibelanjakan" :boleh-ubah="!!draf && auth.isAdmin" :menyimpan="menyimpan"
                     @tutup="detail = null" @simpan="simpanDetail" @hapus="hapusDetail" />

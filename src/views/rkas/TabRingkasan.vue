@@ -126,7 +126,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
       </div>
       <div v-if="!r.adaBulanan" class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
         <Ikon nama="Info" class="mt-0.5" />
-        <div>Rencana bulanan belum ada untuk versi ini. Impor <b>Rincian Kertas Kerja Perbulan</b> dari ARKAS di tab Versi & Impor.
+        <div>Rencana bulanan belum ada untuk versi ini. Impor <b>Rincian Kertas Kerja Perbulan</b> dari ARKAS di tab Versi Anggaran.
           <button class="ml-1 font-semibold underline" @click="router.replace('/rkas/versi')">Buka</button></div>
       </div>
       <template v-else>

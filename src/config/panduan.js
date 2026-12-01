@@ -26,7 +26,7 @@ export const TUR = {
     ket: 'Impor PDF ARKAS, pilih versi berlaku, lihat proporsi Juknis.',
     langkah: [
       { pilih: [TAHUN], judul: 'Pilih tahun anggaran', isi: 'RKAS disimpan per tahun. Tahun aktif dipilih otomatis.' },
-      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan, Kertas Kerja, Per Bulan, Per Tahap, Pergeseran, dan Versi & Impor.' },
+      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan, Kertas Kerja, Per Bulan, Per Tahap, Perubahan, Grafik, dan Versi Anggaran.' },
       { pilih: ['main .kartu:nth-of-type(3)', 'main section'], judul: 'Impor dari ARKAS', isi: 'Unggah PDF "Kertas Kerja per Tahap" lalu "Rincian Kertas Kerja Perbulan" dari ARKAS. SIBOS membaca uraian, volume, harga, dan rencana bulanan.' },
       { judul: 'Versi berlaku', isi: 'Simpan Murni, Pergeseran, dan Perubahan sebagai versi terpisah. Tandai satu versi sebagai "berlaku" — versi ini dipakai Belanja dan Laporan.' },
     ],

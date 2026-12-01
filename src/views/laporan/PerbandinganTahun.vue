@@ -1,6 +1,6 @@
 <script setup>
 // Perbandingan antar tahun: rencana & realisasi Dana BOSP per SNP atau komponen, 2024 → tahun berjalan.
-// Tahun sebelum SIBOS (2024, 2025): rencana dari RKAS yang diimpor di RKAS → Versi & Impor (pilih tahunnya),
+// Tahun sebelum SIBOS (2024, 2025): rencana dari RKAS yang diimpor di RKAS → Versi Anggaran (pilih tahunnya),
 // realisasi dari impor Excel BKU/realisasi ARKAS atau isian manual.
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'

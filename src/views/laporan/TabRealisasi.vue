@@ -102,7 +102,7 @@ async function excel() {
     <GridStat :daftar="statistik" :memuat="rkas.memuat || kas.memuat" :bisa-klik="false" ringkas />
 
     <div v-if="!rkas.uraian.length && !rkas.memuat" class="kartu flex items-start gap-3 p-4 text-sm text-amber-800 dark:text-amber-200">
-      <Ikon nama="Info" class="mt-0.5 shrink-0 text-amber-500" /> RKAS tahun {{ kas.tahun }} belum diimpor, sehingga kolom anggaran kosong. Impor di menu RKAS → Versi & Impor.
+      <Ikon nama="Info" class="mt-0.5 shrink-0 text-amber-500" /> RKAS tahun {{ kas.tahun }} belum diimpor, sehingga kolom anggaran kosong. Impor di menu RKAS → Versi Anggaran.
     </div>
 
     <!-- Proporsi Pasal 42 dari realisasi -->

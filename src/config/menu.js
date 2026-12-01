@@ -10,9 +10,9 @@ export const MENU = [
       { judul: 'Kertas Kerja', ikon: 'ListTree', ke: '/rkas/kertas-kerja', fase: 2 },
       { judul: 'Per Bulan', ikon: 'CalendarDays', ke: '/rkas/per-bulan', fase: 2 },
       { judul: 'Per Tahap', ikon: 'Layers', ke: '/rkas/per-tahap', fase: 2 },
-      { judul: 'Pergeseran & Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
+      { judul: 'Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
       { judul: 'Grafik', ikon: 'ChartColumn', ke: '/rkas/grafik', fase: 2 },
-      { judul: 'Versi & Impor', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
+      { judul: 'Versi Anggaran', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
     ],
   },
   {
@@ -137,9 +137,9 @@ export const TAB_RKAS = [
   { kunci: 'kertas-kerja', judul: 'Kertas Kerja', ikon: 'ListTree', warna: '' },
   { kunci: 'per-bulan', judul: 'Per Bulan', ikon: 'CalendarDays', warna: '' },
   { kunci: 'per-tahap', judul: 'Per Tahap', ikon: 'Layers', warna: '' },
-  { kunci: 'pergeseran', judul: 'Pergeseran & Perubahan', ikon: 'ArrowRightLeft', warna: '' },
+  { kunci: 'pergeseran', judul: 'Perubahan', ikon: 'ArrowRightLeft', warna: '' },
   { kunci: 'grafik', judul: 'Grafik', ikon: 'ChartColumn', warna: '' },
-  { kunci: 'versi', judul: 'Versi & Impor', ikon: 'GitCompareArrows', warna: '' },
+  { kunci: 'versi', judul: 'Versi Anggaran', ikon: 'GitCompareArrows', warna: '' },
 ]
 
 // Tab halaman Belanja (rute /belanja/:tab)

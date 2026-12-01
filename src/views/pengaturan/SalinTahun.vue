@@ -35,7 +35,7 @@ async function salinRkas() {
     await buatDraf(sumber.value, uraian, { jenis: 'murni', nama: `Rancangan TA ${props.ke} (salinan ${sumber.value.nama} TA ${props.dari})`, tahun: props.ke })
     await muat()
     if (rkas.tahun === props.ke) await rkas.muat({ segar: true })
-    notif.kabari(`Rancangan RKAS TA ${props.ke} dibuat (${uraian.length} uraian). Buka RKAS → Pergeseran & Perubahan untuk menyesuaikan.`)
+    notif.kabari(`Rancangan RKAS TA ${props.ke} dibuat (${uraian.length} uraian). Buka RKAS → Perubahan untuk menyesuaikan.`)
   } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }
 }
 async function bawaHarga() {
