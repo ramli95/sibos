@@ -15,12 +15,22 @@ const props = defineProps({
 })
 const emit = defineEmits(['klik'])
 
-// Kartu bernada "primer" diberi warna ciri ARKAS bergiliran (biru → tosca → kuning) agar bervariasi
-// tanpa terlalu ramai; nada status (sukses/peringatan/bahaya) dan "gelap" tidak diubah.
-const GILIR = ['primer', 'tosca', 'kuning']
+// Setiap kartu dalam satu kelompok diberi warna berbeda.
+// Nada status (sukses/peringatan/bahaya/gelap) dipakai bila warnanya belum terpakai;
+// kartu "primer" dan nada yang sudah terpakai mengambil warna berikutnya yang masih kosong.
+const URUTAN = ['primer', 'tosca', 'kuning', 'ungu', 'langit', 'mawar', 'sukses', 'peringatan', 'bahaya', 'gelap']
 const kartu = computed(() => {
-  let n = 0
-  return props.daftar.map((k) => ((k.nada || 'primer') === 'primer' ? { ...k, nada: GILIR[n++ % GILIR.length] } : k))
+  const terpakai = new Set()
+  const tetap = props.daftar.map((k) => {
+    const n = k.nada || 'primer'
+    if (n !== 'primer' && !terpakai.has(n)) { terpakai.add(n); return n }
+    return null
+  })
+  return props.daftar.map((k, i) => {
+    let n = tetap[i]
+    if (!n) { n = URUTAN.find((u) => !terpakai.has(u)) || 'primer'; terpakai.add(n) }
+    return { ...k, nada: n }
+  })
 })
 const halaman = computed(() => {
   const h = []
