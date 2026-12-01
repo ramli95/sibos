@@ -61,7 +61,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
       <section class="kartu p-5">
         <h3 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Stamp" :ukuran="18" class="text-biru" /> Tanda tangan bawaan</h3>
         <div class="grid gap-2 sm:grid-cols-2">
-          <label v-for="[v, l, ket] in [['basah', 'Tanda tangan basah', 'Ruang kosong untuk ditandatangani'], ['gambar', 'Gambar tanda tangan', 'Memakai gambar dari Pejabat per Periode']]" :key="v"
+          <label v-for="[v, l, ket] in [['basah', 'Tanda tangan basah', 'Ruang kosong untuk ditandatangani'], ['gambar', 'Gambar tanda tangan', 'Memakai gambar dari menu Pejabat']]" :key="v"
                  :class="['cursor-pointer rounded-xl border p-3', c.tanda_tangan === v ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
             <input v-model="c.tanda_tangan" type="radio" :value="v" class="sr-only" /><b class="block text-sm">{{ l }}</b><span class="text-xs text-slate-500">{{ ket }}</span>
           </label>

@@ -8,6 +8,7 @@ import { muatPegawai, simpanPegawai, hapusPegawai, sinkronDariPegawai } from '@/
 import { eksporExcel } from '@/utils/excel'
 import { formatNip, formatWa, STATUS_KEPEGAWAIAN } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
+import PilihTampilan from '@/components/PilihTampilan.vue'
 import GridStat from '@/components/GridStat.vue'
 import FormPegawai from './FormPegawai.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
@@ -20,6 +21,7 @@ import { STATUS_AKTIF, INSTANSI, dataKurang, gajiDiSekolah } from '@/utils/pegaw
 import { KOMPONEN_PENGHASILAN, KOMPONEN_POTONGAN } from '@/config/gaji'
 import { rupiah, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
 
+const tampilan = ref('baris')
 const auth = useAuth()
 const notif = useNotifikasi()
 const daftar = ref([])
@@ -191,6 +193,7 @@ async function ekspor() {
         <button v-for="[k, l, ik] in [['aktif', 'Aktif', 'UserCheck'], ['nonaktif', `Nonaktif (${nonaktifList.length})`, 'UserMinus']]" :key="k" type="button" @click="kelompok = k"
                 :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold', kelompok === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']"><Ikon :nama="ik" :ukuran="14" /> {{ l }}</button>
       </div>
+      <PilihTampilan v-model="tampilan" kunci="pegawai" />
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.isAdmin">
@@ -207,6 +210,20 @@ async function ekspor() {
         <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon nama="Users" :ukuran="26" /></span>
         <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada data pegawai.' }}</p>
         <RouterLink v-if="!daftar.length && auth.isAdmin" to="/impor?jenis=pegawai" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
+      </div>
+      <div v-else-if="tampilan === 'kartu'" class="grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-3 dark:bg-slate-900/40">
+        <button v-for="p in hasil" :key="p.id" type="button" :class="['kartu flex flex-col gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md', p.aktif === false && 'opacity-55']" @click="terpilih = p">
+          <div class="flex items-start gap-3">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-base font-bold ikon-chip">{{ p.nama?.[0] }}</span>
+            <div class="min-w-0 flex-1"><p class="truncate font-bold">{{ namaLengkap(p) }}</p><p class="truncate text-xs text-slate-500">{{ p.jabatan || '—' }}</p></div>
+            <span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian || '—' }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span class="flex items-center gap-1.5 truncate"><Ikon nama="IdCard" :ukuran="13" class="text-biru" /><span class="kode truncate">{{ formatNip(p.nip) || 'NIP —' }}</span></span>
+            <span class="flex items-center gap-1.5 truncate"><Ikon nama="Award" :ukuran="13" class="text-[#E3A414]" />{{ p.golongan || 'Gol. —' }}</span>
+            <span class="col-span-2 flex items-center gap-1.5 truncate"><Ikon nama="Phone" :ukuran="13" class="text-emerald-500" /><span class="kode">{{ formatWa(p.no_wa) || '—' }}</span></span>
+          </div>
+        </button>
       </div>
       <template v-else>
         <!-- Tabel (layar lebar) -->

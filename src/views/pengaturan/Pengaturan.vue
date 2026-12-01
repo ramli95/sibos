@@ -15,11 +15,11 @@ import Panduan from '@/views/Panduan.vue'
 
 const route = useRoute()
 const router = useRouter()
-// Tautan lama (notifikasi, drive, database) diarahkan ke Penyimpanan & Database
-const LAMA = { notifikasi: 'drive', drive: 'drive', database: 'database' }
-const aktif = computed(() => (LAMA[route.params.tab] ? 'penyimpanan' : route.params.tab || 'profil'))
-const awalPenyimpanan = computed(() => LAMA[route.params.tab] || 'drive')
-const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna: TabPengguna, cetak: TabCetak, penyimpanan: TabPenyimpanan, tahun: TabTahun, panduan: Panduan }
+// Database punya 3 bagian (database, drive & cadangan, kapasitas); tautan lama diarahkan ke bagiannya
+const LAMA = { notifikasi: 'drive', drive: 'drive', penyimpanan: 'database', database: 'database', kapasitas: 'kapasitas' }
+const aktif = computed(() => (LAMA[route.params.tab] ? 'database' : route.params.tab || 'profil'))
+const awalPenyimpanan = computed(() => LAMA[route.params.tab] || 'database')
+const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna: TabPengguna, cetak: TabCetak, database: TabPenyimpanan, tahun: TabTahun, panduan: Panduan }
 </script>
 
 <template>
@@ -32,6 +32,6 @@ const komponen = { profil: TabProfil, kop: TabKop, pejabat: TabPejabat, pengguna
         <Ikon :nama="t.ikon" :ukuran="17" :class="aktif === t.kunci ? 'text-white' : 'text-slate-400'" /> {{ t.judul }}
       </button>
     </div>
-    <component :is="komponen[aktif] || SegeraHadir" v-bind="aktif === 'penyimpanan' ? { awal: awalPenyimpanan, key: awalPenyimpanan } : {}" />
+    <component :is="komponen[aktif] || SegeraHadir" v-bind="aktif === 'database' ? { awal: awalPenyimpanan, key: awalPenyimpanan } : {}" />
   </div>
 </template>

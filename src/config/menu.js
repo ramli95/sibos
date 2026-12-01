@@ -131,11 +131,11 @@ export const TAB_PENGATURAN = [
   { kunci: 'profil', judul: 'Profil Sekolah', ikon: 'School', warna: '' },
   { kunci: 'tahun', judul: 'Tahun Anggaran', ikon: 'CalendarRange', warna: '' },
   { kunci: 'kop', judul: 'Kop & Logo', ikon: 'Image', warna: '' },
-  { kunci: 'pejabat', judul: 'Pejabat per Periode', ikon: 'UserCheck', warna: '' },
-  { kunci: 'pengguna', judul: 'Pengguna & Peran', ikon: 'UsersRound', warna: '' },
-  { kunci: 'cetak', judul: 'Pengaturan Cetak', ikon: 'Printer', warna: '' },
-  { kunci: 'penyimpanan', judul: 'Penyimpanan & Database', ikon: 'HardDrive', warna: '' },
-  { kunci: 'panduan', judul: 'Panduan Input', ikon: 'Compass', warna: '' },
+  { kunci: 'pejabat', judul: 'Pejabat', ikon: 'UserCheck', warna: '' },
+  { kunci: 'pengguna', judul: 'Pengguna', ikon: 'UsersRound', warna: '' },
+  { kunci: 'cetak', judul: 'Cetakan', ikon: 'Printer', warna: '' },
+  { kunci: 'database', judul: 'Database', ikon: 'Database', warna: '' },
+  { kunci: 'panduan', judul: 'Panduan', ikon: 'Compass', warna: '' },
 ]
 
 // Tab halaman RKAS (rute /rkas/:tab)

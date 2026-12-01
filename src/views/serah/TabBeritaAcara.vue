@@ -156,7 +156,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
             <input v-model="obj.jabatan" class="masukan py-1.5" placeholder="Jabatan" :aria-label="`Jabatan ${judul}`" />
           </div>
         </div>
-        <p class="text-xs text-slate-500">Mengetahui: Kepala Sekolah pada tanggal itu — <b>{{ kepsek ? kepsek.nama + (kepsek.gelar ? ', ' + kepsek.gelar : '') : 'belum diatur di Pejabat per Periode' }}</b></p>
+        <p class="text-xs text-slate-500">Mengetahui: Kepala Sekolah pada tanggal itu — <b>{{ kepsek ? kepsek.nama + (kepsek.gelar ? ', ' + kepsek.gelar : '') : 'belum diatur di Pengaturan → Pejabat' }}</b></p>
       </section>
     </div>
 

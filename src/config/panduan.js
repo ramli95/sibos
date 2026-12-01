@@ -18,7 +18,7 @@ export const TUR = {
       { pilih: [JUDUL], judul: 'Judul halaman', isi: 'Menunjukkan halaman yang sedang dibuka beserta ikonnya.' },
       { pilih: ['.kartu'], judul: 'Ringkasan dana', isi: 'Dasbor menampilkan pagu, realisasi, saldo, pajak belum disetor, dan pengingat tenggat. Kartu bisa diketuk untuk membuka menu terkait.' },
       { pilih: ['[data-tur="dasbor-pengingat"]'], judul: 'Perlu perhatian', isi: 'Pajak lewat jatuh tempo, tenggat laporan, buku belum ditutup, transaksi belum masuk ARKAS/SIMAKDA, pagu uraian terlampaui, SPJ belum lengkap, dan rencana bulan ini. Yang mendesak juga dikirim ke lonceng sekali sehari.' },
-      { pilih: [BANTUAN], judul: 'Butuh bantuan?', isi: 'Tekan tombol tanda tanya ini di halaman mana pun untuk memutar tur menu tersebut. Daftar lengkap ada di Pengaturan → Panduan Input.' },
+      { pilih: [BANTUAN], judul: 'Butuh bantuan?', isi: 'Tekan tombol tanda tanya ini di halaman mana pun untuk memutar tur menu tersebut. Daftar lengkap ada di Pengaturan → Panduan.' },
     ],
   },
   rkas: {
@@ -120,7 +120,7 @@ export const TUR = {
     judul: 'Pengaturan awal', ikon: 'Settings', warna: '#64748b', rute: '/pengaturan/profil', kelompok: 'Mulai', peran: ['bendahara'],
     ket: 'Profil, kop, pejabat per periode, pengguna, cetak, Drive.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pengaturan', isi: 'Profil Sekolah, Tahun Anggaran, Kop & Logo, Pejabat per Periode, Pengguna & Peran, Pengaturan Cetak, Notifikasi, serta Drive & Cadangan.' },
+      { pilih: [TAB], judul: 'Bagian pengaturan', isi: 'Profil Sekolah, Tahun Anggaran, Kop & Logo, Pejabat, Pengguna, Cetakan, Database (database, drive & cadangan, kapasitas), serta Panduan.' },
       { judul: 'Pejabat per periode', isi: 'Isi Kepala Sekolah, Bendahara, Ketua Komite, dan Pengurus Barang beserta masa tugasnya. Dokumen otomatis memakai pejabat yang menjabat pada tanggal dokumen.' },
       { judul: 'Cetak F4', isi: 'Atur margin, ukuran huruf, dan kode sampul. Semua dokumen memakai kertas F4 dan Times New Roman.' },
     ],
@@ -171,7 +171,7 @@ export const TUR = {
     ket: 'Berita acara keadaan keuangan, lalu pindahkan akun Admin.',
     langkah: [
       { pilih: ['.kartu'], judul: 'Keadaan per tanggal', isi: 'Saldo bank & tunai menurut BKU, pajak belum disetor, transaksi belum lunas, dan SPJ belum lengkap dihitung otomatis per tanggal serah terima.' },
-      { pilih: ['[data-tur="ba-pihak"]'], judul: 'Para pihak', isi: 'Pihak Pertama terisi dari Pejabat per Periode. Pilih bendahara baru dan dua saksi dari daftar pegawai.' },
+      { pilih: ['[data-tur="ba-pihak"]'], judul: 'Para pihak', isi: 'Pihak Pertama terisi dari Pengaturan → Pejabat. Pilih bendahara baru dan dua saksi dari daftar pegawai.' },
       { pilih: ['[data-tur="ba-arsip"]'], judul: 'Arsip yang diserahkan', isi: 'Centang, ubah, atau tambah arsip beserta jumlahnya. Simpan, lalu cetak F4 untuk ditandatangani.' },
       { pilih: [TAB], judul: 'Langkah 2: akun Admin', isi: 'Setelah BA ditandatangani, buka tab Pindahkan Akun Admin agar bendahara baru menjadi Admin SIBOS.' },
     ],

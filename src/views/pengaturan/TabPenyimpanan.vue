@@ -1,25 +1,34 @@
 <script setup>
-// Pengaturan → Penyimpanan & Database: kapasitas Supabase, Google Drive & cadangan, dan isi database dalam satu halaman.
-import { ref } from 'vue'
+// Pengaturan → Database: tiga bagian — Database (Supabase), Drive & Cadangan, Kapasitas.
+import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Ikon from '@/components/Ikon.vue'
 import KapasitasSupabase from '@/components/KapasitasSupabase.vue'
 import TabDrive from './TabDrive.vue'
 import TabDatabase from './TabDatabase.vue'
 
-const props = defineProps({ awal: { type: String, default: 'drive' } })
-const bagian = ref(props.awal === 'database' ? 'database' : 'drive')
+const props = defineProps({ awal: { type: String, default: 'database' } })
+const router = useRouter()
+const BAGIAN = [
+  ['database', 'Database', 'DatabaseZap', 'Supabase, tabel per jenis, isi data', 'from-emerald-500 to-teal-600'],
+  ['drive', 'Drive & Cadangan', 'HardDrive', 'Folder Google Drive, penghubung, cadangan harian', 'from-blue-500 to-indigo-600'],
+  ['kapasitas', 'Kapasitas', 'Gauge', 'Pemakaian paket Supabase gratis', 'from-amber-500 to-orange-600'],
+]
+const bagian = ref(BAGIAN.some((b) => b[0] === props.awal) ? props.awal : 'database')
+watch(bagian, (b) => router.replace(`/pengaturan/${b === 'database' ? 'database' : b}`))
 </script>
 
 <template>
   <div class="space-y-5">
-    <KapasitasSupabase />
-    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Bagian penyimpanan">
-      <button v-for="[k, l, ik, ket] in [['drive', 'Drive & Cadangan', 'HardDrive', 'Folder Google Drive, penghubung, cadangan harian'], ['database', 'Database', 'DatabaseZap', 'Supabase, tabel per jenis, akun login, isi data']]" :key="k" role="tab" :aria-selected="bagian === k"
-              :class="['flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-left transition', bagian === k ? 'border-biru bg-biru text-white shadow' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="bagian = k">
-        <Ikon :nama="ik" :ukuran="18" /><span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', bagian === k ? 'text-blue-100' : 'text-slate-500']">{{ ket }}</span></span>
+    <div class="grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Bagian database">
+      <button v-for="[k, l, ik, ket, g] in BAGIAN" :key="k" role="tab" :aria-selected="bagian === k"
+              :class="['flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition', bagian === k ? 'border-transparent bg-biru text-white shadow-lg' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="bagian = k">
+        <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', g]"><Ikon :nama="ik" :ukuran="19" /></span>
+        <span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', bagian === k ? 'text-blue-100' : 'text-slate-500']">{{ ket }}</span></span>
       </button>
     </div>
-    <TabDrive v-if="bagian === 'drive'" />
-    <TabDatabase v-else />
+    <TabDatabase v-if="bagian === 'database'" />
+    <TabDrive v-else-if="bagian === 'drive'" />
+    <KapasitasSupabase v-else />
   </div>
 </template>

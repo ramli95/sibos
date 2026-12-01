@@ -114,7 +114,7 @@ async function keluarSetelahSelesai() {
           <option value="" disabled>Pilih dari daftar pengguna…</option>
           <option v-for="p in calon" :key="p.uid" :value="p.uid">{{ p.nama }}{{ p.email ? ` — ${p.email}` : ' — tanpa email' }}</option>
         </select>
-        <p class="mt-1.5 text-xs text-slate-500">Belum ada akunnya? Buat dulu di Pengaturan → Pengguna & Peran.</p>
+        <p class="mt-1.5 text-xs text-slate-500">Belum ada akunnya? Buat dulu di Pengaturan → Pengguna.</p>
       </div>
       <div v-if="baru && !baru.email" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
         <Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5" /> Akun ini belum punya email. Disarankan bendahara memakai email aktif agar bisa memulihkan password sendiri.

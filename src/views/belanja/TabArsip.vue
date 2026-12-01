@@ -6,9 +6,11 @@ import { kelengkapan, persenLengkap, tanggalRealisasi } from '@/utils/belanja'
 import { rupiah, tanggalPendek } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
+import PilihTampilan from '@/components/PilihTampilan.vue'
 
 const belanja = useBelanja()
 const saring = ref('belum')
+const tampilan = ref('baris')
 const baris = computed(() => belanja.daftar.map((b) => { const c = kelengkapan(b); return { b, c, p: persenLengkap(c) } })
   .sort((a, x) => a.p - x.p || String(tanggalRealisasi(x.b)).localeCompare(String(tanggalRealisasi(a.b)))))
 const kurang = (k) => baris.value.filter((x) => x.c.some((c) => c.kunci === k && !c.ok)).length
@@ -36,13 +38,14 @@ const statistik = computed(() => {
                        saring === k ? 'border-biru bg-biru text-white' : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300']">
         <Ikon :nama="ik" :ukuran="13" /> {{ l }}
       </button>
+      <PilihTampilan v-model="tampilan" kunci="arsipBelanja" class="ml-auto" />
     </div>
 
     <div v-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-sukses"><Ikon nama="BadgeCheck" :ukuran="26" /></span>
       <p class="font-semibold">{{ baris.length ? 'Tidak ada transaksi pada saringan ini.' : 'Belum ada transaksi.' }}</p>
     </div>
-    <div v-else class="space-y-3">
+    <div v-else :class="tampilan === 'kartu' ? 'grid gap-3 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'">
       <RouterLink v-for="{ b, c, p } in hasil" :key="b.id" :to="`/belanja/lihat/${b.id}`" class="kartu block p-4 transition hover:shadow-md">
         <div class="flex items-start gap-3">
           <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-extrabold', p === 100 ? 'ikon-chip-sukses' : p >= 60 ? 'ikon-chip' : 'ikon-chip-peringatan']">{{ p }}%</span>

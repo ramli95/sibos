@@ -170,7 +170,7 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-700">
         <h3 class="flex items-center gap-2.5 font-bold" :title="'Peran: ' + SEMUA_PERAN.map((k) => PERAN[k].label).join(', ')">
           <span class="grid h-8 w-8 place-items-center rounded-lg bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon nama="UsersRound" :ukuran="17" /></span>
-          Pengguna & Peran
+          Pengguna
         </h3>
         <button class="tombol-utama" @click="formTerbuka = !formTerbuka"><Ikon nama="UserPlus" :ukuran="17" /> Tambah pengguna</button>
       </div>

@@ -11,9 +11,11 @@ import { DOKUMEN_TANDA_TERIMA, tandaTerimaBaru } from '@/config/suratDinas'
 import { keIso, tanggalPendek } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import PilihTampilan from '@/components/PilihTampilan.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokSuratTandaTerima from '@/components/cetak/DokSuratTandaTerima.vue'
 
+const tampilan = ref('kartu')
 const props = defineProps({ tahun: { type: Number, required: true } })
 const auth = useAuth()
 const notif = useNotifikasi()
@@ -64,10 +66,28 @@ const lengkap = (t) => !!t.penerima?.nama
     <div class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="PackageCheck" :ukuran="19" /></span>
       <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tanda Terima {{ props.tahun }}</h2><p class="text-xs text-slate-500">Dibawa saat menyerahkan dokumen — bukti bahwa berkas sudah diterima instansi tujuan</p></div>
+      <PilihTampilan v-model="tampilan" kunci="tandaTerima" />
       <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Tanda terima baru</button>
     </div>
     <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <div v-else-if="!daftar.length" class="kartu flex flex-col items-center gap-2 p-10 text-center text-sm text-slate-500"><Ikon nama="PackageCheck" :ukuran="34" class="text-slate-300" /> Belum ada surat tanda terima tahun {{ props.tahun }}.</div>
+    <div v-else-if="tampilan === 'baris'" class="kartu overflow-x-auto">
+      <table class="w-full min-w-[720px] text-sm">
+        <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/60"><tr><th class="px-3 py-2">Dokumen</th><th class="px-3 py-2">Nomor surat</th><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Penerima</th><th class="px-3 py-2 text-right">Aksi</th></tr></thead>
+        <tbody>
+          <tr v-for="t in daftar" :key="t.id" class="border-t border-slate-100 hover:bg-blue-50/40 dark:border-slate-800 dark:hover:bg-slate-800/50">
+            <td class="px-3 py-2 font-semibold">{{ t.dokumen }}</td>
+            <td class="kode px-3 py-2 text-xs">{{ t.nomor_surat || '-' }}</td>
+            <td class="px-3 py-2 text-xs">{{ t.tanggal_surat ? tanggalPendek(t.tanggal_surat) : '-' }}</td>
+            <td :class="['px-3 py-2 text-xs font-semibold', lengkap(t) ? 'text-emerald-600' : 'text-amber-600']">{{ lengkap(t) ? t.penerima.nama : 'Diisi tangan' }}</td>
+            <td class="px-3 py-2"><div class="flex justify-end gap-1">
+              <button class="tombol-garis px-2 py-1 text-xs" @click="cetak = t"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview</button>
+              <button v-if="auth.bisa('surat')" class="tombol px-2 py-1 text-xs" :aria-label="`Ubah ${t.dokumen}`" @click="ubah(t)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /></button>
+            </div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       <article v-for="t in daftar" :key="t.id" class="kartu flex flex-col gap-2 p-4">
         <p class="text-sm font-bold">{{ t.dokumen }}</p>

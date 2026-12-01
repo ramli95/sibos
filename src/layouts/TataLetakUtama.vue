@@ -84,7 +84,7 @@ async function keluar() {
 
         <TombolPasang />
         <button type="button" class="grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-biru dark:hover:bg-slate-800" data-tur="tombol-panduan"
-                :title="turHalaman ? 'Putar panduan halaman ini' : 'Panduan Input'" aria-label="Panduan" @click="bantuan">
+                :title="turHalaman ? 'Putar panduan halaman ini' : 'Panduan'" aria-label="Panduan" @click="bantuan">
           <Ikon nama="CircleHelp" :ukuran="21" />
         </button>
         <LoncengNotifikasi />

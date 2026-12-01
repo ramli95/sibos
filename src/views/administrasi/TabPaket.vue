@@ -15,6 +15,7 @@ import { hariTanggal } from '@/utils/suratDinas'
 import { keIso, rupiah, tanggalPanjang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import PilihTampilan from '@/components/PilihTampilan.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import TabSuratTugas from './TabSuratTugas.vue'
 import SuratPaket from './SuratPaket.vue'
@@ -29,6 +30,7 @@ const daftar = ref([])
 const suratSemua = ref([])
 const memuat = ref(true)
 const cari = ref('')
+const tampilan = ref('kartu')
 const saring = ref('semua') // semua | bos | belum_ttd | belum_tautan
 
 async function muat() {
@@ -173,6 +175,7 @@ const bolehUbah = computed(() => auth.bisa('surat'))
         <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40"><Ikon nama="FolderKanban" :ukuran="19" /></span>
         <div class="min-w-0 flex-1"><h2 class="font-bold">Paket Kegiatan {{ props.tahun }}</h2><p class="text-xs text-slate-500">Surat masuk · Surat Tugas &amp; SPPD · Undangan · Rekomendasi · Izin Siswa · berkas bertanda tangan · tautan ke transaksi BOSP</p></div>
         <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan w-52 py-2 pl-9" placeholder="Cari kegiatan…" /></div>
+        <PilihTampilan v-model="tampilan" kunci="paketKegiatan" />
         <button v-if="bolehUbah" class="tombol-utama" @click="baru"><Ikon nama="FolderPlus" :ukuran="17" /> Paket baru</button>
       </div>
 
@@ -190,6 +193,21 @@ const bolehUbah = computed(() => auth.bisa('surat'))
       <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
       <div v-else-if="!tampil.length" class="kartu flex flex-col items-center gap-2 p-10 text-center text-sm text-slate-500">
         <Ikon nama="FolderOpen" :ukuran="34" class="text-slate-300" /> Belum ada paket kegiatan{{ saring !== 'semua' ? ' sesuai saringan' : '' }}.
+      </div>
+      <div v-else-if="tampilan === 'baris'" class="kartu overflow-x-auto">
+        <table class="w-full min-w-[820px] text-sm">
+          <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/60"><tr><th class="px-3 py-2">Kegiatan</th><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Tempat</th><th class="px-3 py-2 text-center">Surat</th><th class="px-3 py-2 text-center">TTD</th><th class="px-3 py-2">Transaksi</th></tr></thead>
+          <tbody>
+            <tr v-for="p in tampil" :key="p.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/40 dark:border-slate-800 dark:hover:bg-slate-800/50" tabindex="0" @click="buka(p)" @keyup.enter="buka(p)">
+              <td class="px-3 py-2 font-semibold"><Ikon nama="FolderKanban" :ukuran="15" class="mr-1.5 inline text-violet-600" />{{ p.nama }}<span v-if="p.biaya_bos" class="lencana ml-1.5 bg-blue-50 text-biru dark:bg-blue-950/40">BOSP</span></td>
+              <td class="px-3 py-2 text-xs">{{ hariTanggal(p.tanggal_mulai, p.tanggal_selesai) }}</td>
+              <td class="px-3 py-2 text-xs">{{ p.tempat || '-' }}</td>
+              <td class="px-3 py-2 text-center text-xs">{{ suratDari(p).length }}</td>
+              <td :class="['px-3 py-2 text-center text-xs font-semibold', ringkasTtd(p, suratDari(p)).ada >= ringkasTtd(p, suratDari(p)).semua && ringkasTtd(p, suratDari(p)).semua ? 'text-emerald-600' : 'text-amber-600']">{{ ringkasTtd(p, suratDari(p)).ada }}/{{ ringkasTtd(p, suratDari(p)).semua }}</td>
+              <td :class="['px-3 py-2 text-xs', (p.belanja || []).length ? 'text-emerald-600' : p.biaya_bos ? 'text-rose-600' : 'text-slate-400']">{{ (p.belanja || []).length ? `${p.belanja.length} transaksi` : p.biaya_bos ? 'Belum ditautkan' : '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <button v-for="p in tampil" :key="p.id" class="kartu flex flex-col gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg" @click="buka(p)">

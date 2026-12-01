@@ -12,7 +12,7 @@ export const KOLEKSI_DATA = [
       { id: 'pegawai', judul: 'Data Pegawai (termasuk data rahasia)', ikon: 'Users', rahasia: true, label: (d) => d.nama },
       { id: 'rekanan', judul: 'Rekanan', ikon: 'Store', label: (d) => d.nama_usaha },
       { id: 'orang_luar', judul: 'Penerima luar (narasumber, juri)', ikon: 'UserRound', label: (d) => d.nama },
-      { id: 'pejabat', judul: 'Pejabat per Periode', ikon: 'UserCheck', label: (d) => `${d.jabatan}: ${d.nama}` },
+      { id: 'pejabat', judul: 'Pejabat', ikon: 'UserCheck', label: (d) => `${d.jabatan}: ${d.nama}` },
       { id: 'standar_harga', judul: 'Standar Harga', ikon: 'Tags', label: (d) => d.nama },
       { id: 'referensi', judul: 'Referensi Juknis & Aturan Pajak', ikon: 'BookMarked', hapus: false },
       { id: 'sekolah', judul: 'Profil, cetak, penomoran, aturan & tabel gaji', ikon: 'School', hapus: false, ket: 'Logo/tanda tangan bergambar tidak ikut (terlalu panjang untuk sel Excel) dan tetap seperti semula.' },

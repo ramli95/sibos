@@ -140,7 +140,7 @@ function matikanSemua() { p.aturTawaran(false); tawaran.value = null }          
           <button class="font-semibold text-slate-500 hover:underline" @click="janganLagi">Jangan tampilkan lagi</button>
           <button class="font-semibold text-rose-600 hover:underline" @click="matikanSemua">Matikan semua tawaran</button>
         </div>
-        <p class="mt-1.5 text-[11px] text-slate-400">Bisa diaktifkan kembali di Pengaturan → Panduan Input, atau tekan <b>?</b> di atas kapan saja.</p>
+        <p class="mt-1.5 text-[11px] text-slate-400">Bisa diaktifkan kembali di Pengaturan → Panduan, atau tekan <b>?</b> di atas kapan saja.</p>
       </div>
     </Transition>
   </Teleport>

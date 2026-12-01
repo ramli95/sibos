@@ -23,7 +23,7 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
     <div v-if="props.sisi !== 'belakang'" :class="['sppd', i && 'baru']">
       <KopSurat :profil="props.profil" />
       <div class="judul-sppd">SURAT PERINTAH PERJALANAN DINAS (SPPD)</div>
-      <div class="tengah kecil">Nomor : {{ s.nomor || '……………………………………' }}</div>
+      <div class="tengah kecil">Nomor : {{ s.nomor || props.st.nomor_st || '……………………………………' }}</div>
       <table class="tbl-surat">
         <colgroup><col style="width: 0.9cm" /><col style="width: 8cm" /><col /></colgroup>
         <tr><td>1</td><td>Pejabat berwenang yang memberi perintah</td><td>{{ jabKs }}</td></tr>

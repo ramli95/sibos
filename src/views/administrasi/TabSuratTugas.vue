@@ -14,8 +14,11 @@ import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
 import { KODE_ST, KODE_SPPD, ANGKUTAN, susunNomor, suratTugasBaru } from '@/config/suratDinas'
 import { hariTanggal, namaGelar } from '@/utils/suratDinas'
 import { keIso } from '@/utils/format'
+import { unggahBerkas } from '@/services/penghubung'
+import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import PilihTampilan from '@/components/PilihTampilan.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokSuratTugas from '@/components/cetak/DokSuratTugas.vue'
 import DokSppd from '@/components/cetak/DokSppd.vue'
@@ -29,6 +32,7 @@ const pegawai = ref([])
 const pejabat = ref([])
 const memuat = ref(true)
 const cari = ref('')
+const tampilan = ref('kartu')
 
 async function muat() {
   memuat.value = true
@@ -61,7 +65,8 @@ function baru() {
   if (p) {
     Object.assign(f.value, { id_paket: p.id, untuk: p.nama, tanggal_mulai: p.tanggal_mulai || tg, tanggal_selesai: p.tanggal_selesai || '', tempat: p.tempat || '' })
     const m = (p.surat_masuk || [])[0]
-    if (m) f.value.dasar = { jenis: 'surat', asal: m.asal || '', nomor: m.nomor || '', perihal: m.perihal || '', tanggal: m.tanggal || '', teks: '' }
+    if (m) f.value.dasar = { jenis: 'surat', asal: m.asal || '', nomor: m.nomor || '', perihal: m.perihal || '', tanggal: m.tanggal || '', teks: '', berkas: m.berkas || null }
+    else f.value.dasar = { ...f.value.dasar, jenis: 'teks', teks: INSTRUKSI }
     f.value.sppd.tujuan = p.tempat || ''
     if (!p.biaya_bos) f.value.sppd.anggaran = '-'
   }
@@ -81,6 +86,22 @@ watch(() => [f.value?.sppd?.urut, f.value?.tanggal], () => { if (f.value?.sppd?.
 watch(() => f.value?.tempat, (v, lama) => { if (f.value && (!f.value.sppd.tujuan || f.value.sppd.tujuan === lama)) f.value.sppd.tujuan = v })
 
 const menyimpan = ref(false)
+const INSTRUKSI = 'Instruksi Kepala UPTD SPF SMP Negeri 19 Makassar'
+watch(() => f.value?.dasar?.jenis, (j) => { if (j === 'teks' && !f.value.dasar.teks) f.value.dasar.teks = INSTRUKSI })
+// Unggah surat dasar (undangan dinas / surat dari luar) ke Drive: SIBOS/Surat Dinas/<tahun>
+const sibukDasar = ref(false)
+const lihatDasar = ref(null)
+async function unggahDasar(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  if (modePratinjau) { f.value.dasar.berkas = { nama: file.name, tautan: '#', id: 'contoh' }; return }
+  sibukDasar.value = true
+  try {
+    const h = await unggahBerkas(file, ['Surat Dinas', String(props.tahun), 'Surat Masuk'], `Dasar - ${f.value.dasar.perihal || file.name}`.slice(0, 90) + '.' + (file.name.split('.').pop() || 'pdf'))
+    f.value.dasar.berkas = { nama: h.nama, tautan: h.tautan, id: h.id_berkas_drive }
+  } catch (er) { notif.kabari(er.message, 'galat') } finally { sibukDasar.value = false }
+}
 async function simpan() {
   const s = f.value
   if (!s.peserta.length) { notif.kabari('Tambahkan minimal satu pegawai yang ditugaskan.', 'galat'); return }
@@ -91,7 +112,9 @@ async function simpan() {
     const pola = await muatPolaNomor().catch(() => ({}))
     // Catat di Buku Agenda (nomor yang diketik dipakai apa adanya)
     if (s.nomor_st && !s.id_agenda_st) { await tambahSuratManual({ jenis: 'surat_tugas', tanggal: s.tanggal, perihal: `Surat Tugas: ${s.untuk}`, tujuan: nama, nomor: s.nomor_st }, pola); s.id_agenda_st = 'tercatat' }
-    if (s.sppd.buat && s.sppd.nomor && !s.sppd.id_agenda) { await tambahSuratManual({ jenis: 'sppd', tanggal: s.tanggal, perihal: `SPPD: ${s.untuk}`, tujuan: nama, nomor: s.sppd.nomor }, pola); s.sppd.id_agenda = 'tercatat' }
+    // SPPD tanpa nomor sendiri memakai nomor surat tugas (tidak dicatat dua kali di agenda)
+    if (s.sppd.buat && (s.sppd.ikut_st || !s.sppd.nomor?.trim()) && s.nomor_st) { s.sppd.nomor = s.nomor_st; s.sppd.ikut_st = true }
+    if (s.sppd.buat && s.sppd.nomor && !s.sppd.id_agenda && !s.sppd.ikut_st) { await tambahSuratManual({ jenis: 'sppd', tanggal: s.tanggal, perihal: `SPPD: ${s.untuk}`, tujuan: nama, nomor: s.sppd.nomor }, pola); s.sppd.id_agenda = 'tercatat' }
     const { id, ...isi } = s
     await simpanSatu('surat_dinas', id || null, { ...JSON.parse(JSON.stringify(isi)), tahun: Number(String(s.tanggal).slice(0, 4)) }, `${id ? 'Mengubah' : 'Membuat'} surat tugas ${s.nomor_st || ''} — ${s.untuk}`)
     notif.kabari('Surat tugas tersimpan.')
@@ -116,12 +139,14 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
   <div :class="props.paket ? 'space-y-3' : 'space-y-5'">
     <div v-if="props.paket" class="flex flex-wrap items-center gap-2">
       <h3 class="flex flex-1 items-center gap-2 text-sm font-bold"><Ikon nama="Bus" :ukuran="16" class="text-[#22A08D]" /> Surat Tugas &amp; SPPD</h3>
+      <PilihTampilan v-model="tampilan" kunci="suratTugas" />
       <button v-if="auth.bisa('surat')" class="tombol-utama px-3 py-1.5 text-sm" @click="baru"><Ikon nama="CirclePlus" :ukuran="16" /> Surat tugas</button>
     </div>
     <div v-else class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Bus" :ukuran="19" /></span>
       <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tugas &amp; SPPD {{ props.tahun }}</h2><p class="text-xs text-slate-500">Satu orang atau beberapa orang dalam satu surat · SPPD dicetak per orang · nomor tercatat di Buku Agenda</p></div>
       <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan w-56 py-2 pl-9" placeholder="Cari nama, keperluan, nomor…" /></div>
+      <PilihTampilan v-model="tampilan" kunci="suratTugas" />
       <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Surat tugas baru</button>
     </div>
 
@@ -130,6 +155,24 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
     <div v-else-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <div v-else-if="!tampil.length" class="kartu flex flex-col items-center gap-2 p-10 text-center text-sm text-slate-500">
       <Ikon nama="FileSignature" :ukuran="34" class="text-slate-300" /> Belum ada surat tugas tahun {{ props.tahun }}.
+    </div>
+    <div v-else-if="tampilan === 'baris'" class="kartu overflow-x-auto">
+      <table class="w-full min-w-[820px] text-sm">
+        <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/60"><tr><th class="px-3 py-2">Nomor &amp; keperluan</th><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Tempat</th><th class="px-3 py-2">Pegawai</th><th class="px-3 py-2 text-right">Aksi</th></tr></thead>
+        <tbody>
+          <tr v-for="s in tampil" :key="s.id" class="border-t border-slate-100 hover:bg-blue-50/40 dark:border-slate-800 dark:hover:bg-slate-800/50">
+            <td class="px-3 py-2"><p class="kode text-[11px] text-slate-500">{{ s.nomor_st || 'Nomor belum diisi' }}</p><p class="line-clamp-2 font-semibold">{{ s.untuk }}</p><p v-if="s.dasar?.berkas" class="flex items-center gap-1 text-[11px] text-biru"><Ikon nama="Paperclip" :ukuran="11" /> surat dasar</p></td>
+            <td class="px-3 py-2 text-xs">{{ hariTanggal(s.tanggal_mulai, s.tanggal_selesai) }}</td>
+            <td class="px-3 py-2 text-xs">{{ s.tempat || '-' }}</td>
+            <td class="px-3 py-2 text-xs">{{ (s.peserta || []).map((p) => p.nama.split(',')[0]).join(', ') }}</td>
+            <td class="px-3 py-2"><div class="flex justify-end gap-1">
+              <button class="tombol-garis px-2 py-1 text-xs" @click="bukaCetak(s, 'st')"><Ikon nama="FileSignature" :ukuran="14" class="text-biru" /> ST</button>
+              <button v-if="s.sppd?.buat" class="tombol-garis px-2 py-1 text-xs" @click="bukaCetak(s, 'sppd')"><Ikon nama="Bus" :ukuran="14" class="text-[#22A08D]" /> SPPD</button>
+              <button v-if="auth.bisa('surat')" class="tombol px-2 py-1 text-xs" :aria-label="`Ubah ${s.untuk}`" @click="ubah(s)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /></button>
+            </div></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
     <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       <article v-for="s in tampil" :key="s.id" class="kartu flex flex-col gap-2 p-4">
@@ -142,6 +185,8 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
         </div>
         <p class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300"><Ikon nama="CalendarDays" :ukuran="13" class="text-[#22A08D]" /> {{ hariTanggal(s.tanggal_mulai, s.tanggal_selesai) }}</p>
         <p class="flex items-center gap-1.5 truncate text-xs text-slate-600 dark:text-slate-300"><Ikon nama="MapPin" :ukuran="13" class="text-rose-500" /> {{ s.tempat || '-' }}</p>
+        <button v-if="s.dasar?.berkas" type="button" class="flex items-center gap-1.5 truncate text-left text-xs font-semibold text-biru" @click="lihatDasar = s.dasar.berkas"><Ikon nama="Paperclip" :ukuran="13" /> Surat dasar: {{ s.dasar.perihal || s.dasar.berkas.nama }}</button>
+        <p v-else-if="s.dasar?.jenis === 'teks'" class="flex items-center gap-1.5 truncate text-xs text-slate-500"><Ikon nama="Megaphone" :ukuran="13" class="text-violet-500" /> {{ s.dasar.teks || 'Instruksi Kepala Sekolah' }}</p>
         <div class="flex flex-wrap gap-1"><span v-for="p in s.peserta" :key="p.nip || p.nama" class="lencana bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ p.nama.split(',')[0] }}</span></div>
         <div class="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
           <button class="tombol-garis px-2.5 py-1 text-xs" @click="bukaCetak(s, 'st')"><Ikon nama="FileSignature" :ukuran="14" class="text-biru" /> Surat Tugas</button>
@@ -166,7 +211,7 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
         <section class="space-y-3">
           <h3 class="flex items-center gap-2 text-sm font-bold"><Ikon nama="Scale" :ukuran="16" class="text-[#22A08D]" /> Berdasarkan</h3>
           <div class="flex gap-2">
-            <label v-for="[k, l] in [['surat', 'Surat masuk / undangan'], ['teks', 'Instruksi / lainnya']]" :key="k" :class="['flex-1 cursor-pointer rounded-xl border px-3 py-2 text-sm font-semibold', f.dasar.jenis === k ? 'border-biru bg-blue-50 text-biru dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-700']">
+            <label v-for="[k, l] in [['surat', 'Surat masuk / undangan dinas'], ['teks', 'Instruksi Kepala Sekolah / lainnya']]" :key="k" :class="['flex-1 cursor-pointer rounded-xl border px-3 py-2 text-sm font-semibold', f.dasar.jenis === k ? 'border-biru bg-blue-50 text-biru dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-700']">
               <input v-model="f.dasar.jenis" type="radio" :value="k" class="sr-only" /> {{ l }}</label>
           </div>
           <div v-if="f.dasar.jenis === 'surat'" class="grid gap-3 sm:grid-cols-2">
@@ -174,6 +219,12 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
             <div><label class="label" for="d-no">Nomor</label><input id="d-no" v-model="f.dasar.nomor" class="masukan kode" /></div>
             <div><label class="label" for="d-tg">Tanggal</label><input id="d-tg" v-model="f.dasar.tanggal" type="date" class="masukan" /></div>
             <div class="sm:col-span-2"><label class="label" for="d-per">Perihal</label><input id="d-per" v-model="f.dasar.perihal" class="masukan" placeholder="Undangan Rapat" /></div>
+            <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <label class="tombol-garis cursor-pointer px-3 py-1.5 text-sm"><Ikon :nama="sibukDasar ? 'RefreshCw' : 'FileUp'" :ukuran="15" :class="['text-biru', sibukDasar && 'animate-spin']" /> {{ f.dasar.berkas ? 'Ganti berkas surat' : 'Unggah surat undangan/dasar (PDF/JPG)' }}
+                <input type="file" accept="application/pdf,image/*" class="sr-only" :disabled="sibukDasar" @change="unggahDasar" /></label>
+              <button v-if="f.dasar.berkas" type="button" class="flex min-w-0 items-center gap-1 truncate text-xs font-semibold text-biru" @click="lihatDasar = f.dasar.berkas"><Ikon nama="Paperclip" :ukuran="13" /> {{ f.dasar.berkas.nama }}</button>
+              <button v-if="f.dasar.berkas" type="button" class="text-rose-500" aria-label="Lepas berkas dasar" @click="f.dasar.berkas = null"><Ikon nama="X" :ukuran="14" /></button>
+            </div>
           </div>
           <input v-else v-model="f.dasar.teks" class="masukan" placeholder="Instruksi Kepala UPTD SPF SMP Negeri 19 Makassar" aria-label="Dasar penugasan" />
         </section>
@@ -219,7 +270,7 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
           <template v-if="f.sppd.buat">
             <div class="grid gap-3 sm:grid-cols-[7rem_1fr]">
               <div><label class="label" for="sp-urut">No. urut</label><input id="sp-urut" v-model="f.sppd.urut" class="masukan kode" placeholder="272" /></div>
-              <div><label class="label" for="sp-no">Nomor SPPD</label><input id="sp-no" v-model="f.sppd.nomor" class="masukan kode" :placeholder="`${KODE_SPPD}/…/UPTD.SPF.SMPN.19/VIII/${props.tahun}`" /></div>
+              <div><label class="label" for="sp-no">Nomor SPPD</label><input id="sp-no" v-model="f.sppd.nomor" class="masukan kode" :placeholder="f.nomor_st ? `Kosong = sama dengan nomor surat tugas` : `${KODE_SPPD}/…/UPTD.SPF.SMPN.19/VIII/${props.tahun}`" @input="f.sppd.ikut_st = false" /></div>
             </div>
             <div class="grid gap-3 sm:grid-cols-2">
               <div><label class="label" for="sp-ak">Alat angkutan</label><input id="sp-ak" v-model="f.sppd.angkutan" class="masukan" list="daftar-angkutan" /><datalist id="daftar-angkutan"><option v-for="a in ANGKUTAN" :key="a" :value="a" /></datalist></div>
@@ -242,6 +293,7 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
       </template>
     </Laci>
 
+    <PratinjauDrive v-if="lihatDasar" :berkas="{ id_berkas_drive: lihatDasar.id, tautan: lihatDasar.tautan, nama: lihatDasar.nama }" judul="Surat dasar" @tutup="lihatDasar = null" />
     <CetakSurat v-if="cetak" :judul="`${isiCetak === 'sppd' ? 'SPPD' : 'Surat Tugas'} ${cetak.untuk || ''}`.slice(0, 80)" @tutup="cetak = null">
       <template #alat>
         <div class="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold dark:bg-slate-800">

@@ -8,7 +8,6 @@ const routes = [
   { path: '/lupa-password', name: 'lupa', component: () => import('@/views/akun/LupaPassword.vue'), meta: { publik: true, judul: 'Lupa Password' } },
   // Halaman publik tanpa login (QR di papan pengumuman)
   // Pindah data dari Firebase ke Supabase (sekali jalan, oleh Bendahara pemilik)
-  { path: '/pindah', component: () => import('@/views/akun/PindahData.vue'), meta: { terbuka: true, judul: 'Pindah Data' } },
   { path: '/info-bos', component: () => import('@/views/PublikBos.vue'), meta: { terbuka: true, judul: 'Informasi Dana BOSP' } },
   { path: '/cetak/uji', component: () => import('@/views/CetakUji.vue'), meta: { judul: 'Uji Cetak F4', peran: ['bendahara'] } },
   { path: '/buat-password', name: 'buat-password', component: () => import('@/views/akun/BuatPassword.vue'), meta: { judul: 'Buat Password' } },
@@ -44,7 +43,7 @@ const routes = [
       { path: 'gaji', redirect: '/gaji/daftar' },
       { path: 'gaji/:tab', component: () => import('@/views/gaji/Gaji.vue'), meta: { judul: 'Kepegawaian & Gaji', ikon: 'Banknote', peran: ['bendahara'] } },
       // Panduan Input kini di Pengaturan (Bendahara); peran lain tetap bisa membuka daftar tur di /panduan
-      { path: 'panduan', component: () => import('@/views/Panduan.vue'), meta: { judul: 'Panduan Input', ikon: 'Compass' }, beforeEnter: () => (useAuth().isAdmin ? '/pengaturan/panduan' : true) },
+      { path: 'panduan', component: () => import('@/views/Panduan.vue'), meta: { judul: 'Panduan', ikon: 'Compass' }, beforeEnter: () => (useAuth().isAdmin ? '/pengaturan/panduan' : true) },
       { path: 'data', component: () => import('@/views/DataSibos.vue'), meta: { judul: 'Ekspor & Impor Data', ikon: 'ArrowDownUp', peran: ['bendahara'] } },
       { path: 'standar-harga', component: () => import('@/views/master/StandarHarga.vue'), meta: { judul: 'Standar Harga Satuan', ikon: 'Tags' } },
       { path: 'impor', component: () => import('@/views/Impor.vue'), meta: { judul: 'Impor Data', ikon: 'FileUp', peran: ['bendahara'] } },
