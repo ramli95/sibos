@@ -61,19 +61,27 @@ const pintasBelanja = computed(() => [
 <template>
   <div class="space-y-6">
     <!-- Sapaan -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy via-[#1F4BB8] to-biru p-6 text-white shadow-lg sm:p-8">
-      <div class="pointer-events-none absolute -right-4 bottom-0 flex items-end gap-3 opacity-20" aria-hidden="true">
-        <div class="h-12 w-6 rounded-full bg-white/60" /><div class="h-20 w-6 rounded-full bg-white/60" />
-        <div class="h-28 w-6 rounded-full bg-white/60" /><div class="h-36 w-6 rounded-full bg-white/60" />
+    <section class="relative overflow-hidden rounded-3xl bg-navy text-white shadow-md shadow-navy/15">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(26_98_232/0.55),transparent_60%)]" aria-hidden="true" />
+      <div class="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full border-[28px] border-white/[0.05]" aria-hidden="true" />
+      <div class="relative flex flex-wrap items-end justify-between gap-5 p-5 sm:p-7">
+        <div class="min-w-0 max-w-xl">
+          <p class="flex items-center gap-2 text-[13px] font-medium text-blue-100/90"><Ikon nama="CalendarDays" :ukuran="15" /> {{ tanggalPanjang(new Date()) }}</p>
+          <h2 class="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-[1.9rem]">{{ sapaan() }}, {{ namaDepan }}</h2>
+          <p class="mt-1 text-sm text-blue-100/85">Catat sekali — dokumen SPJ, buku kas, laporan, inventaris, hingga daftar gaji &amp; SKPG terisi otomatis.</p>
+        </div>
+        <div v-if="auth.isAdmin" class="flex flex-wrap gap-2">
+          <RouterLink to="/belanja/baru" class="tombol bg-white text-navy shadow-tombol hover:bg-blue-50"><Ikon nama="CirclePlus" :ukuran="17" /> Belanja baru</RouterLink>
+          <RouterLink to="/buku-kas/bku" class="tombol bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"><Ikon nama="BookOpenText" :ukuran="17" /> Buku Kas</RouterLink>
+        </div>
       </div>
-      <p class="flex items-center gap-2 text-sm text-blue-100"><Ikon nama="CalendarDays" :ukuran="16" /> {{ tanggalPanjang(new Date()) }}</p>
-      <h2 class="mt-2 text-2xl font-extrabold sm:text-3xl">{{ sapaan() }}, {{ namaDepan }}</h2>
-      <p class="mt-1 max-w-xl text-blue-100">Catat sekali — dokumen SPJ, buku kas, laporan, inventaris, hingga daftar gaji &amp; SKPG terisi otomatis.</p>
+      <!-- Garis ciri ARKAS: kuning · tosca · biru -->
+      <div class="relative flex h-1" aria-hidden="true"><span class="flex-1 bg-kuning" /><span class="flex-1 bg-tosca" /><span class="flex-1 bg-biru" /></div>
     </section>
 
     <!-- Pengingat KGB H-30 (hanya Bendahara) -->
     <RouterLink v-if="auth.isAdmin && gaji.kgbH30.length" to="/gaji/kgb" data-tur="dasbor-kgb"
-                class="kartu flex flex-wrap items-center gap-4 border-l-4 border-l-amber-500 p-4 transition hover:shadow-md">
+                class="kartu flex flex-wrap items-center gap-4 border-l-4 border-l-amber-500 p-4 transition hover:shadow-angkat">
       <span class="grid h-11 w-11 place-items-center rounded-xl ikon-chip-peringatan"><Ikon nama="BellRing" :ukuran="20" /></span>
       <div class="min-w-[12rem] flex-1">
         <p class="font-bold">KGB jatuh tempo ≤ 30 hari · {{ gaji.kgbH30.length }} pegawai</p>
@@ -88,29 +96,33 @@ const pintasBelanja = computed(() => [
 
     <!-- Perlu perhatian (Fase 8) -->
     <section v-if="auth.isAdmin && pengingat.length" class="space-y-2" data-tur="dasbor-pengingat">
-      <h3 class="flex items-center gap-2 font-bold"><Ikon nama="BellRing" :ukuran="18" class="text-[#E3A414]" /> Perlu perhatian <span class="lencana bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ pengingat.length }}</span></h3>
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="judul-bagian"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-peringatan"><Ikon nama="BellRing" :ukuran="15" /></span> Perlu perhatian <span class="lencana bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200">{{ pengingat.length }}</span></h3>
+        <button v-if="pengingat.length > 4" class="text-xs font-semibold text-biru hover:underline dark:text-blue-300" @click="semuaPengingat = !semuaPengingat">{{ semuaPengingat ? 'Ringkas' : `Lihat semua (${pengingat.length})` }}</button>
+      </div>
       <div class="grid gap-2 md:grid-cols-2">
         <RouterLink v-for="p in (semuaPengingat ? pengingat : pengingat.slice(0, 4))" :key="p.kunci" :to="p.ke"
-                    :class="['kartu flex min-w-0 items-center gap-3 border-l-4 p-3 transition hover:shadow-md', NADA_P[p.nada].garis]">
+                    :class="['kartu flex min-w-0 items-center gap-3 border-l-4 p-3 transition hover:shadow-angkat', NADA_P[p.nada].garis]">
           <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl', NADA_P[p.nada].chip]"><Ikon :nama="p.ikon" :ukuran="18" /></span>
           <div class="min-w-0 flex-1"><p class="text-sm font-bold">{{ p.judul }}</p><p class="truncate text-xs text-slate-500">{{ p.isi }}</p></div>
-          <Ikon nama="ChevronRight" class="text-slate-400" />
+          <Ikon nama="ChevronRight" class="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
         </RouterLink>
       </div>
-      <button v-if="pengingat.length > 4" class="text-xs font-semibold text-biru hover:underline" @click="semuaPengingat = !semuaPengingat">{{ semuaPengingat ? 'Ringkas' : `Lihat semua (${pengingat.length})` }}</button>
     </section>
 
     <!-- RKAS -->
     <section v-if="rkas.versi" class="space-y-4">
+      <h3 class="judul-bagian"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip"><Ikon nama="ChartPie" :ukuran="15" /></span> Anggaran {{ rkas.tahun }} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">· {{ rkas.versi.nama }}</span></h3>
       <GridStat :daftar="kartuRkas" ringkas :bisa-klik="false" />
-      <div class="grid gap-3 sm:grid-cols-3">
-        <RouterLink v-for="x in pintasBelanja" :key="x.ke" :to="x.ke" class="kartu flex items-center gap-3 p-4 transition hover:shadow-md">
+      <h3 class="judul-bagian pt-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Zap" :ukuran="15" /></span> Pintasan</h3>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <RouterLink v-for="x in pintasBelanja" :key="x.ke" :to="x.ke" class="kartu group flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-angkat">
           <span :class="['grid h-10 w-10 place-items-center rounded-xl', x.chip]"><Ikon :nama="x.ikon" :ukuran="19" /></span>
           <div class="min-w-0 flex-1"><p class="font-bold">{{ x.judul }}</p><p class="truncate text-xs text-slate-500">{{ x.ket }}</p></div>
           <Ikon nama="ChevronRight" class="text-slate-400" />
         </RouterLink>
       </div>
-      <RouterLink to="/rkas/ringkasan" class="kartu flex flex-wrap items-center gap-4 p-4 transition hover:shadow-md">
+      <RouterLink to="/rkas/ringkasan" class="kartu flex flex-wrap items-center gap-4 p-4 transition hover:shadow-angkat">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Scale" :ukuran="19" /></span>
         <div class="min-w-[10rem] flex-1"><p class="font-bold">Proporsi juknis</p><p class="text-xs text-slate-500">{{ rkas.versi.nama }} · Pasal 42</p></div>
         <span v-for="p in proporsi" :key="p.kunci" :class="['flex items-center gap-2 rounded-xl px-3 py-2 text-sm', p.aman ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200']">

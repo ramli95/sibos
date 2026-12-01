@@ -75,6 +75,10 @@
 @utility label {
   @apply mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300;
 }
+/* Judul bagian di dalam halaman (konsisten di semua halaman) */
+@utility judul-bagian {
+  @apply flex items-center gap-2 text-[15px] font-bold text-slate-800 dark:text-slate-100;
+}
 @utility lencana {
   @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
 }
