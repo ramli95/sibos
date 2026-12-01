@@ -194,7 +194,8 @@
     /* Warna tahun anggaran (urutan tetap mulai 2024 — warna mengikuti tahunnya, bukan urutan tampil) */
     --viz-th-0: #257de0; --viz-th-1: #f47230; --viz-th-2: #00b894; --viz-th-3: #f2a600; --viz-th-4: #ee7fac; --viz-th-5: #6a4ce2;
     /* Baris Kertas Kerja ala ARKAS */
-    --arkas-snp: #ffd7d7; --arkas-komponen: #d5ffd5; --arkas-kegiatan: #ffffe1;
+    /* dilembutkan, rona tetap ARKAS (merah muda · hijau · kuning) */
+    --arkas-snp: #FFE6E8; --arkas-komponen: #E4F7E6; --arkas-kegiatan: #FFF9E0;
   }
   html.dark {
     --viz-operasional: #3b82f6; --viz-alat: #de6a1c; --viz-aset: #0f9f8f;

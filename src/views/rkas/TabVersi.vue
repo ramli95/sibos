@@ -193,7 +193,7 @@ const adaBulanDiPratinjau = computed(() => uraianAkhir.value.some((u) => u.bulan
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="GitCompareArrows" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Versi RKAS {{ rkas.tahun }}</h2>
+          <h2 class="judul-bagian">Versi RKAS {{ rkas.tahun }}</h2>
           <p class="text-xs text-slate-500">Satu versi ditandai berlaku; dipakai Dasbor, belanja dan laporan. "Ajukan Pengesahan" tetap dilakukan di ARKAS.</p>
         </div>
         <button v-if="auth.isAdmin" class="tombol-utama" @click="mulaiImpor()"><Ikon nama="FileUp" :ukuran="17" /> Impor dari ARKAS</button>
@@ -231,7 +231,7 @@ const adaBulanDiPratinjau = computed(() => uraianAkhir.value.some((u) => u.bulan
       <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/40">
         <span class="grid h-11 w-11 place-items-center rounded-xl ikon-chip"><Ikon nama="FileUp" :ukuran="20" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">{{ impor.hanyaBulan ? `Rincian per bulan untuk ${namaVersi(impor.target)}` : 'Impor RKAS dari PDF ARKAS' }}</h2>
+          <h2 class="judul-bagian">{{ impor.hanyaBulan ? `Rincian per bulan untuk ${namaVersi(impor.target)}` : 'Impor RKAS dari PDF ARKAS' }}</h2>
           <p class="text-xs text-slate-600 dark:text-slate-300">Berkas dibaca di perangkat ini; tidak diunggah ke mana pun.</p>
         </div>
         <button class="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/60 dark:hover:bg-slate-800" aria-label="Tutup" @click="impor = null"><Ikon nama="X" :ukuran="19" /></button>
@@ -333,7 +333,7 @@ const adaBulanDiPratinjau = computed(() => uraianAkhir.value.some((u) => u.bulan
     <section v-if="rkas.daftarVersi.length > 1" class="kartu p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ArrowDownUp" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="font-bold">Bandingkan versi</h2><p class="text-xs text-slate-500">Perbedaan anggaran per kegiatan, mis. Murni dibanding Perubahan.</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Bandingkan versi</h2><p class="text-xs text-slate-500">Perbedaan anggaran per kegiatan, mis. Murni dibanding Perubahan.</p></div>
       </div>
       <div class="flex flex-wrap items-end gap-2">
         <label class="min-w-[12rem] flex-1"><span class="label">Versi awal</span><select v-model="idA" class="masukan"><option v-for="v in rkas.daftarVersi" :key="v.id" :value="v.id">{{ v.nama }}</option></select></label>

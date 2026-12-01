@@ -80,7 +80,7 @@ const potong = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
       <!-- 1. Batas Juknis -->
       <section class="kartu p-4">
         <div class="mb-2 flex items-start gap-2">
-          <div class="min-w-0 flex-1"><h3 class="font-bold">Batas penggunaan dana (Juknis Pasal 42)</h3><p class="text-xs text-slate-500">Buku minimal 10%, pemeliharaan/rehab maksimal 20%, honor maksimal 20% dari pagu</p></div>
+          <div class="min-w-0 flex-1"><h3 class="judul-bagian">Batas penggunaan dana (Juknis Pasal 42)</h3><p class="text-xs text-slate-500">Buku minimal 10%, pemeliharaan/rehab maksimal 20%, honor maksimal 20% dari pagu</p></div>
           <button class="tombol-garis px-2.5" :disabled="!!sibuk" aria-label="Unduh grafik batas juknis" @click="unduh(svgJ, 'Batas Juknis')"><Ikon nama="ImageDown" :ukuran="16" class="text-biru" /></button>
         </div>
         <svg ref="svgJ" viewBox="0 0 640 250" class="w-full" role="img" aria-label="Grafik batas penggunaan dana Juknis" style="font-family: system-ui, sans-serif">
@@ -104,7 +104,7 @@ const potong = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
       <!-- 2. Kategori -->
       <section class="kartu p-4">
         <div class="mb-2 flex items-start gap-2">
-          <div class="min-w-0 flex-1"><h3 class="font-bold">Kategori anggaran</h3><p class="text-xs text-slate-500">Operasional, Alat & Mesin, Aset Tetap Lainnya</p></div>
+          <div class="min-w-0 flex-1"><h3 class="judul-bagian">Kategori anggaran</h3><p class="text-xs text-slate-500">Operasional, Alat & Mesin, Aset Tetap Lainnya</p></div>
           <button class="tombol-garis px-2.5" :disabled="!!sibuk" aria-label="Unduh grafik kategori" @click="unduh(svgK, 'Kategori Anggaran')"><Ikon nama="ImageDown" :ukuran="16" class="text-biru" /></button>
         </div>
         <svg ref="svgK" viewBox="0 0 640 250" class="w-full" role="img" aria-label="Grafik kategori anggaran" style="font-family: system-ui, sans-serif">
@@ -126,7 +126,7 @@ const potong = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
       <!-- 3. Per SNP -->
       <section class="kartu p-4">
         <div class="mb-2 flex items-start gap-2">
-          <div class="min-w-0 flex-1"><h3 class="font-bold">Anggaran per Standar Nasional Pendidikan</h3></div>
+          <div class="min-w-0 flex-1"><h3 class="judul-bagian">Anggaran per Standar Nasional Pendidikan</h3></div>
           <button class="tombol-garis px-2.5" :disabled="!!sibuk" aria-label="Unduh grafik per SNP" @click="unduh(svgS, 'Per SNP')"><Ikon nama="ImageDown" :ukuran="16" class="text-biru" /></button>
         </div>
         <svg ref="svgS" :viewBox="`0 0 640 ${50 + snp.length * TB}`" class="w-full" role="img" aria-label="Grafik anggaran per SNP" style="font-family: system-ui, sans-serif">
@@ -142,7 +142,7 @@ const potong = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
       <!-- 4. Jenis belanja -->
       <section class="kartu p-4">
         <div class="mb-2 flex items-start gap-2">
-          <div class="min-w-0 flex-1"><h3 class="font-bold">Proporsi jenis belanja</h3><p class="text-xs text-slate-500">Persentase terhadap pagu</p></div>
+          <div class="min-w-0 flex-1"><h3 class="judul-bagian">Proporsi jenis belanja</h3><p class="text-xs text-slate-500">Persentase terhadap pagu</p></div>
           <button class="tombol-garis px-2.5" :disabled="!!sibuk" aria-label="Unduh grafik jenis belanja" @click="unduh(svgB, 'Jenis Belanja')"><Ikon nama="ImageDown" :ukuran="16" class="text-biru" /></button>
         </div>
         <svg ref="svgB" :viewBox="`0 0 640 ${50 + jenis.length * TB}`" class="w-full" role="img" aria-label="Grafik proporsi jenis belanja" style="font-family: system-ui, sans-serif">

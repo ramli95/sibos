@@ -158,7 +158,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
       <section v-if="auth.isAdmin" class="kartu space-y-4 p-5">
         <div class="flex items-center gap-3">
           <span class="grid h-11 w-11 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="ArrowRightLeft" :ukuran="20" /></span>
-          <div><h3 class="font-bold">Mulai pergeseran / perubahan</h3><p class="text-xs text-slate-500">SIBOS menyalin versi berlaku ({{ rkas.versiBerlaku?.nama }}) menjadi draf. Ubah di sini dulu, lalu salin ke ARKAS.</p></div>
+          <div><h3 class="judul-bagian">Mulai pergeseran / perubahan</h3><p class="text-xs text-slate-500">SIBOS menyalin versi berlaku ({{ rkas.versiBerlaku?.nama }}) menjadi draf. Ubah di sini dulu, lalu salin ke ARKAS.</p></div>
         </div>
         <div class="grid gap-3 sm:grid-cols-[auto_1fr_auto]">
           <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
@@ -236,7 +236,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
 
       <!-- Perlu dimasukkan -->
       <section v-if="luarRkas.length || lewat.length" class="kartu space-y-3 border-l-4 border-l-amber-500 p-4">
-        <h3 class="flex items-center gap-2 font-bold"><Ikon nama="ShoppingBag" :ukuran="18" class="text-amber-500" /> Belanja yang perlu disesuaikan di anggaran</h3>
+        <h3 class="judul-bagian"><Ikon nama="ShoppingBag" :ukuran="18" class="text-amber-500" /> Belanja yang perlu disesuaikan di anggaran</h3>
         <div v-for="x in luarRkas" :key="x.kunci" class="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50/70 p-3 text-sm dark:bg-amber-950/30">
           <span class="lencana bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100">{{ x.luar ? 'Di luar RKAS' : 'Uraian tidak ada' }}</span>
           <div class="min-w-0 flex-1"><p class="font-semibold">{{ x.uraian }}</p><p class="kode truncate text-xs text-slate-500">{{ x.kode_kegiatan }} · {{ x.kode_rekening }} · {{ [...x.transaksi].join('; ') }}</p>
@@ -286,7 +286,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
 
       <!-- Ringkasan untuk ARKAS -->
       <section class="kartu space-y-2 p-4">
-        <h3 class="flex items-center gap-2 font-bold"><Ikon nama="ClipboardCheck" :ukuran="18" class="text-[#22A08D]" /> Yang perlu diinput di ARKAS <span class="lencana bg-slate-100 text-slate-600 dark:bg-slate-800">{{ beda.length }}</span></h3>
+        <h3 class="judul-bagian"><Ikon nama="ClipboardCheck" :ukuran="18" class="text-[#22A08D]" /> Yang perlu diinput di ARKAS <span class="lencana bg-slate-100 text-slate-600 dark:bg-slate-800">{{ beda.length }}</span></h3>
         <p v-if="!beda.length" class="text-sm text-slate-500">Belum ada perubahan dari {{ draf.nama_sumber }}.</p>
         <div v-for="(x, i) in beda" :key="i" class="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
           <div class="flex flex-wrap items-center gap-2">

@@ -58,7 +58,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Scale" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Proporsi juknis BOSP</h2>
+          <h2 class="judul-bagian">Proporsi juknis BOSP</h2>
           <p class="text-xs text-slate-500">Permendikdasmen No. 8 Tahun 2026 Pasal 42 · dihitung dari alokasi {{ rupiah(pagu) }}</p>
         </div>
       </div>
@@ -94,7 +94,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ChartPie" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Proporsi antarjenis belanja</h2>
+          <h2 class="judul-bagian">Proporsi antarjenis belanja</h2>
           <p class="text-xs text-slate-500">Dari total pagu, dikelompokkan menurut kode rekening seperti grafik "Review Kertas Kerja" ARKAS.</p>
         </div>
       </div>
@@ -115,7 +115,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
       <div class="mb-2 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ChartColumn" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Rencana vs realisasi per bulan</h2>
+          <h2 class="judul-bagian">Rencana vs realisasi per bulan</h2>
           <p class="text-xs text-slate-500">Realisasi terisi otomatis dari belanja (Fase 3). Tahap I {{ rupiah(r.tahap1) }} · Tahap II {{ rupiah(r.tahap2) }}</p>
         </div>
         <div class="flex items-center gap-3 text-xs">
@@ -151,7 +151,7 @@ const posisiBatas = (p) => Math.min(100, (p.batas / Math.max(p.batas * 1.6, p.pe
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Grid3x3" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Matriks SNP × komponen</h2>
+          <h2 class="judul-bagian">Matriks SNP × komponen</h2>
           <p class="text-xs text-slate-500">Kode segmen 1 (SNP) dan segmen 2 (komponen Pasal 42) dari kode kegiatan ARKAS. Angka dalam rupiah; warna makin pekat = anggaran makin besar.</p>
         </div>
       </div>

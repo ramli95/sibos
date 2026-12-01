@@ -58,8 +58,8 @@ const volBln = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); retur
 function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: 'tahap', kategori: kategori.value } }
 async function ekspor() { try { await eksporRkas(rkas, { kategori: kategori.value, kolomBulan: tampilan.value === 'kolom' ? bulanKolom.value : null }) } catch (e) { notif.kabari(e.message, 'galat') } }
 const saringKat = [
-  { k: 'semua', j: 'Semua', ikon: 'Layers', w: 'bg-biru text-white' },
-  ...Object.entries(KATEGORI).map(([kk, v]) => ({ k: kk, j: v.nama, ikon: v.ikon, w: 'bg-biru text-white' })),
+  { k: 'semua', j: 'Semua', ikon: 'Layers', w: 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:ring-blue-400/30' },
+  ...Object.entries(KATEGORI).map(([kk, v]) => ({ k: kk, j: v.nama, ikon: v.ikon, w: 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:ring-blue-400/30' })),
 ]
 </script>
 
