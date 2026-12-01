@@ -26,7 +26,7 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
   // 2. Tenggat laporan ≤ 7 hari
   daftarTenggat(tahun, hariIni).filter((t) => t.sisa >= 0 && t.sisa <= 7).forEach((t) => out.push({
     kunci: `tenggat-${t.kunci}`, nada: t.sisa <= 2 ? 'bahaya' : 'peringatan', ikon: 'CalendarClock', judul: `${t.judul} — ${t.sisa === 0 ? 'hari ini' : `${t.sisa} hari lagi`}`,
-    isi: `Batas ${tanggalPanjang(t.tanggal)}.`, ke: t.jenis === 'bulanan' ? '/laporan/pemda' : '/laporan/tahunan',
+    isi: `Batas ${tanggalPanjang(t.tanggal)}.`, ke: t.jenis === 'bulanan' ? '/laporan/format-simakda?bagian=bulanan' : '/laporan/tahunan',
   }))
 
   // 3. Buku bulan lalu belum ditutup (tahun berjalan, sampai 3 bulan ke belakang)

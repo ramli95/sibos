@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { MENU } from '@/config/menu'
 import { useAuth } from '@/stores/auth'
@@ -19,6 +19,27 @@ const terbuka = ref({ RKAS: true, 'Belanja & Dokumen': true, Laporan: true, 'Bar
 const terlihat = (m) => auth.punyaPeran(...(m.peran || []))
 const aktif = (ke) => ke && route.path.startsWith(ke)
 const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
+
+// Posisi gulir menu diingat (sidebar otomatis menciut/melebar, pindah halaman, laci HP dibuka ulang),
+// jadi menu tidak melompat kembali ke atas. Bila menu aktif tidak terlihat, digulir secukupnya ke sana.
+const KUNCI_GULIR = 'sibos.gulirMenu'
+const gulir = ref(null)
+const ambilGulir = () => { try { return Number(sessionStorage.getItem(KUNCI_GULIR)) || 0 } catch { return 0 } }
+function catatGulir() { if (!props.ringkas && gulir.value) try { sessionStorage.setItem(KUNCI_GULIR, String(gulir.value.scrollTop)) } catch { /* abaikan */ } }
+async function pulihkanGulir() {
+  await nextTick()
+  const el = gulir.value
+  if (!el || props.ringkas) return
+  el.scrollTop = ambilGulir()
+  const a = el.querySelector('[data-menu-aktif="1"]')
+  if (a) {
+    const k = el.getBoundingClientRect(), b = a.getBoundingClientRect()
+    if (b.top < k.top || b.bottom > k.bottom) a.scrollIntoView({ block: 'nearest' })
+  }
+}
+onMounted(pulihkanGulir)
+watch(() => props.ringkas, (r) => { if (!r) pulihkanGulir() })
+watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
 </script>
 
 <template>
@@ -36,11 +57,11 @@ const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
       </button>
     </div>
 
-    <div :class="['gulir-halus flex-1 space-y-0.5 overflow-y-auto pb-4', props.ringkas ? 'px-2' : 'px-3']">
+    <div ref="gulir" :class="['gulir-halus flex-1 space-y-0.5 overflow-y-auto pb-4', props.ringkas ? 'px-2' : 'px-3']" @scroll.passive="catatGulir">
       <template v-for="m in MENU" :key="m.judul">
         <template v-if="terlihat(m)">
           <!-- Menu langsung -->
-          <RouterLink v-if="m.ke" :to="m.ke" @click="emit('pilih')" :title="props.ringkas ? m.judul : null"
+          <RouterLink v-if="m.ke" :to="m.ke" :data-menu-aktif="aktif(m.ke) ? 1 : null" @click="emit('pilih')" :title="props.ringkas ? m.judul : null"
                       :class="['group flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition', props.ringkas ? 'justify-center px-0' : 'px-3',
                                aktif(m.ke) ? 'bg-biru text-white shadow-lg shadow-black/20' : 'text-blue-50/85 hover:bg-white/10 hover:text-white']">
             <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg', aktif(m.ke) ? 'bg-white/20 text-white' : ['bg-white/5', m.warna || 'text-blue-200']]">
@@ -63,7 +84,7 @@ const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
             <div v-show="terbuka[m.judul] && !props.ringkas" class="ml-7 mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
               <template v-for="a in m.anak" :key="a.judul">
                 <template v-if="!terlihat(a)" />
-                <RouterLink v-else-if="a.ke" :to="a.ke" @click="emit('pilih')"
+                <RouterLink v-else-if="a.ke" :to="a.ke" :data-menu-aktif="aktif(a.ke) ? 1 : null" @click="emit('pilih')"
                             :class="['flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition',
                                      aktif(a.ke) ? 'bg-biru font-semibold text-white' : 'text-blue-50/80 hover:bg-white/10 hover:text-white']">
                   <Ikon :nama="a.ikon" :ukuran="15" /> {{ a.judul }}

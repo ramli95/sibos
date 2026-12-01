@@ -15,14 +15,15 @@ import TabPoster from './TabPoster.vue'
 import TabKomite from './TabKomite.vue'
 import TabPublik from './TabPublik.vue'
 import TabRealisasiPapan from './TabRealisasi.vue'
+import InformasiKas from './InformasiKas.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const kas = useKas()
 const rkas = useRkas()
-const tab = computed(() => TAB_INFORMASI.filter((t) => !t.peran || auth.punyaPeran(...t.peran)))
-const aktif = computed(() => (tab.value.some((t) => t.kunci === route.params.tab) ? route.params.tab : 'komite'))
+const tab = computed(() => TAB_INFORMASI.filter((t) => (auth.hanyaKas ? t.kunci === 'kas' : !t.peran || auth.punyaPeran(...t.peran))))
+const aktif = computed(() => (tab.value.some((t) => t.kunci === route.params.tab) ? route.params.tab : tab.value[0]?.kunci || 'komite'))
 const memuat = computed(() => kas.memuat || rkas.memuat)
 
 // Periode bawaan: Tahap I sampai Juni, Tahap II sesudahnya
@@ -34,7 +35,7 @@ async function muat(tahun) {
   else await rkas.muat()
 }
 const segarkan = async () => { await Promise.all([kas.segarkan(), rkas.muat({ segar: true })]) }
-onMounted(() => muat())
+onMounted(() => { if (!auth.hanyaKas) muat() })
 </script>
 
 <template>
@@ -61,7 +62,7 @@ onMounted(() => muat())
     </div>
 
     <!-- Periode -->
-    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Periode" data-tur="info-periode">
+    <div v-if="aktif !== 'kas'" class="flex flex-wrap gap-2" role="radiogroup" aria-label="Periode" data-tur="info-periode">
       <button v-for="p in PERIODE_INFO" :key="p.kunci" role="radio" :aria-checked="periode === p.kunci" @click="periode = p.kunci"
               :class="['flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition', periode === p.kunci ? 'border-[#22A08D] bg-[#22A08D]/10 text-[#167A6B] dark:text-teal-300' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300']">
         <Ikon :nama="p.ikon" :ukuran="16" /> {{ p.judul }} <span class="hidden font-normal text-slate-500 sm:inline">· {{ p.ket }}</span>
@@ -69,7 +70,8 @@ onMounted(() => muat())
     </div>
 
     <PitaArsip :tahun="kas.tahun" />
-    <div v-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
+    <InformasiKas v-if="aktif === 'kas'" />
+    <div v-else-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
     <TabPoster v-else-if="aktif === 'poster'" :periode="periode" />
     <TabRealisasiPapan v-else-if="aktif === 'realisasi'" :tahun="kas.tahun" />
     <TabPublik v-else-if="aktif === 'publik'" :periode="periode" />

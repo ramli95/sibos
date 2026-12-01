@@ -1,6 +1,6 @@
 <script setup>
 // Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, ekspor SIMAKDA.
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_LAPORAN } from '@/config/laporan'
 import { useKas } from '@/stores/kas'
@@ -11,16 +11,12 @@ import Ikon from '@/components/Ikon.vue'
 import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
 import TabRealisasi from './TabRealisasi.vue'
-import TabPemda from './TabPemda.vue'
 import TabTahunan from './TabTahunan.vue'
 import TabKesiapan from './TabKesiapan.vue'
-import TabSimakda from './TabSimakda.vue'
-import TabObjek from './TabObjek.vue'
 import TabSiplah from './TabSiplah.vue'
-import TabPemdaLain from './TabPemdaLain.vue'
 import TabRekapLain from './TabRekapLain.vue'
 import TabRekonsiliasi from './TabRekonsiliasi.vue'
-import TabFormatSimakda from './TabFormatSimakda.vue'
+import TabSimakdaGabung from './TabSimakdaGabung.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,6 +24,9 @@ const kas = useKas()
 const belanja = useBelanja()
 const rkas = useRkas()
 const aktif = computed(() => route.params.tab || 'realisasi')
+// Laporan Pemda & ekspor SIMAKDA sudah digabung ke Laporan → SIMAKDA (tautan lama tetap berfungsi)
+const LAMA = { pemda: 'bulanan', 'pemda-lain': 'nota', objek: 'objek', simakda: 'ekspor' }
+watch(aktif, (t) => { if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }) }, { immediate: true })
 const memuat = computed(() => kas.memuat || rkas.memuat || belanja.memuat)
 
 async function muat(tahun) {
@@ -68,14 +67,11 @@ onMounted(() => muat())
     <PitaArsip :tahun="kas.tahun" />
 
     <div v-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
-    <TabFormatSimakda v-else-if="aktif === 'format-simakda'" />
-    <TabPemda v-else-if="aktif === 'pemda'" />
+    <TabSimakdaGabung v-else-if="aktif === 'format-simakda'" />
     <TabTahunan v-else-if="aktif === 'tahunan'" />
     <TabKesiapan v-else-if="aktif === 'kesiapan'" />
-    <TabSimakda v-else-if="aktif === 'simakda'" />
-    <TabObjek v-else-if="aktif === 'objek'" />
+
     <TabSiplah v-else-if="aktif === 'siplah'" />
-    <TabPemdaLain v-else-if="aktif === 'pemda-lain'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
     <TabRekonsiliasi v-else-if="aktif === 'rekonsiliasi'" />
     <TabRealisasi v-else />

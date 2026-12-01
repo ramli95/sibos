@@ -1,5 +1,5 @@
 <script setup>
-// Menu Kepegawaian & Gaji (Fase 6): Daftar Gaji, Dasar Gaji Pegawai, SKPG, KGB, Impor Daftar Resmi, Tabel Gaji Pokok.
+// Menu Kepegawaian & Gaji (Fase 6): Daftar Gaji, Dasar Gaji, SKPG, KGB, Impor Daftar Resmi, Tabel Gaji Pokok.
 // Data gaji hanya untuk Bendahara.
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

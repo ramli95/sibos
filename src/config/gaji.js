@@ -8,7 +8,7 @@
 
 export const TAB_GAJI = [
   { kunci: 'daftar', judul: 'Daftar Gaji', ikon: 'Wallet' },
-  { kunci: 'dasar', judul: 'Dasar Gaji Pegawai', ikon: 'Calculator' },
+  { kunci: 'dasar', judul: 'Dasar Gaji', ikon: 'Calculator' },
   { kunci: 'skpg', judul: 'SKPG', ikon: 'FileSignature' },
   { kunci: 'kgb', judul: 'KGB', ikon: 'TrendingUp' },
   { kunci: 'impor', judul: 'Impor Daftar Resmi', ikon: 'FileUp' },

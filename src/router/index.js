@@ -20,7 +20,7 @@ const routes = [
       { path: 'dasbor', component: () => import('@/views/Dasbor.vue'), meta: { judul: 'Dasbor', ikon: 'LayoutDashboard' } },
       { path: 'pegawai', component: () => import('@/views/master/Pegawai.vue'), meta: { judul: 'Data Pegawai', ikon: 'Users', peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'] } },
       { path: 'rekanan', component: () => import('@/views/master/Rekanan.vue'), meta: { judul: 'Rekanan', ikon: 'Store' } },
-      { path: 'referensi', component: () => import('@/views/master/Referensi.vue'), meta: { judul: 'Referensi Juknis', ikon: 'BookMarked' } },
+      { path: 'referensi', component: () => import('@/views/master/Referensi.vue'), meta: { judul: 'Referensi', ikon: 'BookMarked' } },
       { path: 'rkas', redirect: '/rkas/ringkasan' },
       { path: 'rkas/:tab', component: () => import('@/views/rkas/Rkas.vue'), meta: { judul: 'RKAS', ikon: 'ClipboardList' } },
       { path: 'belanja', redirect: '/belanja/daftar' },
@@ -57,6 +57,7 @@ const routes = [
       { path: 'whatsapp', redirect: '/whatsapp/kirim' },
       { path: 'whatsapp/:tab', component: () => import('@/views/whatsapp/WhatsApp.vue'), meta: { judul: 'WhatsApp', ikon: 'MessageCircle', peran: ['bendahara'] } },
       { path: 'kas-lain', redirect: '/kas-lain/ringkasan' },
+      { path: 'kas-lain/publik', redirect: '/informasi/kas' },
       { path: 'kas-lain/:tab', component: () => import('@/views/kaslain/KasLain.vue'), meta: { judul: 'Kas Lain & Iuran', ikon: 'Vault', peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'] } },
       { path: 'keuangan', redirect: '/keuangan/bulanan' },
       { path: 'keuangan/kas-sekolah', redirect: '/kas-lain/catatan' },
@@ -78,7 +79,7 @@ router.beforeEach(async (ke) => {
   if (!auth.pengguna) return { path: '/masuk', query: { lanjut: ke.fullPath } }
   if (auth.pengguna.wajib_ganti_password && ke.name !== 'buat-password') return '/buat-password'
   // Bendahara Kas (tanpa peran lain) hanya membuka Kas Lain & Iuran, notifikasi, dan akunnya
-  if (auth.hanyaKas && !/^\/(kas-lain|notifikasi|buat-password)/.test(ke.path)) return '/kas-lain/ringkasan'
+  if (auth.hanyaKas && !/^\/(kas-lain|informasi\/kas|notifikasi|buat-password)/.test(ke.path)) return '/kas-lain/ringkasan'
   if (auth.hanyaTu && !/^\/(agenda-surat|pegawai|barang\/persediaan|notifikasi|buat-password)/.test(ke.path)) return '/agenda-surat/paket'
   if (ke.meta.peran && !auth.punyaPeran(...ke.meta.peran)) return '/dasbor'
   const tahun = useTahun()

@@ -368,7 +368,7 @@ export function tebakKelompok(u) {
   return { kelompok: 'Barang Lainnya', jenis: 'barang', pajak_bawaan: 'PPN' }
 }
 
-/** Nama rekening belanja yang dipakai ARKAS (dapat dilengkapi/diubah di Referensi Juknis) */
+/** Nama rekening belanja yang dipakai ARKAS (dapat dilengkapi/diubah di Referensi) */
 export const NAMA_REKENING = {
   '5.1.02.01.01.0001': 'Belanja Bahan-Bahan Bangunan dan Konstruksi',
   '5.1.02.01.01.0012': 'Belanja Bahan-Bahan Lainnya',

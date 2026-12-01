@@ -35,8 +35,8 @@ const judulArkas = computed(() => (resmi.jenis === 'bulan' ? `BULAN : ${BLN[resm
 const judulSimakda = computed(() => (resmi.jenis === 'bulan' ? `PERIODE : ${BLN[resmi.bulan]}` : `PERIODE : ${tglBesar(rentang.value.dari)} S.D. ${tglBesar(rentang.value.sampai)}`))
 const sumberDana = computed(() => `BOSP Reguler${rkas.versiBerlaku?.jenis && rkas.versiBerlaku.jenis !== 'murni' ? ' ' + (rkas.versiBerlaku.jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran') : ''}`)
 const cetakResmi = ref('') // 'arkas' | 'simakda'
-// Format SIMAKDA memakai susunan yang sama dengan Laporan → Format SIMAKDA (mengikuti cetakan SIMAKDA asli).
-// Kode akun pajak dari Referensi Juknis → Kode Pajak (kolom Kode SIMAKDA).
+// Format SIMAKDA memakai susunan yang sama dengan Laporan → SIMAKDA (mengikuti cetakan SIMAKDA asli).
+// Kode akun pajak dari Referensi → Kode Pajak (kolom Kode SIMAKDA).
 const belanjaStore = useBelanja()
 const kodePajak = ref({ ...KODE_PAJAK_SIMAKDA })
 onMounted(async () => {
@@ -115,7 +115,7 @@ async function excel() {
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#22A08D] text-white"><Ikon nama="BookOpenText" :ukuran="19" /></span>
           <span class="min-w-0 flex-1"><b class="block">Format SIMAKDA</b><span class="text-xs text-slate-500">F4 tegak · terima/setor per transaksi dengan kode akun</span></span><Ikon nama="ScanEye" :ukuran="18" class="text-[#22A08D]" /></button>
       </div>
-      <p class="text-xs text-slate-500">Kode akun pajak SIMAKDA (2110402 PPn, 2110314 PPh 23, …) diatur di <RouterLink to="/referensi" class="font-semibold text-biru">Referensi Juknis → Kode Pajak</RouterLink>.</p>
+      <p class="text-xs text-slate-500">Kode akun pajak SIMAKDA (2110402 PPn, 2110314 PPh 23, …) diatur di <RouterLink to="/referensi" class="font-semibold text-biru">Referensi → Kode Pajak</RouterLink>.</p>
     </section>
 
     <div class="kartu overflow-hidden">

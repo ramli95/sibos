@@ -26,7 +26,7 @@ export const TUR = {
     ket: 'Impor PDF ARKAS, pilih versi berlaku, lihat proporsi Juknis.',
     langkah: [
       { pilih: [TAHUN], judul: 'Pilih tahun anggaran', isi: 'RKAS disimpan per tahun. Tahun aktif dipilih otomatis.' },
-      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan & Proporsi, Kertas Kerja, Per Bulan, Per Tahap, Pergeseran, dan Versi & Impor.' },
+      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan, Kertas Kerja, Per Bulan, Per Tahap, Pergeseran, dan Versi & Impor.' },
       { pilih: ['main .kartu:nth-of-type(3)', 'main section'], judul: 'Impor dari ARKAS', isi: 'Unggah PDF "Kertas Kerja per Tahap" lalu "Rincian Kertas Kerja Perbulan" dari ARKAS. SIBOS membaca uraian, volume, harga, dan rencana bulanan.' },
       { judul: 'Versi berlaku', isi: 'Simpan Murni, Pergeseran, dan Perubahan sebagai versi terpisah. Tandai satu versi sebagai "berlaku" — versi ini dipakai Belanja dan Laporan.' },
     ],
@@ -35,7 +35,7 @@ export const TUR = {
     judul: 'Mencatat belanja & SPJ', ikon: 'ShoppingCart', warna: '#22A08D', rute: '/belanja/daftar', kelompok: 'Pelaksanaan',
     ket: 'Belanja Non-SIPLah/SIPLah, tanggal bertahap, paket dokumen SPJ.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian belanja', isi: 'Daftar Belanja, Honor & Transpor, serta Arsip & Kelengkapan.' },
+      { pilih: [TAB], judul: 'Bagian belanja', isi: 'Daftar Belanja, Honor & Transpor, serta Kelengkapan.' },
       { pilih: ['#bulan-belanja'], judul: 'Saring per bulan', isi: 'Bawaannya 3 bulan terakhir. Pilih bulan untuk melihat transaksi tertentu.' },
       { pilih: ['a[href*="belanja/baru"]', 'button.tombol-utama'], judul: 'Belanja baru', isi: 'Isi penyedia, pilih item dari uraian RKAS atau Standar Harga, lalu isi tanggal bertahap: pesanan → BAST → invoice → lunas. Status berubah otomatis.' },
       { judul: 'Nomor & dokumen otomatis', isi: 'Saat disimpan, nomor Surat Pesanan, SHP, BAST, kwitansi, dan invoice diberikan otomatis lalu tercatat di Agenda Surat. Cetak paket SPJ F4 sekali klik.' },
@@ -81,7 +81,7 @@ export const TUR = {
     ],
   },
   pemda: {
-    judul: 'Laporan Pemda bulanan', ikon: 'Landmark', warna: '#E3A414', rute: '/laporan/pemda', kelompok: 'Pelaporan',
+    judul: 'Laporan Pemda bulanan', ikon: 'Landmark', warna: '#E3A414', rute: '/laporan/format-simakda?bagian=bulanan', kelompok: 'Pelaporan',
     ket: 'LRPB, SPTJM, rekap pembelian BMD — tenggat tanggal 5.',
     langkah: [
       { pilih: ['[data-tur="pemda-bulan"]'], judul: 'Pilih bulan', isi: 'Lencana menunjukkan tenggat (tanggal 5 bulan berikutnya) dan apakah buku bulan itu sudah ditutup.' },
@@ -129,7 +129,7 @@ export const TUR = {
     judul: 'Daftar Gaji PNS & PPPK', ikon: 'Wallet', warna: '#E3A414', rute: '/gaji/daftar', kelompok: 'Kepegawaian', peran: ['bendahara'],
     ket: 'Dasar gaji, hitungan per bulan, pembanding daftar resmi, cetak & Excel.',
     langkah: [
-      { pilih: ['[data-tur="gaji-tab"]'], judul: 'Bagian Kepegawaian & Gaji', isi: 'Daftar Gaji, Dasar Gaji Pegawai, SKPG, KGB, Impor Daftar Resmi, dan Tabel Gaji Pokok. Semua data gaji hanya bisa dibuka Bendahara.' },
+      { pilih: ['[data-tur="gaji-tab"]'], judul: 'Bagian Kepegawaian & Gaji', isi: 'Daftar Gaji, Dasar Gaji, SKPG, KGB, Impor Daftar Resmi, dan Tabel Gaji Pokok. Semua data gaji hanya bisa dibuka Bendahara.' },
       { judul: 'Mulai dari Dasar Gaji', isi: 'Isi MKG tiap pegawai (atau impor sheet dB-SKPG). Gaji pokok diambil dari tabel PP 5/2024 / Perpres 11/2024; tunjangan keluarga dari status kawin & anak di Data Pegawai.' },
       { pilih: ['[data-tur="gaji-periode"]'], judul: 'Pilih bulan', isi: 'Daftar Gaji dihitung langsung dari Dasar Gaji. Tekan "Simpan bulan ini" agar angkanya tidak berubah lagi bila dasar gaji diubah kemudian.' },
       { pilih: ['[data-tur="gaji-cetak"]'], judul: 'Cetak & Excel', isi: 'Cetak F4 mendatar dengan tanda tangan Kepala Sekolah & Bendahara Gaji, atau unduh Excel.' },
@@ -202,7 +202,7 @@ export const TUR = {
     ],
   },
   rekonsiliasi: {
-    judul: 'Rekonsiliasi ARKAS–SIMAKDA', ikon: 'GitCompareArrows', warna: '#1A62E8', rute: '/laporan/rekonsiliasi', kelompok: 'Laporan', peran: ['bendahara', 'kepala_sekolah', 'tim_bos'],
+    judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', warna: '#1A62E8', rute: '/laporan/rekonsiliasi', kelompok: 'Laporan', peran: ['bendahara', 'kepala_sekolah', 'tim_bos'],
     ket: 'Cocokkan saldo bulanan & tandai transaksi yang sudah diinput.',
     langkah: [
       { pilih: ['[data-tur="rekon-bulan"]'], judul: 'Status per bulan', isi: 'Titik hijau = saldo SIBOS sama dengan ARKAS, SIMAKDA & rekening koran dan semua transaksi sudah diinput. Kuning = masih ada selisih atau belum diinput.' },
@@ -238,7 +238,7 @@ export const TUR = {
     ],
   },
   laporanlain: {
-    judul: 'Laporan Pemda lainnya', ikon: 'Files', warna: '#1A62E8', rute: '/laporan/pemda-lain', kelompok: 'Laporan',
+    judul: 'Laporan Pemda lainnya', ikon: 'Files', warna: '#1A62E8', rute: '/laporan/format-simakda?bagian=nota', kelompok: 'Laporan',
     ket: 'BKU per nota, Buku Simpanan Bank, SPJ Belanja, STS, SPTJM Pemda.',
     langkah: [
       { pilih: ['[data-tur="pemdalain-dokumen"]'], judul: 'Dokumen bulanan', isi: 'BKU per nota (dengan terbilang), Buku Simpanan Bank, dan SPJ Belanja BOS untuk bulan terpilih — cetak F4 atau Excel.' },
@@ -269,7 +269,7 @@ export const ALUR_BULANAN = [
   { ikon: 'ReceiptText', judul: 'Setor pajak', isi: 'PPh paling lambat tanggal 15, PPN akhir bulan berikutnya.', ke: '/pajak/terutang' },
   { ikon: 'FileSearch', judul: 'Cocokkan rekening koran', isi: 'Impor PDF Bank Sulselbar dan tindak lanjuti mutasi yang belum cocok.', ke: '/buku-kas/koran' },
   { ikon: 'CalendarCheck', judul: 'Tutup buku', isi: 'Isi saldo ARKAS & SIMAKDA, cocokkan, lalu tutup bulan.', ke: '/buku-kas/tutup' },
-  { ikon: 'FileBarChart', judul: 'Laporan Pemda (tgl 5)', isi: 'Cetak LRPB, SPTJM, dan rekap pembelian BMD.', ke: '/laporan/pemda' },
+  { ikon: 'FileBarChart', judul: 'Laporan Pemda (tgl 5)', isi: 'Cetak LRPB, SPTJM, dan rekap pembelian BMD.', ke: '/laporan/format-simakda?bagian=bulanan' },
   { ikon: 'Gauge', judul: 'Periksa kesiapan SPJ', isi: 'Lengkapi transaksi berwarna merah/kuning.', ke: '/laporan/kesiapan' },
   { ikon: 'Wallet', judul: 'Daftar Gaji & KGB', isi: 'Impor Daftar Gaji resmi, periksa selisih, simpan bulan ini; tindak lanjuti KGB ≤ 30 hari.', ke: '/gaji/daftar' },
   { ikon: 'Boxes', judul: 'Catat barang', isi: 'Kelompokkan barang belanja, catat ke KIB, buat BAST ke Pengurus Barang.', ke: '/barang/klasifikasi' },

@@ -96,7 +96,7 @@ export const DOKUMEN_PILIHAN = [
 // Lampiran kegiatan (konsumsi rapat/lomba): ditawarkan otomatis bila ada item konsumsi
 export const LAMPIRAN_KONSUMSI = ['daftar_hadir', 'penerima_konsumsi', 'foto']
 
-// Pola nomor bawaan (bisa diubah di Agenda Surat → Pola Penomoran).
+// Pola nomor bawaan (bisa diubah di Agenda Surat → Penomoran).
 // Penanda: {urut} {urut3} {romawi} {bulan} {tahun} {rekanan}
 export const POLA_NOMOR_AWAL = {
   surat: '421/{urut}/UPT.SPF.SMPN.19/{romawi}/{tahun}',

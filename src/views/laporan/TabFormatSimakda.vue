@@ -156,7 +156,7 @@ async function excel(kunci) {
     </div>
 
     <p class="flex items-start gap-2 rounded-2xl bg-slate-100 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"><Ikon nama="Info" :ukuran="15" class="mt-0.5 shrink-0" />
-      <span>Identitas (kelurahan, kecamatan, Nomor DPA, kode kegiatan) diambil dari Pengaturan → Profil Sekolah. Kode akun pajak (2110402 PPn, 2110314 PPh 23, 2110321 / 2110306 PPh 21) bisa diubah di Referensi Juknis → Kode Pajak.</span></p>
+      <span>Identitas (kelurahan, kecamatan, Nomor DPA, kode kegiatan) diambil dari Pengaturan → Profil Sekolah. Kode akun pajak (2110402 PPn, 2110314 PPh 23, 2110321 / 2110306 PPh 21) bisa diubah di Referensi → Kode Pajak.</span></p>
 
     <CetakSurat v-if="dokCetak" :judul="dokCetak.judul" :nama-berkas="namaBerkas" :orientasi="dokCetak.orientasi || 'portrait'" @tutup="cetak = ''">
       <template #default="{ pejabat }">

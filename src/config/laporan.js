@@ -5,16 +5,12 @@
 // realisasi, sisa dana, hasil pengadaan barang/jasa; pengurangan 2–4% bila terlambat).
 
 export const TAB_LAPORAN = [
-  { kunci: 'realisasi', judul: 'Realisasi & Antar Tahun', ikon: 'ChartPie' },
-  { kunci: 'format-simakda', judul: 'Format SIMAKDA', ikon: 'FileStack' },
-  { kunci: 'pemda', judul: 'Laporan Pemda Bulanan', ikon: 'Landmark' },
+  { kunci: 'realisasi', judul: 'Realisasi', ikon: 'ChartPie' },
+  { kunci: 'format-simakda', judul: 'SIMAKDA', ikon: 'FileStack' },
   { kunci: 'tahunan', judul: 'Tahap & Tahunan', ikon: 'CalendarRange' },
-  { kunci: 'objek', judul: 'Buku Subrincian Objek', ikon: 'BookCopy' },
   { kunci: 'siplah', judul: 'Rekap SIPLah', ikon: 'ShoppingBag' },
-  { kunci: 'pemda-lain', judul: 'Pemda Lainnya', ikon: 'Files' },
   { kunci: 'rekap-lain', judul: 'Rekap, Matriks & SK', ikon: 'Sheet' },
   { kunci: 'kesiapan', judul: 'Kesiapan SPJ', ikon: 'Gauge' },
-  { kunci: 'simakda', judul: 'Ekspor SIMAKDA', ikon: 'FileSpreadsheet' },
   { kunci: 'rekonsiliasi', judul: 'Rekonsiliasi', ikon: 'GitCompareArrows' },
 ]
 

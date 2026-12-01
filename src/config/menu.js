@@ -6,7 +6,7 @@ export const MENU = [
   {
     judul: 'RKAS', ikon: 'ClipboardList', warna: 'text-kuning', fase: 2,
     anak: [
-      { judul: 'Ringkasan & Proporsi', ikon: 'ChartPie', ke: '/rkas/ringkasan', fase: 2 },
+      { judul: 'Ringkasan', ikon: 'ChartPie', ke: '/rkas/ringkasan', fase: 2 },
       { judul: 'Kertas Kerja', ikon: 'ListTree', ke: '/rkas/kertas-kerja', fase: 2 },
       { judul: 'Per Bulan', ikon: 'CalendarDays', ke: '/rkas/per-bulan', fase: 2 },
       { judul: 'Per Tahap', ikon: 'Layers', ke: '/rkas/per-tahap', fase: 2 },
@@ -22,7 +22,7 @@ export const MENU = [
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
       { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
-      { judul: 'Arsip & Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
+      { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
     ],
   },
@@ -51,25 +51,22 @@ export const MENU = [
   {
     judul: 'Laporan', ikon: 'FileBarChart', warna: 'text-biru-muda', fase: 5,
     anak: [
-      { judul: 'Realisasi & Antar Tahun', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
-      { judul: 'Laporan Pemda Bulanan', ikon: 'Landmark', ke: '/laporan/pemda', fase: 5 },
+      { judul: 'Realisasi', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
-      { judul: 'Buku Subrincian Objek', ikon: 'BookCopy', ke: '/laporan/objek', fase: 5 },
       { judul: 'Rekap SIPLah', ikon: 'ShoppingBag', ke: '/laporan/siplah', fase: 5 },
-      { judul: 'Laporan Pemda Lainnya', ikon: 'Files', ke: '/laporan/pemda-lain', fase: 7 },
-      { judul: 'Format SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
+      { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
-      { judul: 'Ekspor SIMAKDA', ikon: 'FileSpreadsheet', ke: '/laporan/simakda', fase: 5 },
-      { judul: 'Rekonsiliasi ARKAS–SIMAKDA', ikon: 'GitCompareArrows', ke: '/laporan/rekonsiliasi', fase: 8 },
+      { judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', ke: '/laporan/rekonsiliasi', fase: 8 },
     ],
   },
   {
-    judul: 'Papan Informasi', ikon: 'Megaphone', warna: 'text-kuning', fase: 7,
+    judul: 'Papan Informasi', ikon: 'Megaphone', warna: 'text-kuning', fase: 7, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'bendahara_kas'],
     anak: [
       { judul: 'Ringkasan Komite', ikon: 'Handshake', ke: '/informasi/komite', fase: 7 },
       { judul: 'Poster F4', ikon: 'Presentation', ke: '/informasi/poster', fase: 7 },
       { judul: 'Tautan Publik', ikon: 'Globe', ke: '/informasi/publik', fase: 7, peran: ['bendahara'] },
+      { judul: 'Publikasi Kas Iuran', ikon: 'Vault', ke: '/informasi/kas', fase: 9, peran: ['bendahara', 'bendahara_kas'] },
     ],
   },
 
@@ -77,14 +74,13 @@ export const MENU = [
     judul: 'Kas Lain & Iuran', ikon: 'Vault', warna: 'text-kuning', fase: 9, peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'],
     anak: [
       { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/kas-lain/ringkasan', fase: 9 },
-      { judul: 'Tagihan & Setoran', ikon: 'ListTodo', ke: '/kas-lain/tagihan', fase: 9 },
-      { judul: 'Setoran per Orang', ikon: 'Contact', ke: '/kas-lain/per-orang', fase: 9 },
-      { judul: 'Buku Kas per Pos', ikon: 'WalletCards', ke: '/kas-lain/pos', fase: 9 },
+      { judul: 'Tagihan', ikon: 'ListTodo', ke: '/kas-lain/tagihan', fase: 9 },
+      { judul: 'Setoran', ikon: 'Contact', ke: '/kas-lain/per-orang', fase: 9 },
+      { judul: 'Buku Kas', ikon: 'WalletCards', ke: '/kas-lain/pos', fase: 9 },
       { judul: 'Utang Piutang', ikon: 'HandCoins', ke: '/kas-lain/utang', fase: 9 },
       { judul: 'Catatan Kas', ikon: 'NotebookPen', ke: '/kas-lain/catatan', fase: 9 },
       { judul: 'Tempat Dana', ikon: 'Wallet', ke: '/kas-lain/dompet', fase: 9 },
       { judul: 'Laporan', ikon: 'FileBarChart', ke: '/kas-lain/laporan', fase: 9 },
-      { judul: 'Publikasi', ikon: 'Megaphone', ke: '/kas-lain/publik', fase: 9 },
     ],
   },
   {
@@ -111,7 +107,7 @@ export const MENU = [
     judul: 'Master Data', ikon: 'Database', warna: 'text-kuning', fase: 1,
     anak: [
       { judul: 'Rekanan', ikon: 'Store', ke: '/rekanan', fase: 1 },
-      { judul: 'Referensi Juknis', ikon: 'BookMarked', ke: '/referensi', fase: 1 },
+      { judul: 'Referensi', ikon: 'BookMarked', ke: '/referensi', fase: 1 },
       { judul: 'Standar Harga', ikon: 'Tags', ke: '/standar-harga', fase: 2 },
     ],
   },
@@ -137,7 +133,7 @@ export const TAB_PENGATURAN = [
 
 // Tab halaman RKAS (rute /rkas/:tab)
 export const TAB_RKAS = [
-  { kunci: 'ringkasan', judul: 'Ringkasan & Proporsi', ikon: 'ChartPie', warna: '' },
+  { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'ChartPie', warna: '' },
   { kunci: 'kertas-kerja', judul: 'Kertas Kerja', ikon: 'ListTree', warna: '' },
   { kunci: 'per-bulan', judul: 'Per Bulan', ikon: 'CalendarDays', warna: '' },
   { kunci: 'per-tahap', judul: 'Per Tahap', ikon: 'Layers', warna: '' },
@@ -151,7 +147,7 @@ export const TAB_BELANJA = [
   { kunci: 'semua', judul: 'Semua Transaksi', ikon: 'Rows3' },
   { kunci: 'daftar', judul: 'Daftar Belanja', ikon: 'ListChecks' },
   { kunci: 'honor', judul: 'Honor & Transpor', ikon: 'Wallet' },
-  { kunci: 'arsip', judul: 'Arsip & Kelengkapan', ikon: 'Archive' },
+  { kunci: 'arsip', judul: 'Kelengkapan', ikon: 'Archive' },
   { kunci: 'massal', judul: 'Cetak Massal SPJ', ikon: 'Files' },
 ]
 
@@ -159,10 +155,10 @@ export const TAB_BELANJA = [
 export const TAB_AGENDA = [
   { kunci: 'paket', judul: 'Paket Kegiatan', ikon: 'FolderKanban' },
   { kunci: 'daftar', judul: 'Buku Agenda', ikon: 'Mailbox' },
-  { kunci: 'pola', judul: 'Pola Penomoran', ikon: 'Hash' },
+  { kunci: 'pola', judul: 'Penomoran', ikon: 'Hash' },
   { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },
-  { kunci: 'usulan', judul: 'Usulan Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
-  { kunci: 'surat-tugas', judul: 'Surat Tugas & SPPD', ikon: 'Bus' },
+  { kunci: 'usulan', judul: 'Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
+  { kunci: 'surat-tugas', judul: 'Surat Tugas', ikon: 'Bus' },
   { kunci: 'tanda-terima', judul: 'Tanda Terima', ikon: 'PackageCheck' },
 ]
 
@@ -172,6 +168,7 @@ export const TAB_INFORMASI = [
   { kunci: 'poster', judul: 'Poster F4', ikon: 'Presentation' },
   { kunci: 'realisasi', judul: 'Tabel Realisasi & Rencana', ikon: 'Table2' },
   { kunci: 'publik', judul: 'Tautan Publik', ikon: 'Globe', peran: ['bendahara'] },
+  { kunci: 'kas', judul: 'Publikasi Kas Iuran', ikon: 'Vault', peran: ['bendahara', 'bendahara_kas'] },
 ]
 
 // Tab Serah Terima Bendahara (rute /serah-terima/:tab) — Fase 7
@@ -190,14 +187,13 @@ export const TAB_WA = [
 // Tab Keuangan Bendahara (rute /keuangan/:tab) — Fase 7
 export const TAB_KAS_LAIN = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },
-  { kunci: 'tagihan', judul: 'Tagihan & Setoran', ikon: 'ListTodo' },
-  { kunci: 'per-orang', judul: 'Setoran per Orang', ikon: 'Contact' },
-  { kunci: 'pos', judul: 'Buku Kas per Pos', ikon: 'WalletCards' },
+  { kunci: 'tagihan', judul: 'Tagihan', ikon: 'ListTodo' },
+  { kunci: 'per-orang', judul: 'Setoran', ikon: 'Contact' },
+  { kunci: 'pos', judul: 'Buku Kas', ikon: 'WalletCards' },
   { kunci: 'utang', judul: 'Utang Piutang', ikon: 'HandCoins' },
   { kunci: 'catatan', judul: 'Catatan Kas', ikon: 'NotebookPen' },
   { kunci: 'dompet', judul: 'Tempat Dana', ikon: 'Wallet' },
   { kunci: 'laporan', judul: 'Laporan', ikon: 'FileBarChart' },
-  { kunci: 'publik', judul: 'Publikasi', ikon: 'Megaphone' },
 ]
 
 export const TAB_KEUANGAN = [

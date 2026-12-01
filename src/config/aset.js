@@ -9,7 +9,7 @@ export const TAB_ASET = [
   { kunci: 'ruang', judul: 'Ruangan & KIR', ikon: 'DoorOpen' },
   { kunci: 'bast', judul: 'BAST Pengurus Barang', ikon: 'PackageCheck' },
   { kunci: 'persediaan', judul: 'Persediaan', ikon: 'Warehouse' },
-  { kunci: 'referensi', judul: 'Referensi Barang Modal', ikon: 'BookMarked' },
+  { kunci: 'referensi', judul: 'Referensi Modal', ikon: 'BookMarked' },
 ]
 
 // Kelas barang hasil belanja
