@@ -125,10 +125,10 @@ async function simpanPola() {
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Mailbox" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-tosca flex flex-wrap items-center gap-3 p-4 sm:p-5">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Mailbox" :ukuran="24" /></span>
       <div class="min-w-[12rem] flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Administrasi</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Administrasi</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">Surat, SK &amp; usulan anggaran {{ tahun }}</h1>
         <p class="text-xs text-slate-500">Buku agenda &amp; penomoran, SK Tim BOS, serta surat usulan pergeseran/perubahan RKAS.</p>
       </div>

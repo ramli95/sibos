@@ -30,10 +30,10 @@ const belumDicatat = computed(() => aset.barang.filter((x) => (x.kelas === 'kib'
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="aset-kepala">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-tosca"><Ikon nama="Boxes" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-jingga flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="aset-kepala">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Boxes" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Barang & Aset</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Barang & Aset</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">Tahun Anggaran {{ aset.tahun }}</h1>
         <p class="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="Boxes" :ukuran="13" class="text-biru" /> {{ aset.aktif.length }} catatan · <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(nilaiAset) }}</b></span>

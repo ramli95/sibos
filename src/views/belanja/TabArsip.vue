@@ -35,7 +35,7 @@ const statistik = computed(() => {
     <div class="kartu tanpa-penggulir flex gap-1.5 overflow-x-auto p-3">
       <button v-for="[k, l, ik] in [['belum', 'Belum lengkap', 'ListChecks'], ['lengkap', 'Lengkap', 'BadgeCheck'], ['semua', 'Semua', 'Layers']]" :key="k" type="button" @click="saring = k"
               :class="['flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
-                       saring === k ? 'border-biru bg-biru text-white' : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300']">
+                       saring === k ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-400/15 dark:text-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-transparent dark:text-slate-300']">
         <Ikon :nama="ik" :ukuran="13" /> {{ l }}
       </button>
       <PilihTampilan v-model="tampilan" kunci="arsipBelanja" class="ml-auto" />

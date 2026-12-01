@@ -183,8 +183,9 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
 <template>
   <div class="mx-auto max-w-5xl space-y-5">
-    <div class="flex items-center gap-3">
-      <button class="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+    <div class="kepala-halaman nada-hijau flex items-center gap-3 p-3 sm:p-4">
+      <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+      <span class="hidden h-11 w-11 shrink-0 place-items-center rounded-xl sorot-chip sm:grid"><Ikon nama="Wallet" :ukuran="21" /></span>
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ idUbah ? 'Ubah honor & transpor' : 'Honor & transpor baru' }}</h1>
         <p class="text-xs text-slate-500">Penerima dari data pegawai atau orang luar sekolah.</p>
@@ -194,17 +195,17 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
     <div v-if="memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Menyiapkan formulir…</div>
     <template v-else>
-      <nav class="kartu grid grid-cols-4 gap-1 p-1.5" aria-label="Langkah pengisian">
+      <nav class="grid grid-cols-4 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-slate-700/50 dark:bg-slate-800/50" aria-label="Langkah pengisian">
         <button v-for="l in LANGKAH" :key="l.n" type="button" :aria-current="langkah === l.n ? 'step' : undefined" @click="keLangkah(l.n)"
-                :class="['flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight sm:flex-row sm:gap-2 sm:px-3 sm:text-left sm:text-sm', langkah === l.n ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']">
-          <span :class="['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs', langkah === l.n ? 'bg-white/20' : selesaiLangkah[l.n] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800']">
+                :class="['flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight transition sm:flex-row sm:gap-2 sm:px-3 sm:text-left sm:text-sm', langkah === l.n ? 'bg-white text-slate-900 shadow-kartu ring-1 ring-emerald-200 dark:bg-slate-700 dark:text-white dark:ring-emerald-500/30' : 'text-slate-600 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700/40']">
+          <span :class="['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', langkah === l.n ? 'bg-emerald-600 text-white' : selesaiLangkah[l.n] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-white text-slate-500 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700']">
             <Ikon v-if="selesaiLangkah[l.n] && langkah !== l.n" nama="Check" :ukuran="14" /><template v-else>{{ l.n }}</template></span>
           <span>{{ l.judul }}</span>
         </button>
       </nav>
 
       <section v-show="langkah === 1" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Wallet" :ukuran="17" /></span> Jenis &amp; kegiatan</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Wallet" :ukuran="17" /></span> Jenis &amp; kegiatan</h2>
         <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
           <button v-for="(j, k) in JENIS_HONOR" :key="k" type="button" @click="gantiJenis(k)"
                   :class="['rounded-xl border p-3 text-left', f.jenis_honor === k ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
@@ -219,7 +220,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       </section>
 
       <section v-show="langkah === 3" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal, BNU &amp; pembayaran</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal, BNU &amp; pembayaran</h2>
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
           <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" @change="f.tgl_kwitansi ||= f.tgl_lunas" /></div>
@@ -236,7 +237,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       </section>
 
       <section v-show="langkah === 2" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ClipboardList" :ukuran="17" /></span> Uraian RKAS &amp; besaran</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ClipboardList" :ukuran="17" /></span> Uraian RKAS &amp; besaran</h2>
         <div v-if="f.uraian_honor" class="flex items-start gap-3 rounded-xl border border-biru/40 bg-biru/5 p-3 dark:bg-blue-950/30">
           <Ikon nama="BadgeCheck" :ukuran="18" class="mt-0.5 text-biru" />
           <div class="min-w-0 flex-1"><p class="font-semibold">{{ f.uraian_honor.uraian_rkas }}</p>
@@ -266,7 +267,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
       <section v-show="langkah === 2" class="kartu space-y-3 p-4 sm:p-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Users" :ukuran="17" /></span> Penerima ({{ penerima.length }})</h2>
+          <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Users" :ukuran="17" /></span> Penerima ({{ penerima.length }})</h2>
           <button type="button" class="tombol-garis py-2" @click="pilihPegawai = true"><Ikon nama="UserPlus" :ukuran="16" class="text-biru" /> Pegawai</button>
           <button type="button" class="tombol-utama py-2" @click="luarBaru = {}"><Ikon nama="UserRound" :ukuran="16" /> Orang luar</button>
         </div>
@@ -326,7 +327,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       </section>
 
       <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen pendukung</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen pendukung</h2>
         <div class="grid gap-2 sm:grid-cols-2">
           <span class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><Ikon nama="BookOpenText" :ukuran="16" /> Sampul &amp; Kwitansi Besar (selalu)</span>
           <label v-for="k in DOK_HONOR" :key="k" class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
@@ -359,7 +360,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
       <div v-for="(w, i) in peringatan" v-show="langkah === 4 || langkah === 2" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
 
-      <div class="bilah-melayang sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
+      <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1"><p class="text-xs text-slate-500">{{ penerima.length }} penerima</p><p class="angka text-lg font-extrabold">{{ rupiah(jumlahBruto) }}</p></div>
         <p v-if="galat.length" class="hidden max-w-xs text-xs text-rose-600 sm:block">{{ galat[0] }}</p>
         <button v-if="langkah > 1" class="tombol-garis bg-white dark:bg-slate-900" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>

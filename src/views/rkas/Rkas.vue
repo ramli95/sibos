@@ -36,13 +36,13 @@ const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.
 <template>
   <div class="space-y-5">
     <!-- Bilah versi -->
-    <div class="kartu relative overflow-hidden p-4 sm:p-5">
+    <div class="kepala-halaman nada-biru relative overflow-hidden p-4 sm:p-5">
             <div class="relative flex flex-wrap items-center gap-3">
-        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip">
           <Ikon nama="ClipboardList" :ukuran="24" />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Rencana Kegiatan dan Anggaran Sekolah</p>
+          <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Rencana Kegiatan dan Anggaran Sekolah</p>
           <h1 class="truncate text-lg font-extrabold sm:text-xl">
             RKAS {{ rkas.tahun }}<template v-if="v"> · {{ v.nama }}</template>
           </h1>

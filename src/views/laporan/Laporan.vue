@@ -41,10 +41,10 @@ onMounted(() => muat())
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="laporan-kepala">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip"><Ikon nama="FileBarChart" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-ungu flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="laporan-kepala">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="FileBarChart" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Laporan</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Laporan</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">Tahun Anggaran {{ kas.tahun }}</h1>
         <p class="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="ClipboardList" :ukuran="13" class="text-[#E3A414]" /> RKAS {{ rkas.versiBerlaku?.nama || 'belum diimpor' }}</span>

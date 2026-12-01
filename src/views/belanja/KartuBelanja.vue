@@ -17,7 +17,7 @@ const lengkap = computed(() => props.b.persen_lengkap || 0)
 </script>
 
 <template>
-  <RouterLink :to="`/belanja/lihat/${props.b.id}`" class="kartu flex flex-col gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
+  <RouterLink :to="`/belanja/lihat/${props.b.id}`" class="kartu group flex flex-col gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-angkat dark:hover:border-emerald-500/30">
     <div class="flex items-start gap-3">
       <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-xl', st.chip]"><Ikon :nama="ikon" :ukuran="20" /></span>
       <div class="min-w-0 flex-1">
@@ -38,14 +38,14 @@ const lengkap = computed(() => props.b.persen_lengkap || 0)
       <span v-else-if="!honor" class="flex items-center gap-1"><Ikon :nama="CARA.non_siplah.ikon" :ukuran="13" class="text-slate-400" /> Non-SIPLah</span>
       <span class="flex items-center gap-1"><Ikon nama="Layers" :ukuran="13" class="text-slate-400" /> {{ KATEGORI_LABEL[props.b.kategori] || 'Operasional' }}</span>
     </div>
-    <div class="flex items-end justify-between gap-3">
+    <div class="-mx-4 -mb-4 mt-auto flex items-end justify-between gap-3 rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-4 py-3 dark:border-slate-700/50 dark:bg-slate-800/30">
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between text-[11px] text-slate-500"><span>Kelengkapan</span><b :class="lengkap === 100 ? 'text-emerald-600 dark:text-emerald-400' : ''">{{ lengkap }}%</b></div>
         <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div :class="['h-full rounded-full transition-all', lengkap === 100 ? 'bg-emerald-500' : lengkap >= 60 ? 'bg-biru' : 'bg-amber-500']" :style="{ width: Math.max(lengkap, 4) + '%' }" />
         </div>
       </div>
-      <b class="angka shrink-0 text-base">{{ rupiah(props.b.total) }}</b>
+      <b class="angka shrink-0 text-base text-slate-900 dark:text-white">{{ rupiah(props.b.total) }}</b>
     </div>
   </RouterLink>
 </template>

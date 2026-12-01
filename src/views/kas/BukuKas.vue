@@ -28,10 +28,10 @@ onMounted(() => kas.muat())
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-tosca"><Ikon nama="BookOpenText" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-tosca flex flex-wrap items-center gap-3 p-4 sm:p-5">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="BookOpenText" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Buku Kas</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Buku Kas</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">Tahun Anggaran {{ belanja.tahun }}</h1>
         <p class="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="Landmark" :ukuran="13" class="text-biru" /> Bank <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(kas.saldoBank) }}</b></span>

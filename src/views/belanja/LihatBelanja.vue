@@ -293,7 +293,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       </nav>
 
       <!-- Kepala -->
-      <div class="kartu p-4 sm:p-5">
+      <div class="kepala-halaman nada-hijau p-4 sm:p-5">
         <div class="flex flex-wrap items-start gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -307,7 +307,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </h1>
             <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length} penerima · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
           </div>
-          <div class="flex w-full items-baseline justify-between gap-2 border-t border-slate-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
+          <div class="flex w-full items-baseline justify-between gap-2 border-t border-emerald-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
@@ -325,7 +325,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <span v-if="i < langkah.length - 1" class="absolute left-1/2 top-[1.05rem] h-1 w-full -translate-y-1/2 rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
               <span :class="['block h-full rounded-full transition-all', WARNA_LANGKAH[langkah[i + 1].warna].garis]" :style="{ width: l.tgl && langkah[i + 1].tgl ? '100%' : l.tgl ? '35%' : '0%' }" />
             </span>
-            <span :class="['relative z-10 grid h-9 w-9 place-items-center rounded-full ring-4 ring-white dark:ring-slate-900', l.tgl ? `${WARNA_LANGKAH[l.warna].isi} shadow-md` : 'border-2 border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-900']">
+            <span :class="['relative z-10 grid h-9 w-9 place-items-center rounded-full ring-4 ring-white/90 dark:ring-[#1a2535]', l.tgl ? `${WARNA_LANGKAH[l.warna].isi} shadow-md` : 'border-2 border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-900']">
               <Ikon :nama="l.ikon" :ukuran="17" />
               <span v-if="l.tgl" class="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white text-emerald-600 ring-1 ring-emerald-200 dark:bg-slate-900"><Ikon nama="Check" :ukuran="10" /></span>
             </span>
@@ -344,7 +344,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           </div>
           <!-- Item / penerima -->
           <section class="kartu p-4 sm:p-5">
-            <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon :nama="honor ? 'Users' : 'Package'" :ukuran="17" /></span> {{ honor ? 'Penerima' : 'Item' }}</h2>
+            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon :nama="honor ? 'Users' : 'Package'" :ukuran="17" /></span> {{ honor ? 'Penerima' : 'Item' }}</h2>
             <div v-if="honor" class="divide-y divide-slate-100 dark:divide-slate-800">
               <div v-for="(p, i) in b.penerima" :key="i" class="flex items-start gap-3 py-2.5">
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold dark:bg-slate-800">{{ i + 1 }}</span>
@@ -384,7 +384,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <!-- Dokumen -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
-              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen ({{ dokumen.length + skHonor.length }})</h2>
+              <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen ({{ dokumen.length + skHonor.length }})</h2>
               <button class="tombol-garis py-2" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Paket</button>
             </div>
             <div class="grid gap-2 sm:grid-cols-2">
@@ -408,7 +408,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <!-- Foto -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
-              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Image" :ukuran="17" /></span> Foto dokumentasi ({{ fotoDok.length }})</h2>
+              <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Image" :ukuran="17" /></span> Foto dokumentasi ({{ fotoDok.length }})</h2>
               <template v-if="auth.bisa('belanja')">
                 <input ref="masukanFoto" type="file" accept="image/*" multiple class="hidden" @change="pilihFoto" />
                 <button class="tombol-utama py-2" :disabled="sibuk === 'foto'" @click="masukanFoto.click()"><Ikon :nama="sibuk === 'foto' ? 'RefreshCw' : 'Camera'" :ukuran="16" :class="sibuk === 'foto' && 'animate-spin'" /> Tambah</button>
@@ -438,7 +438,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <!-- Nota/kuitansi toko (Gelombang 3 no. 24) -->
           <section v-if="!honor" class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
-              <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="ReceiptText" :ukuran="17" /></span> Foto nota/kuitansi ({{ fotoNota.length }})</h2>
+              <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="ReceiptText" :ukuran="17" /></span> Foto nota/kuitansi ({{ fotoNota.length }})</h2>
               <template v-if="auth.bisa('belanja')">
                 <input ref="masukanNota" type="file" accept="image/*" multiple class="hidden" @change="pilihNota" />
                 <button class="tombol-garis py-2" :disabled="sibuk === 'nota'" @click="masukanNota.click()"><Ikon :nama="sibuk === 'nota' ? 'RefreshCw' : 'Camera'" :ukuran="16" :class="sibuk === 'nota' && 'animate-spin'" /> Foto nota</button>
@@ -457,7 +457,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
         <aside class="min-w-0 space-y-5">
           <!-- Pembiayaan & pembayaran (Gelombang 3 no. 25, 32, 34, 45, 56) -->
           <section class="kartu p-4 sm:p-5">
-            <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
+            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
             <div class="mb-3 flex flex-wrap gap-1.5">
               <span class="lencana bg-lime-50 text-lime-800 dark:bg-lime-950/40 dark:text-lime-300"><Ikon nama="PiggyBank" :ukuran="12" /> {{ namaSumberDana(b.sumber_dana) }}</span>
               <span class="lencana bg-blue-50 text-biru dark:bg-blue-950/40 dark:text-blue-300"><Ikon nama="Layers" :ukuran="12" /> Tahap {{ tahapTransaksi(b) }}</span>
@@ -490,7 +490,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-3">
               <span :class="['grid h-12 w-12 place-items-center rounded-2xl text-sm font-extrabold', persen === 100 ? 'ikon-chip-sukses' : persen >= 60 ? 'ikon-chip' : 'ikon-chip-peringatan']">{{ persen }}%</span>
-              <div><h2 class="font-bold">Kelengkapan</h2><p class="text-xs text-slate-500">{{ cek.filter((c) => c.ok).length }} dari {{ cek.length }} terpenuhi</p></div>
+              <div><h2 class="judul-bagian">Kelengkapan</h2><p class="text-xs text-slate-500">{{ cek.filter((c) => c.ok).length }} dari {{ cek.length }} terpenuhi</p></div>
             </div>
             <ul class="space-y-2">
               <li v-for="c in cek" :key="c.kunci" class="flex items-start gap-2 text-sm">
@@ -503,7 +503,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <input ref="masukanArsip" type="file" accept="application/pdf,image/*" class="hidden" @change="unggah" />
           <!-- PDF SIPLah -->
           <section v-if="siplah" class="kartu p-4 sm:p-5">
-            <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="17" /></span> Dokumen mitra SIPLah</h2>
+            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="17" /></span> Dokumen mitra SIPLah</h2>
             <p class="mb-2 text-xs text-slate-500">SP {{ b.siplah?.nomor_sp || '—' }} · BAST {{ b.siplah?.nomor_bast || '—' }} · Invoice {{ b.siplah?.nomor_invoice || '—' }}</p>
             <label v-if="auth.bisa('belanja')" class="tombol-garis mb-2 w-full cursor-pointer justify-center py-1.5 text-sm"><Ikon :nama="sibuk === 'arsip:banyak' ? 'RefreshCw' : 'Files'" :ukuran="15" :class="['text-biru', sibuk === 'arsip:banyak' && 'animate-spin']" /> Unggah beberapa PDF sekaligus (dikenali otomatis)
               <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!!sibuk" @change="unggahBanyakSiplah" /></label>
@@ -523,7 +523,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
 
           <!-- Arsip -->
           <section class="kartu p-4 sm:p-5">
-            <h2 class="mb-1 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
+            <h2 class="judul-bagian mb-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
             <p class="mb-3 text-xs text-slate-500">Pindai/foto dokumen yang sudah ditandatangani & nota asli. Tersimpan di Drive SIBOS/{{ b.tahun }}/…/SPJ.</p>
             <div v-for="a in arsipDaftar" :key="a.kunci" class="mb-2 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
               <div class="flex items-center gap-2">
@@ -546,7 +546,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
 
           <!-- Nomor -->
           <section v-if="!siplah && !honor" class="kartu p-4 sm:p-5">
-            <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Hash" :ukuran="17" /></span> Nomor dokumen</h2>
+            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Hash" :ukuran="17" /></span> Nomor dokumen</h2>
             <dl class="space-y-1.5 text-xs">
               <div v-for="(info, kunci) in JENIS_NOMOR" v-show="b.nomor?.[kunci]" :key="kunci" class="flex justify-between gap-2"><dt class="text-slate-500">{{ info.singkat }}</dt><dd class="kode text-right">{{ b.nomor?.[kunci] }}</dd></div>
             </dl>

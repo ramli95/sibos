@@ -131,9 +131,9 @@ async function ekspor() {
           <label class="sr-only" for="jenis-transaksi">Jenis transaksi</label>
           <select id="jenis-transaksi" v-model="jenisPilih" class="masukan w-auto py-2.5"><option value="">Semua jenis</option><option v-for="j in JENIS_PILIHAN" :key="j">{{ j }}</option></select>
         </template>
-        <div class="flex gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Tampilan daftar">
+        <div class="flex shrink-0 gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Tampilan daftar">
           <button v-for="[k, ik, j] in [['kartu', 'LayoutGrid', 'Kartu'], ['baris', 'Rows3', 'Baris']]" :key="k" type="button" :title="j" :aria-pressed="tampilan === k"
-                  :class="['grid h-8 w-9 place-items-center rounded-lg', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiTampilan(k)"><Ikon :nama="ik" :ukuran="16" /></button>
+                  :class="['grid h-8 w-9 place-items-center rounded-lg', tampilan === k ? 'bg-white text-biru shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-blue-300 dark:ring-slate-600/60' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200']" @click="gantiTampilan(k)"><Ikon :nama="ik" :ukuran="16" /></button>
         </div>
         <button class="tombol-garis w-11 justify-center px-0" :title="urutNaik ? 'Urut tanggal A–Z (terlama di atas). Klik untuk Z–A.' : 'Urut tanggal Z–A (terbaru di atas). Klik untuk A–Z.'" :aria-label="urutNaik ? 'Urutan A sampai Z' : 'Urutan Z sampai A'" @click="balikUrut">
           <Ikon :nama="urutNaik ? 'ArrowDownAZ' : 'ArrowDownZA'" :ukuran="19" class="text-biru" />
@@ -143,7 +143,7 @@ async function ekspor() {
       <div class="tanpa-penggulir flex gap-1.5 overflow-x-auto">
         <button v-for="[k, l, ik] in chip" :key="k" type="button" @click="saring = k"
                 :class="['flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
-                         saring === k ? 'border-biru bg-biru text-white' : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300']">
+                         saring === k ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-400/15 dark:text-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-transparent dark:text-slate-300']">
           <Ikon :nama="ik" :ukuran="13" /> {{ l }}
         </button>
       </div>
@@ -151,7 +151,7 @@ async function ekspor() {
 
     <div v-if="belanja.memuat && !belanja.daftar.length" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <div v-else-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
-      <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon :nama="honor ? 'Wallet' : 'ShoppingCart'" :ukuran="26" /></span>
+      <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-sukses"><Ikon :nama="honor ? 'Wallet' : 'ShoppingCart'" :ukuran="26" /></span>
       <p class="font-semibold">{{ sumber.length ? 'Tidak ada yang cocok.' : honor ? 'Belum ada honor/transpor.' : 'Belum ada belanja.' }}</p>
       <RouterLink v-if="!sumber.length && auth.bisa('belanja')" :to="honor ? '/belanja/honor/baru' : '/belanja/baru'" class="tombol-utama"><Ikon nama="CirclePlus" :ukuran="17" /> {{ honor ? 'Catat honor/transpor' : 'Catat belanja pertama' }}</RouterLink>
     </div>
@@ -160,11 +160,11 @@ async function ekspor() {
     </div>
     <div v-else-if="semua" class="kartu overflow-x-auto">
       <table class="w-full min-w-[900px] text-sm">
-        <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60">
+        <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
           <tr><th class="w-10 p-2.5 text-center">No.</th><th class="p-2.5 text-left">Tanggal</th><th class="p-2.5 text-left">BNU</th><th class="p-2.5 text-left">Kegiatan / Pekerjaan</th><th class="p-2.5 text-left">Penyedia / Penerima</th><th class="p-2.5 text-left">Jenis</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Jumlah</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(b, i) in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
+          <tr v-for="(b, i) in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
             <td class="p-2.5 text-center text-xs text-slate-400">{{ i + 1 }}</td>
             <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
             <td class="kode whitespace-nowrap p-2.5 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
@@ -177,16 +177,16 @@ async function ekspor() {
             <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(b.total) }}</td>
           </tr>
         </tbody>
-        <tfoot><tr class="border-t-2 border-slate-200 bg-slate-50 font-bold dark:border-slate-700 dark:bg-slate-800/60"><td colspan="7" class="p-2.5 text-right">Jumlah {{ hasil.length }} transaksi</td><td class="angka whitespace-nowrap p-2.5 text-right">{{ rupiah(hasil.reduce((x, b) => x + (b.total || 0), 0)) }}</td></tr></tfoot>
+        <tfoot><tr class="border-t-2 border-emerald-200 bg-emerald-50/60 font-bold dark:border-slate-700 dark:bg-slate-800/60"><td colspan="7" class="p-2.5 text-right">Jumlah {{ hasil.length }} transaksi</td><td class="angka whitespace-nowrap p-2.5 text-right">{{ rupiah(hasil.reduce((x, b) => x + (b.total || 0), 0)) }}</td></tr></tfoot>
       </table>
     </div>
     <div v-else class="kartu overflow-x-auto">
       <table class="w-full min-w-[760px] text-sm">
-        <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60">
+        <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
           <tr><th class="p-2.5 text-left">Tanggal</th><th class="p-2.5 text-left">{{ honor ? 'Kegiatan' : 'Pekerjaan' }}</th><th class="p-2.5 text-left">{{ honor ? 'Jenis' : 'Penyedia' }}</th><th class="p-2.5 text-left">BNU</th><th class="p-2.5">Status</th><th class="p-2.5">Lengkap</th><th class="p-2.5 text-right">Jumlah</th></tr>
         </thead>
         <tbody>
-          <tr v-for="b in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
+          <tr v-for="b in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
             <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
             <td class="p-2.5"><span class="flex items-center gap-1.5"><span class="line-clamp-1 font-semibold">{{ b.nama_pekerjaan || 'Tanpa nama' }}</span>
               <button type="button" class="grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-blue-50 hover:text-biru" title="Salin nama pekerjaan" @click.stop="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="13" /></button></span>

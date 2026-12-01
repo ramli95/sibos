@@ -27,10 +27,10 @@ const jumlahTab = (k) => (k === 'kgb' ? gaji.kgbH30.length : k === 'dasar' ? bel
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="gaji-kepala">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Banknote" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-mawar flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="gaji-kepala">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Banknote" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Kepegawaian & Gaji</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Kepegawaian & Gaji</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ gaji.pegawaiAsn.length }} ASN · {{ gaji.honorer.length }} Honorer</h1>
         <p class="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="Wallet" :ukuran="13" class="text-[#22A08D]" /> Gaji bersih bulan ini <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(totalBersih) }}</b></span>

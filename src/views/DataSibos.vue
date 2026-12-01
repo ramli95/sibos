@@ -63,10 +63,10 @@ const muatUlang = () => location.reload()
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-tosca"><Ikon nama="ArrowDownUp" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-langit flex flex-wrap items-center gap-3 p-4 sm:p-5">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="ArrowDownUp" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-biru dark:text-blue-300">Ekspor & Impor Data</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Ekspor & Impor Data</p>
         <h1 class="text-lg font-extrabold sm:text-xl">Ekspor → perbaiki di Excel → impor kembali</h1>
         <p class="text-xs text-slate-500">SIBOS mengikuti isi berkas yang Bapak impor. Perubahan ditampilkan dulu sebelum disimpan.</p>
       </div>

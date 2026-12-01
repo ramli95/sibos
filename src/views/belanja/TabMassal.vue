@@ -86,7 +86,7 @@ const STATUS = { lunas: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 
     </section>
 
     <!-- Bilah aksi -->
-    <div class="bilah-melayang sticky bottom-20 z-10 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
+    <div class="bilah-melayang nada-hijau sticky bottom-20 z-10 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
       <div class="min-w-0 flex-1 text-sm"><b>{{ terpilih.length }}</b> transaksi · <span class="angka font-bold">{{ rupiah(total) }}</span>
         <span class="block text-xs text-slate-500">Satu berkas F4: sampul, kwitansi, dokumen pengadaan, BAST, foto, daftar penerimaan.</span></div>
       <button class="tombol-utama" :disabled="!terpilih.length || memuat" @click="buka"><Ikon :nama="memuat ? 'RefreshCw' : 'Printer'" :ukuran="17" :class="memuat && 'animate-spin'" /> Gabungkan & cetak</button>

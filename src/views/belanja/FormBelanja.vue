@@ -285,8 +285,9 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
 <template>
   <div class="mx-auto max-w-5xl space-y-5">
-    <div class="flex items-center gap-3">
-      <button class="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+    <div class="kepala-halaman nada-hijau flex items-center gap-3 p-3 sm:p-4">
+      <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+      <span class="hidden h-11 w-11 shrink-0 place-items-center rounded-xl sorot-chip sm:grid"><Ikon nama="ShoppingCart" :ukuran="21" /></span>
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ idUbah ? 'Ubah belanja' : 'Belanja baru' }}</h1>
         <p class="text-xs text-slate-500">Isi seperlunya lalu simpan — dokumen & nomor dibuat otomatis.</p>
@@ -297,10 +298,10 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
     <div v-if="memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Menyiapkan formulir…</div>
     <template v-else>
       <!-- Langkah -->
-      <nav class="kartu grid grid-cols-4 gap-1 p-1.5" aria-label="Langkah pengisian">
+      <nav class="grid grid-cols-4 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-slate-700/50 dark:bg-slate-800/50" aria-label="Langkah pengisian">
         <button v-for="l in LANGKAH" :key="l.n" type="button" :aria-current="langkah === l.n ? 'step' : undefined" @click="keLangkah(l.n)"
-                :class="['flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight sm:flex-row sm:gap-2 sm:px-3 sm:text-left sm:text-sm', langkah === l.n ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']">
-          <span :class="['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs', langkah === l.n ? 'bg-white/20' : selesaiLangkah[l.n] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800']">
+                :class="['flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[11px] font-semibold leading-tight transition sm:flex-row sm:gap-2 sm:px-3 sm:text-left sm:text-sm', langkah === l.n ? 'bg-white text-slate-900 shadow-kartu ring-1 ring-emerald-200 dark:bg-slate-700 dark:text-white dark:ring-emerald-500/30' : 'text-slate-600 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700/40']">
+          <span :class="['grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', langkah === l.n ? 'bg-emerald-600 text-white' : selesaiLangkah[l.n] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-white text-slate-500 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700']">
             <Ikon v-if="selesaiLangkah[l.n] && langkah !== l.n" nama="Check" :ukuran="14" /><template v-else>{{ l.n }}</template></span>
           <span>{{ l.judul }}</span>
         </button>
@@ -308,7 +309,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- 1. Cara & pekerjaan -->
       <section v-show="langkah === 1" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="ClipboardList" :ukuran="17" /></span> Pekerjaan</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="ClipboardList" :ukuran="17" /></span> Pekerjaan</h2>
         <div class="grid grid-cols-2 gap-2">
           <label v-for="(c, k) in CARA" :key="k" :class="['cursor-pointer rounded-xl border p-3', f.cara === k ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
             <input v-model="f.cara" type="radio" :value="k" class="sr-only" />
@@ -336,7 +337,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- 2. Penyedia -->
       <section v-show="langkah === 1" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Store" :ukuran="17" /></span> Penyedia</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Store" :ukuran="17" /></span> Penyedia</h2>
         <div v-if="f.rekanan" class="flex flex-wrap items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon :nama="f.rekanan.bentuk_usaha === 'badan' ? 'Building2' : 'Store'" :ukuran="19" /></span>
           <div class="min-w-0 flex-1">
@@ -364,14 +365,14 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- Pembiayaan -->
       <section v-show="langkah === 1" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="PiggyBank" :ukuran="17" /></span> Sumber dana &amp; pembayaran</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="PiggyBank" :ukuran="17" /></span> Sumber dana &amp; pembayaran</h2>
         <PanelPembiayaan :f="f" :total="total" bagian="dana" />
       </section>
 
       <!-- 3. Item -->
       <section v-show="langkah === 2" class="kartu space-y-3 p-4 sm:p-5">
         <div class="flex items-center gap-2">
-          <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Package" :ukuran="17" /></span> Item belanja</h2>
+          <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Package" :ukuran="17" /></span> Item belanja</h2>
           <button type="button" class="tombol-utama py-2" @click="itemDiubah = { indeks: -1, item: null }"><Ikon nama="Plus" :ukuran="17" /> Item</button>
         </div>
         <p v-if="!rkas.uraian.length" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="TriangleAlert" :ukuran="17" /> RKAS belum diimpor — item tidak bisa dikaitkan ke uraian.</p>
@@ -408,7 +409,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- 4. Tanggal & nomor -->
       <section v-show="langkah === 3" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal &amp; nomor</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal &amp; nomor</h2>
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <div v-for="([k, l], i) in tanggalTampil" :key="k">
             <label class="label text-xs" :for="k"><span class="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-[10px] dark:bg-slate-800">{{ i + 1 }}</span>{{ l }}</label>
@@ -438,13 +439,13 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- Pembayaran (biaya admin, panjar) -->
       <section v-show="langkah === 3" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
         <PanelPembiayaan :f="f" :total="total" bagian="bayar" />
       </section>
 
       <!-- 5. Pelaksana, pemeriksa, serah terima -->
       <section v-if="!siplah" v-show="langkah === 3" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="UserCheck" :ukuran="17" /></span> Penanda tangan &amp; serah terima</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="UserCheck" :ukuran="17" /></span> Penanda tangan &amp; serah terima</h2>
         <div class="grid gap-3 sm:grid-cols-2">
           <div><label class="label" for="pl">Pelaksana (pemesan & penerima)</label>
             <select id="pl" v-model="f.pelaksana" class="masukan"><option value="kepala_sekolah">Kepala Sekolah</option><option value="bendahara_bosp">Bendahara BOSP</option></select>
@@ -461,7 +462,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- 6. Dokumen -->
       <section v-show="langkah === 4" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen yang dibuat</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen yang dibuat</h2>
         <div v-if="!siplah" class="flex flex-wrap gap-1.5">
           <span v-for="k in ['sampul', 'kwitansi_besar', 'surat_pesanan', 'shp', 'bast']" :key="k" class="lencana bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Ikon :nama="DOKUMEN[k].ikon" :ukuran="12" /> {{ k === 'surat_pesanan' && spk ? 'Surat Perintah Kerja' : DOKUMEN[k].judul }}</span>
         </div>
@@ -517,7 +518,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- 7. Pajak (dipilih dengan centang) -->
       <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Percent" :ukuran="17" /></span> Pajak yang dikenakan</h2>
+          <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Percent" :ukuran="17" /></span> Pajak yang dikenakan</h2>
           <button v-if="pajakDiubah" type="button" class="tombol-garis py-1.5 text-xs" @click="f.pajak_pilih = {}"><Ikon nama="RotateCcw" :ukuran="14" /> Kembalikan usulan</button>
         </div>
         <p class="text-xs text-slate-500">Centang pajak yang dikenakan. Yang berlabel <b>usulan</b> sesuai aturan tarif; boleh lebih dari satu (mis. PPN dan PPh).</p>
@@ -536,7 +537,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Peringatan & simpan -->
       <div v-for="(w, i) in peringatan" v-show="langkah === 4" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon :nama="w.ikon" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
 
-      <div class="bilah-melayang sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
+      <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1">
           <p class="text-xs text-slate-500">{{ items.length }} item · {{ dokumen.length }} dokumen</p>
           <p class="angka text-lg font-extrabold">{{ rupiah(total) }}</p>

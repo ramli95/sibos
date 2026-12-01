@@ -57,7 +57,10 @@
 }
 /* Bilah tombol melayang (Perbaikan 5): biru lembut ARKAS */
 @utility bilah-melayang {
-  @apply rounded-2xl border border-blue-200/80 bg-white/95 shadow-angkat backdrop-blur dark:border-slate-700 dark:bg-slate-800/95;
+  @apply rounded-2xl border shadow-angkat backdrop-blur dark:border-slate-700 dark:bg-slate-800/95;
+  border-color: color-mix(in srgb, var(--n) 25%, #E2E8F0);
+  background: color-mix(in srgb, color-mix(in srgb, var(--n) 5%, #fff) 96%, transparent);
+  &:where(.dark, .dark *) { background: color-mix(in srgb, color-mix(in srgb, var(--n) 10%, #1E293B) 96%, transparent); border-color: #334155; }
 }
 /* Tombol Simpan yang kontras */
 @utility tombol-simpan {
@@ -75,6 +78,50 @@
 @utility label {
   @apply mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300;
 }
+/* ===== Warna lembut per menu (nada) =====
+   Pasang kelas nada-* pada elemen (atau induknya), lalu pakai utilitas kepala-halaman / sorot / sorot-chip.
+   --n = warna dasar, --n-teks = teks di latar terang, --n-teks-gelap = teks di mode gelap. */
+:root, .nada-biru { --n: #1A62E8; --n-teks: #1D4ED8; --n-teks-gelap: #93C5FD; }
+.nada-langit { --n: #0EA5E9; --n-teks: #0369A1; --n-teks-gelap: #7DD3FC; }
+.nada-tosca { --n: #14B8A6; --n-teks: #0F766E; --n-teks-gelap: #5EEAD4; }
+.nada-hijau { --n: #10B981; --n-teks: #047857; --n-teks-gelap: #6EE7B7; }
+.nada-kuning { --n: #F5B21B; --n-teks: #B45309; --n-teks-gelap: #FCD34D; }
+.nada-jingga { --n: #F97316; --n-teks: #C2410C; --n-teks-gelap: #FDBA74; }
+.nada-ungu { --n: #8B5CF6; --n-teks: #6D28D9; --n-teks-gelap: #C4B5FD; }
+.nada-mawar { --n: #F43F5E; --n-teks: #BE123C; --n-teks-gelap: #FDA4AF; }
+.nada-abu { --n: #64748B; --n-teks: #334155; --n-teks-gelap: #CBD5E1; }
+
+/* Kepala halaman: kartu dengan semburat warna sangat lembut dari kiri atas */
+@utility kepala-halaman {
+  @apply rounded-2xl border shadow-kartu;
+  border-color: color-mix(in srgb, var(--n) 22%, #E2E8F0);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--n) 9%, #fff) 0%, color-mix(in srgb, var(--n) 3%, #fff) 45%, #fff 100%);
+  &:where(.dark, .dark *) {
+    border-color: color-mix(in srgb, var(--n) 25%, #334155);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--n) 16%, #161D2B) 0%, #161D2B 70%);
+    box-shadow: none;
+  }
+}
+/* Bagian yang perlu ditekankan: latar rata sangat lembut */
+@utility sorot {
+  @apply rounded-2xl border;
+  border-color: color-mix(in srgb, var(--n) 20%, #E2E8F0);
+  background: color-mix(in srgb, var(--n) 5%, #fff);
+  &:where(.dark, .dark *) {
+    border-color: color-mix(in srgb, var(--n) 25%, #334155);
+    background: color-mix(in srgb, var(--n) 10%, #161D2B);
+  }
+}
+/* Chip ikon & teks label mengikuti nada */
+@utility sorot-chip {
+  background: color-mix(in srgb, var(--n) 15%, #fff); color: var(--n-teks);
+  &:where(.dark, .dark *) { background: color-mix(in srgb, var(--n) 20%, transparent); color: var(--n-teks-gelap); }
+}
+@utility sorot-teks {
+  color: var(--n-teks);
+  &:where(.dark, .dark *) { color: var(--n-teks-gelap); }
+}
+
 /* Judul bagian di dalam halaman (konsisten di semua halaman) */
 @utility judul-bagian {
   @apply flex items-center gap-2 text-[15px] font-bold text-slate-800 dark:text-slate-100;
