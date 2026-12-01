@@ -17,7 +17,7 @@ import KopSurat from '@/components/cetak/KopSurat.vue'
 import BlokTandaTangan from '@/components/cetak/BlokTandaTangan.vue'
 
 const props = defineProps({
-  mode: { type: String, default: 'tahap' }, // tahap | bulan | rekap | kolom
+  mode: { type: String, default: 'tahap' }, // tahap | triwulan | bulan | rekap | kolom
   kategori: { type: String, default: 'semua' },
   bulanDari: { type: Number, default: 1 }, // mode kolom: bulan pertama (1–12)
   jumlahBulan: { type: Number, default: 6 }, // mode kolom: 3 atau 6
@@ -41,21 +41,24 @@ const n = (x) => rupiah(x, { tanpaRp: true })
 const ikutKategori = (u) => props.kategori === 'semua' || u.kategori === props.kategori
 const bulanKolom = computed(() => Array.from({ length: props.jumlahBulan }, (_, i) => props.bulanDari - 1 + i).filter((i) => i < 12))
 const nilaiKolom = (b) => bulanKolom.value.reduce((s, i) => s + (b.bulan?.[i] || 0), 0)
-const nilai = (u) => (props.mode === 'kolom' ? nilaiKolom(u) : props.mode === 'bulan' ? (u.bulan?.[props.bulan - 1] || 0) : props.tahap === 1 ? u.tahap1 : props.tahap === 2 ? u.tahap2 : u.jumlah)
-const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => ikutKategori(u) && ((props.mode === 'tahap' && !props.tahap) ? u.jumlah > 0 : nilai(u) > 0) }))
+const nilai = (u) => (props.mode === 'kolom' ? nilaiKolom(u) : props.mode === 'bulan' ? (u.bulan?.[props.bulan - 1] || 0) : props.mode === 'triwulan' ? u.jumlah : props.tahap === 1 ? u.tahap1 : props.tahap === 2 ? u.tahap2 : u.jumlah)
+const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => ikutKategori(u) && (((props.mode === 'tahap' && !props.tahap) || props.mode === 'triwulan') ? u.jumlah > 0 : nilai(u) > 0) }))
 const baris = computed(() => barisDatar(pohon.value))
-const nilaiInduk = (b) => (props.mode === 'kolom' ? nilaiKolom(b) : props.mode === 'bulan' ? b.bulan[props.bulan - 1] : props.tahap === 1 ? b.tahap1 : props.tahap === 2 ? b.tahap2 : b.jumlah)
+const nilaiInduk = (b) => (props.mode === 'kolom' ? nilaiKolom(b) : props.mode === 'bulan' ? b.bulan[props.bulan - 1] : props.mode === 'triwulan' ? b.jumlah : props.tahap === 1 ? b.tahap1 : props.tahap === 2 ? b.tahap2 : b.jumlah)
 const total = computed(() => pohon.value.reduce((s, x) => s + nilaiInduk(x), 0))
-const totalT1 = computed(() => pohon.value.reduce((s, x) => s + x.tahap1, 0))
-const totalT2 = computed(() => pohon.value.reduce((s, x) => s + x.tahap2, 0))
+// Kolom periode di tabel rincian: Tahap 1–2 (mode tahap, semua tahap) atau Triwulan I–IV (mode triwulan)
+const twNilai = (x, q) => (x.bulan || []).slice(q * 3, q * 3 + 3).reduce((a, c) => a + (c || 0), 0)
+const kolomP = computed(() => props.mode === 'triwulan' ? ['I', 'II', 'III', 'IV'].map((r, q) => ({ j: r, f: (x) => twNilai(x, q) }))
+  : props.mode === 'tahap' && !props.tahap ? [{ j: '1', f: (x) => x.tahap1 }, { j: '2', f: (x) => x.tahap2 }] : [])
+const totalP = (f) => pohon.value.reduce((s, x) => s + f(x), 0)
 const volumeBulan = (u) => { const x = nilai(u) / (u.harga || 1); return Number.isInteger(x) ? x : x.toLocaleString('id-ID', { maximumFractionDigits: 2 }) }
 
 const volBulan = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); return x ? (Number.isInteger(x) ? x : x.toLocaleString('id-ID', { maximumFractionDigits: 2 })) : '' }
 const labelKat = computed(() => (props.kategori === 'semua' ? '' : ` — ${KATEGORI[props.kategori]?.panjang || props.kategori}`))
 const judul = computed(() => props.mode === 'kolom' ? 'Kertas Kerja RKAS per Bulan' : props.mode === 'bulan' ? 'Rincian Kertas Kerja RKAS per Bulan'
-  : props.mode === 'rekap' ? 'Rekapitulasi Rencana Bulanan RKAS' : 'Kertas Kerja RKAS per Tahap')
+  : props.mode === 'rekap' ? 'Rekapitulasi Rencana Bulanan RKAS' : props.mode === 'triwulan' ? 'Kertas Kerja RKAS per Triwulan' : 'Kertas Kerja RKAS per Tahap')
 const sub = computed(() => (props.mode === 'kolom' ? `${NAMA_BULAN[bulanKolom.value[0]]} – ${NAMA_BULAN[bulanKolom.value[bulanKolom.value.length - 1]]} ${rkas.tahun}` : props.mode === 'bulan' ? `${NAMA_BULAN[props.bulan - 1]} ${rkas.tahun}`
-  : props.mode === 'rekap' ? `Januari – Desember ${rkas.tahun}` : props.tahap ? `Tahap ${props.tahap === 1 ? 'I (Januari – Juni)' : 'II (Juli – Desember)'}` : 'Tahap I dan II') + labelKat.value)
+  : props.mode === 'rekap' ? `Januari – Desember ${rkas.tahun}` : props.mode === 'triwulan' ? 'Triwulan I – IV' : props.tahap ? `Tahap ${props.tahap === 1 ? 'I (Januari – Juni)' : 'II (Juli – Desember)'}` : 'Tahap I dan II') + labelKat.value)
 // Rekap: satu baris per kegiatan (tingkat 3) dengan subtotal SNP
 const rekap = computed(() => {
   const out = []
@@ -135,7 +138,7 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
       </table>
 
       <!-- Per tahap / per bulan -->
-      <table v-else class="tabel">
+      <table v-else class="tabel" :class="kolomP.length > 2 && 'kecil'">
         <thead>
           <tr>
             <th rowspan="2" style="width:0.9cm">No.</th>
@@ -144,11 +147,11 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
             <th rowspan="2">Uraian</th>
             <th colspan="3">Rincian Perhitungan</th>
             <th rowspan="2" style="width:2.4cm">Jumlah</th>
-            <th v-if="mode === 'tahap' && !tahap" colspan="2">Tahap</th>
+            <th v-if="kolomP.length" :colspan="kolomP.length">{{ mode === 'triwulan' ? 'Triwulan' : 'Tahap' }}</th>
           </tr>
           <tr>
             <th style="width:1.4cm">Volume</th><th style="width:2cm">Satuan</th><th style="width:2.2cm">Tarif Harga</th>
-            <template v-if="mode === 'tahap' && !tahap"><th style="width:2.3cm">1</th><th style="width:2.3cm">2</th></template>
+            <th v-for="p in kolomP" :key="p.j" :style="{ width: kolomP.length > 2 ? '2.1cm' : '2.3cm' }">{{ p.j }}</th>
           </tr>
         </thead>
         <tbody>
@@ -157,21 +160,21 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
             <template v-if="b.induk">
               <td></td><td>{{ b.kode }}.</td><td>{{ b.nama }}</td><td></td><td></td><td></td>
               <td class="kanan">{{ n(nilaiInduk(b)) }}</td>
-              <template v-if="mode === 'tahap' && !tahap"><td class="kanan">{{ n(b.tahap1) }}</td><td class="kanan">{{ n(b.tahap2) }}</td></template>
+              <td v-for="p in kolomP" :key="p.j" class="kanan">{{ p.f(b) ? n(p.f(b)) : '-' }}</td>
             </template>
             <template v-else>
               <td>{{ b.kode_rekening }}</td><td>{{ b.kode_kegiatan }}.</td><td>{{ b.uraian }}</td>
-              <td class="tengah">{{ mode === 'tahap' && !tahap ? b.volume.toLocaleString('id-ID') : volumeBulan(b) }}</td>
+              <td class="tengah">{{ kolomP.length ? b.volume.toLocaleString('id-ID') : volumeBulan(b) }}</td>
               <td>{{ b.satuan }}</td><td class="kanan">{{ n(b.harga) }}</td>
               <td class="kanan">{{ n(nilai(b)) }}</td>
-              <template v-if="mode === 'tahap' && !tahap"><td class="kanan">{{ n(b.tahap1) }}</td><td class="kanan">{{ n(b.tahap2) }}</td></template>
+              <td v-for="p in kolomP" :key="p.j" class="kanan">{{ p.f(b) ? n(p.f(b)) : '-' }}</td>
             </template>
           </tr>
-          <tr v-if="!baris.length"><td :colspan="mode === 'tahap' && !tahap ? 10 : 8" class="tengah">Tidak ada rencana pada periode ini.</td></tr>
+          <tr v-if="!baris.length"><td :colspan="8 + kolomP.length" class="tengah">Tidak ada rencana pada periode ini.</td></tr>
           <tr class="tebal">
             <td colspan="7" class="tengah">Jumlah</td>
             <td class="kanan">{{ n(total) }}</td>
-            <template v-if="mode === 'tahap' && !tahap"><td class="kanan">{{ n(totalT1) }}</td><td class="kanan">{{ n(totalT2) }}</td></template>
+            <td v-for="p in kolomP" :key="p.j" class="kanan">{{ n(totalP(p.f)) }}</td>
           </tr>
         </tbody>
       </table>

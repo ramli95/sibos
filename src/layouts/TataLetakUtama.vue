@@ -56,10 +56,12 @@ async function keluar() {
 </script>
 
 <template>
-  <div :class="['min-h-dvh lg:grid', otomatis ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[272px_minmax(0,1fr)]']">
+  <div :class="['min-h-screen min-h-dvh lg:grid', otomatis ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[272px_minmax(0,1fr)]']">
     <!-- Sidebar desktop -->
-    <aside class="tanpa-cetak sticky top-0 z-40 hidden h-dvh lg:block" @mouseenter="otomatis && sentuhSidebar(true)" @mouseleave="otomatis && sentuhSidebar(false)">
-      <div :class="['h-dvh overflow-hidden transition-[width,box-shadow] duration-200 ease-out', otomatis ? (melebar ? 'absolute left-0 top-0 w-[272px] shadow-2xl shadow-black/40' : 'w-[76px]') : 'w-full']">
+    <!-- Kolom grid hanya sebagai ruang; sidebar sendiri "fixed" agar selalu penuh dari atas sampai bawah layar
+         (sticky + 100dvh membuat sidebar terpotong di sebagian browser saat halaman digulir). -->
+    <aside class="tanpa-cetak relative z-40 hidden lg:block" @mouseenter="otomatis && sentuhSidebar(true)" @mouseleave="otomatis && sentuhSidebar(false)">
+      <div :class="['fixed inset-y-0 left-0 overflow-hidden transition-[width,box-shadow] duration-200 ease-out', otomatis ? (melebar ? 'w-[272px] shadow-2xl shadow-black/40' : 'w-[76px]') : 'w-[272px]']">
         <MenuSamping :ringkas="otomatis && !melebar" tombol-semat @pilih="melebar = false" />
       </div>
     </aside>

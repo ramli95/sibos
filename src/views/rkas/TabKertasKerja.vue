@@ -19,8 +19,16 @@ const cari = ref('')
 const kategori = ref('semua')
 const buka = ref(new Set())
 
-// Tampilan: pohon (seperti ARKAS) atau kolom bulan (3 bulan / 6 bulan) seperti kertas kerja Jurnal Dana BOS
+// Tampilan: rincian kertas kerja (pohon ARKAS, format tahapan/triwulan) atau kolom bulan (3/6 bulan)
 const tampilan = ref('pohon')
+const FORMAT = [{ k: 'tahapan', j: 'Tahapan' }, { k: 'triwulan', j: 'Triwulan' }]
+const format = ref('tahapan')
+const TW = ['I', 'II', 'III', 'IV']
+const tw = (x, q) => (x.bulan ? x.bulan.slice(q * 3, q * 3 + 3).reduce((a, c) => a + (c || 0), 0) : 0)
+// Kolom periode di tabel rincian: Tahap I/II atau Triwulan I–IV
+const kolomPeriode = computed(() => format.value === 'triwulan'
+  ? TW.map((r, q) => ({ j: `TW ${r}`, nilai: (x) => tw(x, q) }))
+  : [{ j: 'Tahap I', nilai: (x) => x.tahap1 }, { j: 'Tahap II', nilai: (x) => x.tahap2 }])
 const PERIODE = [
   { k: 't1', j: 'Tahap I (Jan–Jun)', dari: 1, n: 6 }, { k: 't2', j: 'Tahap II (Jul–Des)', dari: 7, n: 6 },
   { k: 'tw1', j: 'Triwulan I', dari: 1, n: 3 }, { k: 'tw2', j: 'Triwulan II', dari: 4, n: 3 }, { k: 'tw3', j: 'Triwulan III', dari: 7, n: 3 }, { k: 'tw4', j: 'Triwulan IV', dari: 10, n: 3 },
@@ -40,14 +48,17 @@ const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) =
 const sedangMencari = computed(() => !!cari.value.trim() || kategori.value !== 'semua')
 const terbuka = (k) => sedangMencari.value || buka.value.has(k)
 function alih(k) { const s = new Set(buka.value); s.has(k) ? s.delete(k) : s.add(k); buka.value = s }
+// Satu tombol: "Buka semua" ⇄ "Tutup semua" (awal: Buka semua)
+const semuaDibuka = ref(false)
+function alihSemua() { semuaDibuka.value = !semuaDibuka.value; bukaSemua(semuaDibuka.value) }
 function bukaSemua(ya) {
-  if (!ya) { buka.value = new Set(); return }
+  if (!ya) { buka.value = new Set(pohon.value.map((n) => n.kode + '@1')); return }
   const s = new Set()
   const jalan = (n) => { s.add(n.kode + '@' + n.tingkat); n.anak.forEach(jalan) }
   pohon.value.forEach(jalan)
   buka.value = s
 }
-watch(() => rkas.idVersi, () => { buka.value = new Set(pohon.value.map((n) => n.kode + '@1')) }, { immediate: true })
+watch(() => rkas.idVersi, () => { semuaDibuka.value = false; buka.value = new Set(pohon.value.map((n) => n.kode + '@1')) }, { immediate: true })
 const k = (n) => n.kode + '@' + n.tingkat
 
 const cetak = ref(null)
@@ -55,8 +66,13 @@ const { detail, menyimpan, bolehUbah, buka: bukaDetail, simpan: simpanDetail, ha
 
 const datar = computed(() => barisDatar(pohon.value))
 const volBln = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); return x ? Math.round(x * 100) / 100 : '' }
-function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: 'tahap', kategori: kategori.value } }
-async function ekspor() { try { await eksporRkas(rkas, { kategori: kategori.value, kolomBulan: tampilan.value === 'kolom' ? bulanKolom.value : null }) } catch (e) { notif.kabari(e.message, 'galat') } }
+function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: format.value === 'triwulan' ? 'triwulan' : 'tahap', kategori: kategori.value } }
+// Excel mengikuti tampilan: kolom bulan → bulan terpilih; rincian → tahapan atau triwulan
+async function ekspor() {
+  try {
+    await eksporRkas(rkas, tampilan.value === 'kolom' ? { kategori: kategori.value, kolomBulan: bulanKolom.value } : { kategori: kategori.value, format: format.value })
+  } catch (e) { notif.kabari(e.message, 'galat') }
+}
 const saringKat = [
   { k: 'semua', j: 'Semua', ikon: 'Layers', w: 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:ring-blue-400/30' },
   ...Object.entries(KATEGORI).map(([kk, v]) => ({ k: kk, j: v.nama, ikon: v.ikon, w: 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:ring-blue-400/30' })),
@@ -77,21 +93,23 @@ const saringKat = [
         </button>
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button class="tombol-garis px-3" title="Buka semua" @click="bukaSemua(true)"><Ikon nama="ChevronsUpDown" :ukuran="17" class="text-biru" /></button>
-        <button class="tombol-garis px-3" title="Tutup semua" @click="bukaSemua(false)"><Ikon nama="ChevronsDownUp" :ukuran="17" class="text-biru" /></button>
-        <button class="tombol-garis" @click="bukaCetak"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview{{ kategori !== 'semua' ? ` (${KATEGORI[kategori].nama})` : '' }}</button>
+        <button v-if="tampilan === 'pohon'" class="tombol-garis" @click="alihSemua"><Ikon :nama="semuaDibuka ? 'ChevronsDownUp' : 'ChevronsUpDown'" :ukuran="17" class="text-biru" /> {{ semuaDibuka ? 'Tutup semua' : 'Buka semua' }}</button>
+        <button class="tombol-garis" @click="bukaCetak"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
     </div>
 
     <div class="kartu flex flex-wrap items-center gap-2 p-2">
       <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        <button v-for="[k, j, ik] in [['pohon', 'Pohon ARKAS', 'ListTree'], ['kolom', 'Kolom bulan', 'Columns3']]" :key="k" :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="tampilan = k"><Ikon :nama="ik" :ukuran="15" /> {{ j }}</button>
+        <button v-for="[k, j, ik] in [['pohon', 'Rincian Kertas Kerja', 'ListTree'], ['kolom', 'Kolom bulan', 'Columns3']]" :key="k" :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="tampilan = k"><Ikon :nama="ik" :ukuran="15" /> {{ j }}</button>
+      </div>
+      <div v-if="tampilan === 'pohon'" class="flex gap-1 overflow-x-auto tanpa-penggulir">
+        <button v-for="f in FORMAT" :key="f.k" :class="['shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold', format === f.k ? 'bg-[#22A08D] text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']" @click="format = f.k">{{ f.j }}</button>
       </div>
       <div v-if="tampilan === 'kolom'" class="flex gap-1 overflow-x-auto tanpa-penggulir">
         <button v-for="p in PERIODE" :key="p.k" :class="['shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold', periode === p.k ? 'bg-[#22A08D] text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']" @click="periode = p.k">{{ p.j }}</button>
       </div>
-      <p class="ml-auto text-xs text-slate-500"><Ikon nama="MousePointerClick" :ukuran="13" class="inline text-biru" /> Klik uraian untuk {{ bolehUbah ? 'mengubah (draf)' : 'melihat rincian per bulan' }}</p>
+      <p class="ml-auto text-xs text-slate-500"><Ikon nama="MousePointerClick" :ukuran="13" class="inline text-biru" /> Klik untuk {{ bolehUbah ? 'mengubah (draf)' : 'melihat rincian' }}</p>
     </div>
 
     <!-- Tampilan kolom bulan -->
@@ -133,7 +151,7 @@ const saringKat = [
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white shadow" :style="{ background: WARNA_SNP[s.kode] }"><span class="kode">{{ s.kode }}</span></span>
         <div class="min-w-0 flex-1">
           <p class="truncate font-bold">{{ s.nama || 'SNP ' + s.kode }}</p>
-          <p class="text-xs text-slate-500">{{ s.jumlahUraian }} uraian · Tahap I <span class="angka">{{ rupiah(s.tahap1) }}</span> · Tahap II <span class="angka">{{ rupiah(s.tahap2) }}</span></p>
+          <p class="text-xs text-slate-500">{{ s.jumlahUraian }} uraian<template v-for="kp in kolomPeriode" :key="kp.j"> · {{ kp.j }} <span class="angka">{{ rupiah(kp.nilai(s)) }}</span></template></p>
         </div>
         <p class="angka hidden text-right text-lg font-extrabold sm:block">{{ rupiah(s.jumlah) }}</p>
         <Ikon nama="ChevronDown" :ukuran="18" :class="['transition', terbuka(k(s)) && 'rotate-180']" />
@@ -157,7 +175,7 @@ const saringKat = [
                 <Ikon nama="FolderTree" :ukuran="16" class="mt-0.5 text-amber-500" />
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold leading-snug"><span class="kode mr-1.5 text-xs text-slate-500">{{ g.kode }}</span>{{ g.nama }}</p>
-                  <p class="text-xs text-slate-500">{{ g.jumlahUraian }} uraian · T1 <span class="angka">{{ rupiah(g.tahap1) }}</span> · T2 <span class="angka">{{ rupiah(g.tahap2) }}</span></p>
+                  <p class="text-xs text-slate-500">{{ g.jumlahUraian }} uraian<template v-for="kp in kolomPeriode" :key="kp.j"> · {{ kp.j.replace('Tahap ', 'T') }} <span class="angka">{{ rupiah(kp.nilai(g)) }}</span></template></p>
                 </div>
                 <span class="angka text-sm font-bold">{{ rupiah(g.jumlah) }}</span>
               </button>
@@ -166,7 +184,7 @@ const saringKat = [
                   <thead>
                     <tr class="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-800/50">
                       <th class="px-3 py-2">Uraian</th><th class="px-2 py-2 text-right">Volume</th><th class="px-2 py-2">Satuan</th>
-                      <th class="px-2 py-2 text-right">Harga</th><th class="px-2 py-2 text-right">Jumlah</th><th class="px-2 py-2 text-right">Tahap I</th><th class="px-3 py-2 text-right">Tahap II</th>
+                      <th class="px-2 py-2 text-right">Harga</th><th class="px-2 py-2 text-right">Jumlah</th><th v-for="kp in kolomPeriode" :key="kp.j" class="px-2 py-2 text-right last:pr-3">{{ kp.j }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -176,7 +194,7 @@ const saringKat = [
                         <td colspan="4" class="px-3 py-1.5 text-xs font-semibold text-blue-800 dark:text-blue-300">
                           <Ikon nama="BookOpenText" :ukuran="13" class="mr-1 inline" /><span class="kode">{{ r.kode }}</span><template v-if="r.nama"> · {{ r.nama }}</template>
                         </td>
-                        <td class="angka px-2 py-1.5 text-right text-xs font-bold text-blue-800 dark:text-blue-300">{{ rupiah(r.jumlah, { tanpaRp: true }) }}</td><td colspan="2" />
+                        <td class="angka px-2 py-1.5 text-right text-xs font-bold text-blue-800 dark:text-blue-300">{{ rupiah(r.jumlah, { tanpaRp: true }) }}</td><td :colspan="kolomPeriode.length" />
                       </tr>
                       <tr v-for="u in r.uraian" :key="u.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="bukaDetail(u)">
                         <td class="px-3 py-2">
@@ -187,8 +205,7 @@ const saringKat = [
                         <td class="px-2 py-2 text-slate-600 dark:text-slate-300">{{ u.satuan }}</td>
                         <td class="angka px-2 py-2 text-right">{{ rupiah(u.harga, { tanpaRp: true }) }}</td>
                         <td class="angka px-2 py-2 text-right font-semibold">{{ rupiah(u.jumlah, { tanpaRp: true }) }}</td>
-                        <td class="angka px-2 py-2 text-right text-slate-600 dark:text-slate-300">{{ rupiah(u.tahap1, { tanpaRp: true }) }}</td>
-                        <td class="angka px-3 py-2 text-right text-slate-600 dark:text-slate-300">{{ rupiah(u.tahap2, { tanpaRp: true }) }}</td>
+                        <td v-for="kp in kolomPeriode" :key="kp.j" class="angka px-2 py-2 text-right text-slate-600 last:pr-3 dark:text-slate-300">{{ kp.nilai(u) ? rupiah(kp.nilai(u), { tanpaRp: true }) : '-' }}</td>
                       </tr>
                     </template>
                   </tbody>

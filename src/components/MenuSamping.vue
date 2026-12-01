@@ -15,13 +15,18 @@ const emit = defineEmits(['pilih'])
 const route = useRoute()
 const auth = useAuth()
 const tampilan = useTampilan()
-const terbuka = ref({ RKAS: true, 'Belanja & Dokumen': true, Laporan: true, 'Barang & Aset': true, Kepegawaian: true, 'Master Data': true })
+// Semua grup tertutup; hanya grup halaman aktif yang terbuka. Membuka satu grup menutup grup lain.
+const terbuka = ref({})
+function bukaTutup(judul) {
+  const buka = !terbuka.value[judul]
+  terbuka.value = buka ? { [judul]: true } : {}
+}
 
 const terlihat = (m) => auth.punyaPeran(...(m.peran || []))
 const aktif = (ke) => ke && route.path.startsWith(ke)
 const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
 // Grup yang berisi halaman aktif selalu terbuka
-watch(() => route.path, () => { for (const m of MENU) if (grupAktif(m)) terbuka.value[m.judul] = true }, { immediate: true })
+watch(() => route.path, () => { const g = MENU.find(grupAktif); if (g) terbuka.value = { [g.judul]: true } }, { immediate: true })
 
 // Posisi gulir menu diingat (sidebar otomatis menciut/melebar, pindah halaman, laci HP dibuka ulang),
 // jadi menu tidak melompat kembali ke atas. Bila menu aktif tidak terlihat, digulir secukupnya ke sana.
@@ -75,7 +80,7 @@ watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
 
           <!-- Grup dengan submenu -->
           <div v-else-if="m.anak">
-            <button type="button" @click="terbuka[m.judul] = !terbuka[m.judul]" :aria-expanded="!!terbuka[m.judul]" :title="props.ringkas ? m.judul : null"
+            <button type="button" @click="bukaTutup(m.judul)" :aria-expanded="!!terbuka[m.judul]" :title="props.ringkas ? m.judul : null"
                     :class="['flex w-full items-center gap-3 rounded-xl py-2 text-sm font-medium transition hover:bg-white/[0.07] hover:text-white', props.ringkas ? 'justify-center px-0' : 'px-2.5',
                              grupAktif(m) ? (props.ringkas ? 'bg-white/[0.13] text-white' : 'font-semibold text-white') : 'text-blue-50/80']">
               <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg transition', grupAktif(m) && props.ringkas ? 'bg-white text-navy' : ['bg-white/[0.06]', nada(m.nada).sidebar]]"><Ikon :nama="m.ikon" :ukuran="17" /></span>
