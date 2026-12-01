@@ -14,6 +14,8 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { useTampilan } from '@/stores/tampilan'
 import { usePanduan } from '@/stores/panduan'
 import { turUntukRute } from '@/config/panduan'
+import { nadaUntukRute } from '@/config/menu'
+import { nada } from '@/config/nada'
 import TurPanduan from '@/components/TurPanduan.vue'
 import KeluarOtomatis from '@/components/KeluarOtomatis.vue'
 
@@ -36,6 +38,9 @@ const sentuhSidebar = (masuk) => { clearTimeout(jeda); jeda = setTimeout(() => (
 const menuAkun = ref(false)
 const wadahAkun = ref(null)
 onClickOutside(wadahAkun, () => (menuAkun.value = false))
+
+// Warna khas menu untuk ikon judul halaman
+const chipJudul = computed(() => nada(route.meta.nada || nadaUntukRute(route.path)).chip)
 
 const inisial = computed(() => (auth.pengguna?.nama || '?').split(',')[0].split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k[0]).join('').toUpperCase())
 
@@ -68,15 +73,15 @@ async function keluar() {
     </aside>
 
     <div class="flex min-w-0 flex-col">
-      <header class="tanpa-cetak sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur sm:px-6 dark:border-slate-800 dark:bg-[#161D2B]/85">
+      <header class="tanpa-cetak sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:gap-3 sm:px-6 dark:border-slate-800 dark:bg-[#161D2B]/90">
         <button class="hidden h-10 w-10 place-items-center rounded-xl hover:bg-slate-100 sm:grid lg:hidden dark:hover:bg-slate-800" aria-label="Buka menu" @click="laciTerbuka = true">
           <Ikon nama="Menu" :ukuran="22" />
         </button>
         <div class="flex min-w-0 flex-1 items-center gap-2.5">
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-biru/10 text-biru dark:bg-biru/20 dark:text-blue-300">
+          <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-xl', chipJudul]">
             <Ikon :nama="route.meta.ikon || 'LayoutDashboard'" :ukuran="18" />
           </span>
-          <h1 class="truncate text-base font-bold sm:text-lg" data-tur="judul-halaman">{{ route.meta.judul }}</h1>
+          <h1 class="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white" data-tur="judul-halaman">{{ route.meta.judul }}</h1>
           <span v-if="modePratinjau" class="lencana hidden bg-amber-100 text-amber-800 md:inline-flex dark:bg-amber-900/40 dark:text-amber-300">
             <Ikon nama="Construction" :ukuran="13" /> Mode Pratinjau
           </span>
@@ -90,11 +95,11 @@ async function keluar() {
         <LoncengNotifikasi />
 
         <div ref="wadahAkun" class="relative">
-          <button type="button" @click="menuAkun = !menuAkun" :aria-expanded="menuAkun" class="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <span class="grid h-9 w-9 place-items-center rounded-xl bg-biru text-sm font-bold text-white">{{ inisial }}</span>
+          <button type="button" @click="menuAkun = !menuAkun" :aria-expanded="menuAkun" class="flex items-center gap-1.5 rounded-full p-1 pr-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <span class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-biru to-navy text-sm font-bold text-white ring-2 ring-white dark:ring-slate-800">{{ inisial }}</span>
             <Ikon nama="ChevronDown" :ukuran="16" class="hidden text-slate-400 sm:block" />
           </button>
-          <div v-if="menuAkun" class="kartu absolute right-0 z-40 mt-2 w-72 p-2">
+          <div v-if="menuAkun" class="kartu absolute right-0 z-40 mt-2 w-72 p-2 shadow-angkat">
             <div class="px-3 py-2">
               <p class="font-semibold">{{ auth.pengguna?.nama }}</p>
               <p class="text-xs text-slate-500">@{{ auth.pengguna?.username }}</p>

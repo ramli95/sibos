@@ -2,9 +2,9 @@
 // `fase` > 1 berarti menu disiapkan, tetapi baru aktif pada fase tersebut.
 // `peran` kosong = semua peran boleh melihat.
 export const MENU = [
-  { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', warna: 'text-biru-muda', fase: 1 },
+  { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', nada: 'biru', fase: 1 },
   {
-    judul: 'RKAS', ikon: 'ClipboardList', warna: 'text-kuning', fase: 2,
+    judul: 'RKAS', ikon: 'ClipboardList', nada: 'biru', fase: 2,
     anak: [
       { judul: 'Ringkasan', ikon: 'ChartPie', ke: '/rkas/ringkasan', fase: 2 },
       { judul: 'Kertas Kerja', ikon: 'ListTree', ke: '/rkas/kertas-kerja', fase: 2 },
@@ -16,7 +16,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Belanja & Dokumen', ikon: 'ShoppingCart', warna: 'text-[#5FD3C0]', fase: 3,
+    judul: 'Belanja & Dokumen', ikon: 'ShoppingCart', nada: 'hijau', fase: 3,
     anak: [
       { judul: 'Semua Transaksi', ikon: 'Rows3', ke: '/belanja/semua', fase: 3 },
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
@@ -27,7 +27,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Pajak', ikon: 'ReceiptText', warna: 'text-kuning', fase: 4,
+    judul: 'Pajak', ikon: 'ReceiptText', nada: 'kuning', fase: 4,
     anak: [
       { judul: 'Pajak Terutang', ikon: 'ReceiptText', ke: '/pajak/terutang', fase: 4 },
       { judul: 'Buku Pembantu Pajak', ikon: 'BookOpenText', ke: '/pajak/buku', fase: 4 },
@@ -36,7 +36,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Buku Kas', ikon: 'BookOpenText', warna: 'text-[#5FD3C0]', fase: 4,
+    judul: 'Buku Kas', ikon: 'BookOpenText', nada: 'tosca', fase: 4,
     anak: [
       { judul: 'Buku Kas Umum', ikon: 'BookOpenText', ke: '/buku-kas/bku', fase: 4 },
       { judul: 'Buku Bank', ikon: 'Landmark', ke: '/buku-kas/bank', fase: 4 },
@@ -49,7 +49,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Laporan', ikon: 'FileBarChart', warna: 'text-biru-muda', fase: 5,
+    judul: 'Laporan', ikon: 'FileBarChart', nada: 'ungu', fase: 5,
     anak: [
       { judul: 'Realisasi', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
@@ -61,7 +61,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Papan Informasi', ikon: 'Megaphone', warna: 'text-kuning', fase: 7, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'bendahara_kas'],
+    judul: 'Papan Informasi', ikon: 'Megaphone', nada: 'langit', fase: 7, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'bendahara_kas'],
     anak: [
       { judul: 'Ringkasan Komite', ikon: 'Handshake', ke: '/informasi/komite', fase: 7 },
       { judul: 'Poster F4', ikon: 'Presentation', ke: '/informasi/poster', fase: 7 },
@@ -71,7 +71,7 @@ export const MENU = [
   },
 
   {
-    judul: 'Kas Lain & Iuran', ikon: 'Vault', warna: 'text-kuning', fase: 9, peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'],
+    judul: 'Kas Lain & Iuran', ikon: 'Vault', nada: 'tosca', fase: 9, peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'],
     anak: [
       { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/kas-lain/ringkasan', fase: 9 },
       { judul: 'Tagihan', ikon: 'ListTodo', ke: '/kas-lain/tagihan', fase: 9 },
@@ -84,7 +84,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Barang & Aset', ikon: 'Boxes', warna: 'text-[#5FD3C0]', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'],
+    judul: 'Barang & Aset', ikon: 'Boxes', nada: 'jingga', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'],
     anak: [
       { judul: 'Barang dari Belanja', ikon: 'PackageSearch', ke: '/barang/klasifikasi', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
       { judul: 'KIB & Inventaris', ikon: 'Boxes', ke: '/barang/inventaris', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
@@ -94,7 +94,7 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Kepegawaian', ikon: 'IdCard', warna: 'text-biru-muda', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'],
+    judul: 'Kepegawaian', ikon: 'IdCard', nada: 'mawar', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'],
     anak: [
       { judul: 'Data Pegawai', ikon: 'Users', ke: '/pegawai', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'] },
       { judul: 'Daftar Gaji', ikon: 'Wallet', ke: '/gaji/daftar', fase: 6, peran: ['bendahara'] },
@@ -104,19 +104,19 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Master Data', ikon: 'Database', warna: 'text-kuning', fase: 1,
+    judul: 'Master Data', ikon: 'Database', nada: 'biru', fase: 1,
     anak: [
       { judul: 'Rekanan', ikon: 'Store', ke: '/rekanan', fase: 1 },
       { judul: 'Referensi', ikon: 'BookMarked', ke: '/referensi', fase: 1 },
       { judul: 'Standar Harga', ikon: 'Tags', ke: '/standar-harga', fase: 2 },
     ],
   },
-  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/paket', warna: 'text-[#5FD3C0]', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
-  { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', warna: 'text-[#5FD3C0]', fase: 7, peran: ['bendahara'] },
-  { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', warna: 'text-kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
-  { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', warna: 'text-biru-muda', fase: 1, peran: ['bendahara'] },
-  { judul: 'Log Aktivitas', ikon: 'History', ke: '/log', warna: 'text-kuning', fase: 1, peran: ['bendahara', 'kepala_sekolah'] },
-  { judul: 'Pengaturan', ikon: 'Settings', ke: '/pengaturan', warna: 'text-biru-muda', fase: 1, peran: ['bendahara'] },
+  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/paket', nada: 'tosca', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
+  { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', nada: 'hijau', fase: 7, peran: ['bendahara'] },
+  { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', nada: 'kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
+  { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', nada: 'langit', fase: 1, peran: ['bendahara'] },
+  { judul: 'Log Aktivitas', ikon: 'History', ke: '/log', nada: 'abu', fase: 1, peran: ['bendahara', 'kepala_sekolah'] },
+  { judul: 'Pengaturan', ikon: 'Settings', ke: '/pengaturan', nada: 'abu', fase: 1, peran: ['bendahara'] },
 ]
 
 // Tab halaman Pengaturan
@@ -199,3 +199,15 @@ export const TAB_KAS_LAIN = [
 export const TAB_KEUANGAN = [
   { kunci: 'bulanan', judul: 'Dasbor Bulanan', ikon: 'ChartColumn' },
 ]
+
+// Nada (warna khas) menu untuk sebuah rute: dicocokkan dengan segmen pertama alamat menu & submenu.
+const segmen = (ke) => (ke || '').split('/')[1] || ''
+const PETA_NADA = (() => {
+  const peta = {}
+  for (const m of MENU) for (const ke of [m.ke, ...(m.anak || []).map((a) => a.ke)]) {
+    const s = segmen(ke)
+    if (s && !peta[s]) peta[s] = m.nada
+  }
+  return peta
+})()
+export const nadaUntukRute = (path) => PETA_NADA[segmen(path)] || 'biru'

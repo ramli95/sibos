@@ -7,6 +7,7 @@ import { TAB_KAS_LAIN } from '@/config/menu'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { pakaiKasLain } from './pakaiKasLain'
 import Ikon from '@/components/Ikon.vue'
+import TabHalaman from '@/components/TabHalaman.vue'
 import TabRingkasan from './TabRingkasan.vue'
 import TabTagihan from './TabTagihan.vue'
 import TabPerOrang from './TabPerOrang.vue'
@@ -37,13 +38,7 @@ onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denie
         <Ikon nama="RefreshCw" :ukuran="16" :class="['text-biru', kl.memuat.value && 'animate-spin']" /> <span class="hidden sm:inline">Muat ulang</span>
       </button>
     </div>
-    <div class="kartu flex gap-1 overflow-x-auto p-1.5 tanpa-penggulir" role="tablist" aria-label="Bagian kas lain">
-      <button v-for="t in TAB_KAS_LAIN" :key="t.kunci" role="tab" :aria-selected="aktif === t.kunci" :data-tur="`kaslain-tab-${t.kunci}`"
-              :class="['flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition', aktif === t.kunci ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']"
-              @click="router.replace(`/kas-lain/${t.kunci}`)">
-        <Ikon :nama="t.ikon" :ukuran="17" :class="aktif === t.kunci ? 'text-white' : 'text-slate-400'" /> {{ t.judul }}
-      </button>
-    </div>
+    <TabHalaman :daftar="TAB_KAS_LAIN" :aktif="aktif" label="Bagian kas lain" tur-awalan="kaslain-tab-" @pilih="(k) => router.replace(`/kas-lain/${k}`)" />
     <div v-if="kl.memuat.value && !kl.pos.value.length" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <component :is="KOMPONEN[aktif]" v-else />
   </div>

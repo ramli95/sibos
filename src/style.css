@@ -10,9 +10,10 @@
   /* Angka & kode: Inter dengan angka sama lebar (rapi di kolom), lebih nyaman dibaca daripada font ketik */
   --font-angka: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
 
-  --color-navy: #1E3A8A;
-  --color-navy-tua: #172E6E;
-  --color-navy-lembut: #2C4BA0;
+  /* Navy ARKAS, sedikit lebih dalam supaya teks putih & ikon berwarna lebih jelas */
+  --color-navy: #1B3275;
+  --color-navy-tua: #142760;
+  --color-navy-lembut: #2A4692;
   --color-biru: #1A62E8;
   --color-biru-muda: #8DD3F7;
   --color-arang: #2B2B2B;
@@ -23,41 +24,52 @@
   --color-tosca: #2BB5A0;
   --color-langit: #4F8BFF;
   --color-ungu: #7C5CFA;
+  /* Latar halaman: abu kebiruan sangat muda (lebih bersih daripada abu biasa) */
+  --color-latar: #F3F6FB;
+
+  /* Bayangan halus berlapis: kartu terlihat "terangkat" tanpa garis tebal */
+  --shadow-kartu: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.05);
+  --shadow-angkat: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-tombol: 0 1px 2px rgb(15 23 42 / 0.06);
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
   body {
-    @apply bg-slate-50 text-slate-800 font-sans antialiased dark:bg-[#0E131D] dark:text-slate-100;
+    @apply bg-latar text-slate-800 font-sans antialiased dark:bg-[#0E131D] dark:text-slate-100;
   }
+  /* Fokus keyboard terlihat jelas di semua tautan & tombol (WCAG 2.4.7) */
+  :where(a, button, [role='tab'], summary):focus-visible { outline: 2px solid var(--color-biru); outline-offset: 2px; }
+  :where(.dark) :where(a, button, [role='tab'], summary):focus-visible { outline-color: #7FA8FF; }
   .angka, .kode { font-family: var(--font-angka); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'cv11' 1; letter-spacing: -0.005em; }
 }
 
 @utility kartu {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/60 dark:bg-[#161D2B];
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-kartu dark:border-slate-700/50 dark:bg-[#161D2B] dark:shadow-none;
 }
 @utility tombol {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition
-    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-biru disabled:opacity-50 disabled:cursor-not-allowed;
+    active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-biru
+    disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0;
 }
 @utility tombol-utama {
-  @apply tombol bg-biru text-white hover:bg-blue-700 shadow-sm shadow-biru/30;
+  @apply tombol bg-biru text-white shadow-tombol hover:bg-[#1553CC] dark:hover:bg-[#2E72F0];
 }
 /* Bilah tombol melayang (Perbaikan 5): biru lembut ARKAS */
 @utility bilah-melayang {
-  @apply rounded-2xl border border-blue-200 bg-blue-50/95 shadow-lg shadow-biru/10 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95;
+  @apply rounded-2xl border border-blue-200/80 bg-white/95 shadow-angkat backdrop-blur dark:border-slate-700 dark:bg-slate-800/95;
 }
 /* Tombol Simpan yang kontras */
 @utility tombol-simpan {
-  @apply tombol bg-biru font-bold text-white shadow-md shadow-biru/40 ring-2 ring-blue-300 hover:bg-blue-800 dark:ring-blue-500/60;
+  @apply tombol bg-biru font-bold text-white shadow-md shadow-biru/30 ring-2 ring-biru/25 hover:bg-[#1553CC] dark:ring-blue-400/40;
 }
 @utility tombol-garis {
-  @apply tombol border border-slate-300 bg-white text-slate-700 hover:bg-slate-50
-    dark:border-slate-600 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800;
+  @apply tombol border border-slate-300/90 bg-white text-slate-700 shadow-tombol hover:border-slate-400/70 hover:bg-slate-50 hover:text-slate-900
+    dark:border-slate-600 dark:bg-transparent dark:text-slate-200 dark:shadow-none dark:hover:bg-slate-800;
 }
 @utility masukan {
   @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition
-    placeholder:text-slate-400 focus:border-biru focus:ring-4 focus:ring-biru/15
+    placeholder:text-slate-400 hover:border-slate-400 focus:border-biru focus:ring-4 focus:ring-biru/15
     dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100;
 }
 @utility label {

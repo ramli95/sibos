@@ -7,6 +7,7 @@ import { TAB_GAJI } from '@/config/gaji'
 import { useGaji } from '@/stores/gaji'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
+import TabHalaman from '@/components/TabHalaman.vue'
 import TabDaftar from './TabDaftar.vue'
 import TabDasar from './TabDasar.vue'
 import TabSkpg from './TabSkpg.vue'
@@ -40,14 +41,11 @@ const jumlahTab = (k) => (k === 'kgb' ? gaji.kgbH30.length : k === 'dasar' ? bel
       <button class="tombol-garis" :disabled="gaji.memuat" aria-label="Muat ulang" @click="gaji.segarkan()"><Ikon nama="RefreshCw" :ukuran="17" :class="['text-biru', gaji.memuat && 'animate-spin']" /></button>
     </div>
 
-    <div class="kartu flex gap-1 overflow-x-auto p-1.5 tanpa-penggulir" role="tablist" aria-label="Bagian gaji" data-tur="gaji-tab">
-      <button v-for="t in TAB_GAJI" :key="t.kunci" role="tab" :aria-selected="aktif === t.kunci"
-              :class="['relative flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition', aktif === t.kunci ? 'bg-[#E3A414] text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']"
-              @click="router.replace(`/gaji/${t.kunci}`)">
-        <Ikon :nama="t.ikon" :ukuran="17" :class="aktif === t.kunci ? 'text-white' : 'text-slate-400'" /> {{ t.judul }}
-        <span v-if="jumlahTab(t.kunci)" :class="['grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold', aktif === t.kunci ? 'bg-white text-[#B07F0B]' : 'bg-amber-500 text-white']">{{ jumlahTab(t.kunci) }}</span>
-      </button>
-    </div>
+    <TabHalaman :daftar="TAB_GAJI" :aktif="aktif" label="Bagian gaji" data-tur="gaji-tab" @pilih="(k) => router.replace(`/gaji/${k}`)">
+      <template #akhir="{ t, aktif: a }">
+        <span v-if="jumlahTab(t.kunci)" :class="['grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold', a ? 'bg-amber-500 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200']">{{ jumlahTab(t.kunci) }}</span>
+      </template>
+    </TabHalaman>
 
     <div v-if="gaji.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ gaji.galat }}</div>
     <div v-else-if="gaji.memuat && !gaji.pegawai.length" class="kartu flex items-center gap-3 p-8 text-sm text-slate-500"><Ikon nama="RefreshCw" class="animate-spin text-biru" /> Memuat data pegawai & gaji…</div>

@@ -2,6 +2,7 @@
 import { ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { MENU } from '@/config/menu'
+import { nada } from '@/config/nada'
 import { useAuth } from '@/stores/auth'
 import { useTampilan } from '@/stores/tampilan'
 import Ikon from './Ikon.vue'
@@ -19,6 +20,8 @@ const terbuka = ref({ RKAS: true, 'Belanja & Dokumen': true, Laporan: true, 'Bar
 const terlihat = (m) => auth.punyaPeran(...(m.peran || []))
 const aktif = (ke) => ke && route.path.startsWith(ke)
 const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
+// Grup yang berisi halaman aktif selalu terbuka
+watch(() => route.path, () => { for (const m of MENU) if (grupAktif(m)) terbuka.value[m.judul] = true }, { immediate: true })
 
 // Posisi gulir menu diingat (sidebar otomatis menciut/melebar, pindah halaman, laci HP dibuka ulang),
 // jadi menu tidak melompat kembali ke atas. Bila menu aktif tidak terlihat, digulir secukupnya ke sana.
@@ -43,7 +46,7 @@ watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
 </script>
 
 <template>
-  <nav class="flex h-full flex-col bg-navy text-blue-50 dark:bg-[#0F1E4D]" aria-label="Menu utama">
+  <nav class="flex h-full flex-col bg-gradient-to-b from-navy to-navy-tua text-blue-50 dark:from-[#12235A] dark:to-[#0C1840]" aria-label="Menu utama">
     <div :class="['flex items-center gap-3 pb-4 pt-5', props.ringkas ? 'justify-center px-2' : 'px-5']">
       <LogoSibos :ukuran="props.ringkas ? 40 : 42" transparan />
       <div v-if="!props.ringkas" class="min-w-0 flex-1 leading-tight">
@@ -62,9 +65,9 @@ watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
         <template v-if="terlihat(m)">
           <!-- Menu langsung -->
           <RouterLink v-if="m.ke" :to="m.ke" :data-menu-aktif="aktif(m.ke) ? 1 : null" @click="emit('pilih')" :title="props.ringkas ? m.judul : null"
-                      :class="['group flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition', props.ringkas ? 'justify-center px-0' : 'px-3',
-                               aktif(m.ke) ? 'bg-biru text-white shadow-lg shadow-black/20' : 'text-blue-50/85 hover:bg-white/10 hover:text-white']">
-            <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg', aktif(m.ke) ? 'bg-white/20 text-white' : ['bg-white/5', m.warna || 'text-blue-200']]">
+                      :class="['group relative flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition', props.ringkas ? 'justify-center px-0' : 'px-2.5',
+                               aktif(m.ke) ? ['bg-white/[0.13] font-semibold text-white', props.ringkas ? '' : 'before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-kuning'] : 'text-blue-50/80 hover:bg-white/[0.07] hover:text-white']">
+            <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg transition', aktif(m.ke) ? 'bg-white text-navy shadow-sm' : ['bg-white/[0.06]', nada(m.nada).sidebar]]">
               <Ikon :nama="m.ikon" :ukuran="17" />
             </span>
             <span v-if="!props.ringkas" class="truncate">{{ m.judul }}</span>
@@ -73,21 +76,21 @@ watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
           <!-- Grup dengan submenu -->
           <div v-else-if="m.anak">
             <button type="button" @click="terbuka[m.judul] = !terbuka[m.judul]" :aria-expanded="!!terbuka[m.judul]" :title="props.ringkas ? m.judul : null"
-                    :class="['flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition hover:bg-white/10 hover:text-white', props.ringkas ? 'justify-center px-0' : 'px-3',
-                             grupAktif(m) && props.ringkas ? 'bg-biru/60 text-white' : 'text-blue-50/85']">
-              <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5', m.warna || 'text-blue-200']"><Ikon :nama="m.ikon" :ukuran="17" /></span>
+                    :class="['flex w-full items-center gap-3 rounded-xl py-2 text-sm font-medium transition hover:bg-white/[0.07] hover:text-white', props.ringkas ? 'justify-center px-0' : 'px-2.5',
+                             grupAktif(m) ? (props.ringkas ? 'bg-white/[0.13] text-white' : 'font-semibold text-white') : 'text-blue-50/80']">
+              <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg transition', grupAktif(m) && props.ringkas ? 'bg-white text-navy' : ['bg-white/[0.06]', nada(m.nada).sidebar]]"><Ikon :nama="m.ikon" :ukuran="17" /></span>
               <template v-if="!props.ringkas">
                 <span class="flex-1 text-left">{{ m.judul }}</span>
-                <Ikon nama="ChevronDown" :ukuran="16" :class="['transition', terbuka[m.judul] ? 'rotate-180' : '']" />
+                <Ikon nama="ChevronDown" :ukuran="16" :class="['text-blue-200/60 transition', terbuka[m.judul] ? 'rotate-180' : '']" />
               </template>
             </button>
-            <div v-show="terbuka[m.judul] && !props.ringkas" class="ml-7 mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+            <div v-show="terbuka[m.judul] && !props.ringkas" class="mb-1.5 ml-[26px] mt-0.5 space-y-px border-l border-white/[0.12] pl-2.5">
               <template v-for="a in m.anak" :key="a.judul">
                 <template v-if="!terlihat(a)" />
                 <RouterLink v-else-if="a.ke" :to="a.ke" :data-menu-aktif="aktif(a.ke) ? 1 : null" @click="emit('pilih')"
-                            :class="['flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition',
-                                     aktif(a.ke) ? 'bg-biru font-semibold text-white' : 'text-blue-50/80 hover:bg-white/10 hover:text-white']">
-                  <Ikon :nama="a.ikon" :ukuran="15" /> {{ a.judul }}
+                            :class="['flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition',
+                                     aktif(a.ke) ? 'bg-white/[0.13] font-semibold text-white' : 'text-blue-50/70 hover:bg-white/[0.07] hover:text-white']">
+                  <Ikon :nama="a.ikon" :ukuran="15" :class="aktif(a.ke) ? 'text-kuning' : 'text-blue-200/70'" /> {{ a.judul }}
                 </RouterLink>
                 <div v-else class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-blue-50/40" :title="`Tersedia di Fase ${a.fase}`">
                   <Ikon :nama="a.ikon" :ukuran="15" /> <span class="flex-1">{{ a.judul }}</span>
