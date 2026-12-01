@@ -11,7 +11,7 @@ import { modePratinjau } from '@/services/supabase'
 import { muatUraian, JENIS_VERSI } from '@/services/rkas'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { muatSatu, simpanSatu } from '@/services/catatan'
-import { kunciUraian } from '@/utils/belanja'
+import { kunciUraian, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { rupiah, keIso, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
@@ -32,23 +32,23 @@ const memuat = ref(false)
 const hanyaBerubah = ref(true)
 const cetak = ref('') // 'surat' | 'matriks'
 
-const awalSurat = (jenis = 'pergeseran') => ({
-  jenis, tahun: props.tahun, nomor: '', tanggal: keIso(), kota: 'Makassar', sifat: 'Biasa', lampiran: '1 (satu) berkas',
-  perihal: `Permohonan Persetujuan ${jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran'} Anggaran BOS melalui Aplikasi ARKAS`,
-  tujuan: 'Kepala Dinas Pendidikan Kota Makassar', tempat_tujuan: 'Makassar', sapaan: 'Bapak/Ibu',
-  pembuka: `Sehubungan dengan pelaksanaan kegiatan dan pengelolaan Dana Bantuan Operasional Sekolah (BOS) Tahun Anggaran ${props.tahun}, kami bermaksud untuk melakukan ${jenis} anggaran melalui Aplikasi ARKAS.`,
-  alasan_singkat: `Adapun ${jenis} anggaran tersebut diperlukan karena adanya penyesuaian kebutuhan riil sekolah yang tidak sesuai dengan perencanaan awal, khususnya untuk mendukung kegiatan pembelajaran dan pemenuhan sarana prasarana yang lebih prioritas.`,
-  latar: `Dalam pelaksanaan program sekolah Tahun Anggaran ${props.tahun}, terdapat beberapa kegiatan yang realisasinya tidak sesuai dengan perencanaan awal pada RKAS. Di sisi lain, terdapat kebutuhan mendesak untuk menunjang proses pembelajaran, khususnya pengadaan sarana pembelajaran dan pemeliharaan ringan ruang kelas.`,
-  maksud: `Maksud ${jenis} anggaran ini adalah untuk menyesuaikan penggunaan dana BOS dengan kebutuhan aktual sekolah.`,
-  tujuan_telaah: `Tujuan ${jenis} anggaran ini adalah agar pelaksanaan kegiatan pembelajaran berjalan optimal dan sarana pendukung dapat terpenuhi.`,
-  alasan: [
-    'Terdapat efisiensi dan penyesuaian volume pada beberapa item, serta penundaan pengadaan yang belum menjadi prioritas.',
-    'Terdapat kebutuhan prioritas untuk menunjang pembelajaran.',
-    'Penyesuaian volume kegiatan (konsumsi, transportasi, dan honorarium) agar sesuai dengan kebutuhan riil pelaksanaan kegiatan sekolah, dengan tetap menjaga total pagu tidak berubah.',
-  ],
-  dampak: `${jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran'} anggaran ini tidak mengganggu kegiatan utama sekolah, justru mendukung peningkatan kenyamanan dan efektivitas proses pembelajaran.`,
-  penutup: `Demikian telaah ini dibuat sebagai bahan pertimbangan dalam rangka permohonan persetujuan ${jenis} anggaran BOS melalui Aplikasi ARKAS.`,
-})
+// Isian bawaan mengikuti surat final SMPN 19 (Juli 2026); semua dapat diubah
+const awalSurat = (jenis = 'pergeseran') => {
+  const K = jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran'
+  return {
+    jenis, tahun: props.tahun, nomor: '', tanggal: keIso(), kota: 'Makassar', sifat: 'Penting', lampiran: '1 (satu) berkas',
+    perihal: `Permohonan Persetujuan ${K} Anggaran BOS melalui Aplikasi ARKAS`,
+    tujuan: 'Kepala Dinas Pendidikan Kota Makassar', tempat_tujuan: 'Makassar', sapaan: 'Bapak/Ibu', mode_rekap: 'snp', kelompok: 'snp',
+    pembuka: `Sehubungan dengan pelaksanaan kegiatan dan pengelolaan Dana Bantuan Operasional Sekolah (BOS) Reguler Tahun Anggaran ${props.tahun} pada UPT SPF SMP Negeri 19 Makassar, dengan ini kami bermaksud mengajukan permohonan persetujuan ${jenis} anggaran melalui Aplikasi ARKAS.`,
+    alasan_singkat: `${K} anggaran tersebut diperlukan sebagai penyesuaian terhadap kebutuhan riil sekolah yang tidak sepenuhnya sesuai dengan perencanaan awal pada RKAS, khususnya untuk mendukung kegiatan pembelajaran, penguatan layanan kesiswaan, serta pemenuhan sarana dan bahan pendukung yang lebih prioritas.`,
+    latar: `Dalam pelaksanaan program sekolah Tahun Anggaran ${props.tahun}, terdapat sejumlah kegiatan yang kebutuhan riilnya tidak sesuai dengan perencanaan awal pada RKAS. Di sisi lain, terdapat kebutuhan yang perlu diakomodasi untuk menunjang proses pembelajaran dan layanan sekolah.`,
+    maksud: `Maksud ${jenis} anggaran ini adalah untuk menyesuaikan penggunaan dana BOS dengan kebutuhan aktual sekolah tanpa mengubah total pagu.`,
+    tujuan_telaah: 'Tujuannya adalah agar pelaksanaan kegiatan pembelajaran berjalan optimal dan sarana serta layanan pendukung dapat terpenuhi secara tepat guna.',
+    alasan: [],
+    dampak: `${K} anggaran ini tidak menambah atau mengurangi total pagu BOS Reguler dan tidak mengganggu kegiatan utama sekolah. Sebaliknya, ${jenis} ini mendukung peningkatan efektivitas proses pembelajaran serta kualitas layanan dan sarana pendukung sekolah.`,
+    penutup: `Demikian telaah ini dibuat sebagai bahan pertimbangan dalam rangka permohonan persetujuan ${jenis} anggaran BOS melalui Aplikasi ARKAS. Atas perhatian dan persetujuan yang diberikan, kami ucapkan terima kasih.`,
+  }
+}
 const u = reactive(awalSurat())
 const kunciSimpan = computed(() => `usulan_rkas_${idSesudah.value || props.tahun}`)
 
@@ -68,6 +68,7 @@ watch([idSebelum, idSesudah], async () => {
     const v = rkas.daftarVersi.find((x) => x.id === idSesudah.value)
     const simpan = await muatSatu('sekolah', kunciSimpan.value).catch(() => null)
     Object.assign(u, awalSurat(v?.jenis === 'perubahan' ? 'perubahan' : 'pergeseran'), simpan || {})
+    if (!u.alasan?.length) susunAlasan()
   } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 })
 function gantiJenis(j) { const isi = awalSurat(j); Object.assign(u, { jenis: j, perihal: isi.perihal, pembuka: isi.pembuka, alasan_singkat: isi.alasan_singkat, maksud: isi.maksud, tujuan_telaah: isi.tujuan_telaah, dampak: isi.dampak, penutup: isi.penutup }) }
@@ -84,12 +85,27 @@ const baris = computed(() => {
   }
   a.value.forEach((x) => hasil.push({ a: x, b: ambil(x) }))
   sisaB.forEach((y) => hasil.push({ a: null, b: y }))
-  const kode = (x) => { const u0 = x.a || x.b; return `${String(u0.kode_rekening || '').split('.').slice(0, 5).join('.')}.${u0.kode_kegiatan}.` }
-  return hasil.map((x) => ({ ...x, kode: kode(x) }))
+  // Kode rekening matriks: 5 segmen rekening + kode kegiatan + segmen akhir rekening (mis. 5.1.02.01.01.03.03.06.0012)
+  const kode = (x) => { const u0 = x.a || x.b; const p = String(u0.kode_rekening || '').split('.'); return [...p.slice(0, 5), u0.kode_kegiatan, ...p.slice(5)].filter(Boolean).join('.') }
+  return hasil.map((x) => ({ ...x, kode: kode(x), keg: (x.a || x.b).kode_kegiatan }))
     .filter((x) => !hanyaBerubah.value || !x.a || !x.b || x.a.jumlah !== x.b.jumlah || x.a.volume !== x.b.volume || x.a.harga !== x.b.harga || x.a.uraian !== x.b.uraian)
     .sort((p, q) => p.kode.localeCompare(q.kode, 'id', { numeric: true }))
 })
-// Ringkasan per SNP
+// Rekap per SNP atau per komponen (untuk telaah)
+const rekap = computed(() => {
+  const idx = u.mode_rekap === 'komponen' ? 1 : 0
+  const per = (arr) => { const m = {}; arr.forEach((x) => { const k = String(String(x.kode_kegiatan || '').split('.')[idx] || '').padStart(2, '0'); m[k] = (m[k] || 0) + (x.jumlah || 0) }); return m }
+  const pa = per(a.value), pb = per(b.value)
+  const NAMA = idx ? NAMA_KOMPONEN : NAMA_SNP
+  return [...new Set([...Object.keys(pa), ...Object.keys(pb)])].sort().filter((k) => pa[k] || pb[k]).map((k) => ({ kode: k, nama: NAMA[k] || k, sebelum: pa[k] || 0, sesudah: pb[k] || 0 }))
+})
+function susunAlasan() {
+  const Kata = u.jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran'
+  const rp = (n) => `Rp${rupiah(Math.abs(n), { tanpaRp: true })},00`
+  u.alasan = rekap.value.filter((x) => x.sesudah !== x.sebelum).map((x) => { const d = x.sesudah - x.sebelum; return `${d > 0 ? 'Penambahan' : 'Pengurangan'} pada ${x.nama} (${d > 0 ? '+' : '−'}${rp(d)}) untuk …` })
+  if (!u.alasan.length) u.alasan = [`${Kata} tidak mengubah total per ${u.mode_rekap === 'komponen' ? 'komponen' : 'standar'}.`]
+}
+// Ringkasan per SNP (tampilan layar)
 const snp = computed(() => {
   const per = (arr) => { const m = {}; arr.forEach((x) => { const s = String(x.kode_kegiatan || '').split('.')[0]; m[s] = (m[s] || 0) + (x.jumlah || 0) }); return m }
   const pa = per(a.value), pb = per(b.value)
@@ -164,22 +180,29 @@ async function excel() {
       <div>
         <p class="label">D. Alasan (butir)</p>
         <div v-for="(x, i) in u.alasan" :key="i" class="mb-1.5 flex gap-2"><span class="w-5 pt-2 text-right text-xs text-slate-500">{{ i + 1 }}.</span><textarea v-model="u.alasan[i]" rows="2" class="masukan flex-1 text-sm" /><button class="tombol px-2 text-rose-600" aria-label="Hapus alasan" @click="u.alasan.splice(i, 1)"><Ikon nama="X" :ukuran="15" /></button></div>
-        <button class="tombol-garis px-3 py-1.5 text-xs" @click="u.alasan.push('')"><Ikon nama="Plus" :ukuran="14" /> Alasan</button>
+        <div class="flex flex-wrap gap-2"><button class="tombol-garis px-3 py-1.5 text-xs" @click="u.alasan.push('')"><Ikon nama="Plus" :ukuran="14" /> Alasan</button>
+          <button class="tombol-garis px-3 py-1.5 text-xs" @click="susunAlasan"><Ikon nama="Sparkles" :ukuran="14" class="text-[#E3A414]" /> Susun dari angka (lengkapi "untuk …")</button></div>
       </div>
-      <label class="flex items-center gap-2 text-sm"><input v-model="hanyaBerubah" type="checkbox" class="h-4 w-4 accent-biru" /> Matriks hanya memuat uraian yang berubah</label>
+      <div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2 dark:bg-slate-800/50">
+        <div><span class="label">Rincian di telaah (bagian C)</span>
+          <div class="flex gap-1.5"><button v-for="[k, l] in [['snp', 'Per SNP'], ['komponen', 'Per komponen']]" :key="k" type="button" :class="['flex-1 rounded-lg border px-2 py-1.5 text-sm font-semibold', u.mode_rekap === k ? (k === 'snp' ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700') : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']" @click="u.mode_rekap = k">{{ l }}</button></div></div>
+        <div><span class="label">Pengelompokan matriks</span>
+          <div class="flex gap-1.5"><button v-for="[k, l] in [['snp', 'SNP'], ['komponen', 'Komponen'], ['keduanya', 'Keduanya']]" :key="k" type="button" :class="['flex-1 rounded-lg border px-2 py-1.5 text-sm font-semibold', (u.kelompok || 'snp') === k ? 'border-biru bg-blue-50 text-biru' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']" @click="u.kelompok = k">{{ l }}</button></div></div>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="hanyaBerubah" type="checkbox" class="h-4 w-4 accent-biru" /> Matriks hanya memuat uraian yang berubah</label>
+      </div>
     </section>
 
     <div class="bilah-melayang sticky bottom-20 z-10 flex flex-wrap items-center justify-end gap-2 p-3 lg:bottom-4">
-      <button class="tombol-garis bg-white dark:bg-slate-900" :disabled="!snp.length" @click="cetak = 'surat'"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview surat &amp; telaah</button>
+      <button class="tombol-garis bg-white dark:bg-slate-900" :disabled="!rekap.length" @click="cetak = 'surat'"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview surat &amp; telaah</button>
       <button class="tombol-garis bg-white dark:bg-slate-900" :disabled="!baris.length" @click="cetak = 'matriks'"><Ikon nama="ScanEye" :ukuran="17" class="text-[#22A08D]" /> Preview matriks</button>
       <button v-if="auth.isAdmin" class="tombol-simpan" @click="simpan"><Ikon nama="Save" :ukuran="17" /> Simpan</button>
     </div>
 
     <CetakSurat v-if="cetak === 'surat'" :judul="`Surat Permohonan ${u.jenis} RKAS TA ${u.tahun}`" @tutup="cetak = ''">
-      <template #default="{ profil }"><DokUsulanPerubahan :profil="profil" :u="u" :snp="snp" :kepsek="ttd.kepsek" /></template>
+      <template #default="{ profil }"><DokUsulanPerubahan :profil="profil" :u="u" :rekap="rekap" :mode-rekap="u.mode_rekap" :jumlah-baris="baris.length" :kepsek="ttd.kepsek" /></template>
     </CetakSurat>
     <CetakSurat v-if="cetak === 'matriks'" :judul="`Matriks ${u.jenis} RKAS BOSP TA ${u.tahun}`" orientasi="landscape" excel @excel="excel" @tutup="cetak = ''">
-      <template #default="{ profil }"><DokMatriksPerubahan :profil="profil" :baris="baris" :u="u" :ttd="ttd" /></template>
+      <template #default="{ profil }"><DokMatriksPerubahan :profil="profil" :baris="baris" :u="u" :kelompok="u.kelompok || 'snp'" :nama-kegiatan="(k) => rkas.nama.kegiatan(k)" :ttd="ttd" /></template>
     </CetakSurat>
   </div>
 </template>

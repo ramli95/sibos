@@ -98,7 +98,7 @@ const besar = (n) => { const i = String(n).indexOf(','); return i > 0 ? n.slice(
 
 <style scoped>
 /* Penanda daftar (preflight Tailwind menghapusnya) */
-ol { list-style: decimal; } ol[type='a'] { list-style: lower-alpha; } ol[type='A'] { list-style: upper-alpha; }
+ol { list-style: decimal; } ol[type='a' s] { list-style: lower-alpha; }
 ol > li { display: list-item; }
 .sk { color: #000; text-align: justify; }
 .tengah { text-align: center; } .tebal { font-weight: bold; }

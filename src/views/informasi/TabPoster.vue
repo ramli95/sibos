@@ -19,6 +19,8 @@ const { kas, r, tanggal, kepsek, bendahara } = pakaiInformasi(() => props.period
 const kontak = ref('')
 const pakaiQr = ref(true)
 const semuaKomponen = ref(false)
+const mode = ref('komponen')
+const daftar = computed(() => (mode.value === 'snp' ? r.value.snp : r.value.komponen).filter((x) => x.anggaran || x.realisasi))
 const terbit = ref(null)
 const cetak = ref(false)
 onMounted(async () => {
@@ -51,7 +53,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
           </div>
         </div>
         <ul class="space-y-2 px-4 pb-4">
-          <li v-for="g in r.komponen.filter((x) => x.anggaran || x.realisasi)" :key="g.kode" class="text-xs">
+          <li v-for="g in daftar" :key="g.kode" class="text-xs">
             <div class="flex items-center gap-2">
               <span class="grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" :style="{ background: g.warna }">{{ g.huruf }}</span>
               <span class="flex-1 truncate">{{ g.nama }}</span><span class="angka text-slate-500">{{ persen(g.persen, 0) }}</span>
@@ -77,7 +79,16 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
           <span>Sertakan QR ke halaman publik
             <span class="block text-xs text-slate-500">{{ terbit ? `Diterbitkan ${tanggalPanjang(terbit.diterbitkan)}` : 'Belum diterbitkan — buka tab Tautan Publik.' }}</span></span>
         </label>
-        <label class="flex items-center gap-3 text-sm"><input v-model="semuaKomponen" type="checkbox" class="h-4 w-4 accent-[#1A62E8]" /> Tampilkan 12 komponen (termasuk yang kosong)</label>
+        <div>
+          <p class="label">Kelompokkan rencana & realisasi per</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button v-for="[k, l, ik, w] in [['komponen', 'Komponen', 'Grid3x3', 'bg-[#d5ffd5] border-[#22A08D] text-[#167A6B]'], ['snp', 'SNP', 'Layers', 'bg-[#ffd7d7] border-rose-400 text-rose-700']]" :key="k"
+                    :class="['flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-semibold', mode === k ? w : 'border-slate-200 text-slate-500 dark:border-slate-700']" @click="mode = k">
+              <Ikon :nama="ik" :ukuran="16" /> {{ l }}
+            </button>
+          </div>
+        </div>
+        <label class="flex items-center gap-3 text-sm"><input v-model="semuaKomponen" type="checkbox" class="h-4 w-4 accent-[#1A62E8]" /> Tampilkan {{ mode === 'snp' ? '8 SNP' : '12 komponen' }} (termasuk yang kosong)</label>
         <div class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
           Dana tersedia <b class="angka">{{ rupiah(r.danaTersedia) }}</b> · digunakan <b class="angka">{{ rupiah(r.realisasi) }}</b> ({{ persen(r.persen, 1) }}).
           Penerimaan diambil dari Buku Kas (penerimaan dana & saldo awal); realisasi dari belanja Lunas.
@@ -88,7 +99,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
 
     <CetakSurat v-if="cetak" :judul="`Papan Informasi Dana BOSP ${r.periode.judul} ${kas.tahun}`" @tutup="cetak = false">
       <template #default="{ profil }">
-        <DokPoster :profil="profil" :r="r" :tahun="kas.tahun" :tanggal="tanggal" :kepsek="kepsek" :bendahara="bendahara" :kontak="kontak" :tautan="tautan" :semua-komponen="semuaKomponen" />
+        <DokPoster :profil="profil" :r="r" :tahun="kas.tahun" :tanggal="tanggal" :kepsek="kepsek" :bendahara="bendahara" :kontak="kontak" :tautan="tautan" :semua-komponen="semuaKomponen" :mode="mode" />
       </template>
     </CetakSurat>
   </div>

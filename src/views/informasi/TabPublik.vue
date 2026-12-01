@@ -16,18 +16,22 @@ const notif = useNotifikasi()
 const { kas, r, profil, kepsek } = pakaiInformasi(() => props.periode)
 const terbit = ref(null)
 const kontak = ref('')
+const mode = ref('komponen')
+const tampilMatriks = ref(true)
 const sibuk = ref(false)
 const qr = ref('')
 const url = URL_PUBLIK()
 onMounted(async () => {
   const [pub, inf] = await Promise.all([muatPublik().catch(() => null), muatSatu('sekolah', 'informasi').catch(() => null)])
   terbit.value = pub; kontak.value = inf?.kontak || ''
+  if (pub?.mode) mode.value = pub.mode
+  if (pub && pub.tampil_matriks === false) tampilMatriks.value = false
 })
 watchEffect(async () => { qr.value = await QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: 'M' }) })
-const calon = computed(() => dataPublik({ r: r.value, tahun: kas.tahun, profil: profil.value, kepsek: kepsek.value, kontak: kontak.value }))
+const calon = computed(() => dataPublik({ r: r.value, tahun: kas.tahun, profil: profil.value, kepsek: kepsek.value, kontak: kontak.value, mode: mode.value, tampilMatriks: tampilMatriks.value }))
 
 async function terbitkan() {
-  if (!(await konfirmasi(`Terbitkan ringkasan ${calon.value.judul_periode} TA ${kas.tahun} ke halaman publik?\n\nYang tampil hanya angka ringkasan (penerimaan, realisasi per komponen, sisa). Tanpa nama penerima, rekening, atau rincian transaksi.`))) return
+  if (!(await konfirmasi(`Terbitkan ringkasan ${calon.value.judul_periode} TA ${kas.tahun} ke halaman publik?\n\nYang tampil hanya angka ringkasan (penerimaan, realisasi per SNP/komponen, sisa). Tanpa nama penerima, rekening, atau rincian transaksi.`))) return
   sibuk.value = true
   try { terbit.value = await terbitkanPublik(calon.value); notif.kabari('Halaman publik diperbarui.') } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = false }
 }
@@ -57,7 +61,15 @@ function unduhQr() { const a = document.createElement('a'); a.href = qr.value; a
           <div class="rounded-lg bg-teal-50 p-2 dark:bg-teal-950/30"><p class="text-slate-500">Digunakan</p><p class="angka font-bold text-[#167A6B] dark:text-teal-300">{{ rupiah(calon.realisasi) }}</p></div>
           <div class="rounded-lg bg-amber-50 p-2 dark:bg-amber-950/30"><p class="text-slate-500">Sisa</p><p class="angka font-bold text-[#9A6B00] dark:text-amber-300">{{ rupiah(calon.sisa) }}</p></div>
         </div>
-        <p class="mt-2 text-xs text-slate-500">{{ calon.komponen.length }} komponen · capaian {{ persen(r.persen, 1) }}. Tanpa nama penerima, rekening, NIP, atau rincian transaksi.</p>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button v-for="[k, l, ik, w] in [['komponen', 'Tampilan awal: Komponen', 'Grid3x3', 'bg-[#d5ffd5] border-[#22A08D] text-[#167A6B]'], ['snp', 'Tampilan awal: SNP', 'Layers', 'bg-[#ffd7d7] border-rose-400 text-rose-700']]" :key="k"
+                  :class="['flex items-center justify-center gap-2 rounded-xl border-2 px-2 py-2 text-xs font-semibold', mode === k ? w : 'border-slate-200 text-slate-500 dark:border-slate-700']" @click="mode = k">
+            <Ikon :nama="ik" :ukuran="15" /> {{ l }}
+          </button>
+        </div>
+        <label class="mt-2 flex items-start gap-2 text-xs"><input v-model="tampilMatriks" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#1A62E8]" />
+          <span>Tampilkan matriks rencana & realisasi setahun (Tahap I, Tahap II, Setahun) TA {{ kas.tahun }}</span></label>
+        <p class="mt-2 text-xs text-slate-500">{{ calon.snp.length }} SNP · {{ calon.komponen.length }} komponen · capaian {{ persen(r.persen, 1) }}. Tanpa nama penerima, rekening, NIP, atau rincian transaksi.</p>
       </div>
 
       <div class="flex flex-wrap gap-2">

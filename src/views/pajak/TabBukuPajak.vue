@@ -11,7 +11,10 @@ import GridStat from '@/components/GridStat.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPajakArkas from '@/components/cetak/DokPajakArkas.vue'
-import DokPajakSimakda from '@/components/cetak/DokPajakSimakda.vue'
+import DokSimakda from '@/components/cetak/DokSimakda.vue'
+import { bukuPajakSimakda, KODE_PAJAK_SIMAKDA } from '@/utils/simakda'
+import { muatReferensi } from '@/services/referensi'
+import { useBelanja } from '@/stores/belanja'
 import { rentangPeriode, kejadianPajak } from '@/utils/bku'
 import { useRkas } from '@/stores/rkas'
 import { useAuth } from '@/stores/auth'
@@ -32,11 +35,19 @@ const judulArkas = computed(() => (resmi.jenis === 'bulan' ? `BULAN : ${BLN[resm
 const judulSimakda = computed(() => (resmi.jenis === 'bulan' ? `PERIODE : ${BLN[resmi.bulan]}` : `PERIODE : ${tglBesar(rentang.value.dari)} S.D. ${tglBesar(rentang.value.sampai)}`))
 const sumberDana = computed(() => `BOSP Reguler${rkas.versiBerlaku?.jenis && rkas.versiBerlaku.jenis !== 'murni' ? ' ' + (rkas.versiBerlaku.jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran') : ''}`)
 const cetakResmi = ref('') // 'arkas' | 'simakda'
-const KODE_AWAL = { PPN: '2110402', 'PPh 21': '', 'PPh 22': '', 'PPh 23': '2110314', 'PPh 4(2)': '' }
-const kodeAkun = reactive({ ...KODE_AWAL })
-const bukaKode = ref(false)
-onMounted(async () => { rkas.muat().catch(() => {}); const x = await muatSatu('sekolah', 'kode_pajak_simakda').catch(() => null); if (x?.kode) Object.assign(kodeAkun, x.kode) })
-async function simpanKode() { try { await simpanSatu('sekolah', 'kode_pajak_simakda', { kode: { ...kodeAkun } }, 'Mengubah kode akun pajak SIMAKDA'); notif.kabari('Kode akun pajak SIMAKDA disimpan.'); bukaKode.value = false } catch (e) { notif.kabari(e.message, 'galat') } }
+// Format SIMAKDA memakai susunan yang sama dengan Laporan → Format SIMAKDA (mengikuti cetakan SIMAKDA asli).
+// Kode akun pajak dari Referensi Juknis → Kode Pajak (kolom Kode SIMAKDA).
+const belanjaStore = useBelanja()
+const kodePajak = ref({ ...KODE_PAJAK_SIMAKDA })
+onMounted(async () => {
+  rkas.muat().catch(() => {})
+  try {
+    const r = await muatReferensi('pajak')
+    const peta = { PPN: 'PPN', PPh21: 'PPh 21', PPh22: 'PPh 22', PPh23: 'PPh 23', 'PPh4(2)': 'PPh 4(2)' }
+    r.butir.forEach((b) => { if (peta[b.kode] && b.kode_simakda) kodePajak.value[peta[b.kode]] = b.kode_simakda })
+  } catch { /* pakai bawaan */ }
+})
+const dataSimakda = computed(() => bukuPajakSimakda({ baris: kas.baris, belanja: belanjaStore.daftar, kewajiban: kas.kewajiban, setoran: kas.setoran, kodePajak: kodePajak.value }, rentang.value.dari, rentang.value.sampai))
 const notif = useNotifikasi()
 const bulan = ref('')
 const mitra = ref(false)
@@ -104,11 +115,7 @@ async function excel() {
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#22A08D] text-white"><Ikon nama="BookOpenText" :ukuran="19" /></span>
           <span class="min-w-0 flex-1"><b class="block">Format SIMAKDA</b><span class="text-xs text-slate-500">F4 tegak · terima/setor per transaksi dengan kode akun</span></span><Ikon nama="ScanEye" :ukuran="18" class="text-[#22A08D]" /></button>
       </div>
-      <button type="button" class="text-xs font-semibold text-biru hover:underline" @click="bukaKode = !bukaKode"><Ikon nama="Hash" :ukuran="13" class="inline" /> Kode akun pajak SIMAKDA</button>
-      <div v-if="bukaKode" class="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-5 dark:bg-slate-800/50">
-        <label v-for="(v, j) in kodeAkun" :key="j" class="text-xs text-slate-500">{{ j }}<input v-model="kodeAkun[j]" class="masukan kode py-1.5" placeholder="mis. 2110402" /></label>
-        <button v-if="auth.isAdmin" class="tombol-simpan py-1.5 text-sm sm:col-span-5 sm:justify-self-end" @click="simpanKode"><Ikon nama="Save" :ukuran="15" /> Simpan kode</button>
-      </div>
+      <p class="text-xs text-slate-500">Kode akun pajak SIMAKDA (2110402 PPn, 2110314 PPh 23, …) diatur di <RouterLink to="/referensi" class="font-semibold text-biru">Referensi Juknis → Kode Pajak</RouterLink>.</p>
     </section>
 
     <div class="kartu overflow-hidden">
@@ -144,8 +151,8 @@ async function excel() {
         :sumber-dana="sumberDana" :ks="pejabat('kepala_sekolah', rentang.sampai)" :bendahara="pejabat('bendahara_bosp', rentang.sampai)" /></template>
     </CetakSurat>
     <CetakSurat v-if="cetakResmi === 'simakda'" :judul="`Buku Pembantu Pajak (SIMAKDA) ${judulSimakda}`" @tutup="cetakResmi = ''">
-      <template #default="{ profil, pejabat }"><DokPajakSimakda :profil="profil" :data="dataResmi" :judul-periode="judulSimakda" :tahun="kas.tahun" :sampai="rentang.sampai" :kode="kodeAkun"
-        :ks="pejabat('kepala_sekolah', rentang.sampai)" :bendahara="pejabat('bendahara_bosp', rentang.sampai)" /></template>
+      <template #default="{ profil, pejabat }"><DokSimakda jenis="pajak" :d="dataSimakda" :profil="profil" :dari="rentang.dari" :sampai="rentang.sampai" :tahun="kas.tahun" :tanggal="rentang.sampai"
+        :kepsek="pejabat('kepala_sekolah', rentang.sampai)" :bendahara="pejabat('bendahara_bosp', rentang.sampai)" /></template>
     </CetakSurat>
     <CetakBuku v-if="cetak" judul="Buku Pembantu Pajak" :subjudul="periode" :kolom="kolomCetak" :baris="baris" :tanggal="tglAkhir" excel kecil
                :ringkasan="[['Saldo awal', saldoAwal], ['Jumlah penerimaan', jml('terima')], ['Jumlah penyetoran', jml('setor')], ['Saldo akhir (pajak belum disetor)', saldoAkhir]]"

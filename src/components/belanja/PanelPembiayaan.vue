@@ -58,7 +58,7 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
           <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', f.cara_pajak === 'titip' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
             <input v-model="f.cara_pajak" type="radio" value="titip" class="sr-only" />
             <b class="flex items-center gap-1.5"><Ikon nama="HandCoins" :ukuran="14" class="text-violet-600" /> Dibayar penuh, pajak dititip</b>
-            <span class="text-xs text-slate-500">Rekanan/penanggung jawab menyetor pajaknya tunai ke Bendahara; e-billing dibayar lewat mobile banking/Kantor Pos.</span>
+            <span class="text-xs text-slate-500">Rekanan/penanggung jawab menyerahkan uang pajaknya ke Bendahara untuk dibayarkan lewat e-billing (mobile banking/Kantor Pos). Tidak masuk kas sekolah.</span>
           </label>
         </div>
       </div>

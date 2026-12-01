@@ -102,6 +102,14 @@ export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran 
       .baris.push({ label: LABEL_KAS[r.jenis] || r.uraian, masuk: Math.max(0, efek(r)), keluar: Math.max(0, -efek(r)), bank: r.bank, tunai: r.tunai, pindah: r.jenis === 'tarik_tunai' || r.jenis === 'setor_tunai' })
   })
 
+  // Pajak dititip rekanan: tidak lewat kas sekolah (bank/tunai 0) tetapi tetap tercatat terima-setor di buku pajak
+  kewajiban.filter((p) => viaRekening(p) && p.cara_pajak === 'titip').forEach((p) => {
+    const b = bel.get(p.id_belanja)
+    const g = ambil(`b|${p.id_belanja}`, { tanggal: p.tgl_pungut, bnu: Object.values(b?.bnu || {})[0] || '', judul: b?.uraian_pembayaran || b?.nama_pekerjaan || p.uraian, jenis: 'belanja', id_belanja: p.id_belanja })
+    const a = akunPajak(p, b, kodePajak)
+    g.baris.push({ label: `Terima ${a.label}`, kodePajak: a.kode, labelPajak: a.label, pajak: 'terima', jenisPajak: p.jenis, masuk: p.nilai, keluar: 0, bank: 0, tunai: 0 })
+  })
+
   // Setoran pajak per belanja
   kewajiban.filter((p) => viaRekening(p) && p.id_setoran).forEach((p) => {
     const s = st.get(p.id_setoran)
@@ -110,7 +118,8 @@ export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran 
     const g = ambil(`s|${s.id}|${p.id_belanja}`, { tanggal: s.tanggal, bnu: s.bnu_jenis?.[p.jenis] || s.bnu || '', judul: `Setor Pajak ${b?.uraian_pembayaran || b?.nama_pekerjaan || p.uraian}`, jenis: 'setor', ntpn: s.ntpn || '' })
     const a = akunPajak(p, b, kodePajak)
     const tunai = s.dari === 'tunai'
-    g.baris.push({ label: `Setor ${a.label}`, kodePajak: a.kode, labelPajak: a.label, pajak: 'setor', jenisPajak: p.jenis, masuk: 0, keluar: p.nilai, bank: tunai ? 0 : -p.nilai, tunai: tunai ? -p.nilai : 0 })
+    const perantara = s.dari === 'titip' || p.cara_pajak === 'titip'
+    g.baris.push({ label: `Setor ${a.label}`, kodePajak: a.kode, labelPajak: a.label, pajak: 'setor', jenisPajak: p.jenis, masuk: 0, keluar: p.nilai, bank: perantara || tunai ? 0 : -p.nilai, tunai: !perantara && tunai ? -p.nilai : 0 })
   })
 
   grup.forEach((g) => g.baris.forEach((l) => { if (l.item?.length) l.label = `${l.label} / ${l.item.join(', ')}` }))

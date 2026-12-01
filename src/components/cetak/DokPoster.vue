@@ -18,12 +18,14 @@ const props = defineProps({
   kontak: { type: String, default: '' },
   tautan: { type: String, default: '' },      // halaman publik (QR)
   semuaKomponen: Boolean,                      // tampilkan komponen tanpa anggaran
+  mode: { type: String, default: 'komponen' }, // 'komponen' | 'snp'
 })
 
 const qr = ref('')
 watchEffect(async () => { qr.value = props.tautan ? await QRCode.toDataURL(props.tautan, { margin: 0, width: 240, errorCorrectionLevel: 'M' }) : '' })
 
-const baris = computed(() => props.r.komponen.filter((g) => props.semuaKomponen || g.anggaran || g.realisasi))
+const snp = computed(() => props.mode === 'snp')
+const baris = computed(() => (snp.value ? props.r.snp || [] : props.r.komponen).filter((g) => props.semuaKomponen || g.anggaran || g.realisasi))
 const rp = (n) => rupiah(n, { tanpaRp: true })
 const lebar = (g) => `${Math.max(0, Math.min(100, g.persen))}%`
 const persen = (n) => `${(Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
@@ -69,10 +71,10 @@ const totalKat = computed(() => KATEGORI.reduce((s, [k]) => s + (props.r.kategor
     <p class="terbilang">Dana digunakan: <i>{{ terbilang(props.r.realisasi) }}</i></p>
 
     <!-- Per komponen -->
-    <div class="judul-bagian">RENCANA DAN REALISASI PER KOMPONEN PENGGUNAAN DANA</div>
+    <div class="judul-bagian">RENCANA DAN REALISASI PER {{ snp ? 'STANDAR NASIONAL PENDIDIKAN (SNP)' : 'KOMPONEN PENGGUNAAN DANA' }}</div>
     <table class="tabel">
       <thead>
-        <tr><th style="width: 0.9cm">No</th><th>Komponen</th><th style="width: 3.2cm">Rencana {{ props.r.periode.judul }}</th><th style="width: 3.2cm">Realisasi</th><th style="width: 3.6cm">Capaian</th></tr>
+        <tr><th style="width: 0.9cm">No</th><th>{{ snp ? 'Standar Nasional Pendidikan' : 'Komponen' }}</th><th style="width: 3.2cm">Rencana {{ props.r.periode.judul }}</th><th style="width: 3.2cm">Realisasi</th><th style="width: 3.6cm">Capaian</th></tr>
       </thead>
       <tbody>
         <tr v-for="g in baris" :key="g.kode">

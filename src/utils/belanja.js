@@ -84,8 +84,8 @@ export const namaSumberDana = (kode) => NAMA_SUMBER[kode || SUMBER_DANA_AWAL] ||
 /** Teks sumber dana lengkap untuk sampul/kwitansi: "Dana BOSP Reguler Tahap 1 Tahun 2026" */
 export const teksSumberDana = (b) => `Dana ${namaSumberDana(b.sumber_dana)} Tahap ${tahapTransaksi(b)} Tahun ${b.tahun || String(b.tgl_lunas || b.tgl_pesanan || '').slice(0, 4)}`
 /* SNP & komponen BOSP untuk sampul/kwitansi (arahan Dinas): tanpa awalan angka/huruf */
-const NAMA_SNP = { '01': 'Standar Kompetensi Lulusan', '02': 'Standar Isi', '03': 'Standar Proses', '04': 'Standar Pendidik dan Tenaga Kependidikan', '05': 'Standar Sarana dan Prasarana', '06': 'Standar Pengelolaan', '07': 'Standar Pembiayaan', '08': 'Standar Penilaian Pendidikan' }
-const NAMA_KOMPONEN = {
+export const NAMA_SNP = { '01': 'Standar Kompetensi Lulusan', '02': 'Standar Isi', '03': 'Standar Proses', '04': 'Standar Pendidik dan Tenaga Kependidikan', '05': 'Standar Sarana dan Prasarana', '06': 'Standar Pengelolaan', '07': 'Standar Pembiayaan', '08': 'Standar Penilaian Pendidikan' }
+export const NAMA_KOMPONEN = {
   '01': 'Penerimaan Murid Baru', '02': 'Pengembangan Perpustakaan', '03': 'Pelaksanaan Kegiatan Pembelajaran dan Ekstrakurikuler', '04': 'Pelaksanaan Kegiatan Asesmen dan Evaluasi Pembelajaran',
   '05': 'Pelaksanaan Administrasi Kegiatan Sekolah', '06': 'Pengembangan Profesi Guru dan Tenaga Kependidikan', '07': 'Pembiayaan Langganan Daya dan Jasa', '08': 'Pemeliharaan Sarana dan Prasarana Sekolah',
   '09': 'Penyediaan Alat Multimedia Pembelajaran', '10': 'Penyelenggaraan Kegiatan Peningkatan Kompetensi Keahlian', '11': 'Penyelenggaraan Kegiatan Keterserapan Lulusan', '12': 'Pembayaran Honor',

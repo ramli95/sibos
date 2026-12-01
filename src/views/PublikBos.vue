@@ -10,8 +10,9 @@ import LogoSibos from '@/components/LogoSibos.vue'
 const d = ref(null)
 const memuat = ref(true)
 const galat = ref('')
+const mode = ref('komponen')
 onMounted(async () => {
-  try { d.value = await muatPublik() } catch (e) { galat.value = e.message } finally { memuat.value = false }
+  try { d.value = await muatPublik(); if (d.value?.mode && d.value.snp) mode.value = d.value.mode } catch (e) { galat.value = e.message } finally { memuat.value = false }
 })
 const kartu = computed(() => (d.value ? [
   { l: 'Dana tersedia', n: d.value.dana_tersedia, ikon: 'PiggyBank', w: 'from-[#1A62E8] to-[#1E3A8A]' },
@@ -20,6 +21,11 @@ const kartu = computed(() => (d.value ? [
 ] : []))
 const capaian = computed(() => (d.value?.dana_tersedia ? (d.value.realisasi / d.value.dana_tersedia) * 100 : 0))
 const pct = (g) => (g.anggaran ? (g.realisasi / g.anggaran) * 100 : 0)
+const kelompok = computed(() => (mode.value === 'snp' ? d.value?.snp : d.value?.komponen) || [])
+const mat = computed(() => (d.value?.tampil_matriks === false ? [] : d.value?.matriks?.[mode.value] || []))
+const totMat = computed(() => ['r1', 'p1', 'r2', 'p2'].reduce((o, k) => ({ ...o, [k]: mat.value.reduce((s, g) => s + (g[k] || 0), 0) }), {}))
+const pctMat = (r, p) => (r ? persen((p / r) * 100, 0) : '—')
+const rpk = (n) => (n ? rupiah(n, { tanpaRp: true }) : '-')
 const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
 </script>
 
@@ -67,9 +73,15 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
         </div>
 
         <section class="rounded-2xl bg-white p-4 shadow">
-          <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Grid3x3" :ukuran="18" class="text-biru" /> Rencana & realisasi per komponen</h2>
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <h2 class="flex flex-1 items-center gap-2 font-bold"><Ikon :nama="mode === 'snp' ? 'Layers' : 'Grid3x3'" :ukuran="18" class="text-biru" /> Rencana & realisasi per {{ mode === 'snp' ? 'SNP' : 'komponen' }}</h2>
+            <div v-if="d.snp" class="flex rounded-full bg-slate-100 p-1 text-xs font-semibold">
+              <button :class="['flex items-center gap-1 rounded-full px-3 py-1', mode === 'komponen' ? 'bg-[#d5ffd5] text-[#167A6B] shadow' : 'text-slate-500']" @click="mode = 'komponen'"><Ikon nama="Grid3x3" :ukuran="13" /> Komponen</button>
+              <button :class="['flex items-center gap-1 rounded-full px-3 py-1', mode === 'snp' ? 'bg-[#ffd7d7] text-rose-700 shadow' : 'text-slate-500']" @click="mode = 'snp'"><Ikon nama="Layers" :ukuran="13" /> SNP</button>
+            </div>
+          </div>
           <ul class="space-y-3">
-            <li v-for="g in d.komponen" :key="g.kode">
+            <li v-for="g in kelompok" :key="g.kode">
               <div class="flex items-center gap-2 text-sm">
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white" :style="{ background: g.warna }">{{ g.huruf }}</span>
                 <span class="min-w-0 flex-1 truncate">{{ g.nama }}</span>
@@ -79,6 +91,44 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
               <p class="ml-8 mt-0.5 text-xs text-slate-500"><span class="angka">{{ rupiah(g.realisasi) }}</span> dari <span class="angka">{{ rupiah(g.anggaran) }}</span></p>
             </li>
           </ul>
+        </section>
+
+        <section v-if="mat.length" class="rounded-2xl bg-white p-4 shadow">
+          <h2 class="mb-1 flex items-center gap-2 font-bold"><Ikon nama="Table2" :ukuran="18" class="text-[#22A08D]" /> Matriks rencana & realisasi TA {{ d.tahun }}</h2>
+          <p class="mb-3 text-xs text-slate-500">Per {{ mode === 'snp' ? 'Standar Nasional Pendidikan' : 'komponen penggunaan dana' }} · dalam rupiah · realisasi = belanja lunas</p>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600">
+                  <th rowspan="2" class="border border-slate-200 px-2 py-1 text-left">{{ mode === 'snp' ? 'SNP' : 'Komponen' }}</th>
+                  <th v-for="t in ['Tahap I', 'Tahap II', 'Setahun']" :key="t" colspan="3" class="border border-slate-200 px-2 py-1">{{ t }}</th>
+                </tr>
+                <tr class="bg-slate-50 text-slate-500">
+                  <template v-for="t in 3" :key="t"><th class="border border-slate-200 px-2 py-1">Rencana</th><th class="border border-slate-200 px-2 py-1">Realisasi</th><th class="border border-slate-200 px-1 py-1">%</th></template>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="g in mat" :key="g.kode" :style="{ background: mode === 'snp' ? '#fff1f1' : '#f1fff1' }">
+                  <td class="sticky left-0 min-w-[170px] border border-slate-200 bg-inherit px-2 py-1"><span class="mr-1 inline-grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" :style="{ background: g.warna }">{{ g.huruf }}</span>{{ g.nama }}</td>
+                  <template v-for="([r, p], j) in [[g.r1, g.p1], [g.r2, g.p2], [g.r1 + g.r2, g.p1 + g.p2]]" :key="j">
+                    <td class="angka border border-slate-200 px-2 py-1 text-right">{{ rpk(r) }}</td>
+                    <td class="angka border border-slate-200 px-2 py-1 text-right">{{ rpk(p) }}</td>
+                    <td class="angka border border-slate-200 px-1 py-1 text-right text-slate-500">{{ pctMat(r, p) }}</td>
+                  </template>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-amber-50 font-bold">
+                  <td class="border border-slate-200 px-2 py-1">JUMLAH</td>
+                  <template v-for="([r, p], j) in [[totMat.r1, totMat.p1], [totMat.r2, totMat.p2], [totMat.r1 + totMat.r2, totMat.p1 + totMat.p2]]" :key="j">
+                    <td class="angka border border-slate-200 px-2 py-1 text-right">{{ rpk(r) }}</td>
+                    <td class="angka border border-slate-200 px-2 py-1 text-right">{{ rpk(p) }}</td>
+                    <td class="angka border border-slate-200 px-1 py-1 text-right">{{ pctMat(r, p) }}</td>
+                  </template>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </section>
 
         <section class="rounded-2xl border-2 border-dashed border-biru/40 bg-white p-4 text-sm shadow">

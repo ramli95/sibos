@@ -21,7 +21,7 @@ const props = defineProps({ tahun: { type: [Number, String], required: true } })
 const auth = useAuth()
 const notif = useNotifikasi()
 const th = computed(() => Number(props.tahun))
-const opsi = reactive({ mode: 'snp', isi: 'gabung', pasangan: 'lalu', persen: true, kota: 'Makassar', tanggal: keIso() })
+const opsi = reactive({ mode: 'snp', isi: 'gabung', pasangan: 'lalu', persen: true, kop: true, kota: 'Makassar', tanggal: keIso() })
 // pasangan: 'lalu' = realisasi tahun lalu + rencana tahun ini; 'kini' = realisasi tahun ini + rencana tahun depan; 'sama' = realisasi & rencana tahun ini
 const thR = computed(() => (opsi.pasangan === 'kini' || opsi.pasangan === 'sama' ? th.value : th.value - 1))
 const thP = computed(() => (opsi.pasangan === 'kini' ? th.value + 1 : th.value))
@@ -129,6 +129,7 @@ const BULAN_TEKS = (iso) => tanggalPanjang(iso)
           <option value="kini">Realisasi {{ th }} · rencana {{ th + 1 }}</option>
         </select>
         <label class="flex items-center gap-2 rounded-xl px-2 text-sm"><input v-model="opsi.persen" type="checkbox" class="h-4 w-4 accent-biru" /> Persentase</label>
+        <label class="flex items-center gap-2 rounded-xl px-2 text-sm"><input v-model="opsi.kop" type="checkbox" class="h-4 w-4 accent-biru" /> Kop sekolah</label>
       </div>
       <div v-if="!memuat && ((opsi.isi !== 'rencana' && pakaiManualR) || (opsi.isi !== 'realisasi' && pakaiManualP))" class="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
         <Ikon nama="Info" :ukuran="16" />
