@@ -55,7 +55,7 @@ export const TUR = {
     judul: 'Menyetor pajak', ikon: 'ReceiptText', warna: '#E3A414', rute: '/pajak/terutang', kelompok: 'Pelaksanaan',
     ket: 'Pajak terutang, kode billing, NTPN, Buku Pembantu Pajak.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap per Penerima (bahan bukti potong), dan Aturan Tarif.' },
+      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima Dana BOS (semua pihak, bahan bukti potong), dan Aturan Tarif.' },
       { pilih: ['[aria-label="Status"]'], judul: 'Pajak terutang', isi: 'Pajak muncul otomatis dari belanja yang Lunas, lengkap dengan jatuh tempo (PPh tanggal 15, PPN akhir bulan berikutnya).' },
       { judul: 'Catat setoran', isi: 'Centang beberapa pajak, lalu isi kode billing, NTPN, dan BNU setor. Pajak berpindah ke status disetor dan Buku Pembantu Pajak terisi.' },
     ],

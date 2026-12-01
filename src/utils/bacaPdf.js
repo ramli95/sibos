@@ -7,7 +7,7 @@
 // teks disusun per baris biasa.
 
 let pdfjs = null
-async function muatPdfjs() {
+export async function muatPdfjs() {
   if (pdfjs) return pdfjs
   pdfjs = await import('pdfjs-dist')
   const pekerja = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default

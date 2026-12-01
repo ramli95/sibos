@@ -16,6 +16,7 @@ import GridStat from '@/components/GridStat.vue'
 import Laci from '@/components/Laci.vue'
 import AsistenPajak from './AsistenPajak.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import RekapBuktiPajak from '@/components/pajak/RekapBuktiPajak.vue'
 import { unggahBerkas } from '@/services/penghubung'
 import { ASAL_SETORAN, DOKUMEN_SETORAN, dokSetoran } from '@/config/setoranPajak'
 
@@ -120,6 +121,7 @@ const jumlahDok = (s) => Object.values(dokSetoran(s)).filter((x) => x?.tautan).l
 const asisten = ref(null)
 const buka = (p) => { asisten.value = belanja.daftar.find((b) => b.id === p.id_belanja) || null }
 const semuaSetoran = ref(false)
+const rekapBukti = ref(false)
 const setoranUrut = computed(() => [...kas.setoran].sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))))
 const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : setoranUrut.value.slice(0, 9)))
 </script>
@@ -182,7 +184,10 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
     </div>
 
     <section class="kartu p-4 sm:p-5">
-      <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Riwayat setoran (kode billing & NTPN)</h2>
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <h2 class="flex flex-1 items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Riwayat setoran (kode billing & NTPN)</h2>
+        <button v-if="setoranUrut.length" class="tombol-garis px-3 py-1.5 text-sm" @click="rekapBukti = true"><Ikon nama="Files" :ukuran="16" class="text-[#22A08D]" /> Rekap bukti setor (1 PDF)</button>
+      </div>
       <p v-if="!setoranUrut.length" class="text-sm text-slate-500">Belum ada setoran. Centang kewajiban terutang lalu “Catat setoran”.</p>
       <div v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <button v-for="s in setoranTampil" :key="s.id" type="button" class="rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru/40 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40" @click="auth.bisa('belanja') && ubahSetoran(s)">
@@ -260,5 +265,6 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
 
     <PratinjauDrive v-if="lihatBukti" :berkas="lihatBukti" :judul="lihatBukti.judul || 'Dokumen setoran pajak'" @tutup="lihatBukti = null" />
     <AsistenPajak v-if="asisten" :belanja="asisten" @tutup="asisten = null" />
+    <RekapBuktiPajak v-if="rekapBukti" :setoran="kas.setoran" :tahun="kas.tahun" @tutup="rekapBukti = false" />
   </div>
 </template>

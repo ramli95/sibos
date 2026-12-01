@@ -146,7 +146,7 @@ export const JENIS_BKU = {
 export const TAB_PAJAK = [
   { kunci: 'terutang', judul: 'Pajak Terutang', ikon: 'ReceiptText' },
   { kunci: 'buku', judul: 'Buku Pembantu Pajak', ikon: 'BookOpenText' },
-  { kunci: 'penerima', judul: 'Rekap per Penerima', ikon: 'UsersRound' },
+  { kunci: 'penerima', judul: 'Rekap Penerima Dana BOS', ikon: 'UsersRound' },
   { kunci: 'aturan', judul: 'Aturan Tarif', ikon: 'Percent' },
 ]
 

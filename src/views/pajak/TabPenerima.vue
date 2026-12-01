@@ -4,7 +4,9 @@ import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { rekapPenerima, rekapRekanan, kolomExcel } from '@/utils/bku'
+import { rekapPenerima, rekapRekanan, rekapSemuaPihak, kolomExcel } from '@/utils/bku'
+import { muatDaftarBelanja } from '@/services/belanja'
+import { useTahun } from '@/stores/tahun'
 import { WARNA_PAJAK } from '@/config/pajak'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
@@ -16,7 +18,29 @@ import CetakBuku from '@/components/cetak/CetakBuku.vue'
 const kas = useKas()
 const belanja = useBelanja()
 const notif = useNotifikasi()
-const mode = ref('orang')
+const mode = ref('semua')
+const tahunStore = useTahun()
+
+/* ---------- Semua pihak penerima Dana BOS (pegawai, orang luar, rekanan) ---------- */
+const KAT = { pegawai: { label: 'Pegawai', ikon: 'UserRound', kelas: 'ikon-chip-tosca', warna: '#22A08D' }, luar: { label: 'Orang luar', ikon: 'Briefcase', kelas: 'ikon-chip-kuning', warna: '#E3A414' }, rekanan: { label: 'Rekanan', ikon: 'Store', kelas: 'ikon-chip', warna: '#2F6FED' } }
+const cakupan = ref('tahun') // tahun | semua
+const saringKat = ref('semua')
+const belanjaSemua = ref(null)
+const memuatSemua = ref(false)
+const daftarTahun = computed(() => { const a = []; for (let t = Math.max(tahunStore.mulai || 2024, 2024); t <= Math.max(kas.tahun, tahunStore.aktif || kas.tahun); t++) a.push(t); return a })
+async function gantiCakupan(c) {
+  cakupan.value = c
+  if (c === 'semua' && !belanjaSemua.value) {
+    memuatSemua.value = true
+    try { belanjaSemua.value = (await Promise.all(daftarTahun.value.map((t) => (t === belanja.tahun ? Promise.resolve(belanja.daftar) : muatDaftarBelanja(t).catch(() => []))))).flat() } finally { memuatSemua.value = false }
+  }
+}
+const pihak = computed(() => cakupan.value === 'semua' && belanjaSemua.value ? rekapSemuaPihak(belanjaSemua.value, daftarTahun.value) : rekapSemuaPihak(belanja.daftar, [kas.tahun]))
+const hasilPihak = computed(() => pihak.value.filter((o) => (saringKat.value === 'semua' || o.kategori === saringKat.value) && (!q.value || [o.nama, o.identitas].some((v) => String(v || '').toLowerCase().includes(q.value)))))
+const perKat = computed(() => Object.keys(KAT).map((k) => { const d = pihak.value.filter((o) => o.kategori === k); return { k, ...KAT[k], jumlah: d.length, nilai: d.reduce((t, o) => t + o.nilai, 0) } }))
+const totalPihak = computed(() => pihak.value.reduce((t, o) => t + o.nilai, 0))
+const labelCakupan = computed(() => (cakupan.value === 'semua' ? `${daftarTahun.value[0]}–${daftarTahun.value.at(-1)}` : `Tahun ${kas.tahun}`))
+const tahunAda = computed(() => [...new Set(pihak.value.flatMap((o) => Object.keys(o.tahun)))].sort())
 const cari = ref('')
 const orang = computed(() => rekapPenerima(belanja.daftar, kas.tahun))
 const rekanan = computed(() => rekapRekanan(belanja.daftar, kas.kewajiban, kas.tahun))
@@ -27,7 +51,10 @@ const hasilOrang = computed(() => orang.value.filter((o) => !q.value || [o.nama,
 const hasilRekanan = computed(() => rekanan.value.filter((o) => !q.value || [o.nama, o.npwp].some((v) => String(v || '').toLowerCase().includes(q.value))))
 const jml = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0)
 
-const statistik = computed(() => mode.value === 'orang' ? [
+const statistik = computed(() => mode.value === 'semua' ? [
+  { judul: 'Total dana BOS diterima', nilai: rupiahRingkas(totalPihak.value), ikon: 'HandCoins', nada: 'gelap', ringkas: true, sub: labelCakupan.value },
+  ...perKat.value.map((x) => ({ judul: x.label, nilai: rupiahRingkas(x.nilai), ikon: x.ikon, nada: 'primer', ringkas: true, sub: `${x.jumlah} pihak · ${totalPihak.value ? ((x.nilai / totalPihak.value) * 100).toFixed(1) : 0}%` })),
+] : mode.value === 'orang' ? [
   { judul: 'Penerima', nilai: orang.value.length, ikon: 'UsersRound', nada: 'gelap', sub: `Tahun ${kas.tahun}` },
   { judul: 'Total honor', nilai: rupiahRingkas(jml(orang.value, 'honor')), ikon: 'Wallet', nada: 'primer', ringkas: true },
   { judul: 'Total transpor', nilai: rupiahRingkas(jml(orang.value, 'transpor')), ikon: 'Bus', nada: 'primer', ringkas: true },
@@ -59,9 +86,18 @@ const kolomRekanan = [
   { judul: 'Nilai belanja', nilai: (o) => o.total, lebar: '3cm', uang: true, jumlah: true },
   ...['PPN', 'PPh 22', 'PPh 23', 'PPh 21'].map((j) => ({ judul: j, nilai: (o) => o.pajak[j] || 0, lebar: '2.4cm', uang: true, jumlah: true })),
 ]
-const kolom = computed(() => (mode.value === 'orang' ? kolomOrang : kolomRekanan))
-const baris = computed(() => (mode.value === 'orang' ? hasilOrang.value : hasilRekanan.value))
-const judul = computed(() => (mode.value === 'orang' ? 'Rekap Honor, Transpor dan PPh 21 per Penerima' : 'Rekap Belanja dan Pajak per Rekanan'))
+const kolomPihak = computed(() => [
+  { judul: 'Nama', nilai: (o) => o.nama },
+  { judul: 'NIP/NPWP', nilai: (o) => o.identitas || '-', lebar: '3.8cm', kode: true },
+  { judul: 'Kategori', nilai: (o) => KAT[o.kategori].label, lebar: '2.2cm' },
+  { judul: 'Kali', nilai: (o) => o.kali, lebar: '1.1cm', rata: 'tengah' },
+  ...(cakupan.value === 'semua' ? tahunAda.value.map((t) => ({ judul: t, nilai: (o) => o.tahun[t] || 0, lebar: '2.6cm', uang: true, jumlah: true })) : []),
+  { judul: 'Jumlah diterima', nilai: (o) => o.nilai, lebar: '3cm', uang: true, jumlah: true },
+  { judul: '%', nilai: (o) => `${o.porsi.toFixed(2)}%`, lebar: '1.5cm', rata: 'kanan' },
+])
+const kolom = computed(() => (mode.value === 'semua' ? kolomPihak.value : mode.value === 'orang' ? kolomOrang : kolomRekanan))
+const baris = computed(() => (mode.value === 'semua' ? hasilPihak.value : mode.value === 'orang' ? hasilOrang.value : hasilRekanan.value))
+const judul = computed(() => (mode.value === 'semua' ? 'Rekap Penerima Dana BOS per Pihak' : mode.value === 'orang' ? 'Rekap Honor, Transpor dan PPh 21 per Penerima' : 'Rekap Belanja dan Pajak per Rekanan'))
 /* ---------- Bahan bukti potong (Coretax) per masa ---------- */
 const masa = ref(new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1)
 const KATEGORI_LABEL = { pns_final: 'PNS final (PP 80/2010)', pegawai_tetap: 'Pegawai tetap (TER)', tidak_tetap_bulanan: 'Tidak tetap bulanan (TER)', tidak_tetap_harian: 'Tidak tetap harian', bukan_pegawai: 'Bukan pegawai', peserta_kegiatan: 'Peserta kegiatan', bukan_objek: 'Bukan objek' }
@@ -104,7 +140,7 @@ async function excel() {
   <div class="space-y-5">
     <div class="kartu flex flex-wrap items-center gap-2 p-3">
       <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        <button v-for="[k, l, i] in [['orang', 'Per orang', 'UsersRound'], ['rekanan', 'Per rekanan', 'Store']]" :key="k" @click="mode = k"
+        <button v-for="[k, l, i] in [['semua', 'Semua pihak', 'HandCoins'], ['orang', 'Per orang', 'UsersRound'], ['rekanan', 'Per rekanan', 'Store']]" :key="k" @click="mode = k"
                 :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', mode === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']"><Ikon :nama="i" :ukuran="16" /> {{ l }}</button>
       </div>
       <div class="relative min-w-[12rem] flex-1"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari nama, NIP, NPWP…" /></div>
@@ -119,7 +155,39 @@ async function excel() {
     </div>
     <GridStat :daftar="statistik" :memuat="kas.memuat" :bisa-klik="false" />
 
-    <div v-if="mode === 'orang'" class="kartu divide-y divide-slate-100 dark:divide-slate-800">
+    <template v-if="mode === 'semua'">
+      <div class="kartu flex flex-wrap items-center gap-2 p-3">
+        <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <button v-for="[k, l] in [['tahun', `Tahun ${kas.tahun}`], ['semua', 'Semua tahun']]" :key="k" :class="['rounded-lg px-3 py-1.5 text-xs font-semibold', cakupan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiCakupan(k)">{{ l }}</button>
+        </div>
+        <button v-for="k in ['semua', ...Object.keys(KAT)]" :key="k" :class="['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold', saringKat === k ? 'border-biru bg-biru text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']" @click="saringKat = k">
+          <Ikon :nama="k === 'semua' ? 'Layers' : KAT[k].ikon" :ukuran="13" /> {{ k === 'semua' ? 'Semua' : KAT[k].label }}</button>
+        <span v-if="memuatSemua" class="text-xs text-slate-500"><Ikon nama="RefreshCw" :ukuran="13" class="inline animate-spin" /> memuat semua tahun…</span>
+      </div>
+      <!-- Porsi per kategori -->
+      <div v-if="totalPihak" class="kartu space-y-2 p-4">
+        <p class="text-sm font-semibold">Ke mana Dana BOS mengalir · {{ labelCakupan }}</p>
+        <div class="flex h-4 overflow-hidden rounded-full">
+          <div v-for="x in perKat.filter((y) => y.nilai)" :key="x.k" :style="{ width: `${(x.nilai / totalPihak) * 100}%`, background: x.warna }" :title="`${x.label} ${rupiah(x.nilai)}`" class="border-r-2 border-white last:border-r-0 dark:border-slate-900" />
+        </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs"><span v-for="x in perKat" :key="x.k" class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full" :style="{ background: x.warna }" /> {{ x.label }} <b class="angka">{{ rupiah(x.nilai) }}</b> ({{ ((x.nilai / totalPihak) * 100).toFixed(1) }}%)</span></div>
+      </div>
+      <div class="kartu divide-y divide-slate-100 dark:divide-slate-800">
+        <div v-for="(o, i) in hasilPihak" :key="o.kunci" class="flex items-center gap-3 p-3.5">
+          <span class="w-6 shrink-0 text-right text-xs text-slate-400">{{ i + 1 }}</span>
+          <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl', KAT[o.kategori].kelas]"><Ikon :nama="KAT[o.kategori].ikon" :ukuran="18" /></span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-semibold">{{ o.nama }}</p>
+            <p class="truncate text-xs text-slate-500">{{ KAT[o.kategori].label }}<template v-if="o.ket"> · {{ o.ket }}</template> · {{ o.kali }} kali<template v-if="cakupan === 'semua'"> · {{ Object.entries(o.tahun).map(([t, v]) => `${t}: ${rupiahRingkas(v)}`).join(' · ') }}</template></p>
+            <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full" :style="{ width: `${Math.max(1, (o.nilai / (pihak[0]?.nilai || 1)) * 100)}%`, background: KAT[o.kategori].warna }" /></div>
+          </div>
+          <div class="shrink-0 text-right"><p class="angka text-sm font-bold">{{ rupiah(o.nilai) }}</p><p class="angka text-xs text-slate-500">{{ o.porsi.toFixed(2) }}%</p></div>
+        </div>
+        <p v-if="!hasilPihak.length" class="p-8 text-center text-sm text-slate-500">Belum ada pembayaran lunas.</p>
+      </div>
+    </template>
+
+    <div v-else-if="mode === 'orang'" class="kartu divide-y divide-slate-100 dark:divide-slate-800">
       <button v-for="o in hasilOrang" :key="o.kunci" type="button" class="flex w-full items-start gap-3 p-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="rinci = o">
         <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl', lewat(o) ? 'ikon-chip-peringatan' : o.sumber === 'luar' ? 'ikon-chip-kuning' : 'ikon-chip-tosca']"><Ikon :nama="o.sumber === 'luar' ? 'Briefcase' : 'UserRound'" :ukuran="18" /></span>
         <div class="min-w-0 flex-1">
@@ -163,6 +231,6 @@ async function excel() {
       </div>
     </Laci>
 
-    <CetakBuku v-if="cetak" :judul="judul" :subjudul="`Tahun Anggaran ${kas.tahun}`" :kolom="kolom" :baris="baris" :tanggal="`${kas.tahun}-12-31`" excel @excel="excel" @tutup="cetak = false" />
+    <CetakBuku v-if="cetak" :judul="judul" :subjudul="mode === 'semua' ? labelCakupan : `Tahun Anggaran ${kas.tahun}`" :kolom="kolom" :baris="baris" :tanggal="`${kas.tahun}-12-31`" excel @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

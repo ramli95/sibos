@@ -168,6 +168,36 @@ export function rekapRekanan(belanja, kewajiban, tahun) {
   return [...peta.values()].sort((a, b) => b.total - a.total)
 }
 
+/**
+ * Rekap semua pihak penerima Dana BOS (pegawai, orang luar, rekanan) untuk satu atau beberapa tahun.
+ * Nilai = bruto yang dibayarkan dari BOS (honor/transpor per orang; nilai belanja per rekanan).
+ */
+export function rekapSemuaPihak(belanja, daftarTahun) {
+  const peta = new Map()
+  const tambah = (k, isi, nilai, pajak, th) => {
+    if (!peta.has(k)) peta.set(k, { kunci: k, ...isi, nilai: 0, pajak: 0, kali: 0, tahun: {} })
+    const x = peta.get(k)
+    x.nilai += nilai; x.pajak += pajak; x.kali++; x.tahun[th] = (x.tahun[th] || 0) + nilai
+  }
+  belanja.forEach((b) => {
+    if (b.status !== 'lunas') return
+    const th = String(b.tgl_lunas || '').slice(0, 4)
+    if (!daftarTahun.map(String).includes(th)) return
+    if (b.jenis === 'honor') {
+      ;(b.penerima || []).forEach((p) => {
+        const k = p.nip ? `nip:${p.nip}` : `nama:${String(p.nama).toLowerCase().replace(/[^a-z]/g, '')}`
+        tambah(k, { nama: p.nama, identitas: p.nip || '', kategori: p.sumber === 'luar' ? 'luar' : 'pegawai', ket: [p.status_kepegawaian, p.golongan].filter(Boolean).join(' ') }, Number(p.bruto) || 0, Number(p.pph21) || 0, th)
+      })
+    } else {
+      const k = `rek:${b.id_rekanan || b.rekanan?.nama_usaha || 'tanpa'}`
+      tambah(k, { nama: b.rekanan?.nama_usaha || '(tanpa rekanan)', identitas: b.rekanan?.npwp || '', kategori: 'rekanan', ket: b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP' }, Number(b.total) || 0, 0, th)
+    }
+  })
+  const semua = [...peta.values()]
+  const total = semua.reduce((t, x) => t + x.nilai, 0) || 1
+  return semua.map((x) => ({ ...x, porsi: (x.nilai / total) * 100 })).sort((a, b) => b.nilai - a.nilai)
+}
+
 /* ---------------- Rekening koran: pencocokan ---------------- */
 
 /**

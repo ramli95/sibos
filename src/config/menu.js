@@ -31,7 +31,7 @@ export const MENU = [
     anak: [
       { judul: 'Pajak Terutang', ikon: 'ReceiptText', ke: '/pajak/terutang', fase: 4 },
       { judul: 'Buku Pembantu Pajak', ikon: 'BookOpenText', ke: '/pajak/buku', fase: 4 },
-      { judul: 'Rekap per Penerima', ikon: 'UsersRound', ke: '/pajak/penerima', fase: 4 },
+      { judul: 'Rekap Penerima Dana BOS', ikon: 'UsersRound', ke: '/pajak/penerima', fase: 4 },
       { judul: 'Aturan Tarif', ikon: 'Percent', ke: '/pajak/aturan', fase: 4 },
     ],
   },

@@ -33,9 +33,13 @@ const jenisBaru = ref('pergeseran')
 const namaBaru = ref('')
 const membuat = ref(false)
 const usulNama = computed(() => `${JENIS_VERSI[jenisBaru.value].nama} ${NAMA_BULAN[new Date().getMonth()]} ${rkas.tahun}`)
+// Aturan ARKAS: Perubahan hanya sekali setahun; Pergeseran kapan saja tetapi tidak boleh menyeberang kode rekening.
+const perubahanAda = computed(() => rkas.daftarVersi.filter((v) => v.jenis === 'perubahan' && !v.draf))
 async function mulai() {
   const asal = rkas.versiBerlaku
   if (!asal) return notif.kabari('Belum ada versi berlaku.', 'galat')
+  if (jenisBaru.value === 'perubahan' && perubahanAda.value.length
+    && !(await konfirmasi(`Perubahan RKAS hanya bisa dilakukan SATU KALI dalam setahun, dan tahun ${rkas.tahun} sudah ada "${perubahanAda.value.map((v) => v.nama).join(', ')}". Tetap buat draf perubahan (mis. untuk mencatat koreksi)?`))) return
   membuat.value = true
   try {
     const uraianAsal = await muatUraian(asal.id)
@@ -50,6 +54,15 @@ const perKat = (daftar) => Object.fromEntries(Object.keys(KATEGORI).map((k) => [
 const katDraf = computed(() => perKat(rkas.uraian))
 const katSumber = computed(() => perKat(sumber.value))
 const total = computed(() => rkas.uraian.reduce((s, u) => s + u.jumlah, 0))
+// Total per kode rekening: pada pergeseran harus sama dengan versi sumber
+const perRek = (daftar) => daftar.reduce((m, u) => m.set(u.kode_rekening, (m.get(u.kode_rekening) || 0) + (Number(u.jumlah) || 0)), new Map())
+const langgar = computed(() => {
+  if (draf.value?.jenis !== 'pergeseran' || !sumber.value.length) return { rekening: [], kategori: [] }
+  const a = perRek(sumber.value), b = perRek(rkas.uraian)
+  const rekening = [...new Set([...a.keys(), ...b.keys()])].map((k) => ({ kode: k, lama: a.get(k) || 0, baru: b.get(k) || 0 })).filter((x) => x.lama !== x.baru)
+  const kategori = Object.keys(KATEGORI).filter((k) => katDraf.value[k] !== katSumber.value[k]).map((k) => ({ kunci: k, nama: KATEGORI[k].nama, selisih: katDraf.value[k] - katSumber.value[k] }))
+  return { rekening, kategori }
+})
 const pagu = computed(() => draf.value?.pagu || total.value)
 
 /* ---------- Tabel per bulan ---------- */
@@ -122,6 +135,8 @@ const bulanBeda = (a, b) => NAMA_BULAN.map((n, i) => ({ n: n.slice(0, 3), lama: 
 
 /* ---------- Tetapkan ---------- */
 async function tetapkan() {
+  const l = langgar.value
+  if ((l.rekening.length || l.kategori.length) && !(await konfirmasi(`Draf pergeseran ini mengubah total ${l.rekening.length} kode rekening${l.kategori.length ? ` dan ${l.kategori.length} jenis belanja` : ''}. Pergeseran hanya boleh di dalam kode rekening yang sama — ARKAS biasanya menolak. Tetap tetapkan?`))) return
   if (!(await konfirmasi(`Draf "${draf.value.nama}" sudah disahkan di ARKAS? Draf akan menjadi RKAS berlaku dan dipakai belanja & laporan.`))) return
   try { await tetapkanDraf(draf.value, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari('Draf ditetapkan sebagai RKAS berlaku.') } catch (e) { notif.kabari(e.message, 'galat') }
 }
@@ -154,7 +169,17 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
           <input v-model="namaBaru" class="masukan" :placeholder="usulNama" aria-label="Nama draf" />
           <button class="tombol-utama" :disabled="membuat || !rkas.versiBerlaku" @click="mulai"><Ikon :nama="membuat ? 'RefreshCw' : 'CirclePlus'" :ukuran="17" :class="membuat && 'animate-spin'" /> Buat draf</button>
         </div>
-        <p class="text-xs text-slate-500"><b>Pergeseran</b>: total pagu tetap, anggaran dipindah antaruraian/bulan. <b>Perubahan</b>: pagu bisa berubah (mis. ada tambahan/pengurangan dana).</p>
+        <div class="grid gap-2 text-xs sm:grid-cols-2">
+          <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900 dark:bg-amber-950/20">
+            <p class="mb-1 flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300"><Ikon nama="ArrowRightLeft" :ukuran="14" /> Pergeseran — boleh kapan saja</p>
+            <p class="text-slate-600 dark:text-slate-300">Hanya di dalam <b>kode rekening yang sama</b>. Contoh: printer batal dibeli, dananya dialihkan ke laptop selama masih di rekening alat &amp; mesin yang sama. Tidak bisa menyeberang ke rekening lain; total per rekening tetap.</p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
+            <p class="mb-1 flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300"><Ikon nama="FilePen" :ukuran="14" /> Perubahan — hanya <u>1 kali</u> setahun</p>
+            <p class="text-slate-600 dark:text-slate-300">Bisa memindahkan dana antar tiga jenis belanja: <b>Operasional</b>, <b>Alat &amp; Mesin</b>, dan <b>Aset Tetap Lainnya</b> (mis. aset tetap lainnya yang tidak dibelanjakan dialihkan ke operasional), juga bila pagu bertambah/berkurang.
+              <template v-if="perubahanAda.length"><br /><b class="text-rose-600">Tahun {{ rkas.tahun }} sudah memakai perubahan: {{ perubahanAda.map((v) => v.nama).join(', ') }}.</b></template></p>
+          </div>
+        </div>
       </section>
       <div v-if="luarRkas.length" class="kartu flex items-center gap-3 p-4 text-sm"><Ikon nama="ShoppingBag" :ukuran="18" class="text-amber-500" /> Ada {{ luarRkas.length }} item belanja di luar RKAS yang menunggu dimasukkan — buat draf untuk memasukkannya.</div>
       <section v-if="riwayat.length" class="kartu space-y-2 p-4">
@@ -193,6 +218,21 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
           <b :class="['angka shrink-0 whitespace-nowrap text-xl', pagu - total === 0 ? 'text-emerald-600' : 'text-rose-600']">{{ rupiah(pagu - total) }}</b>
         </div>
       </div>
+
+      <!-- Pemeriksaan aturan pergeseran -->
+      <section v-if="draf.jenis === 'pergeseran' && (langgar.rekening.length || langgar.kategori.length)" class="kartu space-y-2 border-l-4 border-l-rose-500 p-4">
+        <h3 class="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-300"><Ikon nama="ShieldAlert" :ukuran="18" /> Pergeseran menyeberang rekening</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300">Pergeseran hanya boleh di dalam kode rekening yang sama, jadi total tiap rekening harus tetap. Kembalikan selisih di bawah ini, atau gunakan <b>Perubahan</b> (1× setahun) bila memang perlu memindahkan dana antar rekening/jenis belanja.</p>
+        <div v-if="langgar.kategori.length" class="flex flex-wrap gap-1.5"><span v-for="k in langgar.kategori" :key="k.kunci" class="lencana bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{{ k.nama }} {{ k.selisih > 0 ? '+' : '' }}{{ rupiah(k.selisih) }}</span></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[560px] text-sm">
+          <thead><tr class="text-left text-xs text-slate-500"><th class="p-1.5">Kode rekening</th><th class="p-1.5 text-right">Semula</th><th class="p-1.5 text-right">Draf</th><th class="p-1.5 text-right">Selisih</th></tr></thead>
+          <tbody><tr v-for="x in langgar.rekening" :key="x.kode" class="border-t border-slate-100 dark:border-slate-800">
+            <td class="p-1.5"><p class="kode text-xs">{{ x.kode }}</p><p class="text-xs text-slate-500">{{ rkas.nama.rekening(x.kode) }}</p></td>
+            <td class="angka p-1.5 text-right">{{ rupiah(x.lama) }}</td><td class="angka p-1.5 text-right">{{ rupiah(x.baru) }}</td>
+            <td :class="['angka p-1.5 text-right font-semibold', x.baru > x.lama ? 'text-emerald-600' : 'text-rose-600']">{{ x.baru > x.lama ? '+' : '' }}{{ rupiah(x.baru - x.lama) }}</td></tr></tbody>
+        </table></div>
+      </section>
+      <p v-else-if="draf.jenis === 'pergeseran' && sumber.length" class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"><Ikon nama="ShieldCheck" :ukuran="17" /> Sesuai aturan pergeseran: total setiap kode rekening tetap.</p>
 
       <!-- Perlu dimasukkan -->
       <section v-if="luarRkas.length || lewat.length" class="kartu space-y-3 border-l-4 border-l-amber-500 p-4">
