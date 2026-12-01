@@ -248,7 +248,7 @@ export function kelengkapan(b, { foto = b.jumlah_foto || 0 } = {}) {
   c.push({ kunci: 'tanggal', judul: 'Tanggal lengkap & berurutan', ok: !!b.tgl_lunas && !periksaUrutanTanggal(b).length })
   c.push({ kunci: 'bnu', judul: 'Nomor Buku Kas (BNU ARKAS)', ok: (b.item || []).length > 0 && bnuKosong === 0 })
   if (b.cara === 'siplah') {
-    const kurang = DOKUMEN_SIPLAH.filter((d) => !(b.siplah?.berkas?.[d.kunci])).length
+    const kurang = DOKUMEN_SIPLAH.filter((d) => d.wajib !== false && !(b.siplah?.berkas?.[d.kunci])).length
     c.push({ kunci: 'siplah', judul: 'PDF dokumen mitra SIPLah', ok: kurang === 0, ket: kurang ? `${kurang} belum diunggah` : '' })
   }
   if (dok.includes('foto')) c.push({ kunci: 'foto', judul: 'Foto dokumentasi', ok: foto > 0, ket: foto ? `${foto} foto` : '' })

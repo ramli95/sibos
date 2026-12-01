@@ -6,7 +6,6 @@ import { useTahun } from '@/stores/tahun'
 const routes = [
   { path: '/masuk', name: 'masuk', component: () => import('@/views/akun/Masuk.vue'), meta: { publik: true, judul: 'Masuk' } },
   { path: '/lupa-password', name: 'lupa', component: () => import('@/views/akun/LupaPassword.vue'), meta: { publik: true, judul: 'Lupa Password' } },
-  { path: '/penyiapan-awal', name: 'penyiapan', component: () => import('@/views/akun/PenyiapanAwal.vue'), meta: { judul: 'Penyiapan Awal' } },
   // Halaman publik tanpa login (QR di papan pengumuman)
   // Pindah data dari Firebase ke Supabase (sekali jalan, oleh Bendahara pemilik)
   { path: '/pindah', component: () => import('@/views/akun/PindahData.vue'), meta: { terbuka: true, judul: 'Pindah Data' } },
@@ -73,8 +72,6 @@ router.beforeEach(async (ke) => {
   if (ke.meta.terbuka) return true
   const auth = useAuth()
   if (!auth.siap) await auth.mulai()
-  if (auth.perluPenyiapan) return ke.name === 'penyiapan' ? true : '/penyiapan-awal'
-  if (ke.name === 'penyiapan') return auth.pengguna ? '/dasbor' : '/masuk'
   if (ke.meta.publik) return auth.pengguna ? '/dasbor' : true
   if (!auth.pengguna) return { path: '/masuk', query: { lanjut: ke.fullPath } }
   if (auth.pengguna.wajib_ganti_password && ke.name !== 'buat-password') return '/buat-password'

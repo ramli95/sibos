@@ -1,49 +1,14 @@
-// Layanan tingkat sistem: Penyiapan Awal (sekali) dan Serah Terima Bendahara (peralihan Admin).
+// Layanan tingkat sistem: Serah Terima Bendahara (peralihan Admin).
 import {
   doc, collection, writeBatch, getDoc, getDocs, query, where, serverTimestamp, arrayUnion,
 } from '@/services/basisdata'
 import { db, auth } from './supabase'
-import { SEKOLAH_AWAL, PEJABAT_AWAL, PEMILIK_AWAL, ID_FOLDER_DRIVE_AWAL } from '@/config/sekolahAwal'
+import { ID_FOLDER_DRIVE_AWAL } from '@/config/sekolahAwal'
 
 const kemarin = (yyyyMmDd) => {
   const d = new Date(`${yyyyMmDd}T00:00:00`)
   d.setDate(d.getDate() - 1)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/**
- * Penyiapan Awal — dijalankan SEKALI oleh pemilik pertama (PEMILIK_AWAL.email).
- * Semua dokumen ditulis dalam satu batch; aturan Firestore hanya mengizinkannya
- * bila dokumen sistem/penyiapan belum ada dan ikut dibuat di batch yang sama.
- */
-export async function jalankanPenyiapanAwal({ username, nama, gelar, nip }) {
-  const user = auth.currentUser
-  if (!user || user.email !== PEMILIK_AWAL.email) throw new Error('Hanya pemilik sistem yang dapat menjalankan Penyiapan Awal.')
-  const u = username.trim().toLowerCase()
-  const b = writeBatch(db)
-
-  b.set(doc(db, 'pengguna', user.uid), {
-    username: u, nama: `${nama}, ${gelar}`.replace(/,\s*$/, ''), email: user.email,
-    peran: ['bendahara'], aktif: true, wajib_ganti_password: false, nip,
-    dibuat: serverTimestamp(), dibuat_oleh: user.uid,
-  })
-  b.set(doc(db, 'akun_login', u), { email: user.email })
-  b.set(doc(db, 'sekolah', 'profil'), { ...SEKOLAH_AWAL, diperbarui: serverTimestamp() })
-  b.set(doc(db, 'sistem', 'penghubung'), { url_apps_script: '', id_folder_drive: ID_FOLDER_DRIVE_AWAL, diperbarui: serverTimestamp() })
-  b.set(doc(db, 'sistem', 'pemilik'), {
-    uid: user.uid, email: user.email, nama, sejak: serverTimestamp(),
-    riwayat: [{ uid: user.uid, email: user.email, nama, mulai: new Date().toISOString().slice(0, 10), cara: 'penyiapan_awal' }],
-  })
-  for (const p of PEJABAT_AWAL) {
-    b.set(doc(collection(db, 'pejabat')), { ...p, pangkat: p.pangkat || '', id_pengguna: p.nip === nip ? user.uid : null, dibuat: serverTimestamp() })
-  }
-  b.set(doc(collection(db, 'log_aktivitas')), {
-    uid: user.uid, aksi: 'penyiapan_awal', keterangan: 'Penyiapan Awal SIBOS: akun Admin pertama, profil sekolah, pejabat',
-    koleksi: 'sistem', id_dokumen: 'penyiapan', sebelum: null, sesudah: null, waktu: serverTimestamp(), perangkat: navigator.userAgent.slice(0, 160),
-  })
-  // Penanda terakhir: setelah ini, Penyiapan Awal terkunci selamanya
-  b.set(doc(db, 'sistem', 'penyiapan'), { selesai: true, oleh: user.uid, email: user.email, waktu: serverTimestamp() })
-  await b.commit()
 }
 
 /**

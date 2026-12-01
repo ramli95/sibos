@@ -52,13 +52,13 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
         <div class="grid gap-2 sm:grid-cols-2">
           <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', (f.cara_pajak || 'potong') === 'potong' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
             <input v-model="f.cara_pajak" type="radio" value="potong" class="sr-only" />
-            <b class="flex items-center gap-1.5"><Ikon nama="Scissors" :ukuran="14" class="text-violet-600" /> Dipotong langsung (CMS)</b>
-            <span class="text-xs text-slate-500">Ditransfer di luar pajak; sisanya dibuatkan e-billing &amp; dibayar lewat CMS bank.</span>
+            <b class="flex items-center gap-1.5"><Ikon nama="Landmark" :ukuran="14" class="text-violet-600" /> Dipotong melalui bank</b>
+            <span class="text-xs text-slate-500">Rekanan menerima pembayaran setelah dipotong pajak; pajaknya dibayar lewat CMS bank dengan e-billing.</span>
           </label>
           <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', f.cara_pajak === 'titip' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
             <input v-model="f.cara_pajak" type="radio" value="titip" class="sr-only" />
-            <b class="flex items-center gap-1.5"><Ikon nama="HandCoins" :ukuran="14" class="text-violet-600" /> Dibayar penuh, pajak dititip</b>
-            <span class="text-xs text-slate-500">Rekanan/penanggung jawab menyerahkan uang pajaknya ke Bendahara untuk dibayarkan lewat e-billing (mobile banking/Kantor Pos). Tidak masuk kas sekolah.</span>
+            <b class="flex items-center gap-1.5"><Ikon nama="HandCoins" :ukuran="14" class="text-violet-600" /> Dibayar Rekanan</b>
+            <span class="text-xs text-slate-500">Dibayar penuh; rekanan menitipkan uang pajaknya untuk dibayar lewat e-billing (mobile banking/Kantor Pos). Tidak masuk kas sekolah.</span>
           </label>
         </div>
       </div>

@@ -128,6 +128,8 @@
     --viz-operasional: #2563eb; --viz-alat: #f97316; --viz-aset: #0d9488;
     --viz-rencana: #2563eb; --viz-realisasi: #0d9488; --viz-grid: #e2e8f0; --viz-teks: #64748b;
     --viz-aman: #15803d; --viz-waspada: #b45309; --viz-lewat: #dc2626;
+    /* Warna tahun anggaran (urutan tetap mulai 2024 — warna mengikuti tahunnya, bukan urutan tampil) */
+    --viz-th-0: #257de0; --viz-th-1: #f47230; --viz-th-2: #00b894; --viz-th-3: #f2a600; --viz-th-4: #ee7fac; --viz-th-5: #6a4ce2;
     /* Baris Kertas Kerja ala ARKAS */
     --arkas-snp: #ffd7d7; --arkas-komponen: #d5ffd5; --arkas-kegiatan: #ffffe1;
   }
@@ -135,6 +137,7 @@
     --viz-operasional: #3b82f6; --viz-alat: #de6a1c; --viz-aset: #0f9f8f;
     --viz-rencana: #3b82f6; --viz-realisasi: #0f9f8f; --viz-grid: #273247; --viz-teks: #94a3b8;
     --viz-aman: #4ade80; --viz-waspada: #fbbf24; --viz-lewat: #f87171;
+    --viz-th-0: #338ced; --viz-th-1: #e76624; --viz-th-2: #00a888; --viz-th-3: #d28e05; --viz-th-4: #e24d8b; --viz-th-5: #9887ef;
     --arkas-snp: rgb(244 63 94 / 0.16); --arkas-komponen: rgb(34 197 94 / 0.14); --arkas-kegiatan: rgb(250 204 21 / 0.10);
   }
 }

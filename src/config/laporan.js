@@ -5,7 +5,7 @@
 // realisasi, sisa dana, hasil pengadaan barang/jasa; pengurangan 2–4% bila terlambat).
 
 export const TAB_LAPORAN = [
-  { kunci: 'realisasi', judul: 'Realisasi SNP & Komponen', ikon: 'ChartPie' },
+  { kunci: 'realisasi', judul: 'Realisasi & Antar Tahun', ikon: 'ChartPie' },
   { kunci: 'format-simakda', judul: 'Format SIMAKDA', ikon: 'FileStack' },
   { kunci: 'pemda', judul: 'Laporan Pemda Bulanan', ikon: 'Landmark' },
   { kunci: 'tahunan', judul: 'Tahap & Tahunan', ikon: 'CalendarRange' },

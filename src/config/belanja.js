@@ -11,12 +11,16 @@ export const MITRA_SIPLAH = ['Blibli', 'Telkom (PaDi UMKM)', 'Toko Ladang', 'Tok
 
 // Enam dokumen yang biasa diunduh dari mitra SIPLah
 export const DOKUMEN_SIPLAH = [
+  { kunci: 'perencanaan', judul: 'Dokumen Perencanaan', ikon: 'ClipboardList', wajib: false },
   { kunci: 'sp', judul: 'Surat Pesanan / PO', ikon: 'FileSignature' },
   { kunci: 'bast', judul: 'Berita Acara Serah Terima', ikon: 'PackageCheck' },
+  { kunci: 'shp', judul: 'Surat Hasil Pemeriksaan', ikon: 'FileCheck2', wajib: false },
+  { kunci: 'foto_bast', judul: 'Lampiran Gambar/Foto BAST', ikon: 'Camera', wajib: false },
+  { kunci: 'proforma', judul: 'Proforma Invoice', ikon: 'FileText', wajib: false },
   { kunci: 'invoice', judul: 'Invoice / Tagihan', ikon: 'ReceiptText' },
   { kunci: 'kwitansi', judul: 'Kuitansi / Bukti Bayar', ikon: 'Banknote' },
-  { kunci: 'faktur_pajak', judul: 'Faktur Pajak', ikon: 'Percent' },
-  { kunci: 'bukti_pajak', judul: 'Bukti Potong / Setor Pajak', ikon: 'Landmark' },
+  { kunci: 'faktur_pajak', judul: 'Faktur Pajak', ikon: 'Percent', wajib: false },
+  { kunci: 'bukti_pajak', judul: 'Bukti Potong / Setor Pajak', ikon: 'Landmark', wajib: false },
 ]
 
 // Status transaksi — ditentukan otomatis dari tanggal yang sudah terisi

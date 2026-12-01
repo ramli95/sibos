@@ -19,7 +19,6 @@ async function masuk() {
   memuat.value = true
   try {
     await auth.masuk(username.value, password.value)
-    if (auth.perluPenyiapan) return router.replace('/penyiapan-awal')
     router.replace(auth.pengguna.wajib_ganti_password ? '/buat-password' : route.query.lanjut || '/dasbor')
   } catch (e) {
     galat.value = e.message || 'Gagal masuk.'

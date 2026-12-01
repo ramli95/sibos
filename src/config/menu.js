@@ -50,7 +50,7 @@ export const MENU = [
   {
     judul: 'Laporan', ikon: 'FileBarChart', warna: 'text-biru-muda', fase: 5,
     anak: [
-      { judul: 'Realisasi SNP & Komponen', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
+      { judul: 'Realisasi & Antar Tahun', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
       { judul: 'Laporan Pemda Bulanan', ikon: 'Landmark', ke: '/laporan/pemda', fase: 5 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
       { judul: 'Buku Subrincian Objek', ikon: 'BookCopy', ke: '/laporan/objek', fase: 5 },

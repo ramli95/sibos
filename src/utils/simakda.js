@@ -118,7 +118,7 @@ export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran 
     const g = ambil(`s|${s.id}|${p.id_belanja}`, { tanggal: s.tanggal, bnu: s.bnu_jenis?.[p.jenis] || s.bnu || '', judul: `Setor Pajak ${b?.uraian_pembayaran || b?.nama_pekerjaan || p.uraian}`, jenis: 'setor', ntpn: s.ntpn || '' })
     const a = akunPajak(p, b, kodePajak)
     const tunai = s.dari === 'tunai'
-    const perantara = s.dari === 'titip' || p.cara_pajak === 'titip'
+    const perantara = s.dari === 'titip' || s.dari === 'siplah' || p.cara_pajak === 'titip'
     g.baris.push({ label: `Setor ${a.label}`, kodePajak: a.kode, labelPajak: a.label, pajak: 'setor', jenisPajak: p.jenis, masuk: 0, keluar: p.nilai, bank: perantara || tunai ? 0 : -p.nilai, tunai: !perantara && tunai ? -p.nilai : 0 })
   })
 

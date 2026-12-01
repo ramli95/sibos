@@ -156,3 +156,29 @@ export async function bacaTeksPdf(file, { kemajuan } = {}) {
   await tugas.destroy()
   return { halaman, jumlahHalaman: halaman.length }
 }
+
+/** Rangkai satu baris; celah lebar (> 2× tinggi huruf) dipisah " | " sebagai batas kolom */
+function rangkaiKolom(isi) {
+  let teks = ''
+  let akhir = null
+  for (const it of isi) {
+    const celah = akhir == null ? 0 : it.x - akhir
+    teks += akhir == null ? it.s : (celah > it.h * 2 ? ' | ' : celah > it.h * 0.18 || celah < -it.h ? ' ' : '') + it.s
+    akhir = it.x + it.w
+  }
+  return teks
+}
+
+/** file → [[baris…] per halaman] — teks apa adanya per baris (untuk dokumen non-tabel ARKAS, mis. PDF SIPLah) */
+export async function bacaBarisPdf(file) {
+  const lib = await muatPdfjs()
+  const tugas = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false })
+  const dok = await tugas.promise
+  const halaman = []
+  for (let i = 1; i <= dok.numPages; i++) {
+    const isi = await (await dok.getPage(i)).getTextContent()
+    halaman.push(kelompokkanBaris(keItem(isi.items)).map((r) => rangkaiKolom(r.isi)))
+  }
+  await tugas.destroy()
+  return halaman
+}

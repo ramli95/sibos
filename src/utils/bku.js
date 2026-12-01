@@ -41,7 +41,7 @@ export function susunBaris({ belanja = [], kewajiban = [], setoran = [], kas = [
   })
   const titip = new Set(kewajiban.filter((p) => p.cara_pajak === 'titip').map((p) => p.id))
   setoran.forEach((st) => {
-    if (st.dari === 'luar' || st.dari === 'titip') return // dari luar rekening BOSP / pajak titipan (bendahara perantara)
+    if (st.dari === 'luar' || st.dari === 'titip' || st.dari === 'siplah') return // dari luar rekening BOSP / pajak titipan (bendahara perantara)
     const per = new Map()
     ;(st.butir || []).filter((x) => !titip.has(x.id_pajak)).forEach((x) => per.set(x.jenis, (per.get(x.jenis) || 0) + (Number(x.nilai) || 0)))
     ;[...per.entries()].forEach(([jenis, nilai], i) => {

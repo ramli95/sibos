@@ -1,4 +1,7 @@
 <script setup>
+import { bacaBarisPdf } from '@/utils/bacaPdf'
+import { kenaliJenis } from '@/utils/siplahPdf'
+import { DOKUMEN_SETORAN, dokSetoran } from '@/config/setoranPajak'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Rincian satu transaksi: status, dokumen (cetak satu per satu atau Paket SPJ sekali klik), foto dokumentasi,
 // unggah PDF SIPLah & arsip bertanda tangan ke Drive, serta daftar kelengkapan.
@@ -219,6 +222,25 @@ async function unggah(e) {
     notif.kabari(`"${f.name}" diarsipkan ke Drive.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
+// Unggah beberapa PDF SIPLah sekaligus — jenis dokumen dikenali dari isinya
+async function unggahBanyakSiplah(e) {
+  const daftar = [...(e.target.files || [])]
+  e.target.value = ''
+  if (!daftar.length) return
+  sibuk.value = 'arsip:banyak'
+  const hasil = []
+  try {
+    for (const file of daftar) {
+      const jenis = kenaliJenis(await bacaBarisPdf(file), file.name)
+      if (!jenis) { hasil.push(`“${file.name}” tidak dikenali`); continue }
+      await unggahArsip(b.value, 'siplah', jenis, file)
+      b.value = await muatBelanja(b.value.id)
+      hasil.push(DOKUMEN_SIPLAH.find((d) => d.kunci === jenis)?.judul || jenis)
+    }
+    belanja.ganti(b.value)
+    notif.kabari(`Diunggah: ${hasil.join(', ')}.`)
+  } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
+}
 async function lepas(kelompok, kunci, entri) {
   if (!(await konfirmasi(`Lepas "${entri.nama}" dari transaksi ini? Berkas di Drive tidak dihapus.`))) return
   try { await hapusArsip(b.value, kelompok, kunci, entri); b.value = await muatBelanja(b.value.id); belanja.ganti(b.value) } catch (e) { notif.kabari(e.message, 'galat') }
@@ -437,8 +459,10 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <div v-for="st in setoranPajak" :key="st.id" class="flex flex-wrap items-center gap-2 py-1 text-xs">
                 <span v-for="j in [...new Set((st.butir || []).filter((x) => x.id_belanja === b.id).map((x) => x.jenis))]" :key="j" :class="['lencana', WARNA_PAJAK[j]]">{{ j }}</span>
                 <span class="kode min-w-0 flex-1 truncate">{{ st.ntpn || 'NTPN —' }} · {{ tanggalPendek(st.tanggal) }}</span>
-                <button v-if="st.bukti?.tautan" class="tombol-garis px-2 py-0.5 text-xs" @click="pratinjauArsip(st.bukti, 'Bukti setor pajak')"><Ikon nama="ScanEye" :ukuran="13" class="text-biru" /> Bukti</button>
-                <span v-else class="text-amber-600">bukti belum diunggah</span>
+                <template v-for="d in DOKUMEN_SETORAN" :key="d.kunci">
+                  <button v-if="dokSetoran(st)[d.kunci]?.tautan" class="tombol-garis px-2 py-0.5 text-xs" @click="pratinjauArsip(dokSetoran(st)[d.kunci], d.label)"><Ikon :nama="d.ikon" :ukuran="13" class="text-biru" /> {{ d.label }}</button>
+                </template>
+                <span v-if="!Object.keys(dokSetoran(st)).length" class="text-amber-600">dokumen belum diunggah</span>
               </div>
             </div>
           </section>
@@ -462,6 +486,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <section v-if="siplah" class="kartu p-4 sm:p-5">
             <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="17" /></span> Dokumen mitra SIPLah</h2>
             <p class="mb-2 text-xs text-slate-500">SP {{ b.siplah?.nomor_sp || '—' }} · BAST {{ b.siplah?.nomor_bast || '—' }} · Invoice {{ b.siplah?.nomor_invoice || '—' }}</p>
+            <label v-if="auth.bisa('belanja')" class="tombol-garis mb-2 w-full cursor-pointer justify-center py-1.5 text-sm"><Ikon :nama="sibuk === 'arsip:banyak' ? 'RefreshCw' : 'Files'" :ukuran="15" :class="['text-biru', sibuk === 'arsip:banyak' && 'animate-spin']" /> Unggah beberapa PDF sekaligus (dikenali otomatis)
+              <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!!sibuk" @change="unggahBanyakSiplah" /></label>
             <ul class="space-y-1.5">
               <li v-for="d in DOKUMEN_SIPLAH" :key="d.kunci" class="flex items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm dark:border-slate-700">
                 <Ikon :nama="b.siplah?.berkas?.[d.kunci] ? 'CircleCheck' : d.ikon" :ukuran="16" :class="b.siplah?.berkas?.[d.kunci] ? 'text-emerald-500' : 'text-slate-400'" />

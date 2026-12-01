@@ -1,5 +1,5 @@
 <script setup>
-// Tata letak halaman akun (masuk, lupa/buat password, penyiapan).
+// Tata letak halaman akun (masuk, lupa/buat password).
 // HP: kepala bergradien navy dengan logo besar + lembar formulir membulat seperti aplikasi.
 // Desktop: panel identitas di kiri, kartu formulir di kanan.
 import { computed } from 'vue'

@@ -16,12 +16,15 @@ import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import GrafikBulanan from '@/components/GrafikBulanan.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import PerbandinganTahun from './PerbandinganTahun.vue'
 
 const kas = useKas()
 const belanja = useBelanja()
 const rkas = useRkas()
 const notif = useNotifikasi()
 
+// Tampilan: tahun berjalan atau perbandingan antar tahun (2024 → sekarang)
+const tampilan = ref('tahun_ini')
 const susunan = ref('snp')
 const periode = ref('tahun')
 const bulan = ref(Math.min(new Date().getMonth(), 11))
@@ -75,6 +78,14 @@ async function excel() {
 
 <template>
   <div class="space-y-5">
+    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Tampilan realisasi">
+      <button v-for="[k, l, ik, ket] in [['tahun_ini', `Tahun ${kas.tahun}`, 'CalendarCheck', 'Realisasi tahun berjalan'], ['antar_tahun', 'Antar Tahun', 'GitCompareArrows', 'Bandingkan 2024 → sekarang']]" :key="k" role="tab" :aria-selected="tampilan === k"
+              :class="['flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-left transition', tampilan === k ? 'border-biru bg-biru text-white shadow' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="tampilan = k">
+        <Ikon :nama="ik" :ukuran="18" /><span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', tampilan === k ? 'text-blue-100' : 'text-slate-500']">{{ ket }}</span></span>
+      </button>
+    </div>
+    <PerbandinganTahun v-if="tampilan === 'antar_tahun'" />
+    <template v-else>
     <!-- Pilihan -->
     <div class="kartu flex flex-wrap items-center gap-2 p-3" data-tur="realisasi-pilihan">
       <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
@@ -183,5 +194,6 @@ async function excel() {
                :identitas="[['Sumber Dana', 'BOSP Reguler'], ['Versi RKAS', rkas.versiBerlaku?.nama || '-'], ['Alokasi', rupiah(pagu)]]"
                :ringkasan="proporsi.map((p) => [`${p.judul} (${p.jenis === 'min' ? 'min' : 'maks'} ${p.batas}%)`, `${rupiah(p.nilai)} · ${persen(p.persen)}`])"
                @excel="excel" @tutup="cetak = false" />
+    </template>
   </div>
 </template>

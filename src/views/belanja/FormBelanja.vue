@@ -3,6 +3,10 @@ import InputAngka from '@/components/InputAngka.vue'
 import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelLampiranTambahan from '@/components/belanja/PanelLampiranTambahan.vue'
+import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
+import { simpanRekanan } from '@/services/master'
+import { unggahBerkas } from '@/services/penghubung'
+import { namaFolder } from '@/services/belanja'
 import { WARNA_PAJAK } from '@/config/pajak'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
@@ -101,6 +105,56 @@ const milikPegawai = computed(() => {
   if (!r) return []
   return (bahan.value?.pegawai || []).filter((p) => (r.npwp && p.npwp && hanyaAngka(p.npwp) === hanyaAngka(r.npwp)) || (normNama(r.pemilik).length > 3 && normNama(p.nama) === normNama(r.pemilik)))
 })
+
+/* ---------- Baca PDF SIPLah (Gelombang 5) ---------- */
+const bukaSiplah = ref(false)
+const mengisiSiplah = ref(false)
+async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
+  bukaSiplah.value = false
+  mengisiSiplah.value = true
+  const catatan = []
+  try {
+    f.cara = 'siplah'
+    if (h.mitra) f.mitra_siplah = h.mitra
+    f.siplah = { ...f.siplah, nomor_sp: h.nomor_sp || h.nomor_order || f.siplah.nomor_sp, nomor_bast: h.nomor_bast || f.siplah.nomor_bast, nomor_invoice: h.nomor_invoice || f.siplah.nomor_invoice,
+      nomor_order: h.nomor_order || '', nomor_kwitansi: h.nomor_kwitansi || '', berkas: { ...(f.siplah.berkas || {}) } }
+    if (h.tgl_pesanan) f.tgl_pesanan = h.tgl_pesanan
+    if (h.tgl_terima) f.tgl_terima = h.tgl_terima
+    if (h.tgl_invoice) f.tgl_invoice = h.tgl_invoice
+    if (h.tgl_lunas) { f.tgl_lunas = h.tgl_lunas; f.tgl_kwitansi = h.tgl_lunas }
+    // Penyedia: pakai rekanan yang cocok, atau tambahkan baru
+    if (rekanan) pilihRekanan(rekanan)
+    else if (h.penyedia.nama_usaha) {
+      const p = h.penyedia
+      const data = { nama_usaha: p.nama_usaha, pemilik: p.pemilik || '', jabatan_pemilik: p.jabatan || '', alamat: p.alamat || '', telepon: p.telepon || '', no_wa: '', npwp: p.npwp || '',
+        status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '' }
+      try {
+        const id = await simpanRekanan(null, data)
+        const r = { id, ...data }
+        bahan.value?.rekanan?.push(r)
+        pilihRekanan(r)
+        catatan.push(`rekanan baru “${p.nama_usaha}” ditambahkan`)
+      } catch (e) { f.rekanan = { ...data }; f.id_rekanan = null; catatan.push(`rekanan belum tersimpan (${e.message})`) }
+    }
+    // Rincian barang
+    const lama = f.item.length
+    item.forEach((it) => f.item.push(rapikanItem(it)))
+    if (!f.nama_pekerjaan.trim() && item.length) f.nama_pekerjaan = `Belanja ${item[0].nama}${item.length > 1 ? ` dan ${item.length - 1} barang lainnya` : ''}`
+    catatan.push(`${item.length} item${lama ? ' ditambahkan' : ''}`)
+    // PDF → Drive (folder SPJ transaksi / SIPLah)
+    let naik = 0
+    for (const b of berkas) {
+      if (f.siplah.berkas[b.jenis]) continue
+      try {
+        const x = await unggahBerkas(b.file, [...namaFolder(f), 'SIPLah'])
+        f.siplah.berkas[b.jenis] = { nama: x.nama || b.file.name, tautan: x.tautan, id: x.id_berkas_drive, waktu: new Date().toISOString() }
+        naik++
+      } catch (e) { catatan.push(`PDF belum terunggah (${e.message})`); break }
+    }
+    if (naik) catatan.push(`${naik} PDF diunggah`)
+    notif.kabari(`Formulir diisi dari PDF SIPLah: ${catatan.join(' · ')}. Periksa kembali sebelum simpan.`)
+  } finally { mengisiSiplah.value = false }
+}
 
 /* ---------- Item ---------- */
 const itemDiubah = ref(null) // { indeks, item } ; indeks -1 = baru
@@ -255,6 +309,11 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
             <span class="mt-0.5 block text-xs text-slate-500">{{ c.ket }}</span>
           </label>
         </div>
+        <button v-if="siplah || !f.item.length" type="button" :disabled="mengisiSiplah" class="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-biru/40 bg-blue-50/60 p-3 text-left transition hover:border-biru dark:bg-blue-950/20" @click="bukaSiplah = true">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon :nama="mengisiSiplah ? 'RefreshCw' : 'FileSearch'" :ukuran="19" :class="mengisiSiplah && 'animate-spin'" /></span>
+          <span class="min-w-0 flex-1"><b class="block text-sm">Baca PDF SIPLah</b><span class="text-xs text-slate-500">Pilih PDF pesanan (SP, BAST, invoice, kuitansi…) — mitra, nomor, tanggal, penyedia & rincian barang terisi otomatis.</span></span>
+          <Ikon nama="ArrowRight" :ukuran="17" class="text-biru" />
+        </button>
         <div v-if="siplah" class="grid gap-3 sm:grid-cols-4">
           <div><label class="label" for="mitra">Mitra SIPLah <span class="text-merah">*</span></label>
             <select id="mitra" v-model="f.mitra_siplah" class="masukan"><option value="">Pilih…</option><option v-for="m in MITRA_SIPLAH" :key="m">{{ m }}</option></select></div>
@@ -484,5 +543,6 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
     <PilihItem v-if="itemDiubah" :item="itemDiubah.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="(k) => pakai(k)" :bulan="bulanTransaksi"
                :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="itemDiubah = null" @simpan="simpanItem" />
+    <BacaSiplah v-if="bukaSiplah" :rekanan="bahan?.rekanan || []" :uraian="rkas.uraian" :nama-kegiatan="namaKeg" @tutup="bukaSiplah = false" @terapkan="terapkanSiplah" />
   </div>
 </template>

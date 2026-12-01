@@ -7,7 +7,7 @@ import { ref, computed } from 'vue'
 import { doc, getDoc, writeBatch, collection, serverTimestamp } from '@/services/basisdata'
 import { db, auth, modePratinjau } from '@/services/supabase'
 
-export const TAHUN_MULAI = 2026
+export const TAHUN_MULAI = 2024 // 2024–2025: arsip RKAS & realisasi ARKAS untuk perbandingan antar tahun
 const contoh = { aktif: 2026, mulai: TAHUN_MULAI, riwayat: [] }
 
 export const useTahun = defineStore('tahun', () => {

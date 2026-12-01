@@ -22,8 +22,6 @@ function segarkanTabelHarian() {
 export const useAuth = defineStore('auth', () => {
   const pengguna = ref(null) // { uid, username, nama, peran[], wajib_ganti_password, email }
   const siap = ref(false)
-  // Akun pemilik yang sudah login tetapi sistem belum disiapkan → diarahkan ke Penyiapan Awal
-  const perluPenyiapan = ref(false)
   const akunFirebase = ref(null)
 
   const peran = computed(() => pengguna.value?.peran || [])
@@ -45,21 +43,11 @@ export const useAuth = defineStore('auth', () => {
   async function muatProfil(userSupabase) {
     const user = { uid: uidDari(userSupabase), email: (userSupabase.email || '').toLowerCase() }
     akunFirebase.value = user
-    perluPenyiapan.value = false
     const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch(() => null)
     if (snap?.exists() && snap.data().aktif !== false) {
       pengguna.value = { uid: user.uid, ...snap.data(), ...(pemulihan.value ? { wajib_ganti_password: true } : {}) }
       if ((pengguna.value.peran || []).includes('bendahara')) segarkanTabelHarian()
       return
-    }
-    // Belum ada profil: bila ini email pemilik & sistem belum disiapkan → Penyiapan Awal
-    if (user.email === PEMILIK_AWAL.email) {
-      const penyiapan = await getDoc(doc(db, 'sistem', 'penyiapan')).catch(() => null)
-      if (!penyiapan?.exists()) {
-        perluPenyiapan.value = true
-        pengguna.value = null
-        return
-      }
     }
     await supabase.auth.signOut()
     akunFirebase.value = null
@@ -140,11 +128,10 @@ export const useAuth = defineStore('auth', () => {
     if (!modePratinjau) { if (pengguna.value) await catatAktivitas('keluar', 'Keluar dari SIBOS').catch(() => {}); await supabase.auth.signOut() }
     pengguna.value = null
     akunFirebase.value = null
-    perluPenyiapan.value = false
   }
 
   return {
-    pengguna, siap, peran, isAdmin, bisa, hanyaKas, perluPenyiapan, akunFirebase,
+    pengguna, siap, peran, isAdmin, bisa, hanyaKas, akunFirebase,
     punyaPeran, mulai, masuk, muatUlangProfil, buatPassword, lupaPassword, keluar,
   }
 })
