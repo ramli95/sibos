@@ -22,9 +22,9 @@ watch(bagian, (b) => router.replace(`/pengaturan/${b === 'database' ? 'database'
   <div class="space-y-5">
     <div class="grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Bagian database">
       <button v-for="[k, l, ik, ket, g] in BAGIAN" :key="k" role="tab" :aria-selected="bagian === k"
-              :class="['flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition', bagian === k ? 'border-transparent bg-biru text-white shadow-lg' : 'border-slate-200 bg-white hover:border-biru/50 dark:border-slate-700 dark:bg-slate-900']" @click="bagian = k">
+              :class="['flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition', bagian === k ? 'border-slate-300 bg-white shadow-kartu ring-2 ring-slate-200/80 dark:border-slate-500 dark:bg-slate-800 dark:ring-0' : 'border-slate-200 bg-white/60 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900']" @click="bagian = k">
         <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', g]"><Ikon :nama="ik" :ukuran="19" /></span>
-        <span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', bagian === k ? 'text-blue-100' : 'text-slate-500']">{{ ket }}</span></span>
+        <span><b class="block text-sm leading-tight">{{ l }}</b><span :class="['text-[11px]', 'text-slate-500 dark:text-slate-400']">{{ ket }}</span></span>
       </button>
     </div>
     <TabDatabase v-if="bagian === 'database'" />

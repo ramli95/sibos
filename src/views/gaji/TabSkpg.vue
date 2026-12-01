@@ -88,7 +88,7 @@ const rincian = ref(false)
 <template>
   <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <section class="kartu space-y-4 p-5" data-tur="skpg-form">
-      <h3 class="flex items-center gap-2 font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="FileSignature" :ukuran="18" /></span> Buat SKPG</h3>
+      <h3 class="judul-bagian"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="FileSignature" :ukuran="18" /></span> Buat SKPG</h3>
       <div>
         <label class="label" for="sk-p">Pegawai</label>
         <select id="sk-p" v-model="f.id_pegawai" class="masukan">

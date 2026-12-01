@@ -104,7 +104,7 @@ const susunan = [
     </section>
 
     <section class="kartu h-fit space-y-3 p-5">
-      <h3 class="flex items-center gap-2 font-bold"><Ikon nama="CloudUpload" :ukuran="18" class="text-biru" /> Cadangan otomatis</h3>
+      <h3 class="judul-bagian"><Ikon nama="CloudUpload" :ukuran="18" class="text-biru" /> Cadangan otomatis</h3>
 
       <div v-if="cadangan?.status === 'gagal'" class="flex gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
         <Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5" />

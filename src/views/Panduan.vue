@@ -75,7 +75,7 @@ const selesai = computed(() => kelompok.value.reduce((s, [, d]) => s + d.filter(
     <section class="kartu p-5">
       <div class="mb-4 flex items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Route" :ukuran="19" /></span>
-        <div><h2 class="font-bold">Alur kerja bulanan Bendahara</h2><p class="text-xs text-slate-500">Urutan yang disarankan setiap bulan. Ketuk langkah untuk membuka menunya.</p></div>
+        <div><h2 class="judul-bagian">Alur kerja bulanan Bendahara</h2><p class="text-xs text-slate-500">Urutan yang disarankan setiap bulan. Ketuk langkah untuk membuka menunya.</p></div>
       </div>
       <ol class="relative space-y-1 border-l-2 border-dashed border-slate-200 pl-5 dark:border-slate-700">
         <li v-for="(a, i) in ALUR_BULANAN" :key="a.judul">

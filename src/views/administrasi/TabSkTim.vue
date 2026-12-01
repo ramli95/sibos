@@ -84,7 +84,7 @@ const bukaDasar = ref(false)
     <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <template v-else>
       <section class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="UsersRound" :ukuran="17" /></span> SK Tim BOSP Tahun {{ sk.tahun }}</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="UsersRound" :ukuran="17" /></span> SK Tim BOSP Tahun {{ sk.tahun }}</h2>
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="sm:col-span-2"><label class="label" for="sk-no">Nomor SK (diisi manual)</label><input id="sk-no" v-model="sk.nomor" class="masukan kode" placeholder="001a/421.6/UPT.SPF.SMPN.19/I/2026" /></div>
           <div><label class="label" for="sk-tg">Tanggal ditetapkan</label><input id="sk-tg" v-model="sk.tanggal" type="date" class="masukan" /></div>
@@ -93,7 +93,7 @@ const bukaDasar = ref(false)
       </section>
 
       <section class="kartu space-y-3 p-4 sm:p-5">
-        <h3 class="flex items-center gap-2 font-bold"><Ikon nama="Users" :ukuran="17" class="text-biru" /> Susunan tim (lampiran)</h3>
+        <h3 class="judul-bagian"><Ikon nama="Users" :ukuran="17" class="text-biru" /> Susunan tim (lampiran)</h3>
         <div v-for="(a, i) in sk.anggota" :key="i" class="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <div class="flex flex-wrap items-center gap-2">
             <span class="grid h-7 w-7 place-items-center rounded-lg bg-slate-100 text-xs font-bold dark:bg-slate-800">{{ i + 1 }}</span>

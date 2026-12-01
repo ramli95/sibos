@@ -96,7 +96,7 @@ async function hapus() {
         <header class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
           <span :class="['grid h-11 w-11 place-items-center rounded-xl ikon-chip']"><Ikon :nama="j.ikon" :ukuran="21" /></span>
           <div class="min-w-0 flex-1">
-            <h3 class="font-bold">{{ j.label }}</h3>
+            <h3 class="judul-bagian">{{ j.label }}</h3>
             <p class="truncate text-xs" :class="j.aktif ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'">
               {{ j.aktif ? `${tanggalCek === hariIni ? 'Saat ini' : tanggalPanjang(tanggalCek)}: ${namaPejabat(j.aktif)}` : 'Belum ada pejabat pada tanggal ini' }}
             </p>

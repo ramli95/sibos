@@ -138,7 +138,7 @@ async function excel() {
 <template>
   <div class="space-y-5">
     <section class="kartu space-y-3 p-4 sm:p-5">
-      <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ArrowRightLeft" :ukuran="17" /></span> Usulan pergeseran / perubahan RKAS</h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ArrowRightLeft" :ukuran="17" /></span> Usulan pergeseran / perubahan RKAS</h2>
       <p class="text-sm text-slate-500">Pilih versi RKAS sebelum dan sesudah. Buat draf pergeseran/perubahan dulu di <RouterLink to="/rkas/pergeseran" class="font-semibold text-biru">RKAS → Pergeseran &amp; Perubahan</RouterLink>.</p>
       <div class="grid gap-3 sm:grid-cols-3">
         <div><label class="label" for="us-a">Sebelum</label><select id="us-a" v-model="idSebelum" class="masukan"><option value="">— pilih versi —</option><option v-for="v in rkas.daftarVersi" :key="v.id" :value="v.id">{{ namaVersi(v) }}</option></select></div>
@@ -165,7 +165,7 @@ async function excel() {
     </section>
 
     <section class="kartu space-y-3 p-4 sm:p-5">
-      <h3 class="flex items-center gap-2 font-bold"><Ikon nama="FilePen" :ukuran="17" class="text-biru" /> Isian surat permohonan &amp; telaah</h3>
+      <h3 class="judul-bagian"><Ikon nama="FilePen" :ukuran="17" class="text-biru" /> Isian surat permohonan &amp; telaah</h3>
       <div class="grid gap-3 sm:grid-cols-3">
         <div><label class="label" for="us-no">Nomor surat</label><input id="us-no" v-model="u.nomor" class="masukan kode" /></div>
         <div><label class="label" for="us-tg">Tanggal</label><input id="us-tg" v-model="u.tanggal" type="date" class="masukan" /></div>

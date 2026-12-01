@@ -67,7 +67,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
       <section class="kartu space-y-4 p-4 sm:p-5" data-tur="poster-atur">
         <div class="flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ScanEye" :ukuran="19" /></span>
-          <div><h2 class="font-bold">Cetak poster F4</h2><p class="text-xs text-slate-500">Tegak, Times New Roman, kop sekolah · per {{ tanggalPanjang(tanggal) }}</p></div>
+          <div><h2 class="judul-bagian">Cetak poster F4</h2><p class="text-xs text-slate-500">Tegak, Times New Roman, kop sekolah · per {{ tanggalPanjang(tanggal) }}</p></div>
         </div>
         <div>
           <label class="label" for="kontak">Teks informasi & pengaduan</label>

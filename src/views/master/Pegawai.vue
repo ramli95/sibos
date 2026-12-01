@@ -187,7 +187,7 @@ async function ekspor() {
       </div>
       <div class="flex flex-wrap gap-1">
         <button v-for="s in ['Semua', ...STATUS_KEPEGAWAIAN]" :key="s" @click="saring = s"
-                :class="['lencana px-3 py-1.5 text-[13px] transition', saring === s ? 'bg-biru text-white' : (warnaStatus[s] || 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')]">{{ s }}</button>
+                :class="['lencana px-3 py-1.5 text-[13px] transition', saring === s ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-rose-400/15 dark:text-rose-200 dark:ring-rose-400/30' : (warnaStatus[s] || 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')]">{{ s }}</button>
       </div>
       <div class="flex gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Kelompok pegawai">
         <button v-for="[k, l, ik] in [['aktif', 'Aktif', 'UserCheck'], ['nonaktif', `Nonaktif (${nonaktifList.length})`, 'UserMinus']]" :key="k" type="button" @click="kelompok = k"

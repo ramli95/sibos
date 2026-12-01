@@ -173,7 +173,7 @@ const bolehUbah = computed(() => auth.bisa('surat'))
     <template v-if="!aktifId">
       <div class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
         <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40"><Ikon nama="FolderKanban" :ukuran="19" /></span>
-        <div class="min-w-0 flex-1"><h2 class="font-bold">Paket Kegiatan {{ props.tahun }}</h2><p class="text-xs text-slate-500">Surat masuk · Surat Tugas &amp; SPPD · Undangan · Rekomendasi · Izin Siswa · berkas bertanda tangan · tautan ke transaksi BOSP</p></div>
+        <div class="min-w-0 flex-1"><h2 class="judul-bagian">Paket Kegiatan {{ props.tahun }}</h2><p class="text-xs text-slate-500">Surat masuk · Surat Tugas &amp; SPPD · Undangan · Rekomendasi · Izin Siswa · berkas bertanda tangan · tautan ke transaksi BOSP</p></div>
         <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan w-52 py-2 pl-9" placeholder="Cari kegiatan…" /></div>
         <PilihTampilan v-model="tampilan" kunci="paketKegiatan" />
         <button v-if="bolehUbah" class="tombol-utama" @click="baru"><Ikon nama="FolderPlus" :ukuran="17" /> Paket baru</button>
@@ -238,7 +238,7 @@ const bolehUbah = computed(() => auth.bisa('surat'))
           <button class="tombol px-2 py-2" aria-label="Kembali ke daftar paket" @click="tutup"><Ikon nama="ArrowLeft" :ukuran="18" /></button>
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/40"><Ikon nama="FolderKanban" :ukuran="19" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="font-bold">{{ aktif.nama }}</h2>
+            <h2 class="judul-bagian">{{ aktif.nama }}</h2>
             <p class="text-xs text-slate-500">{{ hariTanggal(aktif.tanggal_mulai, aktif.tanggal_selesai) }} · {{ aktif.tempat || '-' }}<template v-if="aktif.penyelenggara"> · {{ aktif.penyelenggara }}</template></p>
           </div>
           <span v-if="aktif.biaya_bos" class="lencana bg-blue-50 text-biru dark:bg-blue-950/40"><Ikon nama="Wallet" :ukuran="13" /> Dibiayai BOSP<template v-if="aktif.perkiraan_biaya"> ± {{ rupiah(aktif.perkiraan_biaya) }}</template></span>

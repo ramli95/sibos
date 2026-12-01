@@ -30,7 +30,7 @@ const tampil = computed(() => notif.daftar.filter((n) => saring.value === 'semua
 
     <section class="kartu overflow-hidden">
       <header class="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4 dark:border-slate-700">
-        <h3 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="Bell" :ukuran="18" class="text-biru" /> Semua notifikasi</h3>
+        <h3 class="judul-bagian flex-1"><Ikon nama="Bell" :ukuran="18" class="text-biru" /> Semua notifikasi</h3>
         <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button v-for="[v, l] in [['semua', 'Semua'], ['belum', `Belum dibaca (${notif.belumDibaca})`]]" :key="v" @click="saring = v"
                   :class="['rounded-lg px-3 py-1.5 text-sm font-semibold', saring === v ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']">{{ l }}</button>

@@ -138,7 +138,7 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
           <div class="flex items-start gap-3">
             <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white', hasilAkun.reset ? 'bg-amber-500' : 'bg-emerald-600']"><Ikon :nama="hasilAkun.reset ? 'KeyRound' : 'UserPlus'" :ukuran="22" /></span>
             <div class="min-w-0 flex-1">
-              <h3 class="font-bold">{{ hasilAkun.reset ? 'Password sementara dibuat' : 'Akun berhasil dibuat' }}</h3>
+              <h3 class="judul-bagian">{{ hasilAkun.reset ? 'Password sementara dibuat' : 'Akun berhasil dibuat' }}</h3>
               <p class="truncate text-sm text-slate-500">{{ hasilAkun.nama || '—' }}</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ const salin = (t) => navigator.clipboard?.writeText(t).then(() => notif.kabari('
         <div class="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Ubah peran">
           <div class="mb-3 flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="UserCog" :ukuran="20" /></span>
-            <div class="min-w-0 flex-1"><h3 class="font-bold">Ubah peran</h3><p class="truncate text-sm text-slate-500">{{ ubahPeranDi.nama }}</p></div>
+            <div class="min-w-0 flex-1"><h3 class="judul-bagian">Ubah peran</h3><p class="truncate text-sm text-slate-500">{{ ubahPeranDi.nama }}</p></div>
             <button class="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="ubahPeranDi = null"><Ikon nama="X" :ukuran="20" /></button>
           </div>
           <div class="space-y-1.5">

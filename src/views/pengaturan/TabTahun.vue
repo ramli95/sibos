@@ -59,7 +59,7 @@ async function kembalikan(t) {
     </section>
 
     <section class="kartu p-5">
-      <h3 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Archive" :ukuran="18" class="text-biru" /> Daftar tahun</h3>
+      <h3 class="judul-bagian mb-3"><Ikon nama="Archive" :ukuran="18" class="text-biru" /> Daftar tahun</h3>
       <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="t in ta.daftar" :key="t" class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <span :class="['grid h-10 w-10 place-items-center rounded-xl', ta.statusTahun(t) === 'aktif' ? 'ikon-chip-sukses' : ta.statusTahun(t) === 'arsip' ? 'bg-slate-100 text-slate-500 dark:bg-slate-800' : 'ikon-chip-kuning']">
@@ -73,7 +73,7 @@ async function kembalikan(t) {
     <SalinTahun :dari="ta.aktif" :ke="baru" :key="ta.aktif" />
 
     <section class="kartu space-y-4 p-5">
-      <h3 class="flex items-center gap-2 font-bold"><Ikon nama="ArrowRight" :ukuran="18" class="text-[#22A08D]" /> Alihkan ke TA {{ baru }}</h3>
+      <h3 class="judul-bagian"><Ikon nama="ArrowRight" :ukuran="18" class="text-[#22A08D]" /> Alihkan ke TA {{ baru }}</h3>
       <div v-if="memuat" class="text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memeriksa TA {{ ta.aktif }}…</div>
       <template v-else>
         <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
@@ -94,7 +94,7 @@ async function kembalikan(t) {
     </section>
 
     <section v-if="ta.riwayat.length" class="kartu p-5">
-      <h3 class="mb-2 flex items-center gap-2 font-bold"><Ikon nama="History" :ukuran="18" class="text-biru" /> Riwayat peralihan</h3>
+      <h3 class="judul-bagian mb-2"><Ikon nama="History" :ukuran="18" class="text-biru" /> Riwayat peralihan</h3>
       <p v-for="(r, i) in [...ta.riwayat].reverse()" :key="i" class="text-sm">TA {{ r.dari }} → TA {{ r.ke }} · {{ tanggalPanjang(r.waktu) }}</p>
     </section>
   </div>

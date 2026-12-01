@@ -91,7 +91,7 @@ async function excel() {
 
     <!-- Per mitra -->
     <div class="kartu p-4">
-      <h2 class="mb-3 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Store" :ukuran="16" /></span> Per mitra SIPLah <span class="text-xs font-normal text-slate-500">— klik untuk menyaring</span></h2>
+      <h2 class="judul-bagian mb-3"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Store" :ukuran="16" /></span> Per mitra SIPLah <span class="text-xs font-normal text-slate-500">— klik untuk menyaring</span></h2>
       <p v-if="!rekap.perMitra.length" class="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500 dark:bg-slate-800/50">Belum ada belanja SIPLah pada periode ini.</p>
       <div v-else class="space-y-2">
         <button v-for="(m, i) in rekap.perMitra" :key="m.mitra" type="button" @click="mitra = mitra === m.mitra ? '' : m.mitra"

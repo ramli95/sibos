@@ -34,9 +34,11 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
 </script>
 
 <template>
-  <div class="min-h-dvh bg-slate-50 text-slate-800">
-    <header class="bg-gradient-to-br from-navy via-[#1F4BB8] to-biru px-4 pb-16 pt-6 text-white">
-      <div class="mx-auto flex max-w-3xl items-center gap-3">
+  <div class="min-h-dvh bg-latar text-slate-800">
+    <header class="relative overflow-hidden bg-navy px-4 pb-16 pt-6 text-white">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(26_98_232/0.6),transparent_65%)]" aria-hidden="true" />
+      <div class="absolute inset-x-0 bottom-0 flex h-1" aria-hidden="true"><span class="flex-1 bg-kuning" /><span class="flex-1 bg-tosca" /><span class="flex-1 bg-biru" /></div>
+      <div class="relative mx-auto flex max-w-3xl items-center gap-3">
         <LogoSibos :ukuran="40" transparan />
         <div class="min-w-0">
           <p class="text-[11px] font-bold tracking-[0.25em] text-amber-300">PAPAN INFORMASI</p>
@@ -78,7 +80,7 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
 
         <section class="rounded-2xl bg-white p-4 shadow">
           <div class="mb-3 flex flex-wrap items-center gap-2">
-            <h2 class="flex flex-1 items-center gap-2 font-bold"><Ikon :nama="mode === 'snp' ? 'Layers' : 'Grid3x3'" :ukuran="18" class="text-biru" /> Rencana & realisasi per {{ mode === 'snp' ? 'SNP' : 'komponen' }}</h2>
+            <h2 class="judul-bagian flex-1"><Ikon :nama="mode === 'snp' ? 'Layers' : 'Grid3x3'" :ukuran="18" class="text-biru" /> Rencana & realisasi per {{ mode === 'snp' ? 'SNP' : 'komponen' }}</h2>
             <div v-if="d.snp" class="flex rounded-full bg-slate-100 p-1 text-xs font-semibold">
               <button :class="['flex items-center gap-1 rounded-full px-3 py-1', mode === 'komponen' ? 'bg-[#d5ffd5] text-[#167A6B] shadow' : 'text-slate-500']" @click="mode = 'komponen'"><Ikon nama="Grid3x3" :ukuran="13" /> Komponen</button>
               <button :class="['flex items-center gap-1 rounded-full px-3 py-1', mode === 'snp' ? 'bg-[#ffd7d7] text-rose-700 shadow' : 'text-slate-500']" @click="mode = 'snp'"><Ikon nama="Layers" :ukuran="13" /> SNP</button>
@@ -98,7 +100,7 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
         </section>
 
         <section v-if="jenisBelanja.length" class="rounded-2xl bg-white p-4 shadow">
-          <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="ChartPie" :ukuran="18" class="text-biru" /> Jenis belanja TA {{ d.tahun }}</h2>
+          <h2 class="judul-bagian mb-3"><Ikon nama="ChartPie" :ukuran="18" class="text-biru" /> Jenis belanja TA {{ d.tahun }}</h2>
           <div class="mb-3 flex h-4 overflow-hidden rounded-full"><div v-for="x in jenisBelanja" :key="x.k" :style="{ width: `${(x.setahun / totalSetahun) * 100}%`, background: x.warna }" class="border-r-2 border-white last:border-r-0" /></div>
           <div class="grid gap-2 sm:grid-cols-3">
             <div v-for="x in jenisBelanja" :key="x.k" class="rounded-xl border border-slate-100 p-3">
@@ -112,7 +114,7 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
         </section>
 
         <section v-if="d.bulanan?.length" class="rounded-2xl bg-white p-4 shadow">
-          <h2 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="ChartColumn" :ukuran="18" class="text-[#22A08D]" /> Rencana & realisasi per bulan</h2>
+          <h2 class="judul-bagian mb-3"><Ikon nama="ChartColumn" :ukuran="18" class="text-[#22A08D]" /> Rencana & realisasi per bulan</h2>
           <div class="flex h-44 items-end gap-1">
             <div v-for="(b, i) in d.bulanan" :key="i" class="flex flex-1 flex-col items-center gap-0.5">
               <div class="flex h-36 w-full items-end justify-center gap-0.5">
@@ -126,7 +128,7 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
         </section>
 
         <section v-if="mat.length" class="rounded-2xl bg-white p-4 shadow">
-          <h2 class="mb-1 flex items-center gap-2 font-bold"><Ikon nama="Table2" :ukuran="18" class="text-[#22A08D]" /> Matriks rencana & realisasi TA {{ d.tahun }}</h2>
+          <h2 class="judul-bagian mb-1"><Ikon nama="Table2" :ukuran="18" class="text-[#22A08D]" /> Matriks rencana & realisasi TA {{ d.tahun }}</h2>
           <p class="mb-3 text-xs text-slate-500">Per {{ mode === 'snp' ? 'Standar Nasional Pendidikan' : 'komponen penggunaan dana' }} · dalam rupiah · realisasi = belanja lunas</p>
           <div class="overflow-x-auto">
             <table class="w-full min-w-[640px] border-collapse text-xs">
@@ -164,7 +166,7 @@ const maksBulan = computed(() => Math.max(1, ...(d.value?.bulanan || []).map((b)
         </section>
 
         <section class="rounded-2xl border-2 border-dashed border-biru/40 bg-white p-4 text-sm shadow">
-          <h2 class="mb-1 flex items-center gap-2 font-bold"><Ikon nama="Megaphone" :ukuran="18" class="text-[#E3A414]" /> Informasi & pengaduan</h2>
+          <h2 class="judul-bagian mb-1"><Ikon nama="Megaphone" :ukuran="18" class="text-[#E3A414]" /> Informasi & pengaduan</h2>
           <p class="text-slate-600">{{ d.kontak || 'Sampaikan pertanyaan atau pengaduan kepada Kepala Sekolah atau Komite Sekolah.' }}</p>
           <p v-if="d.kepala_sekolah" class="mt-2 text-xs text-slate-500">Penanggung jawab: {{ d.kepala_sekolah }}, Kepala Sekolah</p>
         </section>

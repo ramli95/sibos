@@ -153,7 +153,7 @@ async function impor(e) {
         <header class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-700">
           <span :class="['grid h-11 w-11 place-items-center rounded-xl ikon-chip']"><Ikon :nama="def.ikon" :ukuran="21" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="font-bold">{{ def.judul }}</h2>
+            <h2 class="judul-bagian">{{ def.judul }}</h2>
             <p class="text-xs text-slate-500">{{ def.ket }}</p>
           </div>
           <div class="flex flex-wrap gap-2">

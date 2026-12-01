@@ -118,7 +118,7 @@ async function excel(apa) {
     <div class="grid gap-4 lg:grid-cols-2">
       <!-- Buku kas pos -->
       <section class="kartu space-y-3 p-4">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="NotebookTabs" :ukuran="17" /></span> Buku kas per pos</h2>
+        <h2 class="judul-bagian"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="NotebookTabs" :ukuran="17" /></span> Buku kas per pos</h2>
         <p class="text-xs text-slate-500">Rincian masuk–keluar satu pos untuk {{ r.judul }}, dengan saldo berjalan.</p>
         <select v-model="posCetak" class="masukan" aria-label="Pos buku kas"><option value="">Pilih pos…</option><option v-for="p in posUrut" :key="p.id" :value="p.id">{{ p.nama }}</option></select>
         <p v-if="bukuCetak" class="text-sm"><span class="angka font-semibold">{{ bukuCetak.baris.length }}</span> transaksi · saldo akhir <b class="angka">{{ rupiah(bukuCetak.akhir) }}</b></p>
@@ -130,7 +130,7 @@ async function excel(apa) {
 
       <!-- Rekap setoran tahunan -->
       <section class="kartu space-y-3 p-4">
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="CalendarCheck" :ukuran="17" /></span> Rekap setoran {{ tahun }}</h2>
+        <h2 class="judul-bagian"><span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="CalendarCheck" :ukuran="17" /></span> Rekap setoran {{ tahun }}</h2>
         <p class="text-xs text-slate-500">Tabel per orang × 12 bulan (cocok untuk arisan, dana sosial, zakat bulanan). Tanda * = baru dibayar sebagian.</p>
         <select v-model="posMatriks" class="masukan" aria-label="Pos rekap setoran"><option value="">Pilih pos…</option><option v-for="p in posUrut" :key="p.id" :value="p.id">{{ p.nama }}</option></select>
         <p v-if="posMatriks" class="text-sm"><span class="angka font-semibold">{{ matriks.length }}</span> orang · terkumpul <b class="angka">{{ rupiah(jumlah(matriks, 'dibayar')) }}</b> · sisa <b class="angka text-rose-600">{{ rupiah(jumlah(matriks, 'sisa')) }}</b></p>

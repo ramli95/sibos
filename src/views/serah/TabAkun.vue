@@ -159,7 +159,7 @@ async function keluarSetelahSelesai() {
     <!-- Langkah 3 -->
     <section v-else class="space-y-4">
       <div class="kartu p-5">
-        <h3 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="ShieldCheck" :ukuran="19" class="text-biru" /> Ringkasan</h3>
+        <h3 class="judul-bagian mb-3"><Ikon nama="ShieldCheck" :ukuran="19" class="text-biru" /> Ringkasan</h3>
         <div class="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
           <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/50"><p class="text-xs text-slate-500">Dari</p><p class="font-semibold">{{ lama?.nama || '—' }}</p></div>
           <Ikon nama="ArrowRightLeft" :ukuran="22" class="mx-auto text-biru" />
@@ -172,7 +172,7 @@ async function keluarSetelahSelesai() {
         </ul>
       </div>
       <div class="kartu p-5">
-        <h3 class="mb-1 flex items-center gap-2 font-bold"><Ikon nama="Link" :ukuran="19" class="text-emerald-600" /> Yang perlu dipindahkan di luar SIBOS</h3>
+        <h3 class="judul-bagian mb-1"><Ikon nama="Link" :ukuran="19" class="text-emerald-600" /> Yang perlu dipindahkan di luar SIBOS</h3>
         <p class="mb-3 text-xs text-slate-500">Centang sebagai pengingat; tidak menghalangi penetapan.</p>
         <label v-for="t in tugasLuar" :key="t.teks" class="flex cursor-pointer gap-3 rounded-lg p-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
           <input v-model="t.ok" type="checkbox" class="mt-1 accent-biru" />

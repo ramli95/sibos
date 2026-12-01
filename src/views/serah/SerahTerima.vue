@@ -15,10 +15,10 @@ const aktif = computed(() => (TAB_SERAH.some((t) => t.kunci === route.params.tab
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Repeat" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-kuning flex flex-wrap items-center gap-3 p-4 sm:p-5">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Repeat" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#B7820A] dark:text-amber-300">Paket serah terima</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Paket serah terima</p>
         <h1 class="text-lg font-extrabold sm:text-xl">Serah Terima Bendahara Dana BOSP</h1>
         <p class="text-xs text-slate-500">1) Cetak & tanda tangani Berita Acara · 2) Pindahkan akun Admin SIBOS ke bendahara baru</p>
       </div>

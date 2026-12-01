@@ -112,7 +112,7 @@ async function excel() {
       </div>
       <div class="flex gap-1 overflow-x-auto tanpa-penggulir">
         <button v-for="[k, l, ik] in [['semua', 'Semua', 'Users'], ['PNS', 'PNS', 'BadgeCheck'], ['PPPK', 'PPPK', 'Briefcase'], ['selisih', 'Selisih', 'TriangleAlert'], ['belum', 'Belum lengkap', 'CircleHelp']]" :key="k"
-                :class="['flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold', saring === k ? 'bg-biru text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']" @click="saring = k">
+                :class="['flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold', saring === k ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-rose-400/15 dark:text-rose-200 dark:ring-rose-400/30' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']" @click="saring = k">
           <Ikon :nama="ik" :ukuran="15" /> {{ l }}
         </button>
       </div>

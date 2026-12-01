@@ -115,7 +115,7 @@ const BULAN_TEKS = (iso) => tanggalPanjang(iso)
 <template>
   <div class="space-y-5">
     <section class="kartu space-y-3 p-4 sm:p-5">
-      <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Table2" :ukuran="17" /></span> Tabel realisasi &amp; rencana penggunaan dana</h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Table2" :ukuran="17" /></span> Tabel realisasi &amp; rencana penggunaan dana</h2>
       <div class="flex flex-wrap gap-2">
         <div class="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button v-for="[k, l] in [['snp', 'Per SNP'], ['komponen', 'Per komponen BOS']]" :key="k" type="button" :class="['rounded-lg px-3 py-1.5 text-sm font-semibold', opsi.mode === k ? 'bg-white text-biru shadow dark:bg-slate-900 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300']" @click="opsi.mode = k">{{ l }}</button>

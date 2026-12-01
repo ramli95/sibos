@@ -44,7 +44,7 @@ async function kirim() {
       <div class="flex max-h-[94dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl lg:max-w-5xl dark:bg-slate-900">
         <header class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style="background-color: #25d366"><Ikon nama="MessageCircle" :ukuran="20" /></span>
-          <div class="min-w-0 flex-1"><h2 class="font-bold">Kirim WhatsApp</h2><p class="truncate text-xs text-slate-500">{{ props.nama || 'Pilih kontak di WhatsApp' }}</p></div>
+          <div class="min-w-0 flex-1"><h2 class="judul-bagian">Kirim WhatsApp</h2><p class="truncate text-xs text-slate-500">{{ props.nama || 'Pilih kontak di WhatsApp' }}</p></div>
           <button class="text-slate-400" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="20" /></button>
         </header>
         <div class="space-y-3 overflow-y-auto p-4">

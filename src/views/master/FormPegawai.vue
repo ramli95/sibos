@@ -154,7 +154,7 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
     <div class="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-[#161D2B]" role="tablist">
       <button v-for="t in tabs" :key="t.kunci" role="tab" :aria-selected="tab === t.kunci" @click="tab = t.kunci"
               :class="['flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition',
-                       tab === t.kunci ? 'bg-biru text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']">
+                       tab === t.kunci ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-rose-400/15 dark:text-rose-200 dark:ring-rose-400/30' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']">
         <Ikon :nama="t.ikon" :ukuran="16" :class="tab === t.kunci ? '' : 'text-slate-400'" /> {{ t.judul }}
       </button>
     </div>

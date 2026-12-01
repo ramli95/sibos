@@ -28,10 +28,10 @@ onMounted(() => kl.muat().catch((e) => notif.kabari(e.code === 'permission-denie
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="Vault" :ukuran="24" /></span>
+    <div class="kepala-halaman nada-tosca flex items-center gap-3 p-4 sm:p-5">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Vault" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#9A6B00] dark:text-amber-300">Kas lain & iuran pegawai</p>
+        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Kas lain & iuran pegawai</p>
         <h1 class="text-lg font-extrabold sm:text-xl">{{ TAB_KAS_LAIN.find((t) => t.kunci === aktif)?.judul }}</h1>
       </div>
       <button class="tombol-garis" :disabled="kl.memuat.value" aria-label="Muat ulang" @click="kl.muat({ segar: true })">

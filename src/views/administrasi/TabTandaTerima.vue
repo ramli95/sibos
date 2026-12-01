@@ -65,7 +65,7 @@ const lengkap = (t) => !!t.penerima?.nama
   <div class="space-y-5">
     <div class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="PackageCheck" :ukuran="19" /></span>
-      <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tanda Terima {{ props.tahun }}</h2><p class="text-xs text-slate-500">Dibawa saat menyerahkan dokumen — bukti bahwa berkas sudah diterima instansi tujuan</p></div>
+      <div class="min-w-0 flex-1"><h2 class="judul-bagian">Surat Tanda Terima {{ props.tahun }}</h2><p class="text-xs text-slate-500">Dibawa saat menyerahkan dokumen — bukti bahwa berkas sudah diterima instansi tujuan</p></div>
       <PilihTampilan v-model="tampilan" kunci="tandaTerima" />
       <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Tanda terima baru</button>
     </div>

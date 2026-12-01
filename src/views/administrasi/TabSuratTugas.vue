@@ -144,7 +144,7 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
     </div>
     <div v-else class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Bus" :ukuran="19" /></span>
-      <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tugas {{ props.tahun }}</h2><p class="text-xs text-slate-500">Satu orang atau beberapa orang dalam satu surat · SPPD dicetak per orang · nomor tercatat di Buku Agenda</p></div>
+      <div class="min-w-0 flex-1"><h2 class="judul-bagian">Surat Tugas {{ props.tahun }}</h2><p class="text-xs text-slate-500">Satu orang atau beberapa orang dalam satu surat · SPPD dicetak per orang · nomor tercatat di Buku Agenda</p></div>
       <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan w-56 py-2 pl-9" placeholder="Cari nama, keperluan, nomor…" /></div>
       <PilihTampilan v-model="tampilan" kunci="suratTugas" />
       <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Surat tugas baru</button>

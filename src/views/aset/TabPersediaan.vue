@@ -157,7 +157,7 @@ async function excel() {
 
     <!-- Surat pesanan -->
     <section v-if="pesanan.length" class="kartu p-4">
-      <h2 class="mb-2 flex items-center gap-2 font-bold"><Ikon nama="ClipboardList" :ukuran="18" class="text-biru" /> Surat pesanan barang</h2>
+      <h2 class="judul-bagian mb-2"><Ikon nama="ClipboardList" :ukuran="18" class="text-biru" /> Surat pesanan barang</h2>
       <ul class="divide-y divide-slate-100 dark:divide-slate-800">
         <li v-for="ps in pesanan" :key="ps.id" class="flex flex-wrap items-center gap-2 py-2">
           <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ ps.kepada || 'Penyedia' }} · {{ tanggalPendek(ps.tanggal) }}</span><span class="kode block truncate text-xs text-slate-500">{{ ps.nomor }} · {{ (ps.butir || []).length }} barang</span></span>
@@ -171,7 +171,7 @@ async function excel() {
 
     <!-- Riwayat bon & opname -->
     <section v-if="aset.persediaan.some((x) => x.jenis !== 'pesanan')" class="kartu p-4">
-      <h2 class="mb-2 flex items-center gap-2 font-bold"><Ikon nama="History" :ukuran="18" class="text-biru" /> Catatan bon, opname & saldo awal</h2>
+      <h2 class="judul-bagian mb-2"><Ikon nama="History" :ukuran="18" class="text-biru" /> Catatan bon, opname & saldo awal</h2>
       <ul class="divide-y divide-slate-100 dark:divide-slate-800">
         <li v-for="m in aset.persediaan.filter((x) => x.jenis !== 'pesanan').sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))" :key="m.id">
           <button class="flex w-full items-center gap-3 py-2 text-left" :disabled="!bolehUbah" @click="buka(m.jenis, m)">

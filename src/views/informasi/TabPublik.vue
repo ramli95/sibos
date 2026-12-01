@@ -49,7 +49,7 @@ function unduhQr() { const a = document.createElement('a'); a.href = qr.value; a
       <div class="flex items-center gap-3">
         <span :class="['grid h-11 w-11 place-items-center rounded-xl', terbit ? 'ikon-chip-sukses' : 'ikon-chip-peringatan']"><Ikon :nama="terbit ? 'Globe' : 'EyeOff'" :ukuran="20" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="font-bold">{{ terbit ? 'Halaman publik aktif' : 'Belum diterbitkan' }}</h2>
+          <h2 class="judul-bagian">{{ terbit ? 'Halaman publik aktif' : 'Belum diterbitkan' }}</h2>
           <p class="text-xs text-slate-500">{{ terbit ? `TA ${terbit.tahun} · ${terbit.judul_periode} · diterbitkan ${tanggalPanjang(terbit.diterbitkan)}` : 'Tautan sudah bisa dibagikan; isinya muncul setelah diterbitkan.' }}</p>
         </div>
       </div>

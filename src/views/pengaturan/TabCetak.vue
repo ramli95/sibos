@@ -28,7 +28,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
   <div v-else class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
     <div class="space-y-5">
       <section class="kartu p-5">
-        <h3 class="mb-1 flex items-center gap-2 font-bold"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Kertas & huruf</h3>
+        <h3 class="judul-bagian mb-1"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Kertas & huruf</h3>
         <p class="mb-4 text-sm text-slate-500">Semua dokumen SIBOS dicetak di kertas <b>F4/Folio (215 × 330 mm)</b> dengan huruf <b>Times New Roman</b>.</p>
         <div class="grid gap-4 sm:grid-cols-3">
           <div>
@@ -47,7 +47,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
       </section>
 
       <section v-for="o in ['portrait', 'landscape']" :key="o" class="kartu p-5">
-        <h3 class="mb-4 flex items-center gap-2 font-bold">
+        <h3 class="judul-bagian mb-4">
           <span :class="['grid h-8 w-8 place-items-center rounded-lg', o === 'portrait' ? 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300' : 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300']">
             <span :class="['rounded-sm border-2 border-current', o === 'portrait' ? 'h-4 w-3' : 'h-3 w-4']" />
           </span>
@@ -59,7 +59,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
       </section>
 
       <section class="kartu p-5">
-        <h3 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Stamp" :ukuran="18" class="text-biru" /> Tanda tangan bawaan</h3>
+        <h3 class="judul-bagian mb-3"><Ikon nama="Stamp" :ukuran="18" class="text-biru" /> Tanda tangan bawaan</h3>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="[v, l, ket] in [['basah', 'Tanda tangan basah', 'Ruang kosong untuk ditandatangani'], ['gambar', 'Gambar tanda tangan', 'Memakai gambar dari menu Pejabat']]" :key="v"
                  :class="['cursor-pointer rounded-xl border p-3', c.tanda_tangan === v ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
@@ -70,7 +70,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
       </section>
 
       <section class="kartu p-5">
-        <h3 class="mb-3 flex items-center gap-2 font-bold"><Ikon nama="Hash" :ukuran="18" class="text-[#22A08D]" /> Nomor Kode Rekening pada sampul kwitansi</h3>
+        <h3 class="judul-bagian mb-3"><Ikon nama="Hash" :ukuran="18" class="text-[#22A08D]" /> Nomor Kode Rekening pada sampul kwitansi</h3>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="[v, l, ket] in [['rekening', 'Kode rekening belanja RKAS', 'mis. 5.1.02.03.02.0121'], ['kegiatan_rekening', 'Kode kegiatan / rekening', 'mis. 05.08.03 / 5.1.02.03.02.0121'], ['kegiatan', 'Kode program.komponen.kegiatan', 'mis. 05.08.03'], ['snp', 'Format SNP Jurnal lama', 'mis. 1.5 (1 tetap, 5 = urutan SNP)']]" :key="v"
                  :class="['cursor-pointer rounded-xl border p-3', (c.kode_sampul || 'rekening') === v ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-300 dark:border-slate-600']">
@@ -87,7 +87,7 @@ function kembalikan() { c.value = structuredClone(CETAK_AWAL) }
 
     <!-- Gambar margin -->
     <aside class="kartu h-fit space-y-4 p-5 lg:sticky lg:top-24">
-      <h3 class="flex items-center gap-2 font-bold"><Ikon nama="Eye" :ukuran="18" class="text-biru" /> Gambaran halaman</h3>
+      <h3 class="judul-bagian"><Ikon nama="Eye" :ukuran="18" class="text-biru" /> Gambaran halaman</h3>
       <div class="mx-auto bg-white shadow ring-1 ring-slate-200" :style="{ width: '172px', height: '264px', padding: `${c.portrait.atas * 8}px ${c.portrait.kanan * 8}px ${c.portrait.bawah * 8}px ${c.portrait.kiri * 8}px` }">
         <div class="h-full rounded-sm border border-dashed border-biru/60 bg-biru/5 p-1.5">
           <div class="mb-1.5 h-2 rounded bg-slate-300" /><div v-for="i in 9" :key="i" class="mb-1 h-1 rounded bg-slate-200" :style="{ width: 100 - (i % 3) * 12 + '%' }" />

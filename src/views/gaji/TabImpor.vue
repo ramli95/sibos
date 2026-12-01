@@ -106,7 +106,7 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
       <div class="flex flex-wrap items-center gap-3">
         <span class="grid h-11 w-11 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="FileUp" :ukuran="20" /></span>
         <div class="min-w-0 flex-1">
-          <h3 class="font-bold">Impor Daftar Gaji resmi (PDF)</h3>
+          <h3 class="judul-bagian">Impor Daftar Gaji resmi (PDF)</h3>
           <p class="text-xs text-slate-500">PDF dari aplikasi gaji: NIP dicocokkan ke Data Pegawai, angkanya dibandingkan dengan hitungan SIBOS.</p>
         </div>
         <input ref="masukan" type="file" accept="application/pdf,.pdf" class="hidden" @change="pilih" />

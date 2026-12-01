@@ -125,7 +125,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
     <div class="grid gap-5 lg:grid-cols-2">
       <!-- Identitas -->
       <section class="kartu space-y-3 p-4 sm:p-5" data-tur="ba-identitas">
-        <h2 class="flex items-center gap-2 font-bold"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Identitas berita acara</h2>
+        <h2 class="judul-bagian"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Identitas berita acara</h2>
         <div class="grid gap-3 sm:grid-cols-2">
           <div><label class="label" for="ba-tgl">Tanggal serah terima</label><input id="ba-tgl" v-model="f.tanggal" type="date" class="masukan" /></div>
           <div><label class="label" for="ba-no">Nomor</label><input id="ba-no" v-model="f.nomor" class="masukan" placeholder="400.3.11/…/UPT SPF SMP.19/XI/2026" /></div>
@@ -140,7 +140,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
 
       <!-- Para pihak -->
       <section class="kartu space-y-3 p-4 sm:p-5" data-tur="ba-pihak">
-        <h2 class="flex items-center gap-2 font-bold"><Ikon nama="UsersRound" :ukuran="18" class="text-[#22A08D]" /> Para pihak</h2>
+        <h2 class="judul-bagian"><Ikon nama="UsersRound" :ukuran="18" class="text-[#22A08D]" /> Para pihak</h2>
         <div v-for="[judul, obj, ikon] in [['Pihak Pertama (bendahara lama)', f.pihak1, 'UserMinus'], ['Pihak Kedua (bendahara baru)', f.pihak2, 'UserPlus'], ['Saksi 1', f.saksi[0], 'UserCheck'], ['Saksi 2', f.saksi[1], 'UserCheck']]" :key="judul"
              class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -163,7 +163,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
     <!-- Arsip -->
     <section class="kartu p-4 sm:p-5" data-tur="ba-arsip">
       <div class="mb-3 flex items-center gap-2">
-        <h2 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="Archive" :ukuran="18" class="text-[#E3A414]" /> Arsip & dokumen yang diserahkan</h2>
+        <h2 class="judul-bagian flex-1"><Ikon nama="Archive" :ukuran="18" class="text-[#E3A414]" /> Arsip & dokumen yang diserahkan</h2>
         <button class="tombol-garis px-2.5 py-1.5 text-xs" @click="tambahArsip"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Tambah</button>
       </div>
       <div class="space-y-2">
@@ -178,7 +178,7 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
 
     <!-- Rincian otomatis -->
     <section class="kartu p-4 sm:p-5">
-      <h2 class="mb-2 flex items-center gap-2 font-bold"><Ikon nama="ListChecks" :ukuran="18" class="text-biru" /> Ikut tercetak otomatis per {{ tanggalPanjang(f.tanggal) }}</h2>
+      <h2 class="judul-bagian mb-2"><Ikon nama="ListChecks" :ukuran="18" class="text-biru" /> Ikut tercetak otomatis per {{ tanggalPanjang(f.tanggal) }}</h2>
       <ul class="grid gap-2 text-sm sm:grid-cols-3">
         <li class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><b>{{ k.pajak.length }}</b> pajak belum disetor <span class="angka block text-xs text-slate-500">{{ rupiah(k.totalPajak) }}</span></li>
         <li class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><b>{{ k.belumLunas.length }}</b> transaksi belum lunas <span class="angka block text-xs text-slate-500">{{ rupiah(k.totalBelumLunas) }}</span></li>

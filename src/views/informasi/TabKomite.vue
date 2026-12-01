@@ -33,7 +33,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
       <section class="kartu p-4 sm:p-5" data-tur="komite-komponen">
         <div class="mb-3 flex items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Grid3x3" :ukuran="19" /></span>
-          <div><h2 class="font-bold">Capaian per komponen</h2><p class="text-xs text-slate-500">Rencana {{ r.periode.judul }} vs realisasi (lunas)</p></div>
+          <div><h2 class="judul-bagian">Capaian per komponen</h2><p class="text-xs text-slate-500">Rencana {{ r.periode.judul }} vs realisasi (lunas)</p></div>
         </div>
         <p v-if="!komponen.length" class="py-6 text-center text-sm text-slate-500">Belum ada data RKAS untuk periode ini.</p>
         <ul class="space-y-3">
@@ -54,7 +54,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
         <section class="kartu p-4 sm:p-5">
           <div class="mb-3 flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Scale" :ukuran="19" /></span>
-            <div><h2 class="font-bold">Proporsi Juknis</h2><p class="text-xs text-slate-500">Dari RKAS setahun · Pasal 42</p></div>
+            <div><h2 class="judul-bagian">Proporsi Juknis</h2><p class="text-xs text-slate-500">Dari RKAS setahun · Pasal 42</p></div>
           </div>
           <div v-for="p in proporsi" :key="p.kunci" :class="['mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-sm', p.aman ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200']">
             <Ikon :nama="p.ikon" :ukuran="16" /> <span class="flex-1">{{ p.judul }}</span>
@@ -66,7 +66,7 @@ const lebar = (p) => `${Math.max(0, Math.min(100, p))}%`
         <section class="kartu p-4 sm:p-5" data-tur="komite-belanja">
           <div class="mb-3 flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="19" /></span>
-            <div><h2 class="font-bold">Belanja terbaru</h2><p class="text-xs text-slate-500">{{ r.periode.judul }} · sudah lunas</p></div>
+            <div><h2 class="judul-bagian">Belanja terbaru</h2><p class="text-xs text-slate-500">{{ r.periode.judul }} · sudah lunas</p></div>
           </div>
           <p v-if="!terbaru.length" class="py-4 text-center text-sm text-slate-500">Belum ada belanja lunas.</p>
           <ul class="divide-y divide-slate-100 dark:divide-slate-800">

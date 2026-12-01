@@ -49,7 +49,7 @@ async function segarkanTabel() {
     <section class="kartu flex flex-wrap items-center gap-3 p-4">
       <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon nama="Sheet" :ukuran="18" /></span>
       <div class="min-w-0 flex-1">
-        <h3 class="font-bold">Tabel per jenis di Supabase</h3>
+        <h3 class="judul-bagian">Tabel per jenis di Supabase</h3>
         <p class="text-sm text-slate-500">Di Table Editor tampil tabel <b>rekanan, pegawai, belanja, belanja_item, belanja_penerima, agenda_surat, rkas_uraian, setoran_pajak, kas</b>, dan lainnya. Tabel ini hanya-baca, jadi ubah datanya tetap lewat SIBOS. Kolom baru otomatis ikut setiap hari.</p>
       </div>
       <button class="tombol-garis" :disabled="!!sibuk" @click="segarkanTabel"><Ikon nama="RefreshCw" :ukuran="16" :class="sibuk === 'tabel' && 'animate-spin'" /> Segarkan sekarang</button>
@@ -58,7 +58,7 @@ async function segarkanTabel() {
     <!-- Jumlah per koleksi -->
     <section class="kartu overflow-hidden">
       <header class="flex items-center gap-2 border-b border-slate-200 p-4 dark:border-slate-700">
-        <h3 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="Layers" :ukuran="18" class="text-biru" /> Isi database</h3>
+        <h3 class="judul-bagian flex-1"><Ikon nama="Layers" :ukuran="18" class="text-biru" /> Isi database</h3>
         <button class="tombol-garis px-3" :disabled="!!sibuk" @click="muat"><Ikon nama="RefreshCw" :ukuran="16" :class="sibuk === 'muat' && 'animate-spin'" /> Muat ulang</button>
       </header>
       <div class="grid grid-cols-2 gap-px bg-slate-100 sm:grid-cols-3 dark:bg-slate-800">

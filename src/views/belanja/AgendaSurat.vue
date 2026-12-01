@@ -176,7 +176,7 @@ async function simpanPola() {
 
     <section v-else-if="aktif === 'pola'" class="kartu space-y-5 p-4 sm:p-5">
       <div>
-        <h2 class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Hash" :ukuran="17" /></span> Pola penomoran</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Hash" :ukuran="17" /></span> Pola penomoran</h2>
         <p class="mt-1 text-sm text-slate-500">Nomor urut berlanjut per tahun dan tidak pernah dipakai ulang. Nomor di setiap transaksi tetap bisa diketik manual.</p>
       </div>
       <div v-for="(info, k) in JUDUL_POLA" :key="k" class="space-y-1.5">

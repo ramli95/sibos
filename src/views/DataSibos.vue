@@ -130,7 +130,7 @@ const muatUlang = () => location.reload()
       <section class="kartu space-y-4 p-5" data-tur="data-ekspor">
         <div class="flex flex-wrap items-center gap-3">
           <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Download" :ukuran="19" /></span>
-          <div class="min-w-0 flex-1"><h3 class="font-bold">1. Ekspor ke Excel</h3><p class="text-xs text-slate-500">{{ pilih.size }} dari {{ semuaId.length }} jenis data dipilih</p></div>
+          <div class="min-w-0 flex-1"><h3 class="judul-bagian">1. Ekspor ke Excel</h3><p class="text-xs text-slate-500">{{ pilih.size }} dari {{ semuaId.length }} jenis data dipilih</p></div>
           <button class="tombol-garis" @click="pilih = new Set(pilih.size === semuaId.length ? [] : semuaId)"><Ikon nama="CopyCheck" :ukuran="16" /> {{ pilih.size === semuaId.length ? 'Kosongkan' : 'Pilih semua' }}</button>
         </div>
         <div v-for="k in KOLEKSI_DATA" :key="k.kelompok" class="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
@@ -154,7 +154,7 @@ const muatUlang = () => location.reload()
         <div class="kartu space-y-3 p-5" data-tur="data-impor">
           <div class="flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Upload" :ukuran="19" /></span>
-            <div><h3 class="font-bold">2. Impor kembali</h3><p class="text-xs text-slate-500">Pilih berkas hasil ekspor yang sudah diperbaiki.</p></div>
+            <div><h3 class="judul-bagian">2. Impor kembali</h3><p class="text-xs text-slate-500">Pilih berkas hasil ekspor yang sudah diperbaiki.</p></div>
           </div>
           <input ref="masukan" type="file" accept=".xlsx" class="hidden" @change="pilihBerkas" />
           <button class="tombol-utama w-full justify-center bg-[#22A08D] hover:bg-[#1B8574]" :disabled="!!sibuk" @click="masukan.click()"><Ikon nama="Upload" :ukuran="17" /> Pilih berkas .xlsx</button>

@@ -65,7 +65,7 @@ async function pasang() {
 
     <div v-if="!posUrut.length" class="kartu flex flex-col items-center gap-3 p-8 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-kuning"><Ikon nama="WalletCards" :ukuran="26" /></span>
-      <h2 class="font-bold">Belum ada pos kas</h2>
+      <h2 class="judul-bagian">Belum ada pos kas</h2>
       <p class="max-w-md text-sm text-slate-500">Pasang pos bawaan (Uang Arisan, Dana Sosial, Zakat Profesi, Potongan Sertifikasi, Komite) lalu sesuaikan, atau buat pos sendiri di Buku Kas.</p>
       <div v-if="auth.bisa('kas_lain')" class="flex flex-wrap justify-center gap-2">
         <button class="tombol-utama" :disabled="memasang" data-tur="kaslain-pasang" @click="pasang"><Ikon :nama="memasang ? 'RefreshCw' : 'Sparkles'" :ukuran="17" :class="memasang && 'animate-spin'" /> Pasang pos bawaan</button>

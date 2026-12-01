@@ -75,7 +75,7 @@ function salin() { navigator.clipboard?.writeText(url); notif.kabari('Tautan dis
     <section class="kartu space-y-4 p-4 sm:p-5">
       <div class="flex items-center gap-3">
         <span :class="['grid h-11 w-11 place-items-center rounded-xl', terbit ? 'ikon-chip-sukses' : 'ikon-chip']"><Ikon :nama="terbit ? 'Globe' : 'GlobeLock'" :ukuran="20" /></span>
-        <div class="min-w-0 flex-1"><h2 class="font-bold">{{ terbit ? 'Halaman publik aktif' : 'Belum diterbitkan' }}</h2>
+        <div class="min-w-0 flex-1"><h2 class="judul-bagian">{{ terbit ? 'Halaman publik aktif' : 'Belum diterbitkan' }}</h2>
           <p class="text-xs text-slate-500">{{ terbit ? `Diterbitkan ${formatWaktuRelatif(new Date(terbit.diterbitkan))} · tahun ${terbit.tahun}${terbit.tampil_nama ? ' · dengan nama' : ''}` : 'Pegawai bisa melihat ringkasan kas lewat tautan/QR tanpa login.' }}</p></div>
       </div>
       <div class="grid gap-3 sm:grid-cols-[1fr_8rem]">

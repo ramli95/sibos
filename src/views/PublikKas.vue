@@ -16,9 +16,10 @@ const orang = computed(() => (d.value?.orang || []).filter((o) => !cari.value ||
 </script>
 
 <template>
-  <div class="min-h-dvh bg-slate-50 text-slate-800">
-    <header class="bg-gradient-to-br from-[#9A6B00] via-[#C98A0C] to-[#E3A414] px-4 pb-16 pt-6 text-white">
-      <div class="mx-auto flex max-w-3xl items-center gap-3">
+  <div class="min-h-dvh bg-latar text-slate-800">
+    <header class="relative overflow-hidden bg-[#8F6300] px-4 pb-16 pt-6 text-white">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(245_178_27/0.65),transparent_65%)]" aria-hidden="true" />
+      <div class="relative mx-auto flex max-w-3xl items-center gap-3">
         <span class="grid h-11 w-11 place-items-center rounded-2xl bg-white/20"><Ikon nama="Vault" :ukuran="22" /></span>
         <div class="min-w-0">
           <p class="text-[11px] font-bold tracking-[0.25em] text-amber-100">TRANSPARANSI</p>
@@ -52,7 +53,7 @@ const orang = computed(() => (d.value?.orang || []).filter((o) => !cari.value ||
         <section v-for="p in d.pos" :key="p.nama" class="rounded-2xl bg-white p-4 shadow">
           <div class="flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-xl text-white" :style="{ background: p.warna }"><Ikon :nama="p.ikon" :ukuran="18" /></span>
-            <div class="min-w-0 flex-1"><h3 class="font-bold">{{ p.nama }}</h3><p class="truncate text-xs text-slate-500">{{ p.ket }}<template v-if="p.pj"> · Penanggung jawab: {{ p.pj }}</template></p></div>
+            <div class="min-w-0 flex-1"><h3 class="judul-bagian">{{ p.nama }}</h3><p class="truncate text-xs text-slate-500">{{ p.ket }}<template v-if="p.pj"> · Penanggung jawab: {{ p.pj }}</template></p></div>
             <b class="text-lg" :style="{ color: p.warna }">{{ rupiah(p.saldo) }}</b>
           </div>
           <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">

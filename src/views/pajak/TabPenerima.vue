@@ -160,7 +160,7 @@ async function excel() {
         <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           <button v-for="[k, l] in [['tahun', `Tahun ${kas.tahun}`], ['semua', 'Semua tahun']]" :key="k" :class="['rounded-lg px-3 py-1.5 text-xs font-semibold', cakupan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="gantiCakupan(k)">{{ l }}</button>
         </div>
-        <button v-for="k in ['semua', ...Object.keys(KAT)]" :key="k" :class="['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold', saringKat === k ? 'border-biru bg-biru text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']" @click="saringKat = k">
+        <button v-for="k in ['semua', ...Object.keys(KAT)]" :key="k" :class="['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold', saringKat === k ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-100' : 'border-slate-200 bg-white text-slate-600 dark:bg-transparent dark:border-slate-700 dark:text-slate-300']" @click="saringKat = k">
           <Ikon :nama="k === 'semua' ? 'Layers' : KAT[k].ikon" :ukuran="13" /> {{ k === 'semua' ? 'Semua' : KAT[k].label }}</button>
         <span v-if="memuatSemua" class="text-xs text-slate-500"><Ikon nama="RefreshCw" :ukuran="13" class="inline animate-spin" /> memuat semua tahun…</span>
       </div>

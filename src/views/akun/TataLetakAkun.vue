@@ -32,6 +32,8 @@ const fitur = [
         <div class="h-40 w-7 rounded-t-full bg-white lg:h-96 lg:w-14 lg:rounded-full" /><div class="h-52 w-7 rounded-t-full bg-white lg:h-[34rem] lg:w-14 lg:rounded-full" />
       </div>
       <span class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+      <!-- cahaya biru lembut (desktop), senada sapaan Dasbor -->
+      <div class="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_at_top_right,rgb(26_98_232/0.5),transparent_60%)] lg:block" aria-hidden="true" />
 
       <div class="relative flex items-center justify-between">
         <span class="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-blue-50 ring-1 ring-white/20 backdrop-blur lg:hidden">NPSN 40307324</span>
@@ -66,6 +68,8 @@ const fitur = [
         </ul>
         <p class="mt-10 text-sm text-blue-200/80">UPT SPF SMP Negeri 19 Makassar · NPSN 40307324</p>
       </div>
+      <!-- Garis ciri ARKAS: kuning · tosca · biru -->
+      <div class="absolute inset-x-0 bottom-0 hidden h-1 lg:flex" aria-hidden="true"><span class="flex-1 bg-kuning" /><span class="flex-1 bg-tosca" /><span class="flex-1 bg-biru" /></div>
     </section>
 
     <!-- Lembar formulir -->

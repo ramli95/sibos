@@ -12,6 +12,7 @@ import { KATEGORI } from '@/utils/arkas'
 import { eksporExcel } from '@/utils/excel'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
+import TabHalaman from '@/components/TabHalaman.vue'
 import GridStat from '@/components/GridStat.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import FormHarga from './FormHarga.vue'
@@ -194,13 +195,7 @@ async function ekspor() {
   <div class="space-y-5">
     <GridStat :daftar="statistik" :memuat="memuat" :aktif="(s) => kelompok === s.k && s.k !== 'semua'" @klik="(s) => (kelompok = s.k)" />
 
-    <div class="kartu flex gap-1 p-1.5" role="tablist" aria-label="Jenis standar harga">
-      <button v-for="t in [{ k: 'sekolah', j: 'Harga sekolah', ikon: 'Tags', w: 'text-slate-400' }, { k: 'ssh', j: 'Referensi SSH pemerintah', ikon: 'Landmark', w: 'text-slate-400' }]" :key="t.k" role="tab" :aria-selected="tab === t.k"
-              :class="['flex flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition sm:flex-none', tab === t.k ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']"
-              @click="tab = t.k">
-        <Ikon :nama="t.ikon" :ukuran="17" :class="tab === t.k ? 'text-white' : t.w" /> {{ t.j }}
-      </button>
-    </div>
+    <TabHalaman :daftar="[{ kunci: 'sekolah', judul: 'Harga sekolah', ikon: 'Tags' }, { kunci: 'ssh', judul: 'Referensi SSH pemerintah', ikon: 'Landmark' }]" :aktif="tab" label="Jenis standar harga" penuh @pilih="(k) => (tab = k)" />
 
     <CariSsh v-if="tab === 'ssh'" mode="halaman" :boleh-pakai="auth.isAdmin" :boleh-ubah="auth.isAdmin" @pilih="pakaiSsh"
              @ubah="(item, sumber) => (itemSsh = { item, sumber })" @tambah="(sumber) => (itemSsh = { item: {}, sumber })" @kelola="kelolaSsh = true" />
@@ -230,7 +225,7 @@ async function ekspor() {
       <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/40">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ClipboardList" :ukuran="19" /></span>
         <div class="flex-1">
-          <h2 class="font-bold">Harga dari RKAS {{ usulan.versi.tahun }} · {{ usulan.versi.nama }}</h2>
+          <h2 class="judul-bagian">Harga dari RKAS {{ usulan.versi.tahun }} · {{ usulan.versi.nama }}</h2>
           <p class="text-xs text-slate-600 dark:text-slate-300">Satu harga per item per tahun; nama sama dengan harga berbeda menjadi item varian. Centang yang akan disimpan.</p>
         </div>
         <div class="flex gap-1.5 text-xs">

@@ -54,7 +54,7 @@ async function bawaHarga() {
 
 <template>
   <section class="kartu space-y-4 p-5" data-tur="tahun-salin">
-    <h3 class="flex items-center gap-2 font-bold"><Ikon nama="CopyPlus" :ukuran="18" class="text-[#E3A414]" /> Siapkan TA {{ props.ke }}</h3>
+    <h3 class="judul-bagian"><Ikon nama="CopyPlus" :ukuran="18" class="text-[#E3A414]" /> Siapkan TA {{ props.ke }}</h3>
     <div class="grid gap-3 md:grid-cols-3">
       <div class="flex flex-col rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <div class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ClipboardList" :ukuran="17" /></span><b class="text-sm">RKAS</b></div>

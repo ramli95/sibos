@@ -124,7 +124,7 @@ async function simpanKop() {
     <!-- Susunan kop -->
     <section class="kartu p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h3 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Susunan kop surat</h3>
+        <h3 class="judul-bagian flex-1"><Ikon nama="FileSignature" :ukuran="18" class="text-biru" /> Susunan kop surat</h3>
         <button class="tombol-garis px-3 py-2" @click="kembalikanBawaan"><Ikon nama="RefreshCw" :ukuran="15" /> Bawaan tata naskah</button>
       </div>
       <div class="mb-4 grid gap-4 sm:grid-cols-2">
@@ -172,7 +172,7 @@ async function simpanKop() {
     <!-- Pratinjau -->
     <section class="kartu p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h3 class="flex flex-1 items-center gap-2 font-bold"><Ikon nama="Eye" :ukuran="18" class="text-biru" /> Pratinjau (lebar F4 tegak)</h3>
+        <h3 class="judul-bagian flex-1"><Ikon nama="Eye" :ukuran="18" class="text-biru" /> Pratinjau (lebar F4 tegak)</h3>
         <button class="tombol-utama px-3 py-2" @click="ujiCetak = true"><Ikon nama="ScanEye" :ukuran="16" /> Preview F4</button>
       </div>
       <div class="gulir-halus overflow-x-auto rounded-xl bg-slate-200 p-4 dark:bg-slate-900">
