@@ -98,6 +98,15 @@ function simpan() {
   })
 }
 const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_rekening)] : null))
+// Warna lembut kartu bulan (urutan sama dengan kartu di tab Per Bulan)
+const LEMBUT_BULAN = [
+  'bg-sky-50 border-sky-200 dark:bg-sky-400/10 dark:border-sky-400/25', 'bg-teal-50 border-teal-200 dark:bg-teal-400/10 dark:border-teal-400/25',
+  'bg-emerald-50 border-emerald-200 dark:bg-emerald-400/10 dark:border-emerald-400/25', 'bg-lime-50 border-lime-200 dark:bg-lime-400/10 dark:border-lime-400/25',
+  'bg-amber-50 border-amber-200 dark:bg-amber-400/10 dark:border-amber-400/25', 'bg-orange-50 border-orange-200 dark:bg-orange-400/10 dark:border-orange-400/25',
+  'bg-rose-50 border-rose-200 dark:bg-rose-400/10 dark:border-rose-400/25', 'bg-pink-50 border-pink-200 dark:bg-pink-400/10 dark:border-pink-400/25',
+  'bg-violet-50 border-violet-200 dark:bg-violet-400/10 dark:border-violet-400/25', 'bg-indigo-50 border-indigo-200 dark:bg-indigo-400/10 dark:border-indigo-400/25',
+  'bg-cyan-50 border-cyan-200 dark:bg-cyan-400/10 dark:border-cyan-400/25', 'bg-slate-100 border-slate-200 dark:bg-slate-400/10 dark:border-slate-400/25',
+]
 </script>
 
 <template>
@@ -143,19 +152,19 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
             <p v-if="kat" class="mt-1 flex items-center gap-1.5 text-xs text-slate-500"><Ikon :nama="kat.ikon" :ukuran="13" /> {{ kat.panjang }}</p>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-400/25 dark:bg-amber-400/[0.06]">
             <div class="grid gap-3 sm:grid-cols-[1fr_14rem]">
               <div><label class="label" for="da-ur">Uraian</label><input id="da-ur" v-model="f.uraian" :disabled="terkunci" class="masukan" placeholder="Apa detail barang atau jasanya? (mis. papan tulis, honor narasumber)" /></div>
               <div><label class="label" for="da-hg">Harga Satuan yang Dianggarkan</label><InputAngka id="da-hg" v-model="f.harga" class="masukan angka" placeholder="Berapa perkiraan harganya?" /></div>
             </div>
-            <div class="mt-4 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
+            <div class="mt-4 flex flex-wrap items-end justify-between gap-2 border-b border-amber-200 pb-2 dark:border-amber-400/25">
               <p class="font-semibold">Dianggarkan untuk Bulan</p>
               <p class="text-sm">Total Anggaran: <b class="angka">{{ rupiah(total) }}</b><span v-if="props.uraian && total !== props.uraian.jumlah" :class="['ml-1 text-xs', total > props.uraian.jumlah ? 'text-emerald-600' : 'text-rose-600']">({{ total > props.uraian.jumlah ? '+' : '' }}{{ rupiah(total - props.uraian.jumlah) }})</span></p>
             </div>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
-              <div v-for="(b, k) in bulan" :key="k" class="relative rounded-2xl border border-slate-300 p-3 dark:border-slate-600">
+              <div v-for="(b, k) in bulan" :key="k" :class="['relative rounded-2xl border p-3', LEMBUT_BULAN[b.i % LEMBUT_BULAN.length]]">
                 <button v-if="props.bolehUbah && !props.dibelanjakan[b.i]" type="button" class="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-slate-700 text-white shadow hover:bg-rose-600" :aria-label="`Hapus ${NAMA_BULAN[b.i]}`" @click="buangBulan(k)"><Ikon nama="Minus" :ukuran="14" /></button>
-                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
+                <div class="flex items-center justify-between gap-2 border-b border-black/5 pb-2 dark:border-white/10">
                   <select v-model.number="b.i" class="rounded-lg border-0 bg-transparent p-0 pr-6 text-sm font-semibold focus:ring-0" :aria-label="`Bulan ke-${k + 1}`">
                     <option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i" :disabled="i !== b.i && bulan.some((x) => x.i === i)">{{ n }}</option>
                   </select>
