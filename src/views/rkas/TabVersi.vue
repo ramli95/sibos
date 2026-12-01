@@ -9,7 +9,8 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { JENIS_VERSI, simpanVersi, jadikanBerlaku, hapusVersi, muatUraian } from '@/services/rkas'
 import { uraiKertasKerjaTahap, uraiKertasKerjaBulan, pasangBulanan, uraianDariBulanan, NAMA_BULAN_KECIL } from '@/utils/arkas'
-import { bandingkanVersi } from '@/utils/rkasPohon'
+import { bangunPohon } from '@/utils/rkasPohon'
+import CetakTabelRkas from './CetakTabelRkas.vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
@@ -32,13 +33,49 @@ async function hapus(v) {
 /* ---------- perbandingan ---------- */
 const idA = ref('')
 const idB = ref('')
-const banding = ref(null)
+const dataBanding = ref(null) // { a: uraian versi awal, b: uraian versi pembanding }
 async function bandingkan() {
   if (!idA.value || !idB.value) return
   const [a, b] = await Promise.all([muatUraian(idA.value), muatUraian(idB.value)])
-  banding.value = bandingkanVersi(a, b, rkas.nama).filter((x) => x.selisih !== 0 || x.nLama !== x.nBaru)
+  dataBanding.value = { a, b }
 }
 const namaVersi = (id) => rkas.daftarVersi.find((v) => v.id === id)?.nama || ''
+// Perbandingan per SNP, komponen, atau kegiatan (awal: kegiatan)
+const MODE_BANDING = [{ k: 'snp', j: 'SNP', ikon: 'Layers', t: 1 }, { k: 'komponen', j: 'Komponen', ikon: 'Boxes', t: 2 }, { k: 'kegiatan', j: 'Kegiatan', ikon: 'FolderTree', t: 3 }]
+const modeBanding = ref('kegiatan')
+const namaMode = computed(() => MODE_BANDING.find((m) => m.k === modeBanding.value).j)
+function simpulTingkat(uraian, t) {
+  const out = new Map()
+  const jalan = (n) => { if (n.tingkat === t) out.set(n.kode, n); else if (n.tingkat < t) n.anak.forEach(jalan) }
+  bangunPohon(uraian, rkas.nama).forEach(jalan)
+  return out
+}
+const banding = computed(() => {
+  if (!dataBanding.value) return null
+  const t = MODE_BANDING.find((m) => m.k === modeBanding.value).t
+  const A = simpulTingkat(dataBanding.value.a, t), B = simpulTingkat(dataBanding.value.b, t)
+  return [...new Set([...A.keys(), ...B.keys()])].sort((x, y) => x.localeCompare(y, 'id', { numeric: true })).map((kode) => {
+    const x = A.get(kode), y = B.get(kode)
+    return { kode, nama: (y || x).nama, lama: x?.jumlah || 0, baru: y?.jumlah || 0, nLama: x?.jumlahUraian || 0, nBaru: y?.jumlahUraian || 0 }
+  }).map((x) => ({ ...x, selisih: x.baru - x.lama }))
+})
+const bandingBeda = computed(() => (banding.value || []).filter((x) => x.selisih !== 0 || x.nLama !== x.nBaru))
+const hanyaBeda = ref(true)
+const barisBanding = computed(() => (hanyaBeda.value ? bandingBeda.value : banding.value || []))
+const cetakBanding = ref(false)
+const isiCetakBanding = computed(() => {
+  const b = barisBanding.value
+  const jml = (k) => b.reduce((s, x) => s + x[k], 0)
+  return {
+    judul: `Perbandingan Versi RKAS per ${namaMode.value}`,
+    sub: `${namaVersi(idA.value)} dan ${namaVersi(idB.value)}`,
+    kolom: [{ judul: 'No.', tengah: true, lebar: '0.9cm' }, { judul: 'Kode', lebar: '1.9cm' }, { judul: namaMode.value },
+      { judul: namaVersi(idA.value), kanan: true, lebar: '3.2cm' }, { judul: namaVersi(idB.value), kanan: true, lebar: '3.2cm' }, { judul: 'Selisih', kanan: true, lebar: '3cm' }],
+    baris: b.map((x, i) => ({ sel: [i + 1 + '.', x.kode, x.nama, x.lama, x.baru, (x.selisih > 0 ? '+' : x.selisih < 0 ? '-' : '') + rupiah(Math.abs(x.selisih), { tanpaRp: true })] })),
+    jumlah: ['', '', 'Jumlah', jml('lama'), jml('baru'), (jml('selisih') > 0 ? '+' : jml('selisih') < 0 ? '-' : '') + rupiah(Math.abs(jml('selisih')), { tanpaRp: true })],
+    catatan: hanyaBeda.value ? `Hanya ${namaMode.value.toLowerCase()} yang berbeda anggarannya.` : '',
+  }
+})
 
 /* ---------- impor ---------- */
 const impor = ref(null) // { langkah, berkasTahap, berkasBulan, hasilTahap, hasilBulan, pasangan, meta, target }
@@ -333,29 +370,41 @@ const adaBulanDiPratinjau = computed(() => uraianAkhir.value.some((u) => u.bulan
     <section v-if="rkas.daftarVersi.length > 1" class="kartu p-5">
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="ArrowDownUp" :ukuran="19" /></span>
-        <div class="flex-1"><h2 class="judul-bagian">Bandingkan versi</h2><p class="text-xs text-slate-500">Perbedaan anggaran per kegiatan, mis. Murni dibanding Perubahan.</p></div>
+        <div class="flex-1"><h2 class="judul-bagian">Bandingkan versi</h2><p class="text-xs text-slate-500">Perbedaan anggaran per SNP, komponen, atau kegiatan, mis. Murni dibanding Perubahan.</p></div>
       </div>
       <div class="flex flex-wrap items-end gap-2">
         <label class="min-w-[12rem] flex-1"><span class="label">Versi awal</span><select v-model="idA" class="masukan"><option v-for="v in rkas.daftarVersi" :key="v.id" :value="v.id">{{ v.nama }}</option></select></label>
         <Ikon nama="MoveRight" class="mb-3 text-slate-400" />
         <label class="min-w-[12rem] flex-1"><span class="label">Versi pembanding</span><select v-model="idB" class="masukan"><option v-for="v in rkas.daftarVersi" :key="v.id" :value="v.id">{{ v.nama }}</option></select></label>
         <button class="tombol-utama" :disabled="!idA || !idB || idA === idB" @click="bandingkan"><Ikon nama="GitCompareArrows" :ukuran="17" /> Bandingkan</button>
+        <button class="tombol-garis" :disabled="!banding" @click="cetakBanding = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
       </div>
-      <div v-if="banding" class="mt-4 overflow-x-auto">
-        <p v-if="!banding.length" class="text-sm text-slate-500">Tidak ada perbedaan anggaran per kegiatan.</p>
-        <table v-else class="w-full min-w-[640px] text-sm">
-          <thead><tr class="text-left text-[11px] uppercase tracking-wide text-slate-500"><th class="py-2">Kegiatan</th><th class="py-2 text-right">{{ namaVersi(idA) }}</th><th class="py-2 text-right">{{ namaVersi(idB) }}</th><th class="py-2 text-right">Selisih</th></tr></thead>
+      <div v-if="banding" class="mt-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Bandingkan per">
+            <button v-for="m in MODE_BANDING" :key="m.k" type="button" :aria-pressed="modeBanding === m.k" @click="modeBanding = m.k"
+                    :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition', modeBanding === m.k ? 'bg-white text-biru shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-blue-300 dark:ring-slate-600/60' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200']"><Ikon :nama="m.ikon" :ukuran="14" /> {{ m.j }}</button>
+          </div>
+          <label class="flex items-center gap-2 text-sm"><input v-model="hanyaBeda" type="checkbox" class="h-4 w-4 rounded" /> Hanya yang berbeda</label>
+          <span class="ml-auto text-xs text-slate-500">{{ bandingBeda.length }} {{ namaMode.toLowerCase() }} berbeda</span>
+        </div>
+        <p v-if="!barisBanding.length" class="text-sm text-slate-500">Tidak ada perbedaan anggaran per {{ namaMode.toLowerCase() }}.</p>
+        <div v-else class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-sm">
+          <thead><tr class="text-left text-[11px] uppercase tracking-wide text-slate-500"><th class="py-2">{{ namaMode }}</th><th class="py-2 text-right">{{ namaVersi(idA) }}</th><th class="py-2 text-right">{{ namaVersi(idB) }}</th><th class="py-2 text-right">Selisih</th></tr></thead>
           <tbody>
-            <tr v-for="x in banding" :key="x.kode" class="border-t border-slate-100 dark:border-slate-800">
+            <tr v-for="x in barisBanding" :key="x.kode" class="border-t border-slate-100 dark:border-slate-800">
               <td class="py-2"><span class="kode mr-1.5 text-xs text-slate-500">{{ x.kode }}</span>{{ x.nama }}</td>
               <td class="angka py-2 text-right">{{ rupiah(x.lama) }}</td><td class="angka py-2 text-right">{{ rupiah(x.baru) }}</td>
-              <td :class="['angka py-2 text-right font-semibold', x.selisih > 0 ? 'text-emerald-600' : 'text-rose-600']">
-                <Ikon :nama="x.selisih > 0 ? 'TrendingUp' : 'TrendingDown'" :ukuran="13" class="mr-1 inline" />{{ x.selisih > 0 ? '+' : '' }}{{ rupiah(x.selisih) }}
+              <td :class="['angka py-2 text-right font-semibold', x.selisih > 0 ? 'text-emerald-600' : x.selisih < 0 ? 'text-rose-600' : 'text-slate-400']">
+                <Ikon v-if="x.selisih" :nama="x.selisih > 0 ? 'TrendingUp' : 'TrendingDown'" :ukuran="13" class="mr-1 inline" />{{ x.selisih > 0 ? '+' : x.selisih < 0 ? '-' : '' }}{{ rupiah(Math.abs(x.selisih)) }}
               </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
+      <CetakTabelRkas v-if="cetakBanding" v-bind="isiCetakBanding" @tutup="cetakBanding = false" />
     </section>
   </div>
 </template>
