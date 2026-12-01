@@ -1,5 +1,6 @@
 <script setup>
 import { JENIS_USAHA } from '@/config/pajak'
+import { MITRA_SIPLAH } from '@/config/belanja'
 import { reactive, computed } from 'vue'
 import { periksaNpwp, formatNpwp, normalWa, hanyaAngka } from '@/utils/validasi'
 import { KOLOM_REKANAN } from '@/services/master'
@@ -9,7 +10,7 @@ import Laci from '@/components/Laci.vue'
 const props = defineProps({ rekanan: Object, bolehUbah: Boolean, menyimpan: Boolean, pegawai: { type: Array, default: () => [] }, semuaRekanan: { type: Array, default: () => [] } })
 const emit = defineEmits(['tutup', 'simpan', 'hapus'])
 
-const f = reactive({ ...Object.fromEntries(KOLOM_REKANAN.map((k) => [k, ''])), aktif: true, status_pkp: false, suket_umkm: false, jenis_usaha: 'umum', bentuk_usaha: 'orang_pribadi', ...(props.rekanan || {}) })
+const f = reactive({ ...Object.fromEntries(KOLOM_REKANAN.map((k) => [k, ''])), aktif: true, status_pkp: false, suket_umkm: false, jenis_usaha: 'umum', siplah: false, mitra_siplah: '', bentuk_usaha: 'orang_pribadi', ...(props.rekanan || {}) })
 const galatNpwp = computed(() => periksaNpwp(f.npwp))
 const normNama = (s) => String(s || '').toLowerCase().replace(/\b(drs|dra|ir|h|hj|s\.?\w+|m\.?\w+)\b\.?/g, '').replace(/[^a-z]/g, '')
 
@@ -64,6 +65,14 @@ function simpan() {
             <input v-model="f.suket_umkm" type="checkbox" class="h-5 w-5 accent-biru" />
             <span><b class="block text-sm">Punya Suket PP 55/2022 (UMKM)</b><span class="text-xs text-slate-500">PPh final 0,5% menggantikan PPh 21/23 — simpan salinan suketnya</span></span>
           </label>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+            <input v-model="f.siplah" type="checkbox" class="h-5 w-5 accent-biru" />
+            <span><b class="block text-sm">Toko di SIPLah</b><span class="text-xs text-slate-500">Penyedia yang bertransaksi lewat marketplace SIPLah</span></span>
+          </label>
+          <div v-if="f.siplah"><label class="label" for="ms">Mitra SIPLah</label>
+            <select id="ms" v-model="f.mitra_siplah" class="masukan"><option value="">— pilih —</option><option v-for="m in MITRA_SIPLAH" :key="m" :value="m">{{ m }}</option></select></div>
         </div>
         <p v-if="peringatanPajak" class="flex gap-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"><Ikon nama="Info" :ukuran="14" />{{ peringatanPajak }}</p>
         <div><label class="label" for="al">Alamat</label><textarea id="al" v-model="f.alamat" rows="2" class="masukan" /></div>

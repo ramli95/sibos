@@ -28,7 +28,9 @@ export const useAuth = defineStore('auth', () => {
   const peran = computed(() => pengguna.value?.peran || [])
   // Bendahara Kas saja (tanpa peran lain): hanya menu Kas Lain & Iuran
   const hanyaKas = computed(() => peran.value.length > 0 && peran.value.every((p) => p === 'bendahara_kas'))
-  const punyaPeran = (...daftar) => (daftar.length === 0 ? !hanyaKas.value : daftar.some((p) => peran.value.includes(p)))
+  // Tata Usaha saja: hanya Administrasi (surat-menyurat) & Data Pegawai
+  const hanyaTu = computed(() => peran.value.length > 0 && peran.value.every((p) => p === 'tata_usaha'))
+  const punyaPeran = (...daftar) => (daftar.length === 0 ? !hanyaKas.value && !hanyaTu.value : daftar.some((p) => peran.value.includes(p)))
   const isAdmin = computed(() => peran.value.includes('bendahara'))
   /** Hak per fitur (config/peran.js → HAK), mis. bisa('belanja') untuk Bendahara & Bendahara Pembantu */
   const bisa = (fitur) => (HAK[fitur] || ['bendahara']).some((p) => peran.value.includes(p))
@@ -132,7 +134,7 @@ export const useAuth = defineStore('auth', () => {
   }
 
   return {
-    pengguna, siap, peran, isAdmin, bisa, hanyaKas, akunFirebase,
+    pengguna, siap, peran, isAdmin, bisa, hanyaKas, hanyaTu, akunFirebase,
     punyaPeran, mulai, masuk, muatUlangProfil, buatPassword, lupaPassword, keluar,
   }
 })

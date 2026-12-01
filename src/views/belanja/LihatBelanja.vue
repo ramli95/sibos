@@ -24,6 +24,7 @@ import { tanggalRealisasi } from '@/utils/belanja'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
+import PaketKegiatanBelanja from '@/components/belanja/PaketKegiatanBelanja.vue'
 import { cocokPegawai } from '@/utils/pegawai'
 import { useKas } from '@/stores/kas'
 import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi } from '@/utils/belanja'
@@ -73,6 +74,7 @@ const bukaWa = ref(false)
 const memuat = ref(true)
 const paket = ref(null) // null | { hanya: [kunci] | null }
 const sibuk = ref('')
+const suratPaket = ref([]) // surat Paket Kegiatan tertaut (ikut Paket SPJ)
 
 async function muat() {
   const id = route.params.id
@@ -107,7 +109,7 @@ const siplah = computed(() => b.value?.cara === 'siplah')
 const st = computed(() => STATUS[b.value?.status] || STATUS.draf)
 const cek = computed(() => (b.value ? kelengkapan(b.value, { foto: fotoDok.value.length }) : []))
 const persen = computed(() => persenLengkap(cek.value))
-const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value) : []))
+const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value, suratPaket.value) : []))
 const nomorDok = (k) => b.value?.nomor?.[k] || (['kwitansi_besar', 'sampul'].includes(k) ? Object.values(b.value?.bnu || {}).filter(Boolean).join(', ') : '')
 const gabung = computed(() => (b.value ? grupKwitansiBesar(b.value, belanja.daftar).filter((g) => g.dari.size > 1) : []))
 const namaRek = (k) => rkas.nama.rekening(k) || NAMA_REKENING[k] || ''
@@ -373,7 +375,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <div class="grid gap-2 sm:grid-cols-2">
               <button v-for="d in dokumen" :key="d.kunci" type="button" class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru dark:border-slate-700" @click="paket = { hanya: [d.kunci] }">
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="d.ikon" :ukuran="17" /></span>
-                <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (DOKUMEN[d.kunci].mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
+                <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (d.kunci === 'surat_paket' ? 'Dari Paket Kegiatan' : DOKUMEN[d.kunci]?.mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
                 <Ikon nama="ScanEye" :ukuran="16" class="text-slate-400" />
               </button>
               <!-- SK Honor penerima (berkas Drive dari Data Pegawai) -->
@@ -502,6 +504,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </ul>
           </section>
 
+          <PaketKegiatanBelanja :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
+
           <!-- Arsip -->
           <section class="kartu p-4 sm:p-5">
             <h2 class="mb-1 flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
@@ -534,7 +538,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
 
       <WaTransaksi v-if="bukaWa && b" :b="b" @ubah="b = $event" @tutup="bukaWa = false" />
       <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" @tutup="lihatDrive = null" />
-      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" @tutup="paket = null" />
+      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" @tutup="paket = null" />
     </template>
   </div>
 </template>

@@ -17,7 +17,7 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
 <template>
   <div class="st">
     <KopSurat :profil="props.profil" />
-    <div class="judul">SURAT TUGAS</div>
+    <div class="judul-st">SURAT TUGAS</div>
     <div class="tengah">Nomor : {{ props.st.nomor_st || '……………………………………' }}</div>
 
     <table class="isi" style="margin-top: 0.6cm">
@@ -42,7 +42,7 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
       <tr><td class="k2">Pangkat/Gol</td><td class="t">:</td><td>{{ pangkat(p[0]) }}</td></tr>
       <tr><td class="k2">Jabatan</td><td class="t">:</td><td>{{ p[0].jabatan || '-' }}</td></tr>
     </table>
-    <table v-else class="tabel">
+    <table v-else class="tbl-surat">
       <thead><tr><th style="width: 1.1cm">NO</th><th>NAMA</th><th style="width: 4.6cm">NIP</th><th style="width: 3.4cm">JABATAN</th></tr></thead>
       <tbody><tr v-for="(x, i) in p" :key="i"><td class="tengah">{{ i + 1 }}</td><td>{{ x.nama }}</td><td class="tengah">{{ x.nip ? formatNip(x.nip) : '-' }}</td><td class="tengah">{{ x.jabatan || '-' }}</td></tr></tbody>
     </table>
@@ -69,16 +69,16 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
 <style scoped>
 .st { color: #000; }
 .tengah { text-align: center; } .tebal { font-weight: bold; } .u { text-decoration: underline; }
-.judul { margin-top: 0.5cm; text-align: center; font-size: 22pt; font-weight: bold; letter-spacing: 0.35em; text-decoration: underline; text-underline-offset: 3px; }
+.judul-st { margin-top: 0.5cm; text-align: center; font-size: 22pt; font-weight: bold; letter-spacing: 0.35em; text-decoration: underline; text-underline-offset: 3px; }
 .menugaskan { margin-top: 0.5cm; text-align: center; font-weight: bold; font-size: 13pt; letter-spacing: 0.25em; }
 .kepada { margin: 0.1cm 0 0.25cm 0.4cm; font-size: 13pt; }
 .isi { border-collapse: collapse; } .isi td { vertical-align: top; padding: 2px 3px; }
 .isi .k { width: 2.8cm; } .isi .t { width: 0.4cm; }
 .orang { margin-left: 1.4cm; } .orang .k2 { width: 3cm; }
 .sub { border-collapse: collapse; margin-top: 1px; } .sub td { padding: 0 6px 0 0; vertical-align: top; } .sub td:first-child { width: 2cm; }
-.tabel { width: calc(100% - 1.4cm); margin-left: 1.4cm; border-collapse: collapse; }
-.tabel th, .tabel td { border: 1px solid #000; padding: 5px 6px; }
-.tabel th { font-weight: normal; }
+.tbl-surat { width: calc(100% - 1.4cm); margin-left: 1.4cm; border-collapse: collapse; }
+.tbl-surat th, .tbl-surat td { border: 1px solid #000; padding: 5px 6px; }
+.tbl-surat th { font-weight: normal; }
 .ttd { width: 100%; margin-top: 0.6cm; border-collapse: collapse; page-break-inside: avoid; }
 .ttd td { vertical-align: top; } .ttd td:first-child { width: 55%; }
 .ruang { height: 2.3cm; }

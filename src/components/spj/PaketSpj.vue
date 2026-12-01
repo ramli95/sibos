@@ -26,6 +26,7 @@ const props = defineProps({
   namaKeg: { type: Function, default: () => '' },
   namaRek: { type: Function, default: () => '' },
   hanya: { type: Array, default: null }, // kunci dokumen tertentu (cetak satu dokumen)
+  suratPaket: { type: Array, default: () => [] }, // surat dari Paket Kegiatan yang ditautkan
 })
 const emit = defineEmits(['tutup'])
 const notif = useNotifikasi()
@@ -35,7 +36,7 @@ const cetak = ref(structuredClone(CETAK_AWAL))
 const daftarB = computed(() => props.massal || [{ b: props.b, foto: props.foto }])
 const pilihan = computed(() => {
   const peta = new Map()
-  daftarB.value.forEach((x) => pilihanPaket(x.b, x.foto).forEach((p) => { if (!peta.has(p.kunci)) peta.set(p.kunci, p) }))
+  daftarB.value.forEach((x) => pilihanPaket(x.b, x.foto, props.massal ? [] : props.suratPaket).forEach((p) => { if (!peta.has(p.kunci)) peta.set(p.kunci, p) }))
   return [...peta.values()]
 })
 const pilih = ref(new Set(props.hanya || pilihan.value.map((p) => p.kunci)))
@@ -47,7 +48,7 @@ const halaman = computed(() => daftarB.value.flatMap((x, n) => {
   const k = konteks(x.b, { ...props.bahan, cetak: cetak.value })
   return susunPaket(x.b, {
     k, profil: props.bahan.profil, foto: x.foto, semua: props.semua, pegawai: props.bahan.pegawai,
-    namaKeg: props.namaKeg, namaRek: props.namaRek, pilih: pilih.value,
+    namaKeg: props.namaKeg, namaRek: props.namaRek, pilih: pilih.value, suratPaket: props.massal ? [] : props.suratPaket,
   }).map((h, i, arr) => ({ ...h, no: i + 1, dari: arr.length, id: `${n}-${h.id || h.kunci}`, judul: props.massal ? `${x.b.nama_pekerjaan} · ${h.judul}` : h.judul }))
 }))
 // Nomor halaman paket (1/n … n/n) — bisa dimatikan

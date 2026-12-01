@@ -34,7 +34,7 @@ export async function simpanSatu(koleksi, id, data, keterangan = '') {
   delete isi.id
   if (modePratinjau) {
     const k = id || idAcak()
-    wadah(koleksi).set(k, { ...isi, diperbarui: new Date().toISOString(), diperbarui_oleh: uid() })
+    wadah(koleksi).set(k, { ...(wadah(koleksi).get(k) || {}), ...isi, diperbarui: new Date().toISOString(), diperbarui_oleh: uid() }) // sama seperti merge di basis data
     return k
   }
   const ref = id ? doc(db, koleksi, id) : doc(collection(db, koleksi))

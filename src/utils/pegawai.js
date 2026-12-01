@@ -101,3 +101,18 @@ export function cocokPegawai(x, daftar = []) {
   })
   return skor >= 0.75 ? terbaik : null
 }
+
+/** Peringkat jabatan untuk urutan daftar hadir: Kepala Sekolah → Wakasek → Koordinator/Bendahara → Guru → Tendik → lainnya */
+export function peringkatJabatan(p) {
+  const j = String(p?.jabatan || '').toLowerCase()
+  if (/kepala\s*(sekolah|uptd|upt)/.test(j)) return 0
+  if (/wakil|wakasek|waka\b/.test(j)) return 1
+  if (/kepala\s*(perpus|lab|tata\s*usaha|tu\b)|koordinator|bendahara|pembina/.test(j)) return 2
+  if (/guru/.test(j)) return 3
+  if (/tata usaha|staf|operator|pustakawan|laboran|administrasi|tendik|tenaga/.test(j)) return 4
+  if (/satpam|keamanan|kebersihan|cleaning|penjaga|sopir|caraka/.test(j)) return 5
+  return 6
+}
+/** Urut pegawai menurut jabatan, lalu ASN lebih dulu, lalu nama */
+export const urutJabatan = (daftar = []) => [...daftar].sort((a, b) =>
+  peringkatJabatan(a) - peringkatJabatan(b) || (a.nip ? 0 : 1) - (b.nip ? 0 : 1) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'))

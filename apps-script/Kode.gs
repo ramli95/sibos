@@ -10,6 +10,7 @@
  *   nonaktif, guru bantu instansi lain, dan yang sudah mencapai MKG maksimal (32 tahun).
  * v12 (Gelombang 4): aksi 'ambil' — SIBOS mengambil isi berkas Drive (PDF/JPG di folder SIBOS) agar bisa
  *   langsung dicetak dari jendela Preview tanpa membuka Google Drive.
+ * v13: peran Tata Usaha boleh mengunggah berkas (surat masuk & surat bertanda tangan Paket Kegiatan).
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -19,7 +20,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 12;
+const VERSI = 13;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -92,7 +93,7 @@ function wajibAdmin(p) {
 /* ======================= UNGGAH BERKAS ======================= */
 
 function unggah(m, p) {
-  const boleh = ['bendahara', 'bendahara_pembantu', 'bendahara_kas', 'tim_bos', 'pengurus_barang'];
+  const boleh = ['bendahara', 'bendahara_pembantu', 'bendahara_kas', 'tim_bos', 'pengurus_barang', 'tata_usaha'];
   if (!p.peran.some(function (x) { return boleh.indexOf(x) >= 0; })) throw new Error('Peran Anda tidak diizinkan mengunggah berkas.');
   if (!m.base64 || !m.nama) throw new Error('Berkas kosong.');
   const jalur = (m.jalur || []).map(function (s) { return String(s).replace(/[\\/]/g, '-').trim(); }).filter(String);

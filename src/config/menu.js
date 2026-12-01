@@ -101,9 +101,9 @@ export const MENU = [
     ],
   },
   {
-    judul: 'Kepegawaian', ikon: 'IdCard', warna: 'text-biru-muda', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu'],
+    judul: 'Kepegawaian', ikon: 'IdCard', warna: 'text-biru-muda', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'],
     anak: [
-      { judul: 'Data Pegawai', ikon: 'Users', ke: '/pegawai', fase: 1 },
+      { judul: 'Data Pegawai', ikon: 'Users', ke: '/pegawai', fase: 1, peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'] },
       { judul: 'Daftar Gaji', ikon: 'Wallet', ke: '/gaji/daftar', fase: 6, peran: ['bendahara'] },
       { judul: 'Dasar Gaji', ikon: 'Calculator', ke: '/gaji/dasar', fase: 6, peran: ['bendahara'] },
       { judul: 'SKPG', ikon: 'FileSignature', ke: '/gaji/skpg', fase: 6, peran: ['bendahara'] },
@@ -118,7 +118,7 @@ export const MENU = [
       { judul: 'Standar Harga', ikon: 'Tags', ke: '/standar-harga', fase: 2 },
     ],
   },
-  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/daftar', warna: 'text-[#5FD3C0]', fase: 3 },
+  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/paket', warna: 'text-[#5FD3C0]', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
   { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', warna: 'text-[#5FD3C0]', fase: 7, peran: ['bendahara'] },
   { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', warna: 'text-kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
   { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', warna: 'text-biru-muda', fase: 1, peran: ['bendahara'] },
@@ -160,6 +160,7 @@ export const TAB_BELANJA = [
 
 // Tab halaman Agenda Surat (rute /agenda-surat/:tab)
 export const TAB_AGENDA = [
+  { kunci: 'paket', judul: 'Paket Kegiatan', ikon: 'FolderKanban' },
   { kunci: 'daftar', judul: 'Buku Agenda', ikon: 'Mailbox' },
   { kunci: 'pola', judul: 'Pola Penomoran', ikon: 'Hash' },
   { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },

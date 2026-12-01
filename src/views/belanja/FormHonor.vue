@@ -17,6 +17,7 @@ import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
+import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import Laci from '@/components/Laci.vue'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 
@@ -35,7 +36,7 @@ const f = reactive({
   jenis: 'honor', jenis_honor: 'narasumber', nama_pekerjaan: '', uraian_pembayaran: '', tempat: 'UPT SPF SMP Negeri 19 Makassar',
   tgl_kegiatan: keIso(), tgl_lunas: '', tgl_kwitansi: '', uraian_honor: null, id_harga: null, penerima: [], bnu: {},
   dokumen: { penerimaan_honor: true, daftar_hadir: true, foto: true }, lampiran: { baris_hadir: 30, foto_per_halaman: 4, peserta_pegawai: true },
-  notulen: '', arsip: {}, jumlah_foto: 0, item: [],
+  notulen: '', ba_rapat: {}, arsip: {}, jumlah_foto: 0, item: [],
   // Gelombang 3
   sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, penerima_kwitansi: 'terlampir',
 })
@@ -176,7 +177,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f }))
 const status = computed(() => pratinjau.value.status)
 const kunciBnu = computed(() => (f.uraian_honor ? `${f.uraian_honor.kode_kegiatan} ${f.uraian_honor.kode_rekening}` : ''))
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
-const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'foto', 'notulen']
+const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat']
 const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.uraian_honor && f.penerima.length > 0, 3: !!f.tgl_kegiatan, 4: true }))
 </script>
 
@@ -346,7 +347,14 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <p class="flex items-center gap-2 font-semibold"><Ikon nama="Percent" :ukuran="16" class="text-[#E3A414]" /> Pajak: PPh 21 dipotong {{ rupiah(jumlahPph) }}</p>
           <p class="text-xs text-slate-500">Diatur per penerima di langkah 2 (perlakuan PPh 21 &amp; tarif manual).</p>
         </div>
+        <div v-if="f.dokumen.hadir_pekanan" class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50 sm:grid-cols-4">
+          <div><label class="label text-xs" for="hp-m">Pekan mulai</label><input id="hp-m" v-model="f.lampiran.pekan_mulai" type="date" class="masukan" /></div>
+          <div><label class="label text-xs" for="hp-n">Jumlah pekan</label><input id="hp-n" v-model.number="f.lampiran.jumlah_pekan" type="number" min="1" class="masukan angka" /></div>
+          <div><label class="label text-xs" for="hp-h">Hari kerja</label><select id="hp-h" v-model.number="f.lampiran.hari_kerja" class="masukan"><option :value="7">7 hari</option><option :value="6">6 hari (tanpa Minggu)</option></select></div>
+          <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><input id="hp-p" v-model="f.lampiran.pengawas" class="masukan" /></div>
+        </div>
         <div v-if="f.dokumen.notulen"><label class="label" for="nth">Notulen / laporan singkat</label><textarea id="nth" v-model="f.notulen" rows="4" class="masukan" /></div>
+        <FormBaRapat v-if="f.dokumen.berita_acara_rapat" v-model="f.ba_rapat" />
       </section>
 
       <div v-for="(w, i) in peringatan" v-show="langkah === 4 || langkah === 2" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>

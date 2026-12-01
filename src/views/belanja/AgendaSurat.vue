@@ -22,12 +22,13 @@ import TabSkTim from '@/views/administrasi/TabSkTim.vue'
 import TabUsulan from '@/views/administrasi/TabUsulan.vue'
 import TabSuratTugas from '@/views/administrasi/TabSuratTugas.vue'
 import TabTandaTerima from '@/views/administrasi/TabTandaTerima.vue'
+import TabPaket from '@/views/administrasi/TabPaket.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const notif = useNotifikasi()
-const aktif = computed(() => route.params.tab || 'daftar')
+const aktif = computed(() => route.params.tab || 'paket')
 
 const ta = useTahun()
 const tahun = ref(ta.aktif)
@@ -92,7 +93,7 @@ async function hapusSurat() {
 }
 function buka(a) {
   if (a.id_belanja) router.push(`/belanja/lihat/${a.id_belanja}`)
-  else if (auth.bisa('belanja')) formSurat.value = { ...a }
+  else if (auth.bisa('surat')) formSurat.value = { ...a }
 }
 
 const cetakTerbuka = ref(false)
@@ -132,12 +133,12 @@ async function simpanPola() {
       </div>
       <div class="flex w-full gap-2 sm:w-auto">
         <PilihTahun id="tahun-agenda" v-model="tahun" />
-        <button v-if="auth.bisa('belanja')" class="tombol-utama flex-1 sm:flex-none" @click="suratBaru"><Ikon nama="CirclePlus" :ukuran="17" /> Ambil nomor</button>
+        <button v-if="auth.bisa('surat')" class="tombol-utama flex-1 sm:flex-none" @click="suratBaru"><Ikon nama="CirclePlus" :ukuran="17" /> Ambil nomor</button>
       </div>
     </div>
 
     <div class="kartu flex gap-1 overflow-x-auto p-1.5 tanpa-penggulir" role="tablist" aria-label="Bagian administrasi">
-      <button v-for="t in TAB_AGENDA" :key="t.kunci" role="tab" :aria-selected="aktif === t.kunci"
+      <button v-for="t in TAB_AGENDA.filter((x) => !auth.hanyaTu || !['sk-tim', 'usulan'].includes(x.kunci))" :key="t.kunci" role="tab" :aria-selected="aktif === t.kunci"
               :class="['flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition', aktif === t.kunci ? 'bg-biru text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']"
               @click="router.replace(`/agenda-surat/${t.kunci}`)">
         <Ikon :nama="t.ikon" :ukuran="17" :class="aktif === t.kunci ? 'text-white' : 'text-slate-400'" /> {{ t.judul }}
@@ -150,6 +151,7 @@ async function simpanPola() {
     <TabUsulan v-if="aktif === 'usulan'" :tahun="Number(tahun)" />
     <TabSuratTugas v-if="aktif === 'surat-tugas'" :tahun="Number(tahun)" />
     <TabTandaTerima v-if="aktif === 'tanda-terima'" :tahun="Number(tahun)" />
+    <TabPaket v-if="aktif === 'paket'" :tahun="Number(tahun)" />
 
     <template v-if="aktif === 'daftar'">
       <GridStat :daftar="statistik" :memuat="memuat" :bisa-klik="false" />

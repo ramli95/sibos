@@ -13,6 +13,11 @@ const daftar = computed(() => auth.hanyaKas ? [
   { judul: 'Tagihan', ikon: 'ListTodo', ke: '/kas-lain/tagihan', awal: '/kas-lain/tagihan' },
   { judul: 'Buku Kas', ikon: 'WalletCards', ke: '/kas-lain/pos', awal: '/kas-lain/pos' },
   { judul: 'Laporan', ikon: 'FileBarChart', ke: '/kas-lain/laporan', awal: '/kas-lain/laporan' },
+] : auth.hanyaTu ? [
+  { judul: 'Kegiatan', ikon: 'FolderKanban', ke: '/agenda-surat/paket', awal: '/agenda-surat/paket' },
+  { judul: 'Surat Tugas', ikon: 'Bus', ke: '/agenda-surat/surat-tugas', awal: '/agenda-surat/surat-tugas' },
+  { judul: 'Agenda', ikon: 'Mailbox', ke: '/agenda-surat/daftar', awal: '/agenda-surat/daftar' },
+  { judul: 'Pegawai', ikon: 'Users', ke: '/pegawai', awal: '/pegawai' },
 ] : [
   { judul: 'Dasbor', ikon: 'LayoutDashboard', ke: '/dasbor', awal: '/dasbor' },
   { judul: 'RKAS', ikon: 'ClipboardList', ke: '/rkas/ringkasan', awal: '/rkas' },

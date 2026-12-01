@@ -20,7 +20,8 @@ import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokSuratTugas from '@/components/cetak/DokSuratTugas.vue'
 import DokSppd from '@/components/cetak/DokSppd.vue'
 
-const props = defineProps({ tahun: { type: Number, required: true } })
+const props = defineProps({ tahun: { type: Number, required: true }, paket: { type: Object, default: null } })
+const emit = defineEmits(['berubah'])
 const auth = useAuth()
 const notif = useNotifikasi()
 const daftar = ref([])
@@ -37,7 +38,7 @@ async function muat() {
       modePratinjau ? import('@/services/contohBelanja').then((m) => m.PEGAWAI) : muatPegawai({ denganRahasia: false }).catch(() => []),
       modePratinjau ? PEJABAT_CONTOH : muatPejabat().catch(() => []),
     ])
-    daftar.value = d.filter((x) => x.jenis === 'surat_tugas').sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))
+    daftar.value = d.filter((x) => x.jenis === 'surat_tugas' && (!props.paket || x.id_paket === props.paket.id)).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))
     pegawai.value = pg.filter((p) => p.aktif !== false)
     pejabat.value = pj
   } finally { memuat.value = false }
@@ -56,6 +57,14 @@ function baru() {
   const tg = String(props.tahun) === keIso().slice(0, 4) ? keIso() : `${props.tahun}-01-02`
   f.value = suratTugasBaru(tg)
   f.value.tanggal_mulai = tg
+  const p = props.paket
+  if (p) {
+    Object.assign(f.value, { id_paket: p.id, untuk: p.nama, tanggal_mulai: p.tanggal_mulai || tg, tanggal_selesai: p.tanggal_selesai || '', tempat: p.tempat || '' })
+    const m = (p.surat_masuk || [])[0]
+    if (m) f.value.dasar = { jenis: 'surat', asal: m.asal || '', nomor: m.nomor || '', perihal: m.perihal || '', tanggal: m.tanggal || '', teks: '' }
+    f.value.sppd.tujuan = p.tempat || ''
+    if (!p.biaya_bos) f.value.sppd.anggaran = '-'
+  }
 }
 const ubah = (s) => { f.value = JSON.parse(JSON.stringify({ ...suratTugasBaru(s.tanggal), ...s, sppd: { ...suratTugasBaru(s.tanggal).sppd, ...(s.sppd || {}) } })) }
 function salinBaru(s) { ubah(s); Object.assign(f.value, { id: null, urut_st: '', nomor_st: '', id_agenda_st: null }); f.value.sppd = { ...f.value.sppd, urut: '', nomor: '', id_agenda: null } }
@@ -88,11 +97,12 @@ async function simpan() {
     notif.kabari('Surat tugas tersimpan.')
     f.value = null
     await muat()
+    emit('berubah')
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
   if (!(await konfirmasi('Hapus surat tugas ini? Nomor di Buku Agenda tetap tercatat (tidak dipakai ulang).'))) return
-  try { await hapusSatu('surat_dinas', f.value.id, `Menghapus surat tugas ${f.value.nomor_st || ''}`); f.value = null; await muat() } catch (e) { notif.kabari(e.message, 'galat') }
+  try { await hapusSatu('surat_dinas', f.value.id, `Menghapus surat tugas ${f.value.nomor_st || ''}`); f.value = null; await muat(); emit('berubah') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
 /* ---------- Cetak ---------- */
@@ -103,15 +113,21 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
+  <div :class="props.paket ? 'space-y-3' : 'space-y-5'">
+    <div v-if="props.paket" class="flex flex-wrap items-center gap-2">
+      <h3 class="flex flex-1 items-center gap-2 text-sm font-bold"><Ikon nama="Bus" :ukuran="16" class="text-[#22A08D]" /> Surat Tugas &amp; SPPD</h3>
+      <button v-if="auth.bisa('surat')" class="tombol-utama px-3 py-1.5 text-sm" @click="baru"><Ikon nama="CirclePlus" :ukuran="16" /> Surat tugas</button>
+    </div>
+    <div v-else class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Bus" :ukuran="19" /></span>
       <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tugas &amp; SPPD {{ props.tahun }}</h2><p class="text-xs text-slate-500">Satu orang atau beberapa orang dalam satu surat · SPPD dicetak per orang · nomor tercatat di Buku Agenda</p></div>
       <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan w-56 py-2 pl-9" placeholder="Cari nama, keperluan, nomor…" /></div>
-      <button v-if="auth.bisa('belanja')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Surat tugas baru</button>
+      <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Surat tugas baru</button>
     </div>
 
-    <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
+    <div v-if="memuat && props.paket" class="p-3 text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
+    <p v-else-if="props.paket && !tampil.length" class="rounded-xl border-2 border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-700">Belum ada surat tugas untuk kegiatan ini.</p>
+    <div v-else-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <div v-else-if="!tampil.length" class="kartu flex flex-col items-center gap-2 p-10 text-center text-sm text-slate-500">
       <Ikon nama="FileSignature" :ukuran="34" class="text-slate-300" /> Belum ada surat tugas tahun {{ props.tahun }}.
     </div>
@@ -130,8 +146,8 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
         <div class="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
           <button class="tombol-garis px-2.5 py-1 text-xs" @click="bukaCetak(s, 'st')"><Ikon nama="FileSignature" :ukuran="14" class="text-biru" /> Surat Tugas</button>
           <button v-if="s.sppd?.buat" class="tombol-garis px-2.5 py-1 text-xs" @click="bukaCetak(s, 'sppd')"><Ikon nama="Bus" :ukuran="14" class="text-[#22A08D]" /> SPPD ({{ (s.peserta || []).length }})</button>
-          <button v-if="auth.bisa('belanja')" class="tombol px-2 py-1 text-xs" aria-label="Salin jadi surat baru" title="Salin jadi surat baru" @click="salinBaru(s)"><Ikon nama="CopyPlus" :ukuran="14" class="text-slate-500" /></button>
-          <button v-if="auth.bisa('belanja')" class="tombol ml-auto px-2 py-1 text-xs" @click="ubah(s)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /> Ubah</button>
+          <button v-if="auth.bisa('surat')" class="tombol px-2 py-1 text-xs" aria-label="Salin jadi surat baru" title="Salin jadi surat baru" @click="salinBaru(s)"><Ikon nama="CopyPlus" :ukuran="14" class="text-slate-500" /></button>
+          <button v-if="auth.bisa('surat')" class="tombol ml-auto px-2 py-1 text-xs" @click="ubah(s)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /> Ubah</button>
         </div>
       </article>
     </div>

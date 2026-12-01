@@ -45,7 +45,7 @@ export const JENIS_HONOR = {
   narasumber: { label: 'Narasumber', ikon: 'Briefcase', ket: 'Honor narasumber/pembahas/moderator', dokumen: ['penerimaan_honor', 'daftar_hadir', 'foto'] },
   transpor: { label: 'Transpor', ikon: 'Bus', ket: 'Uang transpor peserta/pendamping', dokumen: ['tanda_terima_transpor', 'daftar_hadir'] },
   insentif: { label: 'Insentif/Lainnya', ikon: 'HeartHandshake', ket: 'Pembayaran lain kepada perorangan', dokumen: ['penerimaan_honor'] },
-  upah: { label: 'Upah harian', ikon: 'Hammer', ket: 'Upah tukang/tenaga harian/borongan (TER harian)', dokumen: ['penerimaan_honor', 'daftar_hadir'] },
+  upah: { label: 'Upah harian', ikon: 'Hammer', ket: 'Upah tukang/tenaga harian/borongan (TER harian)', dokumen: ['penerimaan_honor', 'hadir_pekanan'] },
   uang_saku: { label: 'Uang saku/hadiah', ikon: 'Sparkles', ket: 'Uang saku, uang rapat, hadiah lomba peserta (PPh 21 peserta kegiatan)', dokumen: ['penerimaan_honor', 'daftar_hadir'] },
 }
 
@@ -66,9 +66,11 @@ export const DOKUMEN = {
   bast: { judul: 'Berita Acara Serah Terima', ikon: 'PackageCheck', urutan: 10, grup: 5 },
   foto: { judul: 'Lampiran Foto', ikon: 'Image', urutan: 11, grup: 6 },
   notulen: { judul: 'Notulen / Laporan Singkat', ikon: 'ScrollText', urutan: 12, grup: 6 },
+  berita_acara_rapat: { judul: 'Berita Acara Rapat', ikon: 'FileCheck2', urutan: 12.5, grup: 6 },
   penerimaan_honor: { judul: 'Daftar Penerimaan Honor', ikon: 'Wallet', urutan: 13, grup: 7, mendatar: true },
   tanda_terima_transpor: { judul: 'Tanda Terima Transpor', ikon: 'Bus', urutan: 14, grup: 7, mendatar: true },
   daftar_hadir: { judul: 'Daftar Hadir Peserta', ikon: 'Users', urutan: 15, grup: 7 },
+  hadir_pekanan: { judul: 'Daftar Hadir Tukang per Pekan', ikon: 'CalendarRange', urutan: 15.5, grup: 7, mendatar: true },
   penerima_konsumsi: { judul: 'Daftar Penerima Konsumsi', ikon: 'UtensilsCrossed', urutan: 16, grup: 7 },
   tanda_terima_orang: { judul: 'Tanda Terima Perorangan (sopir, dll.)', ikon: 'Car', urutan: 17, grup: 7 },
 }

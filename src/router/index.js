@@ -18,7 +18,7 @@ const routes = [
     children: [
       { path: '', redirect: '/dasbor' },
       { path: 'dasbor', component: () => import('@/views/Dasbor.vue'), meta: { judul: 'Dasbor', ikon: 'LayoutDashboard' } },
-      { path: 'pegawai', component: () => import('@/views/master/Pegawai.vue'), meta: { judul: 'Data Pegawai', ikon: 'Users', peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu'] } },
+      { path: 'pegawai', component: () => import('@/views/master/Pegawai.vue'), meta: { judul: 'Data Pegawai', ikon: 'Users', peran: ['bendahara', 'tim_bos', 'kepala_sekolah', 'bendahara_pembantu', 'tata_usaha'] } },
       { path: 'rekanan', component: () => import('@/views/master/Rekanan.vue'), meta: { judul: 'Rekanan', ikon: 'Store' } },
       { path: 'referensi', component: () => import('@/views/master/Referensi.vue'), meta: { judul: 'Referensi Juknis', ikon: 'BookMarked' } },
       { path: 'rkas', redirect: '/rkas/ringkasan' },
@@ -30,7 +30,7 @@ const routes = [
       { path: 'belanja/honor/ubah/:id', component: () => import('@/views/belanja/FormHonor.vue'), meta: { judul: 'Ubah Honor & Transpor', ikon: 'Pencil', peran: ['bendahara', 'bendahara_pembantu'] } },
       { path: 'belanja/lihat/:id', component: () => import('@/views/belanja/LihatBelanja.vue'), meta: { judul: 'Rincian Belanja', ikon: 'ShoppingCart' } },
       { path: 'belanja/:tab', component: () => import('@/views/belanja/Belanja.vue'), meta: { judul: 'Belanja & Dokumen', ikon: 'ShoppingCart' } },
-      { path: 'agenda-surat', redirect: '/agenda-surat/daftar' },
+      { path: 'agenda-surat', redirect: '/agenda-surat/paket' },
       { path: 'agenda-surat/:tab', component: () => import('@/views/belanja/AgendaSurat.vue'), meta: { judul: 'Administrasi', ikon: 'FolderKanban' } },
       { path: 'pajak', redirect: '/pajak/terutang' },
       { path: 'pajak/:tab', component: () => import('@/views/pajak/Pajak.vue'), meta: { judul: 'Pajak', ikon: 'ReceiptText' } },
@@ -77,6 +77,7 @@ router.beforeEach(async (ke) => {
   if (auth.pengguna.wajib_ganti_password && ke.name !== 'buat-password') return '/buat-password'
   // Bendahara Kas (tanpa peran lain) hanya membuka Kas Lain & Iuran, notifikasi, dan akunnya
   if (auth.hanyaKas && !/^\/(kas-lain|notifikasi|buat-password)/.test(ke.path)) return '/kas-lain/ringkasan'
+  if (auth.hanyaTu && !/^\/(agenda-surat|pegawai|notifikasi|buat-password)/.test(ke.path)) return '/agenda-surat/paket'
   if (ke.meta.peran && !auth.punyaPeran(...ke.meta.peran)) return '/dasbor'
   const tahun = useTahun()
   if (!tahun.siap) await tahun.muat()

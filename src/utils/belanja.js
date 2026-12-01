@@ -230,7 +230,7 @@ export function dokumenTransaksi(b) {
     const d = Object.keys(b.dokumen || {}).length ? { ...b.dokumen } : Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true]))
     return ['sampul', 'kwitansi_besar', ...Object.keys(d).filter((k) => d[k] && !['sampul', 'kwitansi_besar'].includes(k))]
   }
-  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'tanda_terima_orang'].filter((k) => b.dokumen?.[k])]
+  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang'].filter((k) => b.dokumen?.[k])]
   const pilih = Object.keys(b.dokumen || {}).filter((k) => b.dokumen[k])
   return [...new Set([...DOKUMEN_WAJIB, ...pilih])]
 }

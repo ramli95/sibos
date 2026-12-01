@@ -30,3 +30,44 @@ export function suratTugasBaru(tanggal) {
 export function tandaTerimaBaru(tanggal, satdik) {
   return { jenis: 'tanda_terima', tanggal, dokumen: 'BERKAS PERUBAHAN RKAS', nomor_surat: '', tanggal_surat: tanggal, satdik, penerima: { nama: '', nip: '', jabatan: '', unit: 'Dinas Pendidikan', telepon: '' }, tanggal_terima: '' }
 }
+
+/* ---------- Paket Kegiatan (Tata Usaha) ---------- */
+export const KODE_UND = '421'
+export const KODE_REK = '421'
+export const KODE_IZIN = '421'
+
+/** Jenis surat yang bisa dibuat di dalam paket kegiatan */
+export const JENIS_SURAT_PAKET = {
+  surat_tugas: { judul: 'Surat Tugas & SPPD', ikon: 'FileSignature', warna: 'text-biru' },
+  undangan: { judul: 'Surat Undangan', ikon: 'MailOpen', warna: 'text-[#22A08D]' },
+  rekomendasi: { judul: 'Surat Rekomendasi', ikon: 'BadgeCheck', warna: 'text-violet-600' },
+  izin_siswa: { judul: 'Surat Izin Siswa', ikon: 'GraduationCap', warna: 'text-[#E3A414]' },
+}
+
+export function paketBaru(tanggal) {
+  return {
+    nama: '', tanggal_mulai: tanggal, tanggal_selesai: '', tempat: '', penyelenggara: '', biaya_bos: true, perkiraan_biaya: 0,
+    catatan: '', surat_masuk: [], dokumen_lain: [], ttd: [], status: 'draf',
+  }
+}
+export function undanganBaru(tanggal) {
+  return {
+    jenis: 'undangan', tanggal, urut: '', nomor: '', lampiran: '-', perihal: 'Undangan Rapat', kota: 'Makassar',
+    kepada: ['Bapak/Ibu Guru dan Pegawai', 'UPT SPF SMP Negeri 19 Makassar'], salam: true,
+    rangka: '', acara: 'Rapat', tanggal_mulai: tanggal, tanggal_selesai: '', waktu: '', tempat: '', agenda: [],
+  }
+}
+export function rekomendasiBaru(tanggal) {
+  return {
+    jenis: 'rekomendasi', tanggal, urut: '', nomor: '', kota: 'Makassar', subjek: 'pegawai', peserta: [],
+    untuk: '', penyelenggara: '', tanggal_mulai: tanggal, tanggal_selesai: '', tempat: '',
+    penutup: 'Demikian surat rekomendasi ini kami berikan untuk dipergunakan sebagaimana mestinya.',
+  }
+}
+export function izinSiswaBaru(tanggal) {
+  return {
+    jenis: 'izin_siswa', tanggal, urut: '', nomor: '', kota: 'Makassar', judul: 'SURAT IZIN', kepada: 'Bapak/Ibu Orang Tua/Wali Siswa',
+    siswa: [], untuk: '', tanggal_mulai: tanggal, tanggal_selesai: '', waktu: '', tempat: '', pendamping: '',
+    penutup: 'Demikian surat izin ini dibuat, atas perhatian dan kerja samanya diucapkan terima kasih.',
+  }
+}

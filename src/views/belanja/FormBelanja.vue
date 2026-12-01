@@ -4,6 +4,7 @@ import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelLampiranTambahan from '@/components/belanja/PanelLampiranTambahan.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
+import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
@@ -49,7 +50,7 @@ const f = reactive({
   waktu_serah: '', lokasi_serah: 'UPT SPF SMP Negeri 19 Makassar', persyaratan: ['Identitas penyedia', 'NPWP'],
   nomor: {}, nomor_manual: {}, bnu: {}, dokumen: Object.fromEntries(DOKUMEN_PILIHAN.map((d) => [d.kunci, d.bawaan])),
   lampiran: { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true },
-  pembanding: [], siplah: { nomor_sp: '', nomor_bast: '', nomor_invoice: '', berkas: {} }, catatan: '', notulen: '',
+  pembanding: [], siplah: { nomor_sp: '', nomor_bast: '', nomor_invoice: '', berkas: {} }, catatan: '', notulen: '', ba_rapat: {},
   arsip: {}, jumlah_foto: 0,
   // Gelombang 3
   sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
@@ -131,7 +132,7 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     else if (h.penyedia.nama_usaha) {
       const p = h.penyedia
       const data = { nama_usaha: p.nama_usaha, pemilik: p.pemilik || '', jabatan_pemilik: p.jabatan || '', alamat: p.alamat || '', telepon: p.telepon || '', no_wa: '', npwp: p.npwp || '',
-        status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '' }
+        status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '', siplah: true, mitra_siplah: h.mitra || '' }
       try {
         const id = await simpanRekanan(null, data)
         const r = { id, ...data }
@@ -470,10 +471,10 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
             <input v-model="f.dokumen[d.kunci]" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
             <span><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[d.kunci].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[d.kunci].judul }}</b><span class="text-xs text-slate-500">{{ d.ket }}</span></span>
           </label>
-          <label v-for="k in ['daftar_hadir', 'penerima_konsumsi', 'notulen']" :key="k" class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+          <label v-for="k in ['daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat']" :key="k" class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
             <input v-model="f.dokumen[k]" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
             <span><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[k].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[k].judul }}</b>
-              <span class="text-xs text-slate-500">{{ k === 'notulen' ? 'Laporan singkat kegiatan (opsional)' : adaKonsumsi ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' }}</span></span>
+              <span class="text-xs text-slate-500">{{ k === 'notulen' ? 'Laporan singkat kegiatan (opsional)' : k === 'berita_acara_rapat' ? 'Untuk konsumsi/kegiatan rapat' : adaKonsumsi ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' }}</span></span>
           </label>
         </div>
         <div v-if="f.dokumen.daftar_hadir || f.dokumen.penerima_konsumsi || f.dokumen.foto" class="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-4 dark:border-slate-700">
@@ -483,6 +484,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <label v-if="f.dokumen.daftar_hadir" class="flex cursor-pointer items-center gap-2 self-end pb-2 text-sm"><input v-model="f.lampiran.peserta_pegawai" type="checkbox" class="h-5 w-5 accent-biru" /> Nama dari data pegawai</label>
         </div>
         <div v-if="f.dokumen.notulen"><label class="label" for="nt">Isi notulen / laporan singkat</label><textarea id="nt" v-model="f.notulen" rows="4" class="masukan" /></div>
+        <FormBaRapat v-if="f.dokumen.berita_acara_rapat" v-model="f.ba_rapat" />
 
         <!-- Negosiasi -->
         <div v-if="f.dokumen.negosiasi && items.length && !siplah" class="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">

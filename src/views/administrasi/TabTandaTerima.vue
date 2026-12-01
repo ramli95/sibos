@@ -64,7 +64,7 @@ const lengkap = (t) => !!t.penerima?.nama
     <div class="kartu flex flex-wrap items-center gap-3 p-3 sm:p-4">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="PackageCheck" :ukuran="19" /></span>
       <div class="min-w-0 flex-1"><h2 class="font-bold">Surat Tanda Terima {{ props.tahun }}</h2><p class="text-xs text-slate-500">Dibawa saat menyerahkan dokumen — bukti bahwa berkas sudah diterima instansi tujuan</p></div>
-      <button v-if="auth.bisa('belanja')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Tanda terima baru</button>
+      <button v-if="auth.bisa('surat')" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> Tanda terima baru</button>
     </div>
     <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat…</div>
     <div v-else-if="!daftar.length" class="kartu flex flex-col items-center gap-2 p-10 text-center text-sm text-slate-500"><Ikon nama="PackageCheck" :ukuran="34" class="text-slate-300" /> Belum ada surat tanda terima tahun {{ props.tahun }}.</div>
@@ -75,7 +75,7 @@ const lengkap = (t) => !!t.penerima?.nama
         <p :class="['flex items-center gap-1.5 text-xs font-semibold', lengkap(t) ? 'text-emerald-600' : 'text-amber-600']"><Ikon :nama="lengkap(t) ? 'CircleCheck' : 'Pencil'" :ukuran="13" /> {{ lengkap(t) ? `Diterima ${t.penerima.nama}` : 'Penerima diisi tangan' }}</p>
         <div class="mt-auto flex gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
           <button class="tombol-garis px-2.5 py-1 text-xs" @click="cetak = t"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview</button>
-          <button v-if="auth.bisa('belanja')" class="tombol ml-auto px-2 py-1 text-xs" @click="ubah(t)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /> Ubah</button>
+          <button v-if="auth.bisa('surat')" class="tombol ml-auto px-2 py-1 text-xs" @click="ubah(t)"><Ikon nama="Pencil" :ukuran="14" class="text-[#E3A414]" /> Ubah</button>
         </div>
       </article>
     </div>

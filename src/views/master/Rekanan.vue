@@ -20,6 +20,12 @@ const memuat = ref(true)
 const cari = ref('')
 const saring = ref('semua')
 const terpilih = ref(null)
+const asal = ref('semua') // semua | siplah | luar | <nama mitra>
+// Tampilan kartu / baris (diingat per perangkat)
+const tampilan = ref((() => { try { return localStorage.getItem('sibos.tampilRekanan') || 'kartu' } catch { return 'kartu' } })())
+function gantiTampilan(t) { tampilan.value = t; try { localStorage.setItem('sibos.tampilRekanan', t) } catch { /* abaikan */ } }
+const mitraAda = computed(() => [...new Set(daftar.value.filter((r) => r.siplah && r.mitra_siplah).map((r) => r.mitra_siplah))].sort())
+const cocokAsal = (r) => asal.value === 'semua' || (asal.value === 'siplah' ? r.siplah : asal.value === 'luar' ? !r.siplah : r.siplah && r.mitra_siplah === asal.value)
 const menyimpan = ref(false)
 
 const CONTOH = [
@@ -41,7 +47,7 @@ onMounted(muat)
 const hasil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return daftar.value.filter((r) =>
-    (saring.value === 'semua' || (saring.value === 'pkp' ? r.status_pkp : saring.value === 'nonpkp' ? !r.status_pkp : r.bentuk_usaha === saring.value)) &&
+    cocokAsal(r) && (saring.value === 'semua' || (saring.value === 'pkp' ? r.status_pkp : saring.value === 'nonpkp' ? !r.status_pkp : r.bentuk_usaha === saring.value)) &&
     (!q || [r.nama_usaha, r.pemilik, r.npwp, r.alamat].some((v) => String(v || '').toLowerCase().includes(q))))
 })
 
@@ -77,6 +83,7 @@ const kolomCetak = [
   { judul: 'Bentuk', nilai: (r) => (r.bentuk_usaha === 'badan' ? 'Badan' : 'Orang pribadi'), lebar: '2.4cm' },
   { judul: 'NPWP', nilai: (r) => r.npwp, lebar: '4.2cm' },
   { judul: 'PKP', nilai: (r) => (r.status_pkp ? 'Ya' : 'Tidak'), lebar: '1.3cm', rata: 'tengah' },
+  { judul: 'SIPLah', nilai: (r) => (r.siplah ? r.mitra_siplah || 'Ya' : '-'), lebar: '2.6cm' },
   { judul: 'Alamat', nilai: (r) => r.alamat },
   { judul: 'Rekening', nilai: (r) => [r.bank, r.no_rekening].filter(Boolean).join(' '), lebar: '4cm' },
 ]
@@ -85,7 +92,7 @@ async function ekspor() {
   const kolom = [
     { kunci: 'nama_usaha', judul: 'Nama Usaha', lebar: 28 }, { kunci: 'pemilik', judul: 'Pemilik', lebar: 22 }, { kunci: 'jabatan_pemilik', judul: 'Jabatan', lebar: 14 },
     { judul: 'Bentuk Usaha', lebar: 14, nilai: (r) => (r.bentuk_usaha === 'badan' ? 'Badan' : 'Orang pribadi') },
-    { kunci: 'npwp', judul: 'NPWP', lebar: 22 }, { kunci: 'status_pkp', judul: 'PKP', lebar: 6 }, { kunci: 'alamat', judul: 'Alamat', lebar: 34 },
+    { kunci: 'npwp', judul: 'NPWP', lebar: 22 }, { kunci: 'status_pkp', judul: 'PKP', lebar: 6 }, { judul: 'Mitra SIPLah', lebar: 16, nilai: (r) => (r.siplah ? r.mitra_siplah || 'Ya' : '') }, { kunci: 'alamat', judul: 'Alamat', lebar: 34 },
     { kunci: 'telepon', judul: 'Telepon', lebar: 15 }, { kunci: 'no_wa', judul: 'No. WA', lebar: 16 },
     { kunci: 'bank', judul: 'Bank', lebar: 16 }, { kunci: 'no_rekening', judul: 'No. Rekening', lebar: 18 }, { kunci: 'atas_nama_rekening', judul: 'Atas Nama', lebar: 22 },
   ]
@@ -102,6 +109,16 @@ async function ekspor() {
         <Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input v-model="cari" class="masukan pl-9" placeholder="Cari nama usaha, pemilik, NPWP…" />
       </div>
+      <select v-model="asal" class="masukan w-auto py-2 text-sm" aria-label="Saring asal rekanan">
+        <option value="semua">Semua rekanan</option>
+        <option value="siplah">Toko SIPLah</option>
+        <option value="luar">Non-SIPLah</option>
+        <option v-for="m in mitraAda" :key="m" :value="m">SIPLah · {{ m }}</option>
+      </select>
+      <div class="flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800" role="group" aria-label="Tampilan">
+        <button v-for="[k, i, l] in [['kartu', 'LayoutGrid', 'Kartu'], ['baris', 'Rows3', 'Baris']]" :key="k" :aria-pressed="tampilan === k" :title="l"
+          :class="['rounded-lg px-2.5 py-1.5', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700' : 'text-slate-500']" @click="gantiTampilan(k)"><Ikon :nama="i" :ukuran="16" /></button>
+      </div>
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.bisa('belanja')">
@@ -117,6 +134,25 @@ async function ekspor() {
       <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada data rekanan.' }}</p>
       <RouterLink v-if="!daftar.length && auth.bisa('belanja')" to="/impor?jenis=rekanan" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
     </div>
+    <div v-else-if="tampilan === 'baris'" class="kartu overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/60">
+          <tr><th class="px-3 py-2">Nama usaha</th><th class="px-3 py-2">Pemilik</th><th class="px-3 py-2">NPWP</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Kontak</th><th class="px-3 py-2">Rekening</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in hasil" :key="r.id" :class="['cursor-pointer border-t border-slate-100 hover:bg-blue-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50', r.aktif === false && 'opacity-55']" tabindex="0" @click="terpilih = r" @keyup.enter="terpilih = r">
+            <td class="px-3 py-2 font-semibold"><Ikon :nama="r.bentuk_usaha === 'badan' ? 'Building2' : 'Store'" :ukuran="15" class="mr-1.5 inline text-biru" />{{ r.nama_usaha }}</td>
+            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ r.pemilik || '—' }}</td>
+            <td class="kode px-3 py-2 text-xs">{{ r.npwp || '—' }}</td>
+            <td class="px-3 py-2"><div class="flex flex-wrap gap-1">
+              <span :class="['lencana', r.status_pkp ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300']">{{ r.status_pkp ? 'PKP' : 'Non-PKP' }}</span>
+              <span v-if="r.siplah" class="lencana bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">SIPLah{{ r.mitra_siplah ? ' · ' + r.mitra_siplah : '' }}</span></div></td>
+            <td class="kode px-3 py-2 text-xs">{{ formatWa(r.no_wa) || r.telepon || '—' }}</td>
+            <td class="px-3 py-2 text-xs">{{ r.bank ? `${r.bank} · ${r.no_rekening || ''}` : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <button v-for="r in hasil" :key="r.id" type="button" @click="terpilih = r"
               :class="['kartu flex flex-col gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md', r.aktif === false && 'opacity-55']">
@@ -128,7 +164,10 @@ async function ekspor() {
             <p class="truncate font-bold">{{ r.nama_usaha }}</p>
             <p class="truncate text-xs text-slate-500">{{ r.pemilik || '—' }}</p>
           </div>
-          <span :class="['lencana', r.status_pkp ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300']">{{ r.status_pkp ? 'PKP' : 'Non-PKP' }}</span>
+          <div class="flex flex-col items-end gap-1">
+            <span :class="['lencana', r.status_pkp ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300']">{{ r.status_pkp ? 'PKP' : 'Non-PKP' }}</span>
+            <span v-if="r.siplah" class="lencana bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300" :title="r.mitra_siplah">SIPLah{{ r.mitra_siplah ? ' · ' + r.mitra_siplah : '' }}</span>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <span class="flex items-center gap-1.5 truncate text-slate-600 dark:text-slate-300"><Ikon nama="ReceiptText" :ukuran="13" class="text-biru" /><span class="kode truncate">{{ r.npwp || 'NPWP —' }}</span></span>

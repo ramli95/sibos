@@ -8,7 +8,7 @@ import { tanggalPanjang } from '@/utils/format'
 import { lamaHari, namaGelar, besarNama } from '@/utils/suratDinas'
 import { PERHATIAN_SPPD } from '@/config/suratDinas'
 
-const props = defineProps({ profil: { type: Object, required: true }, st: { type: Object, required: true }, kepsek: Object })
+const props = defineProps({ profil: { type: Object, required: true }, st: { type: Object, required: true }, kepsek: Object, sisi: { type: String, default: '' } }) // sisi: '' | 'depan' | 'belakang'
 const s = computed(() => props.st.sppd || {})
 const unit = computed(() => (props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar').replace(/SMP Negeri/i, 'SMPN'))
 const jabKs = computed(() => `Kepala ${unit.value.replace(/^UPT /, 'UPTD ')}`)
@@ -20,11 +20,11 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
 
 <template>
   <template v-for="(x, i) in props.st.peserta" :key="i">
-    <div :class="['sppd', i && 'baru']">
+    <div v-if="props.sisi !== 'belakang'" :class="['sppd', i && 'baru']">
       <KopSurat :profil="props.profil" />
-      <div class="judul">SURAT PERINTAH PERJALANAN DINAS (SPPD)</div>
+      <div class="judul-sppd">SURAT PERINTAH PERJALANAN DINAS (SPPD)</div>
       <div class="tengah kecil">Nomor : {{ s.nomor || '……………………………………' }}</div>
-      <table class="tabel">
+      <table class="tbl-surat">
         <colgroup><col style="width: 0.9cm" /><col style="width: 8cm" /><col /></colgroup>
         <tr><td>1</td><td>Pejabat berwenang yang memberi perintah</td><td>{{ jabKs }}</td></tr>
         <tr><td>2</td><td>Nama/NIP Pegawai yang diperintahkan</td><td>{{ x.nama }}<br />{{ x.nip ? formatNip(x.nip) : '-' }}</td></tr>
@@ -48,8 +48,8 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
         </td></tr></table>
     </div>
 
-    <div class="sppd baru">
-      <table class="tabel bel">
+    <div v-if="props.sisi !== 'depan'" :class="['sppd', props.sisi !== 'belakang' && 'baru']">
+      <table class="tbl-surat bel">
         <colgroup><col style="width: 50%" /><col /></colgroup>
         <tr>
           <td />
@@ -75,7 +75,11 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
           </td>
           <td>
             <p class="rata">Telah diperiksa dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</p>
-            <div class="ruang-k" /><div class="garis" /><div>NIP.</div>
+            <div>{{ jabKs }}</div>
+            <div class="ruang-k" />
+            <div class="tebal u">{{ besarNama(namaGelar(props.kepsek)) || '……………………………' }}</div>
+            <div v-if="props.kepsek?.pangkat">Pangkat : {{ props.kepsek.pangkat }}</div>
+            <div>NIP {{ props.kepsek?.nip ? formatNip(props.kepsek.nip) : '……………………' }}</div>
           </td>
         </tr>
       </table>
@@ -88,10 +92,10 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
 .sppd { color: #000; font-size: 11pt; }
 .baru { break-before: page; page-break-before: always; padding-top: 0.3cm; }
 .tengah { text-align: center; } .tebal { font-weight: bold; } .u { text-decoration: underline; } .kecil { font-size: 9.5pt; }
-.judul { margin-top: 0.4cm; text-align: center; font-weight: bold; text-decoration: underline; }
-.tabel { width: 100%; border-collapse: collapse; margin-top: 0.3cm; }
-.tabel td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; line-height: 1.35; }
-.tabel td:first-child { text-align: left; }
+.judul-sppd { margin-top: 0.4cm; text-align: center; font-weight: bold; text-decoration: underline; }
+.tbl-surat { width: 100%; border-collapse: collapse; margin-top: 0.3cm; }
+.tbl-surat td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; line-height: 1.35; }
+.tbl-surat td:first-child { text-align: left; }
 .bel td { height: 4.6cm; }
 .tetap { border-collapse: collapse; } .tetap td { border: none !important; padding: 0 4px 0 0; height: auto !important; }
 .ttd { width: 100%; margin-top: 0.4cm; border-collapse: collapse; page-break-inside: avoid; }
