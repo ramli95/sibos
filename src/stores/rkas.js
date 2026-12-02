@@ -1,3 +1,4 @@
+import { pesanRamah } from '@/utils/pesanGalat'
 // Keadaan RKAS yang dipakai bersama (halaman RKAS, Dasbor, Standar Harga).
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -39,7 +40,7 @@ export const useRkas = defineStore('rkas', () => {
       if (!d.find((v) => v.id === idVersi.value)) idVersi.value = versiBerlaku.value?.id || null
       await pilihVersi(idVersi.value, { segar })
       dimuat = true
-    } catch (e) { galat.value = e.message } finally { memuat.value = false }
+    } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
 
   async function pilihVersi(id, { segar = false } = {}) {

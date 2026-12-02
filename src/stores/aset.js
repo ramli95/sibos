@@ -1,3 +1,4 @@
+import { pesanRamah } from '@/utils/pesanGalat'
 // Barang & Aset per tahun: inventaris (semua tahun), ruangan, kelas barang, BAST, persediaan.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -27,7 +28,7 @@ export const useAset = defineStore('aset', () => {
       aset.value = a; ruang.value = r; kelas.value = k; bast.value = b; persediaan.value = p
       if (segar) await belanja.muat({ segar: true, latar })
       dimuat = t
-    } catch (e) { galat.value = e.message } finally { memuat.value = false }
+    } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
   const segarkan = () => muat({ segar: true })
 

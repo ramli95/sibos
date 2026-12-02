@@ -1,4 +1,5 @@
 <script setup>
+import { pesanRamah } from '@/utils/pesanGalat'
 // Pencarian Standar Harga Satuan pemerintah.
 // mode 'jendela': dibuka dari formulir untuk memilih satu harga referensi.
 // mode 'halaman': ditampilkan langsung di halaman Standar Harga (Bendahara dapat mengubah item).
@@ -30,7 +31,7 @@ async function muatDaftar() {
 async function muat() {
   if (!sumber.value) { data.value = null; return }
   memuat.value = true; galat.value = ''
-  try { data.value = await muatSsh(sumber.value) } catch (e) { galat.value = e.message; data.value = null } finally { memuat.value = false }
+  try { data.value = await muatSsh(sumber.value) } catch (e) { galat.value = pesanRamah(e.message); data.value = null } finally { memuat.value = false }
 }
 onMounted(async () => { await muatDaftar(); await muat() })
 watch(sumber, muat)

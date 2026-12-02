@@ -3,7 +3,7 @@
 import { ref, computed } from 'vue'
 import { useBelanja } from '@/stores/belanja'
 import { kelengkapan, persenLengkap, tanggalRealisasi } from '@/utils/belanja'
-import { rupiah, tanggalPendek } from '@/utils/format'
+import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import PilihTampilan from '@/components/PilihTampilan.vue'
@@ -11,8 +11,20 @@ import PilihTampilan from '@/components/PilihTampilan.vue'
 const belanja = useBelanja()
 const saring = ref('belum')
 const tampilan = ref('baris')
-const baris = computed(() => belanja.daftar.map((b) => { const c = kelengkapan(b); return { b, c, p: persenLengkap(c) } })
-  .sort((a, x) => a.p - x.p || String(tanggalRealisasi(x.b)).localeCompare(String(tanggalRealisasi(a.b)))))
+// Saring bulan, pencarian, dan urutan (awal: transaksi terbaru di atas)
+const bulan = ref(0)
+const cari = ref('')
+const URUTAN = [['baru', 'Terbaru', 'ArrowDownWideNarrow'], ['lama', 'Terlama', 'ArrowUpNarrowWide'], ['kurang', 'Paling kurang lengkap', 'ListChecks']]
+const urutan = ref('baru')
+const tgl = (b) => String(tanggalRealisasi(b) || b.tgl_pesanan || '')
+const cocok = (b) => {
+  const q = cari.value.trim().toLowerCase()
+  if (bulan.value && Number(tgl(b).slice(5, 7)) !== bulan.value) return false
+  if (!q) return true
+  return [b.nama_pekerjaan, b.uraian_pembayaran, b.rekanan?.nama_usaha, ...Object.values(b.bnu || {}), b.no_pesanan, ...(b.item || []).map((i) => i.nama || i.uraian)].filter(Boolean).join(' ').toLowerCase().includes(q)
+}
+const baris = computed(() => belanja.daftar.filter(cocok).map((b) => { const c = kelengkapan(b); return { b, c, p: persenLengkap(c) } })
+  .sort((a, x) => urutan.value === 'kurang' ? a.p - x.p || tgl(x.b).localeCompare(tgl(a.b)) : urutan.value === 'lama' ? tgl(a.b).localeCompare(tgl(x.b)) : tgl(x.b).localeCompare(tgl(a.b))))
 const kurang = (k) => baris.value.filter((x) => x.c.some((c) => c.kunci === k && !c.ok)).length
 const hasil = computed(() => baris.value.filter((x) => saring.value === 'semua' || (saring.value === 'belum' ? x.p < 100 : saring.value === 'lengkap' ? x.p === 100 : x.c.some((c) => c.kunci === saring.value && !c.ok))))
 
@@ -40,10 +52,21 @@ const statistik = computed(() => {
       </button>
       <PilihTampilan v-model="tampilan" kunci="arsipBelanja" class="ml-auto" />
     </div>
+    <div class="kartu flex flex-wrap items-center gap-2 p-3">
+      <div class="relative min-w-[12rem] flex-1">
+        <Ikon nama="Search" :ukuran="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input v-model="cari" type="search" class="masukan pl-9" placeholder="Cari transaksi, kegiatan, barang, rekanan, BNU…" aria-label="Cari transaksi" />
+      </div>
+      <select v-model.number="bulan" class="masukan w-auto" aria-label="Bulan"><option :value="0">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
+      <div class="flex gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Urutan">
+        <button v-for="[k, l, ik] in URUTAN" :key="k" type="button" :title="l" :aria-label="l" :aria-pressed="urutan === k" @click="urutan = k"
+                :class="['grid h-9 w-9 place-items-center rounded-lg transition', urutan === k ? 'bg-white text-emerald-700 shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-800']"><Ikon :nama="ik" :ukuran="17" /></button>
+      </div>
+    </div>
 
     <div v-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-sukses"><Ikon nama="BadgeCheck" :ukuran="26" /></span>
-      <p class="font-semibold">{{ baris.length ? 'Tidak ada transaksi pada saringan ini.' : 'Belum ada transaksi.' }}</p>
+      <p class="font-semibold">{{ belanja.daftar.length ? 'Tidak ada transaksi pada saringan ini.' : 'Belum ada transaksi.' }}</p>
     </div>
     <div v-else :class="tampilan === 'kartu' ? 'grid gap-3 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'">
       <RouterLink v-for="{ b, c, p } in hasil" :key="b.id" :to="`/belanja/lihat/${b.id}`" class="kartu block p-4 transition hover:shadow-md">

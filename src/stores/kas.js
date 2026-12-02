@@ -1,3 +1,4 @@
+import { pesanRamah } from '@/utils/pesanGalat'
 // Pajak & Buku Kas per tahun. Dimuat sekali per tahun (hemat baca Spark), dihitung di peramban.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -30,7 +31,7 @@ export const useKas = defineStore('kas', () => {
       aturan.value = a; setoran.value = s; kas.value = k; tutup.value = tb; koran.value = kr
       if (segar) await belanja.muat({ segar: true, latar })
       dimuat = t
-    } catch (e) { galat.value = e.message } finally { memuat.value = false }
+    } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
   const segarkan = () => muat({ segar: true })
 

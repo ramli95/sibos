@@ -3,6 +3,7 @@
 // Semua dokumen disimpan di tabel public.dokumen (jalur, koleksi, id, data jsonb, versi).
 // Pembacaan lewat REST + RLS; penulisan selalu lewat fungsi database sibos_tulis (satu transaksi, aturan akses diperiksa di sana).
 import { supabase } from './supabase'
+import { pesanRamah } from '@/utils/pesanGalat'
 
 /* ======================= Waktu ======================= */
 export class Timestamp {
@@ -139,7 +140,7 @@ class QuerySnapshot {
 }
 
 function salahDb(e) {
-  const err = new Error(e?.message || 'Gagal mengakses database.')
+  const err = new Error(pesanRamah(e?.message || 'Gagal mengakses database.'))
   err.code = e?.code === '42501' ? 'permission-denied' : e?.code === 'P0002' ? 'not-found' : e?.code === '40001' ? 'aborted' : (e?.code || 'unknown')
   err.asli = e
   return err

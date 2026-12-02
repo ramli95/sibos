@@ -1,4 +1,5 @@
 <script setup>
+import { pesanRamah } from '@/utils/pesanGalat'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -21,7 +22,7 @@ async function masuk() {
     await auth.masuk(username.value, password.value)
     router.replace(auth.pengguna.wajib_ganti_password ? '/buat-password' : route.query.lanjut || '/dasbor')
   } catch (e) {
-    galat.value = e.message || 'Gagal masuk.'
+    galat.value = pesanRamah(e.message || 'Gagal masuk.')
   } finally {
     memuat.value = false
   }

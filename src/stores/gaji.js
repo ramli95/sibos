@@ -1,3 +1,4 @@
+import { pesanRamah } from '@/utils/pesanGalat'
 // Kepegawaian & Gaji: pegawai (dengan data rahasia), dasar gaji, data per bulan, KGB, SKPG.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
@@ -32,7 +33,7 @@ export const useGaji = defineStore('gaji', () => {
       pegawai.value = x.pegawai; dasar.value = x.dasar; kgb.value = x.kgb; skpg.value = x.skpg; aturan.value = x.aturan
       bulan.value = await muatBulan(periode.value)
       dimuat = true
-    } catch (e) { galat.value = e.message } finally { memuat.value = false }
+    } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
   const segarkan = () => muat({ segar: true })
   async function gantiPeriode(p) { periode.value = p; bulan.value = await muatBulan(p).catch(() => null) }

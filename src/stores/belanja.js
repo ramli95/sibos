@@ -1,3 +1,4 @@
+import { pesanRamah } from '@/utils/pesanGalat'
 // Daftar belanja per tahun + realisasi (dipakai Belanja, RKAS, Dasbor).
 // Realisasi = transaksi berstatus Lunas, dibukukan pada bulan tanggal lunas.
 // Pemakaian pagu (untuk peringatan sisa pagu) = semua transaksi yang sudah dicatat, termasuk yang belum lunas.
@@ -21,7 +22,7 @@ export const useBelanja = defineStore('belanja', () => {
     if (dimuat === tahun.value && !segar) return
     if (!latar) memuat.value = true
     galat.value = ''
-    try { daftar.value = await muatDaftarBelanja(tahun.value); dimuat = tahun.value } catch (e) { galat.value = e.message } finally { memuat.value = false }
+    try { daftar.value = await muatDaftarBelanja(tahun.value); dimuat = tahun.value } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
   const sudahDimuat = () => dimuat != null
 

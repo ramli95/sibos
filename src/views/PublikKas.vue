@@ -1,4 +1,5 @@
 <script setup>
+import { pesanRamah } from '@/utils/pesanGalat'
 // Halaman publik Kas Iuran Pegawai — dibuka tanpa login (tautan/QR). Isi = ringkasan yang diterbitkan pengelola.
 import { ref, computed, onMounted } from 'vue'
 import { muatSatu } from '@/services/catatan'
@@ -8,7 +9,7 @@ import Ikon from '@/components/Ikon.vue'
 const d = ref(null)
 const memuat = ref(true)
 const galat = ref('')
-onMounted(async () => { try { d.value = await muatSatu('publik', 'kas_lain') } catch (e) { galat.value = e.message } finally { memuat.value = false } })
+onMounted(async () => { try { d.value = await muatSatu('publik', 'kas_lain') } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false } })
 const tot = (k) => (d.value?.pos || []).reduce((a, p) => a + (Number(p[k]) || 0), 0)
 const maks = computed(() => Math.max(1, ...(d.value?.bulan || []).map((b) => Math.max(b.masuk, b.keluar))))
 const cari = ref('')

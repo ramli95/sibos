@@ -1,4 +1,5 @@
 <script setup>
+import { pesanRamah } from '@/utils/pesanGalat'
 // Halaman publik Informasi Dana BOSP — dibuka tanpa login (tautan/QR di papan pengumuman).
 // Isi = ringkasan yang diterbitkan Bendahara (publik/bos), bukan data langsung.
 import { ref, computed, onMounted } from 'vue'
@@ -12,7 +13,7 @@ const memuat = ref(true)
 const galat = ref('')
 const mode = ref('komponen')
 onMounted(async () => {
-  try { d.value = await muatPublik(); if (d.value?.mode && d.value.snp) mode.value = d.value.mode } catch (e) { galat.value = e.message } finally { memuat.value = false }
+  try { d.value = await muatPublik(); if (d.value?.mode && d.value.snp) mode.value = d.value.mode } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
 })
 const kartu = computed(() => (d.value ? [
   { l: 'Dana tersedia', n: d.value.dana_tersedia, ikon: 'PiggyBank', w: 'from-[#1A62E8] to-[#1E3A8A]' },

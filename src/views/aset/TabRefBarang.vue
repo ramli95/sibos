@@ -1,4 +1,5 @@
 <script setup>
+import { pesanRamah } from '@/utils/pesanGalat'
 // Referensi Barang Modal ARKAS 2025 (±1.700 barang berharga & berekening): cari kode barang untuk KIB.
 import { ref, computed, onMounted } from 'vue'
 import { muatRefBarangModal } from '@/services/aset'
@@ -11,7 +12,7 @@ const ref_ = ref([])
 const galat = ref('')
 const cari = ref('')
 const gol = ref('')
-onMounted(async () => { try { ref_.value = await muatRefBarangModal() } catch (e) { galat.value = e.message } })
+onMounted(async () => { try { ref_.value = await muatRefBarangModal() } catch (e) { galat.value = pesanRamah(e.message) } })
 const hasil = computed(() => cariRefBarang(gol.value ? ref_.value.filter((x) => golongan(x.kode_barang, x.kode_rekening) === gol.value) : ref_.value, cari.value, 150))
 const disalin = ref('')
 async function salin(x) { try { await navigator.clipboard.writeText(x.kode_barang); disalin.value = x.kode_barang + x.spesifikasi } catch { /* abaikan */ } }

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { pesanRamah } from '@/utils/pesanGalat'
 import { ref, computed } from 'vue'
 import { collection, query, where, limit, onSnapshot, doc, updateDoc, writeBatch } from '@/services/basisdata'
 import { db, modePratinjau } from '@/services/supabase'
@@ -42,6 +43,7 @@ export const useNotifikasi = defineStore('notifikasi', () => {
   }
 
   function kabari(pesan, jenis = 'sukses') {
+    pesan = pesanRamah(pesan)
     const id = Date.now() + Math.random()
     toast.value.push({ id, pesan, jenis })
     setTimeout(() => (toast.value = toast.value.filter((t) => t.id !== id)), 4500)
