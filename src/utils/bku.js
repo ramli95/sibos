@@ -32,14 +32,14 @@ export function susunBaris({ belanja = [], kewajiban = [], setoran = [], kas = [
     if (p.cara === 'mitra' || p.cara === 'luar') return // tidak lewat rekening BOSP
     // Pajak dititip: belanja dibayar penuh, rekanan menyerahkan uang pajaknya ke Bendahara hanya untuk dibayarkan
     // (Kantor Pos/mobile banking) — Bendahara sekadar perantara, tidak masuk kas sekolah. Tetap tercatat di Buku Pembantu Pajak.
-    if (p.cara_pajak === 'titip') return
+    if (p.cara_pajak === 'titip' || p.cara_pajak === 'siplah' || p.cara_pajak === 'luar') return
     const s = bayar.get(p.id_belanja) || 'bank'
     baris.push({
       id: `pj|${p.id}`, tanggal: p.tgl_pungut, jenis: 'terima_pajak', bnu: p.bnu_terima || '', kode_kegiatan: '', kode_rekening: '',
       uraian: `Terima ${p.jenis} ${p.uraian}`, pajak: p.jenis, bank: s === 'bank' ? p.nilai : 0, tunai: s === 'tunai' ? p.nilai : 0, ref: { tipe: 'pajak', id: p.id, id_belanja: p.id_belanja },
     })
   })
-  const titip = new Set(kewajiban.filter((p) => p.cara_pajak === 'titip').map((p) => p.id))
+  const titip = new Set(kewajiban.filter((p) => ['titip', 'siplah', 'luar'].includes(p.cara_pajak)).map((p) => p.id))
   setoran.forEach((st) => {
     if (st.dari === 'luar' || st.dari === 'titip' || st.dari === 'siplah') return // dari luar rekening BOSP / pajak titipan (bendahara perantara)
     const per = new Map()

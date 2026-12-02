@@ -226,7 +226,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" @change="f.tgl_kwitansi ||= f.tgl_lunas" /></div>
           <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label><input id="bnu" v-model="f.bnu[kunciBnu]" class="masukan kode" placeholder="Mis. BNU 188" /></div>
         </div>
-        <PanelPembiayaan :f="f" :total="jumlahBruto" bagian="bayar" />
+        <PanelPembiayaan :f="f" :total="jumlahBruto" bagian="bayar" :ada-pajak="jumlahPph > 0" />
         <div v-if="f.penerima.length > 1" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <p class="mb-2 text-sm font-semibold">Penerima di sampul &amp; kwitansi besar</p>
           <div class="grid gap-2 sm:grid-cols-2">

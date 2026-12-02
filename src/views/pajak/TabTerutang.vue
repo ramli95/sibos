@@ -18,7 +18,7 @@ import AsistenPajak from './AsistenPajak.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import RekapBuktiPajak from '@/components/pajak/RekapBuktiPajak.vue'
 import { unggahBerkas } from '@/services/penghubung'
-import { ASAL_SETORAN, DOKUMEN_SETORAN, dokSetoran } from '@/config/setoranPajak'
+import { ASAL_SETORAN, DOKUMEN_SETORAN, dokSetoran, asalDariCara } from '@/config/setoranPajak'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -67,7 +67,7 @@ const form = ref(null)
 function setorBaru() {
   const t = terpilih.value
   const akhir = t.map((p) => p.tgl_pungut).sort().at(-1)
-  form.value = { tanggal: keIso() < akhir ? akhir : keIso(), kode_billing: '', ntpn: '', no_terima_simakda: '', bnu: '', masa: (akhir || keIso()).slice(0, 7), dari: t.every((p) => p.cara_pajak === 'titip') ? 'titip' : 'bank', catatan: '', dokumen: {},
+  form.value = { tanggal: keIso() < akhir ? akhir : keIso(), kode_billing: '', ntpn: '', no_terima_simakda: '', bnu: '', masa: (akhir || keIso()).slice(0, 7), dari: new Set(t.map((p) => asalDariCara(p.cara_pajak))).size === 1 ? asalDariCara(t[0]?.cara_pajak) : 'bank', catatan: '', dokumen: {},
     butir: t.map((p) => ({ id_pajak: p.id, id_belanja: p.id_belanja, jenis: p.jenis, nilai: p.nilai, no_bupot: '', uraian: p.uraian })) }
 }
 function ubahSetoran(s) {

@@ -24,6 +24,7 @@ import DokBeritaAcaraRapat from './DokBeritaAcaraRapat.vue'
 import DokHadirPekanan from './DokHadirPekanan.vue'
 import DokBiodata from './DokBiodata.vue'
 import DokTandaTerima from './DokTandaTerima.vue'
+import DokTandaTerimaBarang from './DokTandaTerimaBarang.vue'
 import DokSuratTugas from '@/components/cetak/DokSuratTugas.vue'
 import DokSppd from '@/components/cetak/DokSppd.vue'
 import DokUndangan from '@/components/cetak/DokUndangan.vue'
@@ -86,7 +87,7 @@ function halamanSuratPaket(surat, o) {
 /** Daftar dokumen yang bisa dipilih di jendela paket (kunci + judul + ikon) */
 export function pilihanPaket(b, foto = [], suratPaket = []) {
   const tambahan = suratPaket.length ? [{ kunci: 'surat_paket', judul: 'Surat Paket Kegiatan (ST/SPPD/Undangan)', ikon: 'FolderKanban' }] : []
-  return [...tambahan, ...dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (k !== 'foto' || fotoDok(foto).length) && (k !== 'lampiran_nota' || fotoNota(foto).length) && (k !== 'tanda_terima_orang' || (b.lampiran?.sopir || []).some((x) => x.nama)))
+  return [...tambahan, ...dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (k !== 'foto' || fotoDok(foto).length) && (k !== 'lampiran_nota' || fotoNota(foto).length) && (k !== 'tanda_terima_orang' || (b.lampiran?.sopir || []).some((x) => x.nama)) && (k !== 'tanda_terima_barang' || (b.lampiran?.terima_barang || []).some((x) => x.nama)))
     .sort((a, c) => DOKUMEN[a].urutan - DOKUMEN[c].urutan)
     .map((k) => ({ kunci: k, judul: k === 'tanda_terima_transpor' && b.jenis_honor === 'transpor' ? 'Tanda Terima Transpor' : DOKUMEN[k].judul, ikon: DOKUMEN[k].ikon }))]
 }
@@ -158,6 +159,11 @@ export function susunPaket(b, o) {
     const orang = (b.lampiran?.sopir || []).filter((x) => x.nama)
     if (b.lampiran?.mode_terima === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_orang', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima, props: { ...dasar, orang: [x], individu: true }, id: `tt${i}` }))
     else if (orang.length) h.push({ kunci: 'tanda_terima_orang', judul: 'Tanda Terima', komponen: DokTandaTerima, props: { ...dasar, orang } })
+  }
+  if (ada('tanda_terima_barang')) {
+    const orang = (b.lampiran?.terima_barang || []).filter((x) => x.nama)
+    if (b.lampiran?.mode_terima_barang === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_barang', judul: `Tanda Terima Barang ${x.nama}`, komponen: DokTandaTerimaBarang, props: { ...dasar, orang: [x], individu: true }, id: `tb${i}` }))
+    else if (orang.length) h.push({ kunci: 'tanda_terima_barang', judul: 'Tanda Terima Barang', komponen: DokTandaTerimaBarang, props: { ...dasar, orang } })
   }
   return h
 }

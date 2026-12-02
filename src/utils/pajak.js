@@ -269,9 +269,15 @@ export function hitungPajak(b, A = aktif) {
  * b.pajak_pilih = { [kunci]: true | false } menimpa usulan.
  */
 export function kandidatPajak(b, A = aktif) {
+  // b.pajak_nilai = { [kunci]: rupiah } — nilai pajak diubah manual oleh Bendahara (mis. menyesuaikan invoice/bukti potong)
+  const ubah = b.pajak_nilai || {}
+  const timpa = (p) => (ubah[p.kunci] != null && ubah[p.kunci] !== '' ? { ...p, nilai: Math.round(Number(ubah[p.kunci]) || 0), nilai_usulan: p.nilai, diubah: true } : p)
+  return kandidatAsli(b, A).map(timpa)
+}
+function kandidatAsli(b, A) {
   const pilih = b.pajak_pilih || {}
   const usul = hitungPajak(b, A)
-  if (b.jenis === 'honor' || b.cara === 'siplah') return usul.map((p) => ({ ...p, usulan: true, aktif: pilih[p.kunci] ?? true }))
+  if (b.jenis === 'honor') return usul.map((p) => ({ ...p, usulan: true, aktif: pilih[p.kunci] ?? true }))
   const item = b.item || []
   const r = b.rekanan || {}
   const tPpn = baris('ppn', A)

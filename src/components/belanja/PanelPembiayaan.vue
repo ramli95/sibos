@@ -7,8 +7,9 @@ import { tahapTransaksi, CARA_BAYAR, SUMBER_DANA_AWAL } from '@/utils/belanja'
 import { rupiah } from '@/utils/format'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
+import { CARA_PAJAK_BELANJA } from '@/config/setoranPajak'
 
-const props = defineProps({ f: { type: Object, required: true }, total: { type: Number, default: 0 }, bagian: { type: String, default: 'semua' } }) // bagian: dana | bayar | semua
+const props = defineProps({ f: { type: Object, required: true }, total: { type: Number, default: 0 }, bagian: { type: String, default: 'semua' }, adaPajak: { type: Boolean, default: true } }) // bagian: dana | bayar | semua
 const f = props.f
 const sumber = ref([])
 onMounted(async () => {
@@ -37,40 +38,35 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
     </div>
 
     <template v-if="bagian !== 'dana'">
-      <!-- Biaya admin bank -->
+      <!-- 1. Biaya admin bank -->
       <div v-if="f.cara_bayar !== 'tunai'" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <label class="flex cursor-pointer items-center gap-3"><input v-model="f.biaya_admin.ada" type="checkbox" class="h-5 w-5 accent-biru" />
-          <span><b class="text-sm">Ada biaya admin transfer</b><span class="block text-xs text-slate-500">Transfer ke bank selain Bank Sulselbar. Tidak masuk pesanan, tetapi ikut terdebit dari rekening BOSP.</span></span></label>
+          <span><b class="text-sm">Biaya Admin</b><span class="block text-xs text-slate-500">Transfer ke bank selain Bank Sulselbar. Tidak masuk pesanan, tetapi ikut terdebit dari rekening BOSP.</span></span></label>
         <div v-if="f.biaya_admin.ada" class="mt-3 flex flex-wrap items-center gap-2">
           <button v-for="n in ADMIN" :key="n" type="button" :class="['rounded-lg border px-2.5 py-1 text-xs font-semibold', Number(f.biaya_admin.nilai) === n ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']" @click="f.biaya_admin.nilai = n">{{ rupiah(n) }}</button>
           <InputAngka v-model="f.biaya_admin.nilai" class="masukan angka w-32 py-1.5" aria-label="Biaya admin lainnya" />
         </div>
       </div>
-      <!-- Cara pembayaran pajak (2 kasus) -->
-      <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-        <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
-        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN & PPh 22 sudah dipungut mitra. Bila ada jasa (PPh 21/23/4(2)), pajak itu dibayar di luar SIPLah — biasanya <b>Dibayar Rekanan</b>, karena pembayaran Virtual Account tidak bisa dipotong.</p>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', (f.cara_pajak || 'potong') === 'potong' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
-            <input v-model="f.cara_pajak" type="radio" value="potong" class="sr-only" />
-            <b class="flex items-center gap-1.5"><Ikon nama="Landmark" :ukuran="14" class="text-violet-600" /> Dipotong melalui bank</b>
-            <span class="text-xs text-slate-500">Rekanan menerima pembayaran setelah dipotong pajak; pajaknya dibayar lewat CMS bank dengan e-billing.</span>
-          </label>
-          <label :class="['cursor-pointer rounded-xl border p-2.5 text-sm', f.cara_pajak === 'titip' ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 dark:border-slate-700']">
-            <input v-model="f.cara_pajak" type="radio" value="titip" class="sr-only" />
-            <b class="flex items-center gap-1.5"><Ikon nama="HandCoins" :ukuran="14" class="text-violet-600" /> Dibayar Rekanan</b>
-            <span class="text-xs text-slate-500">Dibayar penuh; rekanan menitipkan uang pajaknya untuk dibayar lewat e-billing (mobile banking/Kantor Pos). Tidak masuk kas sekolah.</span>
-          </label>
-        </div>
-      </div>
-      <!-- Dua kali bayar -->
+      <!-- 2. Panjar & pelunasan -->
       <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <label class="flex cursor-pointer items-center gap-3"><input v-model="f.pembayaran.bertahap" type="checkbox" class="h-5 w-5 accent-biru" />
-          <span><b class="text-sm">Dibayar 2 kali (panjar + pelunasan)</b><span class="block text-xs text-slate-500">Kwitansi besar tetap satu; kwitansi kecil dibuat dua (pembayaran I dan II).</span></span></label>
+          <span><b class="text-sm">Panjar &amp; Pelunasan</b><span class="block text-xs text-slate-500">Dibayar 2 kali. Kwitansi besar tetap satu; kwitansi kecil dibuat dua (pembayaran I dan II).</span></span></label>
         <div v-if="f.pembayaran.bertahap" class="mt-3 grid gap-3 sm:grid-cols-3">
           <div><label class="label text-xs" for="pj-n">Nilai panjar</label><InputAngka id="pj-n" v-model="f.pembayaran.panjar" class="masukan angka" /></div>
           <div><label class="label text-xs" for="pj-t">Tanggal panjar</label><input id="pj-t" v-model="f.pembayaran.tgl_panjar" type="date" class="masukan" /></div>
           <div><span class="label text-xs">Pelunasan (tgl lunas)</span><p class="masukan angka bg-slate-50 dark:bg-slate-800">{{ rupiah(sisa) }}</p></div>
+        </div>
+      </div>
+      <!-- 3. Cara pembayaran pajak — hanya bila transaksi dikenai pajak; pilihan sama dengan Ubah setoran pajak -->
+      <div v-if="adaPajak" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
+        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN &amp; PPh 22 sudah dipungut mitra (<b>Dipotong SIPLah</b>). Bila ada jasa (PPh 21/23/4(2)), pajak itu dibayar di luar SIPLah — biasanya <b>Dibayar Rekanan</b>.</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label v-for="c in CARA_PAJAK_BELANJA" :key="c.nilai" :class="['flex cursor-pointer gap-2.5 rounded-xl border p-2.5 text-sm transition', (f.cara_pajak || 'potong') === c.nilai ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40']">
+            <input v-model="f.cara_pajak" type="radio" :value="c.nilai" class="sr-only" />
+            <Ikon :nama="c.ikon" :ukuran="17" :class="['mt-0.5 shrink-0', c.warna]" />
+            <span><b>{{ c.label }}</b><span class="block text-xs text-slate-500">{{ c.ket }}</span></span>
+          </label>
         </div>
       </div>
     </template>

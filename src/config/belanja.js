@@ -74,6 +74,7 @@ export const DOKUMEN = {
   hadir_pekanan: { judul: 'Daftar Hadir Tukang per Pekan', ikon: 'CalendarRange', urutan: 15.5, grup: 7, mendatar: true },
   penerima_konsumsi: { judul: 'Daftar Penerima Konsumsi', ikon: 'UtensilsCrossed', urutan: 16, grup: 7 },
   tanda_terima_orang: { judul: 'Tanda Terima Perorangan (sopir, dll.)', ikon: 'Car', urutan: 17, grup: 7 },
+  tanda_terima_barang: { judul: 'Tanda Terima Barang', ikon: 'HandHelping', urutan: 17.5, grup: 7 },
 }
 
 export const GRUP_PAKET = {

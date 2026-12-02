@@ -6,6 +6,13 @@ export const ASAL_SETORAN = [
   { nilai: 'titip', label: 'Dibayar Rekanan', ket: 'Rekanan menitipkan uang pajak; dibayar di Kantor Pos/mobile banking — bendahara hanya perantara, tidak masuk kas.', ikon: 'HandCoins', warna: 'text-[#E3A414]' },
   { nilai: 'luar', label: 'Ditanggung Sekolah', ket: 'Dibayar di luar rekening BOSP (ditanggung sekolah) — tidak lewat kas BOSP.', ikon: 'School', warna: 'text-violet-600' },
 ]
+// Cara pembayaran pajak di formulir belanja — sama dengan pilihan "Dibayar dari" di Ubah setoran pajak.
+// Nilai belanja.cara_pajak: potong (bank) · siplah · titip (rekanan) · luar (ditanggung sekolah)
+export const CARA_PAJAK_BELANJA = ASAL_SETORAN.map((a) => ({ ...a, nilai: a.nilai === 'bank' ? 'potong' : a.nilai }))
+/** cara_pajak belanja → asal setoran (Pajak Terutang) */
+export const asalDariCara = (c) => (!c || c === 'potong' ? 'bank' : c)
+/** Pajak dipotong dari pembayaran ke rekanan & lewat rekening BOSP? (selain itu: belanja dibayar penuh) */
+export const pajakLewatKas = (c) => !c || c === 'potong'
 export const labelAsal = (v) => ASAL_SETORAN.find((x) => x.nilai === v)?.label || (v === 'tunai' ? 'Kas tunai sekolah' : v || '-')
 
 // Urutan alur Coretax: faktur → e-billing → bayar (NTPN) → bukti potong

@@ -3,6 +3,7 @@ import InputAngka from '@/components/InputAngka.vue'
 import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelLampiranTambahan from '@/components/belanja/PanelLampiranTambahan.vue'
+import PanelTerimaBarang from '@/components/belanja/PanelTerimaBarang.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
 import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
@@ -21,6 +22,7 @@ import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, nomorGanda, rapikanBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { pejabatPada } from '@/services/pejabat'
+import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
   rapikanItem, totalItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
@@ -62,7 +64,8 @@ function lengkapiBaru() {
   f.biaya_admin = { ada: false, nilai: 2500, ...(f.biaya_admin || {}) }
   f.pembayaran = { bertahap: false, panjar: 0, tgl_panjar: '', ...(f.pembayaran || {}) }
   f.pajak_pilih = { ...(f.pajak_pilih || {}) }
-  f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', ...(f.lampiran || {}) }
+  f.pajak_nilai = { ...(f.pajak_nilai || {}) }
+  f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', terima_barang: [], mode_terima_barang: 'kolektif', penyerah_barang: '', ...(f.lampiran || {}) }
   f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'
 }
 lengkapiBaru()
@@ -133,7 +136,7 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
       // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak (yang terbaca terakhir melengkapi)
       ppn: h.ppn ?? f.siplah.ppn ?? null, pph22: h.pph22 ?? f.siplah.pph22 ?? null, total_dokumen: h.total || f.siplah.total_dokumen || null }
     // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
-    if (item.some((it) => it.jenis !== 'barang') && !f.cara_pajak) f.cara_pajak = 'titip'
+    if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = item.some((it) => it.jenis !== 'barang') ? 'titip' : 'siplah'
     isiKosong('tgl_pesanan', h.tgl_pesanan)
     isiKosong('tgl_terima', h.tgl_terima)
     isiKosong('tgl_invoice', h.tgl_invoice)
@@ -179,6 +182,34 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
   } finally { mengisiSiplah.value = false }
 }
 
+/* ---------- BNU: cukup angka; "BNU" ditambahkan sistem, terisi otomatis dari BNU terakhir ---------- */
+const angkaBnu = (v) => String(v || '').replace(/^\s*BNU\s*/i, '').trim()
+function isiBnu(kunci, v) { const a = String(v || '').replace(/\D/g, ''); f.bnu[kunci] = a ? `BNU ${a}` : '' }
+const bnuTerakhir = computed(() => {
+  let maks = 0, lebar = 0
+  ;(belanja.daftar || []).filter((x) => x.id !== idUbah.value).forEach((x) => Object.values(x.bnu || {}).forEach((v) => {
+    const a = angkaBnu(v)
+    if (/^\d+$/.test(a) && Number(a) >= maks) { maks = Number(a); lebar = a.length }
+  }))
+  return { maks, lebar }
+})
+const bnuOtomatis = ref(new Set())
+function isiBnuOtomatis() {
+  let n = bnuTerakhir.value.maks
+  // BNU yang sudah ada di formulir ini juga dihitung, agar kelompok berikutnya berurutan
+  Object.values(f.bnu || {}).forEach((v) => { const a = angkaBnu(v); if (/^\d+$/.test(a)) n = Math.max(n, Number(a)) })
+  if (!n) return
+  const baru = new Set(bnuOtomatis.value)
+  kelompok.value.forEach((g) => {
+    if (angkaBnu(f.bnu[g.kunci])) return
+    n += 1
+    f.bnu[g.kunci] = `BNU ${String(n).padStart(bnuTerakhir.value.lebar, '0')}`
+    baru.add(g.kunci)
+  })
+  bnuOtomatis.value = baru
+}
+watch(() => langkah.value === 3 && kelompok.value.map((g) => g.kunci).join(), (v) => { if (v) isiBnuOtomatis() })
+
 /* ---------- Item ---------- */
 const itemDiubah = ref(null) // { indeks, item } ; indeks -1 = baru
 const bulanTransaksi = computed(() => { const d = dariIso(f.tgl_lunas || f.tgl_terima || f.tgl_pesanan); return d ? d.getMonth() : null })
@@ -220,6 +251,7 @@ const lewatPagu = computed(() => items.value.map((it, i) => {
 
 /* ---------- Tanggal, nomor, dokumen ---------- */
 const siplah = computed(() => f.cara === 'siplah')
+const pdfSiplah = computed(() => DOKUMEN_SIPLAH.filter((d) => f.siplah?.berkas?.[d.kunci]).map((d) => ({ ...d, berkas: f.siplah.berkas[d.kunci] })))
 const tanggalTampil = computed(() => URUTAN_TANGGAL.filter(([k]) => !siplah.value || ['tgl_pesanan', 'tgl_terima', 'tgl_lunas'].includes(k)))
 // Isi tanggal berikutnya otomatis (boleh diubah) agar urutan selalu benar
 function isiTanggal(k) {
@@ -241,7 +273,9 @@ const spk = computed(() => total.value > BATAS.spk)
 const pajak = computed(() => perkiraanPajak({ ...f, item: items.value }))
 const kandidat = computed(() => kandidatPajak({ ...f, item: items.value }))
 function alihPajak(p) { f.pajak_pilih = { ...f.pajak_pilih, [p.kunci]: !p.aktif } }
-const pajakDiubah = computed(() => Object.keys(f.pajak_pilih || {}).length > 0)
+const pajakDiubah = computed(() => Object.keys(f.pajak_pilih || {}).length > 0 || Object.keys(f.pajak_nilai || {}).length > 0)
+const ubahNilaiPajak = ref('') // kunci pajak yang nilainya sedang diubah
+function setNilaiPajak(k, v) { const n = { ...f.pajak_nilai }; if (v === '' || v == null) delete n[k]; else n[k] = Math.round(Number(v) || 0); f.pajak_nilai = n }
 const selesaiLangkah = computed(() => ({
   1: !!f.nama_pekerjaan.trim() && !!f.rekanan && (!siplah.value || !!f.mitra_siplah),
   2: items.value.length > 0 && items.value.every((i) => i.kode_rekening),
@@ -300,7 +334,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl space-y-5">
+  <div class="mx-auto flex min-h-[calc(100dvh-7.5rem)] max-w-5xl flex-col gap-5">
     <div class="kepala-halaman nada-hijau flex items-center gap-3 p-3 sm:p-4">
       <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
       <span class="hidden h-11 w-11 shrink-0 place-items-center rounded-xl sorot-chip sm:grid"><Ikon nama="ShoppingCart" :ukuran="21" /></span>
@@ -447,7 +481,13 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <p class="flex items-center gap-2 text-sm font-semibold"><Ikon nama="BookOpenText" :ukuran="16" class="text-biru" /> Nomor Buku Kas (BNU ARKAS) per kode rekening</p>
           <div v-for="g in kelompok" :key="g.kunci" class="grid items-center gap-2 sm:grid-cols-[1fr_12rem]">
             <p class="text-xs"><span class="kode">{{ g.kode_kegiatan }} · {{ g.kode_rekening }}</span> <span class="text-slate-500">— {{ rupiah(g.jumlah) }}</span><br /><span class="text-slate-500">{{ namaRek(g.kode_rekening) }}</span></p>
-            <input v-model="f.bnu[g.kunci]" class="masukan kode py-2" placeholder="Mis. BNU 214 (isi setelah input ARKAS)" :aria-label="`BNU ${g.kunci}`" />
+            <div>
+              <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
+                <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
+                <input :value="angkaBnu(f.bnu[g.kunci])" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="Angka saja, mis. 214" :aria-label="`BNU ${g.kunci}`" @input="isiBnu(g.kunci, $event.target.value); $event.target.value = angkaBnu(f.bnu[g.kunci]); bnuOtomatis.delete(g.kunci)" />
+              </div>
+              <p v-if="bnuOtomatis.has(g.kunci)" class="mt-0.5 text-[11px] text-sky-600">Otomatis dari BNU terakhir — ubah bila berbeda dengan ARKAS.</p>
+            </div>
           </div>
           <p class="text-xs text-slate-500">Transaksi lain dengan BNU yang sama digabung dalam satu kwitansi besar.</p>
         </div>
@@ -456,7 +496,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Pembayaran (biaya admin, panjar) -->
       <section v-show="langkah === 3" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
-        <PanelPembiayaan :f="f" :total="total" bagian="bayar" />
+        <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.length > 0" />
       </section>
 
       <!-- 5. Pelaksana, pemeriksa, serah terima -->
@@ -482,7 +522,17 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         <div v-if="!siplah" class="flex flex-wrap gap-1.5">
           <span v-for="k in ['sampul', 'kwitansi_besar', 'surat_pesanan', 'shp', 'bast']" :key="k" class="lencana bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Ikon :nama="DOKUMEN[k].ikon" :ukuran="12" /> {{ k === 'surat_pesanan' && spk ? 'Surat Perintah Kerja' : DOKUMEN[k].judul }}</span>
         </div>
-        <p v-else class="text-sm text-slate-500">SIPLah: SIBOS hanya membuat kwitansi besar (sampul) dan lampiran; enam dokumen mitra diunggah sebagai PDF di halaman rincian.</p>
+        <template v-else>
+          <p class="text-sm text-slate-500">SIPLah: SIBOS membuat kwitansi besar (sampul) dan lampiran; dokumen mitra memakai PDF yang diunggah.</p>
+          <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+            <p class="mb-2 flex items-center gap-2 text-sm font-semibold"><Ikon nama="ShoppingBag" :ukuran="15" class="text-[#22A08D]" /> PDF mitra SIPLah terunggah ({{ pdfSiplah.length }})</p>
+            <div class="flex flex-wrap gap-1.5">
+              <a v-for="d in pdfSiplah" :key="d.kunci" :href="d.berkas.tautan !== '#' ? d.berkas.tautan : undefined" target="_blank" rel="noopener" class="lencana bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300" :title="d.berkas.nama"><Ikon nama="FileCheck2" :ukuran="12" /> {{ d.judul }}</a>
+              <span v-for="d in DOKUMEN_SIPLAH.filter((x) => x.wajib !== false && !f.siplah.berkas?.[x.kunci])" :key="`b-${d.kunci}`" class="lencana bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="FileX" :ukuran="12" /> {{ d.judul }} belum</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-500">Unggah lewat <b>Baca PDF SIPLah</b> di langkah 1, atau di halaman rincian setelah disimpan.</p>
+          </div>
+        </template>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="d in DOKUMEN_PILIHAN.filter((x) => !siplah || x.kunci === 'foto')" :key="d.kunci" class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
             <input v-model="f.dokumen[d.kunci]" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
@@ -527,23 +577,31 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       </section>
 
       <!-- Lampiran tambahan: tanda terima sopir/perorangan -->
-      <section v-if="!siplah" v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
-        <PanelLampiranTambahan :f="f" />
+      <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
+        <PanelLampiranTambahan v-if="!siplah" :f="f" />
+        <h2 v-else class="flex items-center gap-2 font-bold"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Paperclip" :ukuran="17" /></span> Lampiran tambahan</h2>
+        <PanelTerimaBarang :f="f" :pegawai="bahan?.pegawai || []" :item="items" />
       </section>
 
       <!-- 7. Pajak (dipilih dengan centang) -->
       <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="judul-bagian flex-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Percent" :ukuran="17" /></span> Pajak yang dikenakan</h2>
-          <button v-if="pajakDiubah" type="button" class="tombol-garis py-1.5 text-xs" @click="f.pajak_pilih = {}"><Ikon nama="RotateCcw" :ukuran="14" /> Kembalikan usulan</button>
+          <button v-if="pajakDiubah" type="button" class="tombol-garis py-1.5 text-xs" @click="f.pajak_pilih = {}; f.pajak_nilai = {}"><Ikon nama="RotateCcw" :ukuran="14" /> Kembalikan usulan</button>
         </div>
-        <p class="text-xs text-slate-500">Centang pajak yang dikenakan. Yang berlabel <b>usulan</b> sesuai aturan tarif; boleh lebih dari satu (mis. PPN dan PPh).</p>
+        <p class="text-xs text-slate-500">Centang pajak yang dikenakan. Yang berlabel <b>usulan</b> sesuai aturan tarif; boleh lebih dari satu (mis. PPN dan PPh). Nilainya bisa diubah dengan ikon pensil.</p>
         <div v-if="!kandidat.length" class="text-sm text-slate-500">Tambahkan item dulu.</div>
         <label v-for="p in kandidat" :key="p.kunci" :class="['flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3 text-sm', p.aktif ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-700']">
-          <input type="checkbox" :checked="p.aktif" class="h-5 w-5 shrink-0 accent-biru" :disabled="siplah" @change="alihPajak(p)" />
+          <input type="checkbox" :checked="p.aktif" class="h-5 w-5 shrink-0 accent-biru" @change="alihPajak(p)" />
           <span :class="['lencana shrink-0', WARNA_PAJAK[p.jenis]]">{{ p.jenis }}</span>
           <span class="order-last w-full pl-8 text-xs text-slate-500 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:pl-0"><span v-if="p.usulan" class="mr-1 rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">usulan</span><template v-if="p.tarif != null">{{ p.tarif }}% × </template>{{ rupiah(p.dasar) }} — {{ p.ket }}<span v-if="p.dasar_hukum && p.aktif" class="block text-[11px] italic">{{ p.dasar_hukum }}</span></span>
-          <b :class="['angka ml-auto', !p.aktif && 'text-slate-400 line-through']">{{ rupiah(p.nilai) }}</b>
+          <span class="ml-auto flex items-center gap-1.5" @click.prevent>
+            <InputAngka v-if="ubahNilaiPajak === p.kunci" :model-value="p.nilai" class="masukan angka w-32 py-1 text-right" :aria-label="`Nilai ${p.jenis}`" @update:model-value="setNilaiPajak(p.kunci, $event)" @keyup.enter="ubahNilaiPajak = ''" @blur="ubahNilaiPajak = ''" />
+            <b v-else :class="['angka', !p.aktif && 'text-slate-400 line-through']">{{ rupiah(p.nilai) }}</b>
+            <span v-if="p.diubah" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" :title="`Usulan ${rupiah(p.nilai_usulan)}`">manual</span>
+            <button v-if="p.aktif" type="button" class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-biru/10 hover:text-biru" :title="ubahNilaiPajak === p.kunci ? 'Selesai' : 'Ubah nilai pajak'" :aria-label="`Ubah nilai ${p.jenis}`" @click="ubahNilaiPajak = ubahNilaiPajak === p.kunci ? '' : p.kunci"><Ikon :nama="ubahNilaiPajak === p.kunci ? 'Check' : 'Pencil'" :ukuran="14" /></button>
+            <button v-if="p.diubah" type="button" class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Kembalikan nilai usulan" :aria-label="`Kembalikan nilai ${p.jenis}`" @click="setNilaiPajak(p.kunci, '')"><Ikon nama="RotateCcw" :ukuran="14" /></button>
+          </span>
         </label>
         <p v-if="pajak.length" class="flex justify-between border-t border-slate-200 pt-2 text-sm font-semibold dark:border-slate-700"><span>Total pajak dipilih</span><span class="angka">{{ rupiah(pajak.reduce((s, p) => s + p.nilai, 0)) }}</span></p>
         <p v-for="w in catatanPajak" :key="w" class="flex gap-1.5 text-xs text-amber-700 dark:text-amber-300"><Ikon nama="Info" :ukuran="13" class="mt-0.5 shrink-0" /> {{ w }}</p>
@@ -553,7 +611,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Peringatan & simpan -->
       <div v-for="(w, i) in peringatan" v-show="langkah === 4" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon :nama="w.ikon" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
 
-      <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
+      <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 mt-auto flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1">
           <p class="text-xs text-slate-500">{{ items.length }} item · {{ dokumen.length }} dokumen</p>
           <p class="angka text-lg font-extrabold">{{ rupiah(total) }}</p>

@@ -103,7 +103,7 @@ export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran 
   })
 
   // Pajak dititip rekanan: tidak lewat kas sekolah (bank/tunai 0) tetapi tetap tercatat terima-setor di buku pajak
-  kewajiban.filter((p) => viaRekening(p) && p.cara_pajak === 'titip').forEach((p) => {
+  kewajiban.filter((p) => viaRekening(p) && (p.cara_pajak === 'titip' || p.cara_pajak === 'siplah')).forEach((p) => {
     const b = bel.get(p.id_belanja)
     const g = ambil(`b|${p.id_belanja}`, { tanggal: p.tgl_pungut, bnu: Object.values(b?.bnu || {})[0] || '', judul: b?.uraian_pembayaran || b?.nama_pekerjaan || p.uraian, jenis: 'belanja', id_belanja: p.id_belanja })
     const a = akunPajak(p, b, kodePajak)
@@ -118,7 +118,7 @@ export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran 
     const g = ambil(`s|${s.id}|${p.id_belanja}`, { tanggal: s.tanggal, bnu: s.bnu_jenis?.[p.jenis] || s.bnu || '', judul: `Setor Pajak ${b?.uraian_pembayaran || b?.nama_pekerjaan || p.uraian}`, jenis: 'setor', ntpn: s.ntpn || '' })
     const a = akunPajak(p, b, kodePajak)
     const tunai = s.dari === 'tunai'
-    const perantara = s.dari === 'titip' || s.dari === 'siplah' || p.cara_pajak === 'titip'
+    const perantara = s.dari === 'titip' || s.dari === 'siplah' || p.cara_pajak === 'titip' || p.cara_pajak === 'siplah'
     g.baris.push({ label: `Setor ${a.label}`, kodePajak: a.kode, labelPajak: a.label, pajak: 'setor', jenisPajak: p.jenis, masuk: 0, keluar: p.nilai, bank: perantara || tunai ? 0 : -p.nilai, tunai: !perantara && tunai ? -p.nilai : 0 })
   })
 
