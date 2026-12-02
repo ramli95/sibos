@@ -30,7 +30,7 @@ const kolomPeriode = computed(() => format.value === 'triwulan'
   ? TW.map((r, q) => ({ j: `TW ${r}`, nilai: (x) => tw(x, q) }))
   : [{ j: 'Tahap I', nilai: (x) => x.tahap1 }, { j: 'Tahap II', nilai: (x) => x.tahap2 }])
 const PERIODE = [
-  { k: 't1', j: 'Tahap I (Jan–Jun)', dari: 1, n: 6 }, { k: 't2', j: 'Tahap II (Jul–Des)', dari: 7, n: 6 },
+  { k: 't1', j: 'Tahap 1', dari: 1, n: 6 }, { k: 't2', j: 'Tahap 2', dari: 7, n: 6 },
   { k: 'tw1', j: 'Triwulan I', dari: 1, n: 3 }, { k: 'tw2', j: 'Triwulan II', dari: 4, n: 3 }, { k: 'tw3', j: 'Triwulan III', dari: 7, n: 3 }, { k: 'tw4', j: 'Triwulan IV', dari: 10, n: 3 },
 ]
 const periode = ref('t1')
@@ -45,8 +45,9 @@ const cocok = (u) => {
 // Tampilan kolom bulan: baris uraian yang tidak punya nilai di bulan/tahap/triwulan terpilih disembunyikan (no. 58)
 const adaDiPeriode = (u) => tampilan.value !== 'kolom' || bulanKolom.value.some((i) => (u.bulan?.[i] || 0) > 0)
 const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => cocok(u) && adaDiPeriode(u) }))
-const sedangMencari = computed(() => !!cari.value.trim() || kategori.value !== 'semua')
-const terbuka = (k) => sedangMencari.value || buka.value.has(k)
+// Buka/tutup selalu mengikuti tombol (juga saat filter kategori/pencarian aktif).
+// Saat filter atau pencarian berubah, semua otomatis dibuka agar hasilnya langsung terlihat.
+const terbuka = (k) => buka.value.has(k)
 function alih(k) { const s = new Set(buka.value); s.has(k) ? s.delete(k) : s.add(k); buka.value = s }
 // Satu tombol: "Buka semua" ⇄ "Tutup semua" (awal: Buka semua)
 const semuaDibuka = ref(false)
@@ -59,12 +60,27 @@ function bukaSemua(ya) {
   buka.value = s
 }
 watch(() => rkas.idVersi, () => { semuaDibuka.value = false; buka.value = new Set(pohon.value.map((n) => n.kode + '@1')) }, { immediate: true })
+watch([kategori, () => cari.value.trim() !== ''], ([kat, adaCari]) => { if (kat !== 'semua' || adaCari) { semuaDibuka.value = true; bukaSemua(true) } })
+watch(cari, () => { if (cari.value.trim()) bukaSemua(true) })
 const k = (n) => n.kode + '@' + n.tingkat
 
 const cetak = ref(null)
 const { detail, menyimpan, bolehUbah, buka: bukaDetail, simpan: simpanDetail, hapus: hapusDetail } = pakaiDetail()
 
 const datar = computed(() => barisDatar(pohon.value))
+// Uraian bulanan: baris di bawah SNP/komponen/kegiatan yang ditutup disembunyikan
+const datarTampil = computed(() => {
+  const out = []
+  let tutupDi = null
+  for (const b of datar.value) {
+    const t = b.induk ? b.tingkat : 4
+    if (tutupDi != null && t > tutupDi) continue
+    tutupDi = null
+    out.push(b)
+    if (b.induk && !terbuka(k(b))) tutupDi = b.tingkat
+  }
+  return out
+})
 const volBln = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); return x ? Math.round(x * 100) / 100 : '' }
 function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: format.value === 'triwulan' ? 'triwulan' : 'tahap', kategori: kategori.value } }
 // Excel mengikuti tampilan: kolom bulan → bulan terpilih; rincian → tahapan atau triwulan
@@ -93,7 +109,7 @@ const saringKat = [
         </button>
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button v-if="tampilan === 'pohon'" class="tombol-garis" @click="alihSemua"><Ikon :nama="semuaDibuka ? 'ChevronsDownUp' : 'ChevronsUpDown'" :ukuran="17" class="text-biru" /> {{ semuaDibuka ? 'Tutup semua' : 'Buka semua' }}</button>
+        <button class="tombol-garis px-3" :title="semuaDibuka ? 'Tutup semua' : 'Buka semua'" :aria-label="semuaDibuka ? 'Tutup semua' : 'Buka semua'" @click="alihSemua"><Ikon :nama="semuaDibuka ? 'ChevronsDownUp' : 'ChevronsUpDown'" :ukuran="18" class="text-biru" /></button>
         <button class="tombol-garis" @click="bukaCetak"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
@@ -101,7 +117,7 @@ const saringKat = [
 
     <div class="kartu flex flex-wrap items-center gap-2 p-2">
       <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        <button v-for="[k, j, ik] in [['pohon', 'Rincian Kertas Kerja', 'ListTree'], ['kolom', 'Kolom bulan', 'Columns3']]" :key="k" :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="tampilan = k"><Ikon :nama="ik" :ukuran="15" /> {{ j }}</button>
+        <button v-for="[k, j, ik] in [['pohon', 'Rincian Kertas Kerja', 'ListTree'], ['kolom', 'Uraian bulanan', 'Columns3']]" :key="k" :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', tampilan === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']" @click="tampilan = k"><Ikon :nama="ik" :ukuran="15" /> {{ j }}</button>
       </div>
       <div v-if="tampilan === 'pohon'" class="flex gap-1 overflow-x-auto tanpa-penggulir">
         <button v-for="f in FORMAT" :key="f.k" :class="['shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold', format === f.k ? 'bg-[#22A08D] text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']" @click="format = f.k">{{ f.j }}</button>
@@ -121,10 +137,10 @@ const saringKat = [
           <tr><template v-for="i in bulanKolom" :key="i"><th class="border-l border-slate-200 px-2 pb-2 text-right dark:border-slate-700">Vol</th><th class="px-2 pb-2 text-right">Jumlah</th></template></tr>
         </thead>
         <tbody>
-          <tr v-for="(b, n) in datar" :key="n" :class="['border-t border-slate-100 dark:border-slate-800', b.induk ? 'font-semibold' : 'cursor-pointer hover:bg-blue-50/60 dark:hover:bg-slate-800/50']"
-              :style="b.induk ? { background: `var(--arkas-${b.tingkat === 1 ? 'snp' : b.tingkat === 2 ? 'komponen' : 'kegiatan'})` } : null" @click="!b.induk && bukaDetail(rkas.uraian.find((u) => u.id === b.id))">
+          <tr v-for="(b, n) in datarTampil" :key="n" :class="['cursor-pointer border-t border-slate-100 dark:border-slate-800', b.induk ? 'font-semibold hover:brightness-[0.97]' : 'hover:bg-blue-50/60 dark:hover:bg-slate-800/50']"
+              :style="b.induk ? { background: `var(--arkas-${b.tingkat === 1 ? 'snp' : b.tingkat === 2 ? 'komponen' : 'kegiatan'})` } : null" @click="b.induk ? alih(k(b)) : bukaDetail(rkas.uraian.find((u) => u.id === b.id))">
             <td class="sticky left-0 max-w-[22rem] bg-inherit p-2" :style="b.induk ? null : { background: 'var(--latar-kartu, transparent)' }">
-              <span v-if="b.induk" class="kode mr-1 text-slate-500">{{ b.kode }}</span>{{ b.induk ? b.nama : b.uraian }}
+              <Ikon v-if="b.induk" nama="ChevronRight" :ukuran="13" :class="['-mt-0.5 mr-0.5 inline text-slate-500 transition', terbuka(k(b)) && 'rotate-90']" :style="{ marginLeft: (b.tingkat - 1) * 10 + 'px' }" /><span v-if="b.induk" class="kode mr-1 text-slate-500">{{ b.kode }}</span>{{ b.induk ? b.nama : b.uraian }}
             </td>
             <td class="angka p-2 text-right">{{ b.induk ? '' : b.volume.toLocaleString('id-ID') }}</td>
             <td class="p-2">{{ b.induk ? '' : b.satuan }}</td>

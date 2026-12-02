@@ -39,8 +39,8 @@ const total = computed(() => (tahap.value === 1 ? r.value.tahap1 : r.value.tahap
 const cetak = ref(null)
 async function ekspor() { try { await eksporRkas(rkas, { tahap: tahap.value }) } catch (e) { notif.kabari(e.message, 'galat') } }
 const TAHAP = [
-  { n: 1, judul: 'Tahap I', periode: 'Januari – Juni', ikon: 'Flag', lembut: 'border-sky-200 bg-sky-50/80 dark:border-sky-400/25 dark:bg-sky-400/[0.07]', terang: 'border-sky-400 bg-sky-100 ring-4 ring-sky-200/70 dark:border-sky-400/70 dark:bg-sky-400/20 dark:ring-sky-400/20', chip: 'bg-sky-500', batang: 'bg-sky-500' },
-  { n: 2, judul: 'Tahap II', periode: 'Juli – Desember', ikon: 'Target', lembut: 'border-indigo-200 bg-indigo-50/80 dark:border-indigo-400/25 dark:bg-indigo-400/[0.07]', terang: 'border-indigo-400 bg-indigo-100 ring-4 ring-indigo-200/70 dark:border-indigo-400/70 dark:bg-indigo-400/20 dark:ring-indigo-400/20', chip: 'bg-indigo-500', batang: 'bg-indigo-500' },
+  { n: 1, judul: 'Tahap I', periode: 'Januari – Juni', ikon: 'Flag', lembut: 'border-sky-200 bg-sky-50/80 dark:border-sky-400/25 dark:bg-sky-400/[0.07]', terang: 'border-emerald-400 bg-emerald-50 ring-4 ring-emerald-100 dark:border-emerald-400/60 dark:bg-emerald-400/15 dark:ring-emerald-400/15', chip: 'bg-emerald-600', batang: 'bg-sky-500' },
+  { n: 2, judul: 'Tahap II', periode: 'Juli – Desember', ikon: 'Target', lembut: 'border-indigo-200 bg-indigo-50/80 dark:border-indigo-400/25 dark:bg-indigo-400/[0.07]', terang: 'border-emerald-400 bg-emerald-50 ring-4 ring-emerald-100 dark:border-emerald-400/60 dark:bg-emerald-400/15 dark:ring-emerald-400/15', chip: 'bg-emerald-600', batang: 'bg-indigo-500' },
 ]
 </script>
 

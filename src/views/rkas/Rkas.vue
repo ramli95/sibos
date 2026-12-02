@@ -62,11 +62,12 @@ const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.
       <div v-if="rkas.daftarVersi.length" class="relative mt-4 flex gap-2 overflow-x-auto pb-1">
         <button v-for="x in rkas.daftarVersi" :key="x.id" type="button" @click="rkas.pilihVersi(x.id)"
                 :class="['flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm transition',
-                         x.id === rkas.idVersi ? 'border-blue-300 bg-white font-semibold text-blue-800 shadow-kartu ring-2 ring-blue-100 dark:border-blue-400/50 dark:bg-blue-400/15 dark:text-blue-100 dark:ring-0' : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300']">
+                         x.berlaku ? 'border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-400/60 dark:bg-emerald-400/15 dark:text-emerald-100' : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                         x.id === rkas.idVersi && (x.berlaku ? 'font-semibold shadow-kartu ring-2 ring-emerald-200 dark:ring-emerald-400/30' : 'border-blue-300 bg-white font-semibold text-blue-800 shadow-kartu ring-2 ring-blue-100 dark:border-blue-400/50 dark:bg-blue-400/15 dark:text-blue-100 dark:ring-0')]">
           <Ikon :nama="JENIS_VERSI[x.jenis]?.ikon || 'FileText'" :ukuran="16" />
           <span class="font-semibold">{{ x.nama }}</span>
           <span v-if="x.draf" :class="['lencana', false ? '' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300']"><Ikon nama="FilePen" :ukuran="12" /> Draf</span>
-          <span v-if="x.berlaku" :class="['lencana', false ? '' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300']"><Ikon nama="BadgeCheck" :ukuran="12" /> Berlaku</span>
+          <span v-if="x.berlaku" class="lencana bg-emerald-600 text-white"><Ikon nama="BadgeCheck" :ukuran="12" /> Berlaku</span>
         </button>
       </div>
     </div>
