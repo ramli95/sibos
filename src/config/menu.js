@@ -14,6 +14,7 @@ export const MENU = [
       { judul: 'Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
       { judul: 'Grafik', ikon: 'ChartColumn', ke: '/rkas/grafik', fase: 2 },
       { judul: 'Versi Anggaran', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
+      { judul: 'Rapor & PBD', ikon: 'Gauge', ke: '/rkas/rapor', fase: 2 },
     ],
   },
   {
@@ -142,6 +143,7 @@ export const TAB_RKAS = [
   { kunci: 'pergeseran', judul: 'Perubahan', ikon: 'ArrowRightLeft', warna: '' },
   { kunci: 'grafik', judul: 'Grafik', ikon: 'ChartColumn', warna: '' },
   { kunci: 'versi', judul: 'Versi Anggaran', ikon: 'GitCompareArrows', warna: '' },
+  { kunci: 'rapor', judul: 'Rapor & PBD', ikon: 'Gauge', warna: '' },
 ]
 
 // Tab halaman Belanja (rute /belanja/:tab)

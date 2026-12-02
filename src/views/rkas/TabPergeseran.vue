@@ -18,6 +18,7 @@ import Ikon from '@/components/Ikon.vue'
 import DetailAnggaran from './DetailAnggaran.vue'
 import CetakRkas from './CetakRkas.vue'
 import TabGrafik from './TabGrafik.vue'
+import { muatDaftarRapor } from '@/services/raporPendidikan'
 
 const rkas = useRkas()
 const belanja = useBelanja()
@@ -148,6 +149,24 @@ function masukkanLuar(x) {
   detail.value = { uraian: null, usulan: { kode_kegiatan: x.kode_kegiatan, kode_rekening: x.kode_rekening, uraian: x.uraian, satuan: x.satuan, harga: x.harga, bulan: x.bulan, volume: vol(x.jumlah) }, dibelanjakan: [...x.bulan] }
 }
 
+/* ---------- Usulan dari Rapor Pendidikan (Lembar Kerja ARKAS PBD) ---------- */
+const usulanRapor = ref([])
+const tampilRapor = ref(true)
+onMounted(async () => {
+  try {
+    const daf = await muatDaftarRapor()
+    usulanRapor.value = daf.filter((r) => [rkas.tahun, rkas.tahun - 1].includes(Number(r.tahun))).flatMap((r) => (r.arkas || []).map((b) => ({ ...b, tahun_rapor: r.tahun })))
+  } catch { usulanRapor.value = [] }
+})
+const lengkapRapor = (b) => /^\d{2}\.\d{2}\.\d{2}$/.test(b.kode_kegiatan || '') && /^5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test(b.kode_rekening || '') && b.uraian && Number(b.harga) > 0 && Number(b.volume) > 0 && b.bulan?.length
+const sudahDiDraf = (b) => rkas.uraian.some((u) => u.kode_kegiatan === b.kode_kegiatan && u.kode_rekening === b.kode_rekening && u.uraian.trim().toLowerCase() === String(b.uraian).trim().toLowerCase())
+const usulanTerbuka = computed(() => usulanRapor.value.filter((b) => lengkapRapor(b) && !sudahDiDraf(b)))
+function masukkanRapor(b) {
+  const per = Array(12).fill(0)
+  b.bulan.forEach((i) => { per[i] = Math.round(Number(b.volume) * Number(b.harga)) })
+  detail.value = { uraian: null, usulan: { kode_kegiatan: b.kode_kegiatan, kode_rekening: b.kode_rekening, uraian: b.uraian, satuan: b.satuan, harga: Number(b.harga), bulan: per }, dibelanjakan: Array(12).fill(0) }
+}
+
 /* ---------- Perlu diinput di ARKAS (beda draf vs sumber) ---------- */
 const beda = computed(() => {
   const ini = new Map(rkas.uraian.map((u) => [u.id, u]))
@@ -260,6 +279,26 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
         <div class="flex flex-wrap gap-1.5"><span v-for="k in langgar.kategori" :key="k.kunci" :class="['lencana', k.selisih > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300']">{{ k.nama }} {{ k.selisih > 0 ? '+' : '' }}{{ rupiah(k.selisih) }}</span></div>
       </section>
       <p v-else-if="draf.jenis === 'pergeseran' && sumber.length" class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"><Ikon nama="ShieldCheck" :ukuran="17" /> Sesuai aturan pergeseran: total setiap kategori anggaran tetap.</p>
+
+      <!-- Usulan Rapor Pendidikan -->
+      <section v-if="usulanTerbuka.length" class="sorot nada-ungu space-y-2 p-4">
+        <button type="button" class="flex w-full items-center gap-2 text-left" :aria-expanded="tampilRapor" @click="tampilRapor = !tampilRapor">
+          <span class="judul-bagian flex-1"><Ikon nama="Gauge" :ukuran="18" class="text-violet-500" /> Usulan dari Rapor Pendidikan (PBD)
+            <span class="lencana bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-200">{{ usulanTerbuka.length }} uraian</span></span>
+          <span class="text-xs text-slate-500">{{ tampilRapor ? 'Sembunyikan' : 'Tampilkan' }}</span>
+          <Ikon nama="ChevronDown" :ukuran="17" :class="['text-slate-500 transition', tampilRapor && 'rotate-180']" />
+        </button>
+        <template v-if="tampilRapor">
+          <div v-for="b in usulanTerbuka" :key="b.id" class="flex flex-wrap items-center gap-3 rounded-xl bg-white/80 p-3 dark:bg-slate-900/40">
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">{{ b.uraian }} <span class="text-xs font-normal text-slate-500">· {{ b.volume }} {{ b.satuan }} × {{ rupiah(Number(b.harga)) }} · {{ b.nama_bulan }}</span></p>
+              <p class="text-xs text-slate-500"><span class="kode">{{ b.kode_kegiatan }}</span> {{ b.nama_kegiatan }} · <span class="kode">{{ b.kode_rekening }}</span> · benahi: {{ String(b.benahi).slice(0, 80) }}</p>
+            </div>
+            <b class="angka">{{ rupiah(Number(b.volume) * Number(b.harga) * b.bulan.length) }}</b>
+            <button v-if="auth.isAdmin" class="tombol-lembut nada-ungu" @click="masukkanRapor(b)"><Ikon nama="Plus" :ukuran="15" /> Masukkan</button>
+          </div>
+        </template>
+      </section>
 
       <!-- Perlu dimasukkan -->
       <section v-if="luarRkas.length || lewat.length" class="kartu space-y-3 border-l-4 border-l-amber-500 p-4">

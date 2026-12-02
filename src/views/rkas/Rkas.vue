@@ -13,6 +13,7 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabRingkasan from './TabRingkasan.vue'
 import TabKertasKerja from './TabKertasKerja.vue'
 import TabLembarKerja from './TabLembarKerja.vue'
+import TabRapor from './TabRapor.vue'
 import TabPerBulan from './TabPerBulan.vue'
 import TabPerTahap from './TabPerTahap.vue'
 import TabPergeseran from './TabPergeseran.vue'
@@ -24,7 +25,7 @@ const router = useRouter()
 const rkas = useRkas()
 const auth = useAuth()
 const aktif = computed(() => route.params.tab || 'ringkasan')
-const komponen = { ringkasan: TabRingkasan, 'kertas-kerja': TabKertasKerja, 'lembar-kerja': TabLembarKerja, 'per-bulan': TabPerBulan, 'per-tahap': TabPerTahap, pergeseran: TabPergeseran, grafik: TabGrafik, versi: TabVersi }
+const komponen = { ringkasan: TabRingkasan, 'kertas-kerja': TabKertasKerja, 'lembar-kerja': TabLembarKerja, 'per-bulan': TabPerBulan, 'per-tahap': TabPerTahap, pergeseran: TabPergeseran, grafik: TabGrafik, versi: TabVersi, rapor: TabRapor }
 const tab = computed(() => TAB_RKAS.find((t) => t.kunci === aktif.value) || TAB_RKAS[0])
 onMounted(() => rkas.muat())
 // Draf hanya dipakai di halaman RKAS: saat keluar, kembali ke versi berlaku agar belanja & laporan tidak memakai draf
@@ -80,7 +81,7 @@ const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.
 
     <div v-if="rkas.memuat && !rkas.daftarVersi.length" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat RKAS…</div>
     <div v-else-if="rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ rkas.galat }}</div>
-    <div v-else-if="!rkas.daftarVersi.length && aktif !== 'versi'" class="kartu flex flex-col items-center gap-3 p-10 text-center">
+    <div v-else-if="!rkas.daftarVersi.length && !['versi', 'rapor'].includes(aktif)" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-16 w-16 place-items-center rounded-3xl ikon-chip"><Ikon nama="FileUp" :ukuran="28" /></span>
       <p class="text-lg font-bold">RKAS {{ rkas.tahun }} belum ada</p>
       <p class="max-w-md text-sm text-slate-500">Impor Kertas Kerja RKAS per Tahap (PDF dari ARKAS). Rincian per Bulan bisa ditambahkan untuk mengisi rencana bulanan.</p>
