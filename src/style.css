@@ -132,6 +132,14 @@
   &:where(.dark, .dark *) { color: var(--n-teks-gelap); }
 }
 
+/* Tombol ikon bilah pratinjau cetak: semua sama tinggi & lebar (40px), teks di title/aria-label */
+@utility tb-ikon {
+  @apply relative inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/25 transition hover:bg-white/20 disabled:opacity-60;
+}
+@utility tb-nyala {
+  @apply bg-white text-[#2B2B2B] ring-white hover:bg-white;
+}
+
 /* Judul bagian di dalam halaman (konsisten di semua halaman) */
 @utility judul-bagian {
   @apply flex items-center gap-2 text-[15px] font-bold text-slate-800 dark:text-slate-100;

@@ -8,6 +8,7 @@ import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import { tanggalPanjang } from '@/utils/format'
 import JendelaCetak from './JendelaCetak.vue'
 import DokumenTabel from './DokumenTabel.vue'
+import Ikon from '@/components/Ikon.vue'
 
 const props = defineProps({
   judul: { type: String, required: true },
@@ -37,10 +38,7 @@ const ttd = computed(() => pakaiTtd.value ? {
 <template>
   <JendelaCetak :judul="props.judul" :orientasi="props.orientasi" :excel="props.excel" @tutup="emit('tutup')" @excel="emit('excel')">
     <template #alat>
-      <button type="button" @click="pakaiTtd = !pakaiTtd"
-              :class="['rounded-xl px-3 py-2 text-sm font-semibold', pakaiTtd ? 'bg-white text-arang' : 'bg-white/10 text-white/80 hover:text-white']">
-        {{ pakaiTtd ? '✓ ' : '' }}Tanda tangan
-      </button>
+      <button type="button" :class="['tb-ikon', pakaiTtd && 'tb-nyala']" :aria-pressed="pakaiTtd" :title="pakaiTtd ? 'Tanda tangan ditampilkan (klik untuk sembunyikan)' : 'Tampilkan tanda tangan'" aria-label="Tanda tangan" @click="pakaiTtd = !pakaiTtd"><Ikon nama="PenLine" :ukuran="18" /></button>
     </template>
     <DokumenTabel v-if="profil" :profil="profil" :judul="props.judul" :subjudul="props.subjudul || `Keadaan ${tanggalPanjang(new Date())}`"
                   :kolom="props.kolom" :baris="props.baris" :ttd="ttd" />

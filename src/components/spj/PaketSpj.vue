@@ -148,26 +148,26 @@ async function excel() {
           <p class="truncate text-xs text-white/70 sm:text-sm">Kertas F4 215 × 330 mm · {{ halaman.length }} dokumen ({{ jumlahTegak }} tegak, {{ halaman.length - jumlahTegak }} mendatar) · Times New Roman</p>
         </div>
         <div v-if="!props.hanya" class="relative">
-          <button class="tombol bg-white/10 px-3 text-white hover:bg-white/20" @click="menuDok = !menuDok"><Ikon nama="ListChecks" :ukuran="17" /> <span class="hidden sm:inline">Dokumen</span> {{ pilih.size }}/{{ pilihan.length }}</button>
+          <button :class="['tb-ikon', menuDok && 'tb-nyala']" :title="`Ceklis dokumen (${pilih.size}/${pilihan.length})`" aria-label="Ceklis dokumen" @click="menuDok = !menuDok"><Ikon nama="ListChecks" :ukuran="18" /><span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-kuning px-1 text-[10px] font-bold text-slate-900">{{ pilih.size }}</span></button>
           <div v-if="menuDok" class="absolute right-0 top-12 z-10 w-72 rounded-2xl bg-white p-2 text-slate-800 shadow-2xl">
             <label v-for="p in pilihan" :key="p.kunci" class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-100">
               <input type="checkbox" :checked="pilih.has(p.kunci)" class="h-4 w-4 accent-biru" @change="alih(p.kunci)" /><Ikon :nama="p.ikon" :ukuran="15" class="text-biru" /> {{ p.judul }}
             </label>
           </div>
         </div>
-        <button :class="['tombol px-3 ring-1 ring-white/25', nomorHalaman ? 'bg-white text-slate-800' : 'bg-white/10 text-white hover:bg-white/20']" title="Nomor halaman 1/n di pojok kanan atas" @click="alihNomor"><Ikon nama="Hash" :ukuran="17" /> <span class="hidden xl:inline">No. halaman</span></button>
-        <button class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20 lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
+        <button :class="['tb-ikon', nomorHalaman && 'tb-nyala']" :aria-pressed="nomorHalaman" title="Nomor halaman 1/n di pojok kanan atas" aria-label="Nomor halaman" @click="alihNomor"><Ikon nama="Hash" :ukuran="18" /></button>
+        <button class="tb-ikon lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" :aria-label="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
           <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
         </button>
-        <button class="tombol bg-emerald-600 px-3 text-white hover:bg-emerald-700" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" /> <span class="hidden sm:inline">Excel</span></button>
-        <button v-if="auth.bisa('belanja')" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk || !halaman.length" title="Simpan PDF ke Google Drive" @click="simpanDrive">
-          <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="sibuk === 'drive' && 'animate-spin'" /> <span class="hidden lg:inline">Simpan ke Drive</span>
+        <button class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" title="Unduh Excel" aria-label="Unduh Excel" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="18" /></button>
+        <button v-if="auth.bisa('belanja')" class="tb-ikon" :disabled="!!sibuk || !halaman.length" title="Simpan PDF ke Google Drive" aria-label="Simpan PDF ke Google Drive" @click="simpanDrive">
+          <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="18" :class="sibuk === 'drive' && 'animate-spin'" />
         </button>
-        <button class="tombol bg-biru px-3 text-white hover:bg-blue-700" :disabled="!!sibuk || !halaman.length" @click="unduhPdf">
-          <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="17" :class="sibuk === 'pdf' && 'animate-spin'" /> <span class="hidden sm:inline">{{ sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF' }}</span>
+        <button class="tb-ikon" :disabled="!!sibuk || !halaman.length" :title="sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF'" aria-label="Unduh PDF" @click="unduhPdf">
+          <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
-        <button class="tombol rounded-2xl bg-biru px-5 py-3 text-base text-white shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="20" /> Cetak</button>
-        <button class="grid h-10 w-10 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="24" /></button>
+        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
+        <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" title="Tutup" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
       </header>
 
       <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">

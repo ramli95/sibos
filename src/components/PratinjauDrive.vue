@@ -54,10 +54,10 @@ async function cetak() {
           <h2 class="truncate text-sm font-bold sm:text-base">Pratinjau: {{ props.judul || 'Berkas' }}</h2>
           <p class="truncate text-xs text-white/70">{{ props.berkas.nama || 'Google Drive' }}</p>
         </div>
-        <a :href="tautanUnduh" target="_blank" rel="noopener" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20"><Ikon nama="FileDown" :ukuran="17" /> <span class="hidden sm:inline">Unduh</span></a>
-        <a :href="props.berkas.tautan" target="_blank" rel="noopener" class="tombol bg-white/10 px-3 text-white ring-1 ring-white/25 hover:bg-white/20"><Ikon nama="ExternalLink" :ukuran="17" /> <span class="hidden md:inline">Buka di Drive</span></a>
-        <button class="tombol rounded-2xl bg-biru px-4 py-2.5 text-white shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="mencetak" @click="cetak">
-          <Ikon :nama="mencetak ? 'RefreshCw' : 'Printer'" :ukuran="18" :class="mencetak && 'animate-spin'" /> {{ mencetak ? 'Menyiapkan…' : 'Cetak' }}
+        <a :href="tautanUnduh" target="_blank" rel="noopener" class="tb-ikon" title="Unduh" aria-label="Unduh"><Ikon nama="FileDown" :ukuran="18" /></a>
+        <a :href="props.berkas.tautan" target="_blank" rel="noopener" class="tb-ikon" title="Buka di Drive" aria-label="Buka di Drive"><Ikon nama="ExternalLink" :ukuran="18" /></a>
+        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="mencetak" :title="mencetak ? 'Menyiapkan…' : 'Cetak'" aria-label="Cetak" @click="cetak">
+          <Ikon :nama="mencetak ? 'RefreshCw' : 'Printer'" :ukuran="18" :class="mencetak && 'animate-spin'" />
         </button>
         <button class="grid h-10 w-10 place-items-center rounded-xl text-white/80 hover:bg-white/10" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
       </header>

@@ -8,6 +8,7 @@ import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import JendelaCetak from './JendelaCetak.vue'
 import KopSurat from './KopSurat.vue'
 import BlokTandaTangan from './BlokTandaTangan.vue'
+import Ikon from '@/components/Ikon.vue'
 
 const props = defineProps({ profil: Object })
 const emit = defineEmits(['tutup'])
@@ -28,9 +29,9 @@ const romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI
 <template>
   <JendelaCetak judul="Uji Cetak F4" nama-berkas="Uji Cetak F4 SIBOS" @tutup="emit('tutup')">
     <template #alat>
-      <div class="flex gap-1 rounded-xl bg-white/10 p-1">
-        <button v-for="[v, l] in [[false, 'TTD basah'], [true, 'TTD gambar']]" :key="l" @click="ttdGambar = v"
-                :class="['rounded-lg px-2.5 py-1.5 text-sm font-semibold', ttdGambar === v ? 'bg-white text-arang' : 'text-white/75 hover:text-white']">{{ l }}</button>
+      <div class="flex h-10 items-center gap-1 rounded-xl bg-white/10 p-1 ring-1 ring-white/25" role="group" aria-label="Jenis tanda tangan">
+        <button v-for="[v, l, ik] in [[false, 'TTD basah', 'PenLine'], [true, 'TTD gambar', 'Image']]" :key="l" :title="l" :aria-label="l" :aria-pressed="ttdGambar === v" @click="ttdGambar = v"
+                :class="['grid h-8 w-8 place-items-center rounded-lg', ttdGambar === v ? 'bg-white text-arang' : 'text-white/75 hover:text-white']"><Ikon :nama="ik" :ukuran="17" /></button>
       </div>
     </template>
     <template #default="{ cetak, orientasi }">

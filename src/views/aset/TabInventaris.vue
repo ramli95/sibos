@@ -220,10 +220,10 @@ const label = computed(() => (terpilih.value.length ? terpilih.value : daftar.va
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui, Kepala Sekolah' }" :ttd-kanan="{ jabatan: 'pengurus_barang', label: 'Pengurus Barang' }"
                @excel="excel" @tutup="cetak = ''">
       <template #alat>
-        <select v-model="cetak" class="rounded-xl bg-white/10 px-2 py-2 text-sm text-white" aria-label="Jenis cetakan">
+        <select v-model="cetak" class="h-10 rounded-xl bg-white/10 px-2 text-sm text-white ring-1 ring-white/25" aria-label="Jenis cetakan">
           <option value="buku" class="text-black">Buku Inventaris</option><option value="kib" class="text-black">KIB per golongan</option><option value="ekstra" class="text-black">Ekstrakomptabel</option>
         </select>
-        <select v-if="cetak === 'kib'" v-model="cetakKib" class="rounded-xl bg-white/10 px-2 py-2 text-sm text-white" aria-label="Golongan KIB">
+        <select v-if="cetak === 'kib'" v-model="cetakKib" class="h-10 rounded-xl bg-white/10 px-2 text-sm text-white ring-1 ring-white/25" aria-label="Golongan KIB">
           <option v-for="(v, k) in GOLONGAN_KIB" :key="k" :value="k" class="text-black">KIB {{ k }}</option>
         </select>
       </template>

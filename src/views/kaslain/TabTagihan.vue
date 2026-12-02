@@ -337,7 +337,7 @@ async function excel() {
 
     <CetakSurat v-if="kw" :judul="`Kwitansi Setoran ${kw.no}`" @tutup="kw = null">
       <template #default="{ profil, pejabat }"><DokKwitansiSetoran :profil="profil" :k="kw" :penerima="kw.pj || pejabat('bendahara_bosp', kw.tanggal)" label-penerima="Yang menerima," /></template>
-      <template #alat><button class="tombol px-3 py-1.5 text-sm !bg-emerald-600 text-white" @click="waKw(kw)"><Ikon nama="MessageCircle" :ukuran="15" /> WhatsApp</button></template>
+      <template #alat><button class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" title="Kirim lewat WhatsApp" aria-label="Kirim lewat WhatsApp" @click="waKw(kw)"><Ikon nama="MessageCircle" :ukuran="18" /></button></template>
     </CetakSurat>
 
     <CetakBuku v-if="cetak" :judul="judulRekap" :subjudul="subRekap" :kolom="kolom" :baris="hasil" excel orientasi="portrait" kecil

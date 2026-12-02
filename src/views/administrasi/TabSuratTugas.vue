@@ -296,8 +296,9 @@ const kepsekCetak = computed(() => pejabatPada(modePratinjau ? PEJABAT_CONTOH : 
     <PratinjauDrive v-if="lihatDasar" :berkas="{ id_berkas_drive: lihatDasar.id, tautan: lihatDasar.tautan, nama: lihatDasar.nama }" judul="Surat dasar" @tutup="lihatDasar = null" />
     <CetakSurat v-if="cetak" :judul="`${isiCetak === 'sppd' ? 'SPPD' : 'Surat Tugas'} ${cetak.untuk || ''}`.slice(0, 80)" @tutup="cetak = null">
       <template #alat>
-        <div class="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold dark:bg-slate-800">
-          <button v-for="[k, l] in [['st', 'Surat Tugas'], ['sppd', 'SPPD'], ['semua', 'Keduanya']]" :key="k" :disabled="k !== 'st' && !cetak.sppd?.buat" :class="['rounded-md px-2.5 py-1', isiCetak === k ? 'bg-white text-biru shadow dark:bg-slate-700' : 'text-slate-500']" @click="isiCetak = k">{{ l }}</button>
+        <div class="flex h-10 items-center gap-1 rounded-xl bg-white/10 p-1 ring-1 ring-white/25" role="group" aria-label="Isi cetakan">
+          <button v-for="[k, l, ik] in [['st', 'Surat Tugas', 'FileText'], ['sppd', 'SPPD', 'Car'], ['semua', 'Surat Tugas & SPPD', 'Files']]" :key="k" :title="l" :aria-label="l" :aria-pressed="isiCetak === k" :disabled="k !== 'st' && !cetak.sppd?.buat"
+                  :class="['grid h-8 w-8 place-items-center rounded-lg disabled:opacity-40', isiCetak === k ? 'bg-white text-arang' : 'text-white/75 hover:text-white']" @click="isiCetak = k"><Ikon :nama="ik" :ukuran="17" /></button>
         </div>
       </template>
       <template #default="{ profil }">

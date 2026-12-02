@@ -96,24 +96,24 @@ async function unduhPdf() {
           <p class="truncate text-xs text-white/70 sm:text-sm">{{ infoKertas }}</p>
         </div>
         <slot name="alat" />
-        <button class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20 lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
+        <button class="tb-ikon lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" :aria-label="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
           <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
         </button>
-        <div v-if="props.gantiOrientasi" class="flex h-10 items-center gap-1 rounded-xl bg-white/10 p-1">
-          <button v-for="[v, l] in [['portrait', 'Tegak'], ['landscape', 'Mendatar']]" :key="v" @click="arah = v" :title="l"
-                  :class="['flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold', arah === v ? 'bg-white text-arang' : 'text-white/75 hover:text-white']">
-            <span :class="['rounded-[3px] border-2 border-current', v === 'portrait' ? 'h-4 w-3' : 'h-3 w-4']" /><span class="hidden md:inline">{{ l }}</span>
+        <div v-if="props.gantiOrientasi" class="flex h-10 items-center gap-1 rounded-xl bg-white/10 p-1 ring-1 ring-white/25" role="group" aria-label="Arah kertas">
+          <button v-for="[v, l] in [['portrait', 'Tegak'], ['landscape', 'Mendatar']]" :key="v" @click="arah = v" :title="l" :aria-label="l" :aria-pressed="arah === v"
+                  :class="['grid h-8 w-8 place-items-center rounded-lg', arah === v ? 'bg-white text-arang' : 'text-white/75 hover:text-white']">
+            <span :class="['rounded-[3px] border-2 border-current', v === 'portrait' ? 'h-4 w-3' : 'h-3 w-4']" />
           </button>
         </div>
-        <button v-if="props.excel" class="tb-bilah bg-emerald-600 text-white hover:bg-emerald-700" @click="emit('excel')"><Ikon nama="FileSpreadsheet" :ukuran="17" /> <span class="hidden sm:inline">Excel</span></button>
-        <button v-if="auth.bisa('belanja')" class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk" title="Simpan PDF ke Google Drive sekolah" @click="simpanDrive">
-          <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="sibuk === 'drive' && 'animate-spin'" /> <span class="hidden lg:inline">Simpan ke Drive</span>
+        <button v-if="props.excel" class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" title="Unduh Excel" aria-label="Unduh Excel" @click="emit('excel')"><Ikon nama="FileSpreadsheet" :ukuran="18" /></button>
+        <button v-if="auth.bisa('belanja')" class="tb-ikon" :disabled="!!sibuk" title="Simpan PDF ke Google Drive sekolah" aria-label="Simpan PDF ke Google Drive sekolah" @click="simpanDrive">
+          <Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="18" :class="sibuk === 'drive' && 'animate-spin'" />
         </button>
-        <button class="tb-bilah bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" :disabled="!!sibuk" @click="unduhPdf">
-          <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="17" :class="sibuk === 'pdf' && 'animate-spin'" /> <span class="hidden sm:inline">Unduh PDF</span>
+        <button class="tb-ikon" :disabled="!!sibuk" title="Unduh PDF" aria-label="Unduh PDF" @click="unduhPdf">
+          <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
-        <button class="tb-bilah min-w-[6.5rem] bg-biru text-white shadow-lg shadow-biru/30 hover:bg-blue-700" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="17" /> Cetak</button>
-        <button class="tb-bilah w-10 justify-center px-0 text-white/80 hover:bg-white/10 hover:text-white" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
+        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
+        <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" title="Tutup" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
       </header>
 
       <!-- Lembar -->
@@ -131,7 +131,7 @@ async function unduhPdf() {
 <style>
 .jendela-cetak .lembar { font-family: 'Times New Roman', Times, serif; box-sizing: border-box; }
 /* Semua tombol di bilah atas sama tinggi (40 px), sudut & huruf seragam — termasuk tombol pilihan dari slot #alat */
-.jendela-cetak .bilah > button, .jendela-cetak .tb-bilah { display: inline-flex; height: 2.5rem; align-items: center; gap: 0.375rem; border-radius: 0.75rem; padding: 0 0.875rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color .15s; }
+.jendela-cetak .tb-bilah { display: inline-flex; height: 2.5rem; align-items: center; gap: 0.375rem; border-radius: 0.75rem; padding: 0 0.875rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color .15s; }
 .jendela-cetak .tb-bilah:disabled { opacity: .6; }
 @media print {
   body.sedang-cetak > *:not(.jendela-cetak) { display: none !important; }

@@ -15,6 +15,7 @@ import { KATEGORI } from '@/utils/arkas'
 import JendelaCetak from '@/components/cetak/JendelaCetak.vue'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import BlokTandaTangan from '@/components/cetak/BlokTandaTangan.vue'
+import Ikon from '@/components/Ikon.vue'
 
 const props = defineProps({
   mode: { type: String, default: 'tahap' }, // tahap | triwulan | bulan | rekap | kolom
@@ -81,8 +82,8 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
 <template>
   <JendelaCetak :judul="`${judul} · ${sub}`" :nama-berkas="namaBerkas" orientasi="landscape" excel @tutup="emit('tutup')" @excel="emit('excel')">
     <template #alat>
-      <button type="button" @click="pakaiKop = !pakaiKop" :class="['rounded-xl px-3 py-2 text-sm font-semibold', pakaiKop ? 'bg-white text-arang' : 'bg-white/10 text-white/80 hover:text-white']">{{ pakaiKop ? '✓ ' : '' }}Kop</button>
-      <button type="button" @click="pakaiTtd = !pakaiTtd" :class="['rounded-xl px-3 py-2 text-sm font-semibold', pakaiTtd ? 'bg-white text-arang' : 'bg-white/10 text-white/80 hover:text-white']">{{ pakaiTtd ? '✓ ' : '' }}Tanda tangan</button>
+      <button type="button" :class="['tb-ikon', pakaiKop && 'tb-nyala']" :aria-pressed="pakaiKop" :title="pakaiKop ? 'Kop ditampilkan (klik untuk sembunyikan)' : 'Tampilkan kop'" aria-label="Kop surat" @click="pakaiKop = !pakaiKop"><Ikon nama="School" :ukuran="18" /></button>
+      <button type="button" :class="['tb-ikon', pakaiTtd && 'tb-nyala']" :aria-pressed="pakaiTtd" :title="pakaiTtd ? 'Tanda tangan ditampilkan (klik untuk sembunyikan)' : 'Tampilkan tanda tangan'" aria-label="Tanda tangan" @click="pakaiTtd = !pakaiTtd"><Ikon nama="PenLine" :ukuran="18" /></button>
     </template>
     <div v-if="profil" class="dok-rkas">
       <KopSurat v-if="pakaiKop" :profil="profil" />

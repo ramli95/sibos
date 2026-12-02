@@ -178,8 +178,8 @@ async function arsipkan() {
                             ['Saldo menurut ARKAS', angka(isian.saldo_arkas) ?? '—'], ['Saldo menurut SIMAKDA', angka(isian.saldo_simakda) ?? '—'], ['Saldo menurut rekening koran', koran ? koran.saldo_akhir : '—']]"
                @tutup="cetak = false">
       <template #alat>
-        <button v-if="auth.isAdmin" type="button" class="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700" :disabled="mengarsip" @click="arsipkan">
-          <Ikon :nama="mengarsip ? 'RefreshCw' : 'CloudUpload'" :ukuran="16" :class="mengarsip && 'animate-spin'" /> <span class="hidden sm:inline">Arsip ke Drive</span></button>
+        <button v-if="auth.isAdmin" type="button" class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" :disabled="mengarsip" title="Arsipkan ke Drive" aria-label="Arsipkan ke Drive" @click="arsipkan">
+          <Ikon :nama="mengarsip ? 'RefreshCw' : 'Archive'" :ukuran="18" :class="mengarsip && 'animate-spin'" /></button>
       </template>
     </CetakBuku>
   </div>
