@@ -384,6 +384,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
+          <button class="tombol w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto" title="Dokumen SIBOS + PDF SIPLah + lampiran + arsip Drive dicetak sekaligus" @click="paket = { hanya: null, semua: true }"><Ikon nama="PrinterCheck" :ukuran="17" /> Cetak Semua</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
           <button class="tombol-garis" :disabled="bukaFolder" title="Buka folder Drive transaksi ini" @click="folderDrive"><Ikon :nama="bukaFolder ? 'RefreshCw' : 'FolderOpen'" :ukuran="17" :class="['text-amber-500', bukaFolder && 'animate-spin']" /> Folder Drive</button>
           <template v-if="auth.bisa('belanja')">
@@ -451,7 +452,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <span class="min-w-0"><span v-for="g in kelompokRekening(b.item)" :key="g.kunci" class="block"><span class="kode">{{ g.kunci }}</span> <span class="text-slate-500">{{ namaRek(g.kode_rekening) }}</span></span></span>
                 <span :class="['lencana', bnuTransaksi ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200']"><Ikon nama="BookOpenText" :ukuran="12" /> {{ bnuTransaksi || 'BNU belum diisi' }}</span>
               </p>
-              <p v-for="p in b.pajak || []" :key="p.jenis" class="flex justify-between text-xs"><span class="text-slate-500">{{ p.jenis }} <template v-if="p.tarif">({{ p.tarif }}%)</template> — {{ p.ket }}</span><span class="angka">{{ rupiah(p.nilai) }}</span></p>
+              <p v-for="p in b.pajak || []" :key="p.kunci || p.jenis" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ p.jenis }} <template v-if="p.tarif">({{ p.tarif }}%)</template> — {{ p.ket }}
+                <span v-if="p.cara === 'mitra'" class="lencana ml-1 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Ikon nama="BadgeCheck" :ukuran="11" /> Dibayar SIPLah {{ tanggalPendek(b.tgl_invoice || b.tgl_lunas) }} · bukti invoice</span></span><span class="angka shrink-0">{{ rupiah(p.nilai) }}</span></p>
             </div>
             <div v-for="g in gabung" :key="g.bnu" class="mt-3 flex gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
               <Ikon nama="Link" :ukuran="15" /> {{ g.bnu }} digabung dengan {{ g.dari.size - 1 }} transaksi lain dalam satu kwitansi besar ({{ rupiah(g.baris.reduce((s, x) => s + x.jumlah, 0)) }}).
@@ -658,7 +660,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       <PilihItem v-if="kaitItem" :item="kaitItem.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="pakaiKait" :bulan="bulanKait"
                  :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="kaitItem = null" @simpan="simpanKaitan" />
       <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" :daftar="lihatDrive.daftar || []" @tutup="lihatDrive = null" />
-      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" :lampiran-drive="daftarSk" @tutup="paket = null" />
+      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" :lampiran-drive="daftarSk" :cetak-semua-otomatis="!!paket.semua" @tutup="paket = null" />
     </template>
   </div>
 </template>

@@ -60,7 +60,7 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
       <!-- 3. Cara pembayaran pajak — hanya bila transaksi dikenai pajak; pilihan sama dengan Ubah setoran pajak -->
       <div v-if="adaPajak" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
-        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN &amp; PPh 22 sudah dipungut mitra (<b>Dipotong SIPLah</b>). Bila ada jasa (PPh 21/23/4(2)), pajak itu dibayar di luar SIPLah — biasanya <b>Dibayar Rekanan</b>.</p>
+        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN &amp; PPh 22 sudah dibayar otomatis oleh sistem SIPLah (tanggal invoice, bukti = invoice). Pilihan di bawah hanya untuk pajak lain yang Bapak tambahkan, mis. PPh 23 jasa — biasanya <b>Dibayar Rekanan</b>.</p>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="c in CARA_PAJAK_BELANJA" :key="c.nilai" :class="['flex cursor-pointer gap-2.5 rounded-xl border p-2.5 text-sm transition', (f.cara_pajak || 'potong') === c.nilai ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40']">
             <input v-model="f.cara_pajak" type="radio" :value="c.nilai" class="sr-only" />

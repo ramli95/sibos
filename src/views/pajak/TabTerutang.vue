@@ -164,7 +164,8 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
             <span v-if="p.sumber === 'migrasi'" class="lencana bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Migrasi</span></p>
           <p class="mt-0.5 line-clamp-2 text-sm font-semibold">{{ p.uraian }}</p>
           <p class="truncate text-xs text-slate-500">{{ tanggalPendek(p.tgl_pungut) }}<template v-if="p.pihak"> · {{ p.pihak }}</template>
-            <template v-if="p.status === 'disetor' && p.cara !== 'mitra'"> · disetor {{ tanggalPendek(p.tgl_setor) }}<template v-if="p.ntpn"> · NTPN {{ p.ntpn }}</template></template></p>
+            <template v-if="p.status === 'disetor' && p.cara !== 'mitra'"> · disetor {{ tanggalPendek(p.tgl_setor) }}<template v-if="p.ntpn"> · NTPN {{ p.ntpn }}</template></template>
+            <template v-if="p.cara === 'mitra'"> · dibayar SIPLah {{ tanggalPendek(p.tgl_setor) }} · bukti: invoice</template></p>
           <p v-if="p.status === 'terutang'" :class="['text-xs font-semibold', jatuhTempo(p) < hariIni ? 'text-rose-600' : 'text-amber-600']"><Ikon nama="Clock" :ukuran="12" class="inline" /> Jatuh tempo {{ tanggalPendek(jatuhTempo(p)) }}{{ jatuhTempo(p) < hariIni ? ' — terlambat' : '' }}</p>
         </button>
         <div class="shrink-0 text-right">

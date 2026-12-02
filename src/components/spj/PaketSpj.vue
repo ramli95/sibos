@@ -13,7 +13,9 @@ import { eksporExcel } from '@/utils/excel'
 import { rupiah } from '@/utils/format'
 import { susunPaket, pilihanPaket } from './paket'
 import { DOKUMEN_SIPLAH, ARSIP } from '@/config/belanja'
-import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak } from '@/utils/berkasDrive'
+import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak, idDrive } from '@/utils/berkasDrive'
+import { gabungPdf, cetakPdf, bersihkanCetakGabung } from '@/utils/gabungPdf'
+import { ambilBerkas } from '@/services/penghubung'
 import Ikon from '@/components/Ikon.vue'
 import Halaman from './Halaman.vue'
 import './gaya-spj.css'
@@ -26,6 +28,7 @@ const props = defineProps({
   foto: { type: Array, default: () => [] },
   semua: { type: Array, default: () => [] },
   lampiranDrive: { type: Array, default: () => [] }, // [{ berkas, judul }] mis. SK Honor penerima — ikut digeser & dicetak
+  cetakSemuaOtomatis: { type: Boolean, default: false }, // dibuka dari tombol "Cetak Semua" di rincian
   namaKeg: { type: Function, default: () => '' },
   namaRek: { type: Function, default: () => '' },
   hanya: { type: Array, default: null }, // kunci dokumen tertentu (cetak satu dokumen)
@@ -76,7 +79,7 @@ const berkasUnggah = computed(() => {
     peta.set(k, x); hasil.push(x)
   })
   props.lampiranDrive.forEach((x) => { if (x.berkas?.tautan) hasil.push({ judul: x.judul, kelompok: 'Lampiran', berkas: x.berkas }) })
-  ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', berkas: e }) }))
+  ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', kunci: a.kunci, berkas: e }) }))
   return hasil
 })
 const posisi = ref(-1) // -1 = Paket SIBOS, 0… = PDF unggahan
@@ -96,8 +99,9 @@ onMounted(async () => {
   cetak.value = await muatCetak().catch(() => structuredClone(CETAK_AWAL))
   document.body.style.overflow = 'hidden'
   addEventListener('keydown', esc)
+  if (props.cetakSemuaOtomatis) { await nextTick(); setTimeout(() => cetakSemua(), 600) }
 })
-onBeforeUnmount(() => { bersihkanCetak(); gayaHalaman?.remove(); document.body.style.overflow = ''; document.body.classList.remove('sedang-cetak-paket'); removeEventListener('keydown', esc) })
+onBeforeUnmount(() => { bersihkanCetak(); bersihkanCetakGabung(); gayaHalaman?.remove(); document.body.style.overflow = ''; document.body.classList.remove('sedang-cetak-paket'); removeEventListener('keydown', esc) })
 
 const m = (o) => `${cetak.value[o].atas}cm ${cetak.value[o].kanan}cm ${cetak.value[o].bawah}cm ${cetak.value[o].kiri}cm`
 const gayaWadah = computed(() => ({ '--mp': m('portrait'), '--ml': m('landscape'), '--ukuran': `${cetak.value.ukuran_huruf}pt`, '--spasi': cetak.value.spasi }))
@@ -116,6 +120,33 @@ function cetakSekarang() {
   const selesai = () => { document.body.classList.remove('sedang-cetak-paket'); removeEventListener('afterprint', selesai) }
   addEventListener('afterprint', selesai)
   window.print()
+}
+
+/* ---------- Cetak Semua: dokumen SIBOS + PDF SIPLah + lampiran + arsip Drive dalam satu kali cetak ---------- */
+const kemajuanSemua = ref('')
+// Paket SIBOS (belum/bertanda tangan) yang sudah diarsipkan tidak dicetak lagi — isinya sama dengan dokumen SIBOS
+const LEWATI = ['paket_sibos', 'paket_ttd']
+async function cetakSemua() {
+  if (!halaman.value.length || sibuk.value) return
+  sibuk.value = 'semua'
+  posisi.value = -1
+  try {
+    kemajuanSemua.value = 'Menyusun dokumen SIBOS…'
+    await nextTick()
+    const pdfSibos = await denganUkuranAsli(() => {
+      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
+      return buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
+    })
+    const unggahan = berkasUnggah.value.filter((x) => !LEWATI.includes(x.kunci)).map((x) => ({
+      judul: x.judul,
+      ambil: () => { const id = idDrive(x.berkas); if (!id) throw new Error('berkas contoh/tidak ada di Drive'); return ambilBerkas(id) },
+    }))
+    const { blob, gagal } = await gabungPdf([{ judul: 'Dokumen SIBOS', blob: pdfSibos }, ...unggahan], {
+      kemajuan: (i, n, j) => { kemajuanSemua.value = i < n ? `Mengambil ${j} (${i + 1}/${n})…` : 'Menyiapkan cetak…' },
+    })
+    if (gagal.length) notif.kabari(`Dicetak tanpa: ${gagal.join('; ')}. ${gagal.some((g) => /Aksi tidak dikenal|versi lama/i.test(g)) ? 'Perbarui Penghubung Apps Script ke versi terbaru.' : ''}`, 'peringatan')
+    await cetakPdf(blob)
+  } catch (e) { notif.kabari('Cetak semua gagal: ' + e.message, 'galat') } finally { sibuk.value = ''; kemajuanSemua.value = '' }
 }
 
 async function unduhPdf() {
@@ -172,6 +203,7 @@ async function excel() {
 <template>
   <Teleport to="body">
     <div class="jendela-paket fixed inset-0 z-[60] flex flex-col bg-slate-900/55 backdrop-blur-[1.5px]" role="dialog" aria-modal="true" :aria-label="`Pratinjau ${judul}`">
+      <div v-if="kemajuanSemua" class="pointer-events-none fixed inset-x-0 top-20 z-[70] flex justify-center px-4"><div class="flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl"><Ikon nama="RefreshCw" :ukuran="16" class="animate-spin" /> {{ kemajuanSemua }}</div></div>
       <header class="bilah flex flex-wrap items-center gap-2 bg-[#2B2B2B] px-4 py-3 text-white shadow-lg sm:gap-3 sm:px-6">
         <div class="min-w-0 flex-1">
           <h2 class="truncate text-base font-bold sm:text-lg">Pratinjau: {{ judul }}</h2>
@@ -214,6 +246,9 @@ async function excel() {
           <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
         <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
+        <button v-if="berkasUnggah.length" class="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold shadow-lg shadow-emerald-900/30 hover:bg-emerald-700 disabled:opacity-60" :disabled="!halaman.length || !!sibuk" title="Cetak dokumen SIBOS + semua PDF unggahan (SIPLah, lampiran, arsip) sekaligus" @click="cetakSemua">
+          <Ikon :nama="sibuk === 'semua' ? 'RefreshCw' : 'PrinterCheck'" :ukuran="17" :class="sibuk === 'semua' && 'animate-spin'" /> <span class="hidden sm:inline">Cetak Semua</span>
+        </button>
         </template>
         <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" title="Tutup" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
       </header>

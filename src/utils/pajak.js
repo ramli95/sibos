@@ -311,8 +311,19 @@ function kandidatAsli(b, A) {
   })
   // Pajak usulan lain yang tidak ada di daftar (mis. aturan tambahan) tetap ikut
   usul.filter((p) => !hasil.some((h) => h.kunci === p.kunci)).forEach((p) => hasil.push({ ...p, usulan: true, aktif: pilih[p.kunci] ?? true }))
+  // Bila PPN dikenakan, PPh (22/23/21 bukan pegawai) dihitung dari DPP (harga tanpa PPN), bukan total harga.
+  // Usulan dari rekanan non-PKP belum memakai DPP → disesuaikan di sini.
+  const ppnAktif = hasil.some((p) => p.jenis === 'PPN' && p.aktif && p.nilai > 0)
+  if (ppnAktif && !r.status_pkp && b.cara !== 'siplah') {
+    return hasil.map((p) => {
+      if (!PPH_ATAS_DPP.includes(p.kunci) || !p.usulan || !p.dasar) return p
+      const d = Math.round((p.dasar * 100) / (100 + tarifPpn))
+      return { ...p, dasar: d, nilai: Math.round((p.nilai * d) / p.dasar), ket: `${p.ket} — atas DPP (tanpa PPN)` }
+    })
+  }
   return hasil
 }
+const PPH_ATAS_DPP = ['pph22', 'pph23_jasa', 'pph23_sewa', 'pph21_bukan_pegawai']
 /** Pajak yang dipakai transaksi (tercentang) */
 export const pajakTerpilih = (b, A = aktif) => kandidatPajak(b, A).filter((p) => p.aktif && p.nilai > 0).map(({ usulan, aktif: _a, ...p }) => p)
 
@@ -363,7 +374,9 @@ export function daftarKewajiban(belanja, setoran) {
         npwp: b.rekanan?.npwp || '', sumber: b.sumber || 'sibos', cara_pajak: b.cara_pajak || 'potong',
         kode_kegiatan: (b.item || [])[0]?.kode_kegiatan || b.uraian_honor?.kode_kegiatan || '', siplah: b.cara === 'siplah', uraian_pembayaran: b.uraian_pembayaran || '',
         status: mitra || st ? 'disetor' : 'terutang',
-        tgl_setor: mitra ? b.tgl_lunas : st?.setoran.tanggal || '', ntpn: st?.setoran.ntpn || '', kode_billing: st?.setoran.kode_billing || '',
+        // SIPLah: PPN & PPh 22 dipotong sistem saat pembayaran invoice → tanggal setor = tanggal invoice, bukti = invoice
+        tgl_setor: mitra ? b.tgl_invoice || b.tgl_lunas : st?.setoran.tanggal || '',
+        bukti_mitra: mitra ? b.siplah?.berkas?.invoice || b.siplah?.berkas?.kwitansi || null : null, ntpn: st?.setoran.ntpn || '', kode_billing: st?.setoran.kode_billing || '',
         id_setoran: st?.setoran.id || null, no_terima_simakda: st?.setoran.no_terima_simakda || '', bnu_setor: st?.setoran.bnu_jenis?.[p.jenis] || st?.setoran.bnu || '', no_bupot: st?.no_bupot || '',
       })
     })

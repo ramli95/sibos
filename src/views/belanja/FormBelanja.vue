@@ -67,6 +67,26 @@ function lengkapiBaru() {
   f.pajak_nilai = { ...(f.pajak_nilai || {}) }
   f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', terima_barang: [], mode_terima_barang: 'kolektif', penyerah_barang: '', konsumsi_pegawai: false, ...(f.lampiran || {}) }
   f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'
+  ambilAlihPajakManual()
+}
+// Pajak hasil migrasi/Asisten Pajak (pajak_manual) diubah menjadi centang + nilai di formulir,
+// supaya perubahan "Pajak yang dikenakan" benar-benar tersimpan (tidak lagi memakai catatan migrasi lama).
+function ambilAlihPajakManual() {
+  if (!f.pajak_manual) return
+  const simpanan = f.pajak || []
+  const k = kandidatPajak({ ...f, item: f.item || [], pajak_pilih: {}, pajak_nilai: {} })
+  const pilih = Object.fromEntries(k.map((c) => [c.kunci, false]))
+  const nilai = {}
+  const dipakai = new Set()
+  simpanan.filter((p) => p.nilai > 0).forEach((p) => {
+    const c = k.find((x) => x.kunci === p.kunci && !dipakai.has(x.kunci)) || k.find((x) => x.jenis === p.jenis && !dipakai.has(x.kunci))
+    if (!c) return
+    dipakai.add(c.kunci); pilih[c.kunci] = true
+    if (Math.round(p.nilai) !== Math.round(c.nilai)) nilai[c.kunci] = Math.round(p.nilai)
+  })
+  f.pajak_pilih = pilih
+  f.pajak_nilai = nilai
+  f.pajak_manual = false
 }
 lengkapiBaru()
 
@@ -136,7 +156,8 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
       // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak (yang terbaca terakhir melengkapi)
       ppn: h.ppn ?? f.siplah.ppn ?? null, pph22: h.pph22 ?? f.siplah.pph22 ?? null, total_dokumen: h.total || f.siplah.total_dokumen || null }
     // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
-    if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = item.some((it) => it.jenis !== 'barang') ? 'titip' : 'siplah'
+    // PPN & PPh 22 SIPLah otomatis dibayar sistem; pajak lain (mis. PPh 23 jasa) tidak bisa dipotong dari VA → dibayar rekanan
+    if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = 'titip'
     isiKosong('tgl_pesanan', h.tgl_pesanan)
     isiKosong('tgl_terima', h.tgl_terima)
     isiKosong('tgl_invoice', h.tgl_invoice)
@@ -283,6 +304,8 @@ const spk = computed(() => total.value > BATAS.spk)
 const pajak = computed(() => perkiraanPajak({ ...f, item: items.value }))
 const kandidat = computed(() => kandidatPajak({ ...f, item: items.value }))
 function alihPajak(p) { f.pajak_pilih = { ...f.pajak_pilih, [p.kunci]: !p.aktif } }
+// Pembeda jenis pajak yang sama (mis. dua PPh 23: jasa dan sewa harta)
+const SUB_PAJAK = { pph23_jasa: 'jasa', pph23_sewa: 'sewa harta', pph42_sewa: 'sewa tanah/bangunan', pph42_konstruksi: 'konstruksi', ppn_siplah: 'SIPLah', pph22_siplah: 'SIPLah', pph21_bukan_pegawai: 'bukan pegawai' }
 const pajakDiubah = computed(() => Object.keys(f.pajak_pilih || {}).length > 0 || Object.keys(f.pajak_nilai || {}).length > 0)
 const ubahNilaiPajak = ref('') // kunci pajak yang nilainya sedang diubah
 function setNilaiPajak(k, v) { const n = { ...f.pajak_nilai }; if (v === '' || v == null) delete n[k]; else n[k] = Math.round(Number(v) || 0); f.pajak_nilai = n }
@@ -512,7 +535,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Pembayaran (biaya admin, panjar) -->
       <section v-show="langkah === 3" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
-        <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.length > 0" />
+        <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.some((p) => p.cara !== 'mitra')" />
       </section>
 
       <!-- 5. Pelaksana, pemeriksa, serah terima -->
@@ -607,7 +630,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         <div v-if="!kandidat.length" class="text-sm text-slate-500">Tambahkan item dulu.</div>
         <label v-for="p in kandidat" :key="p.kunci" :class="['flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3 text-sm', p.aktif ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-700']">
           <input type="checkbox" :checked="p.aktif" class="h-5 w-5 shrink-0 accent-biru" @change="alihPajak(p)" />
-          <span :class="['lencana shrink-0', WARNA_PAJAK[p.jenis]]">{{ p.jenis }}</span>
+          <span :class="['lencana shrink-0', WARNA_PAJAK[p.jenis]]">{{ p.jenis }}<template v-if="SUB_PAJAK[p.kunci]"> · {{ SUB_PAJAK[p.kunci] }}</template></span>
           <span class="order-last w-full pl-8 text-xs text-slate-500 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:pl-0"><span v-if="p.usulan" class="mr-1 rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">usulan</span><template v-if="p.tarif != null">{{ p.tarif }}% × </template>{{ rupiah(p.dasar) }} — {{ p.ket }}<span v-if="p.dasar_hukum && p.aktif" class="block text-[11px] italic">{{ p.dasar_hukum }}</span></span>
           <span class="ml-auto flex items-center gap-1.5" @click.prevent>
             <InputAngka v-if="ubahNilaiPajak === p.kunci" :model-value="p.nilai" class="masukan angka w-32 py-1 text-right" :aria-label="`Nilai ${p.jenis}`" @update:model-value="setNilaiPajak(p.kunci, $event)" @keyup.enter="ubahNilaiPajak = ''" @blur="ubahNilaiPajak = ''" />
