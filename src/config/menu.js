@@ -8,6 +8,7 @@ export const MENU = [
     anak: [
       { judul: 'Ringkasan', ikon: 'ChartPie', ke: '/rkas/ringkasan', fase: 2 },
       { judul: 'Kertas Kerja', ikon: 'ListTree', ke: '/rkas/kertas-kerja', fase: 2 },
+      { judul: 'Lembar Kerja', ikon: 'Building2', ke: '/rkas/lembar-kerja', fase: 2 },
       { judul: 'Per Bulan', ikon: 'CalendarDays', ke: '/rkas/per-bulan', fase: 2 },
       { judul: 'Per Tahap', ikon: 'Layers', ke: '/rkas/per-tahap', fase: 2 },
       { judul: 'Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
@@ -135,6 +136,7 @@ export const TAB_PENGATURAN = [
 export const TAB_RKAS = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'ChartPie', warna: '' },
   { kunci: 'kertas-kerja', judul: 'Kertas Kerja', ikon: 'ListTree', warna: '' },
+  { kunci: 'lembar-kerja', judul: 'Lembar Kerja', ikon: 'Building2', warna: '' },
   { kunci: 'per-bulan', judul: 'Per Bulan', ikon: 'CalendarDays', warna: '' },
   { kunci: 'per-tahap', judul: 'Per Tahap', ikon: 'Layers', warna: '' },
   { kunci: 'pergeseran', judul: 'Perubahan', ikon: 'ArrowRightLeft', warna: '' },

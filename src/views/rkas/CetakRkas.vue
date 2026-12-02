@@ -29,7 +29,9 @@ const emit = defineEmits(['tutup', 'excel'])
 const rkas = useRkas()
 const profil = ref(null)
 const pejabat = ref([])
-const pakaiKop = ref(true)
+// Kertas kerja per tahap/triwulan/bulan memakai susunan ARKAS (tanpa kop, identitas sekolah, A. Penerimaan, B. Belanja)
+const gayaArkas = ['tahap', 'triwulan', 'bulan'].includes(props.mode)
+const pakaiKop = ref(!gayaArkas)
 const pakaiTtd = ref(true)
 
 onMounted(async () => {
@@ -49,7 +51,7 @@ const nilaiInduk = (b) => (props.mode === 'kolom' ? nilaiKolom(b) : props.mode =
 const total = computed(() => pohon.value.reduce((s, x) => s + nilaiInduk(x), 0))
 // Kolom periode di tabel rincian: Tahap 1–2 (mode tahap, semua tahap) atau Triwulan I–IV (mode triwulan)
 const twNilai = (x, q) => (x.bulan || []).slice(q * 3, q * 3 + 3).reduce((a, c) => a + (c || 0), 0)
-const kolomP = computed(() => props.mode === 'triwulan' ? ['I', 'II', 'III', 'IV'].map((r, q) => ({ j: r, f: (x) => twNilai(x, q) }))
+const kolomP = computed(() => props.mode === 'triwulan' ? ['1', '2', '3', '4'].map((r, q) => ({ j: r, f: (x) => twNilai(x, q) }))
   : props.mode === 'tahap' && !props.tahap ? [{ j: '1', f: (x) => x.tahap1 }, { j: '2', f: (x) => x.tahap2 }] : [])
 const totalP = (f) => pohon.value.reduce((s, x) => s + f(x), 0)
 const volumeBulan = (u) => { const x = nilai(u) / (u.harga || 1); return Number.isInteger(x) ? x : x.toLocaleString('id-ID', { maximumFractionDigits: 2 }) }
@@ -71,11 +73,21 @@ const rekap = computed(() => {
 })
 const totalBulan = computed(() => pohon.value.reduce((a, s) => a.map((x, i) => x + s.bulan[i]), Array(12).fill(0)))
 const tglDok = computed(() => v.value?.tanggal_dokumen_iso || new Date().toISOString().slice(0, 10))
-const ttd = computed(() => ({
+const ttd = computed(() => (gayaArkas ? {
+  // Urutan ARKAS: Komite Sekolah · Kepala Sekolah · Bendahara Sekolah
+  kiri: { label: 'Komite Sekolah', pejabat: pejabatPada(pejabat.value, 'ketua_komite', tglDok.value) },
+  tengah: { label: 'Kepala Sekolah', pejabat: pejabatPada(pejabat.value, 'kepala_sekolah', tglDok.value) },
+  kanan: { label: 'Bendahara Sekolah', pejabat: pejabatPada(pejabat.value, 'bendahara_bosp', tglDok.value) },
+} : {
   kiri: { label: 'Kepala Sekolah', pejabat: pejabatPada(pejabat.value, 'kepala_sekolah', tglDok.value) },
   tengah: { label: 'Komite Sekolah', pejabat: pejabatPada(pejabat.value, 'ketua_komite', tglDok.value) },
   kanan: { label: 'Bendahara Sekolah', pejabat: pejabatPada(pejabat.value, 'bendahara_bosp', tglDok.value) },
 }))
+const judulArkas = computed(() => props.mode === 'bulan' ? 'RINCIAN KERTAS KERJA PERBULAN'
+  : `KERTAS KERJA RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS) PER ${props.mode === 'triwulan' ? 'TRIWULAN' : 'TAHAP'}`)
+const periodeArkas = computed(() => props.mode === 'bulan' ? ['Bulan', `${NAMA_BULAN[props.bulan - 1]} ${rkas.tahun}`]
+  : props.mode === 'triwulan' ? ['Triwulan', 'I,II,III dan IV'] : ['Tahap', props.tahap ? (props.tahap === 1 ? 'I' : 'II') : 'I dan II'])
+const alamatArkas = computed(() => (profil.value?.alamat_arkas || 'Jl Tamangapa Raya 3 No. 35 Makassar, Kec. Manggala'))
 const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - ${judul.value} ${sub.value}`.replace(/\s+/g, ' '))
 </script>
 
@@ -87,6 +99,31 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
     </template>
     <div v-if="profil" class="dok-rkas">
       <KopSurat v-if="pakaiKop" :profil="profil" />
+      <!-- Susunan ARKAS -->
+      <template v-if="gayaArkas">
+        <div class="judul arkas">{{ judulArkas }}</div>
+        <div class="sub arkas">TAHUN ANGGARAN : {{ rkas.tahun }}<template v-if="kategori !== 'semua'"> · {{ labelKat.replace(' — ', '') }}</template></div>
+        <table class="identitas arkas">
+          <tr><td>NPSN</td><td>:</td><td>{{ profil.npsn || '40307324' }}</td></tr>
+          <tr><td>Nama Sekolah</td><td>:</td><td>{{ profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR' }}</td></tr>
+          <tr><td>Alamat</td><td>:</td><td>{{ alamatArkas }}</td></tr>
+          <tr><td>Kabupaten</td><td>:</td><td>Kota {{ profil.kota || 'Makassar' }}</td></tr>
+          <tr><td>Provinsi</td><td>:</td><td>Prov. {{ profil.provinsi || 'Sulawesi Selatan' }}</td></tr>
+          <tr><td>{{ periodeArkas[0] }}</td><td>:</td><td>{{ periodeArkas[1] }}</td></tr>
+          <tr><td>Sumber Dana</td><td>:</td><td>BOSP Reguler</td></tr>
+        </table>
+        <p class="bagian">A. PENERIMAAN</p>
+        <p class="bagian-sub">Sumber Dana :</p>
+        <table class="tabel penerimaan">
+          <thead><tr><th style="width:2.2cm">No. Kode</th><th>Penerimaan</th><th style="width:4cm">Jumlah</th></tr></thead>
+          <tbody>
+            <tr><td class="tengah">4.3.1.01.</td><td>BOSP Reguler</td><td class="kanan">{{ n(v?.pagu || 0) }}</td></tr>
+            <tr class="tebal"><td colspan="2">Total Penerimaan</td><td class="kanan">{{ n(v?.pagu || 0) }}</td></tr>
+          </tbody>
+        </table>
+        <p class="bagian">B. BELANJA</p>
+      </template>
+      <template v-else>
       <div class="judul">{{ judul }}</div>
       <div class="sub">Tahun Anggaran {{ rkas.tahun }} · {{ sub }}</div>
       <table class="identitas">
@@ -94,6 +131,7 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
         <tr><td>Versi RKAS</td><td>:</td><td>{{ v?.nama }}<template v-if="v?.tanggal_dokumen"> ({{ v.tanggal_dokumen }})</template></td><td class="kanan">Sumber Dana : BOSP Reguler</td></tr>
         <tr><td>Penerimaan</td><td>:</td><td>4.3.1.01. BOSP Reguler — Rp {{ n(v?.pagu || 0) }}</td><td></td></tr>
       </table>
+      </template>
 
       <!-- Kolom bulan (3/6 bulan) -->
       <table v-if="mode === 'kolom'" class="tabel" :class="jumlahBulan > 3 && 'kecil'">
@@ -188,6 +226,13 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
 .dok-rkas { color: #000; }
 .judul { margin-top: 0.35cm; text-align: center; font-weight: bold; font-size: 1.1em; text-transform: uppercase; }
 .sub { text-align: center; margin-bottom: 0.25cm; }
+.judul.arkas { margin-top: 0; font-size: 1.05em; }
+.sub.arkas { font-weight: bold; font-size: 0.85em; margin-bottom: 0.45cm; }
+.identitas.arkas { width: auto; margin-left: 0.4cm; margin-bottom: 0.35cm; }
+.identitas.arkas td:first-child { width: 2.6cm; }
+.bagian { font-weight: bold; margin: 0.25cm 0 0.15cm; font-size: 0.9em; }
+.bagian-sub { font-weight: bold; margin: 0 0 0.15cm; font-size: 0.85em; }
+.tabel.penerimaan { width: 60%; margin-bottom: 0.2cm; }
 .identitas { margin-bottom: 0.2cm; font-size: 0.9em; width: 100%; }
 .identitas td { padding: 0 4px 0 0; vertical-align: top; }
 .identitas td:first-child { width: 3cm; }

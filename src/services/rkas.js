@@ -385,3 +385,16 @@ export const NAMA_REKENING = {
   '5.1.02.02.01.0063': 'Belanja Kawat/Faksimili/Internet/TV Berlangganan',
   '5.1.02.04.01.0003': 'Belanja Perjalanan Dinas Dalam Kota',
 }
+
+/**
+ * Lembar Kerja (Unit Kerja): rencana pendapatan per tahap/triwulan/bulan disimpan di dokumen versi RKAS.
+ * rencana = { tahap: [%,%], triwulan: [%,%,%,%], bulan: [12 × %] } (persen dari pagu)
+ */
+export async function simpanRencanaPendapatan(versi, rencana) {
+  if (modePratinjau) { versi.rencana_pendapatan = rencana; return }
+  const b = writeBatch(db)
+  b.update(doc(db, 'rkas', versi.id), { rencana_pendapatan: rencana, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  log(b, 'ubah', `Mengatur rencana pendapatan Lembar Kerja RKAS ${versi.tahun} ${versi.nama}`, 'rkas', versi.id)
+  await b.commit()
+  versi.rencana_pendapatan = rencana
+}

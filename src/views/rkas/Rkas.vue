@@ -12,6 +12,7 @@ import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
 import TabRingkasan from './TabRingkasan.vue'
 import TabKertasKerja from './TabKertasKerja.vue'
+import TabLembarKerja from './TabLembarKerja.vue'
 import TabPerBulan from './TabPerBulan.vue'
 import TabPerTahap from './TabPerTahap.vue'
 import TabPergeseran from './TabPergeseran.vue'
@@ -23,7 +24,7 @@ const router = useRouter()
 const rkas = useRkas()
 const auth = useAuth()
 const aktif = computed(() => route.params.tab || 'ringkasan')
-const komponen = { ringkasan: TabRingkasan, 'kertas-kerja': TabKertasKerja, 'per-bulan': TabPerBulan, 'per-tahap': TabPerTahap, pergeseran: TabPergeseran, grafik: TabGrafik, versi: TabVersi }
+const komponen = { ringkasan: TabRingkasan, 'kertas-kerja': TabKertasKerja, 'lembar-kerja': TabLembarKerja, 'per-bulan': TabPerBulan, 'per-tahap': TabPerTahap, pergeseran: TabPergeseran, grafik: TabGrafik, versi: TabVersi }
 const tab = computed(() => TAB_RKAS.find((t) => t.kunci === aktif.value) || TAB_RKAS[0])
 onMounted(() => rkas.muat())
 // Draf hanya dipakai di halaman RKAS: saat keluar, kembali ke versi berlaku agar belanja & laporan tidak memakai draf
