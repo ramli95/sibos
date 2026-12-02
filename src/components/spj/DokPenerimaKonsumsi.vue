@@ -1,14 +1,14 @@
 <script setup>
-// Daftar penerima konsumsi tanpa nama (diisi tangan), jumlah baris bebas, tanda tangan zig-zag
+// Daftar penerima konsumsi: nama otomatis dari data pegawai atau tanpa nama (diisi tangan), jumlah baris bebas, tanda tangan zig-zag
 import { computed } from 'vue'
 import { tanggalPanjang, NAMA_HARI, dariIso, rupiah } from '@/utils/format'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
-const props = defineProps({ b: Object, k: Object, profil: Object, baris: { type: Number, default: 50 } })
+const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { type: Array, default: () => [] }, baris: { type: Number, default: 50 } })
 const tgl = computed(() => props.b.tgl_terima || props.b.tgl_kegiatan || props.b.tgl_pesanan)
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
 const konsumsi = computed(() => (props.b.item || []).filter((i) => i.jenis === 'konsumsi'))
-const n = computed(() => props.baris || konsumsi.value.reduce((s, i) => s + i.volume, 0) || 30)
+const n = computed(() => Math.max(props.baris || konsumsi.value.reduce((s, i) => s + i.volume, 0) || 30, props.peserta.length))
 </script>
 
 <template>
@@ -23,7 +23,7 @@ const n = computed(() => props.baris || konsumsi.value.reduce((s, i) => s + i.vo
   </table>
   <table class="tabel zig">
     <thead><tr><th style="width: 0.9cm">No</th><th>Nama</th><th style="width: 4cm">Unsur</th><th style="width: 5cm">Tanda Tangan</th></tr></thead>
-    <tbody><tr v-for="i in n" :key="i"><td class="tengah">{{ i }}</td><td></td><td></td><td class="ttd-sel"><span :class="(i - 1) % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i }}.</span></td></tr></tbody>
+    <tbody><tr v-for="i in n" :key="i"><td class="tengah">{{ i }}</td><td>{{ peserta[i - 1]?.nama || '' }}</td><td>{{ peserta[i - 1]?.jabatan || '' }}</td><td class="ttd-sel"><span :class="(i - 1) % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i }}.</span></td></tr></tbody>
   </table>
   <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: '', ...k.bendahara(tgl) }]" />
 </template>

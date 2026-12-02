@@ -2,7 +2,7 @@
 // 1 Kwitansi Besar · 2 Kwitansi Kecil · 3 Pemesanan (perencanaan, pembandingan, negosiasi, SP) · 4 Proforma & Invoice
 // 5 SHP & BAST · 6 Lampiran Foto · 7 Daftar penerimaan/hadir (penerimaan honor & transpor mendatar)
 import { DOKUMEN } from '@/config/belanja'
-import { dokumenTransaksi, kelompokRekening, itemPesanan, daftarPembayaran } from '@/utils/belanja'
+import { dokumenTransaksi, kelompokRekening, itemPesanan, daftarPembayaran, biayaAdmin } from '@/utils/belanja'
 import { namaOrang } from '@/utils/dokumenSpj'
 import { urutJabatan } from '@/utils/pegawai'
 import DokKwitansiBesar from './DokKwitansiBesar.vue'
@@ -39,7 +39,8 @@ export function grupKwitansiBesar(b, semua = []) {
   const grup = new Map()
   kelompokRekening(b.item || []).forEach((g) => {
     const bnu = String(b.bnu?.[g.kunci] || '').trim()
-    const kunci = bnu ? `bnu:${bnu.toLowerCase()}` : `rek:${g.kunci}`
+    // Satu transaksi = satu BNU = satu sampul/kwitansi (beberapa rekening ditulis berbaris)
+    const kunci = bnu ? `bnu:${bnu.toLowerCase()}` : 'transaksi'
     if (!grup.has(kunci)) grup.set(kunci, { bnu, baris: [], dari: new Set(), pajak: [] })
     if (!bnu) grup.get(kunci).baris.push({ uraian: b.nama_pekerjaan, kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening, jumlah: g.jumlah })
   })
@@ -64,6 +65,8 @@ export function grupKwitansiBesar(b, semua = []) {
     const totalB = b.total || 1
     const porsi = x.dari.size === 1 ? x.baris.reduce((s, r) => s + r.jumlah, 0) / totalB : 1
     x.pajak = [...per.values()].map((p) => ({ ...p, nilai: Math.round(p.nilai * porsi) }))
+    // Biaya admin transfer: dibayar sekali saat transfer CMS — hanya tampil & dijumlah di sampul dan kwitansi besar
+    x.admin = [b, ...semua].filter((y, i, a) => x.dari.has(y.id) && a.findIndex((z) => z.id === y.id) === i).reduce((s, y) => s + biayaAdmin(y), 0)
   })
   return [...grup.values()]
 }
@@ -154,7 +157,11 @@ export function susunPaket(b, o) {
     const pekerja = b.jenis === 'honor' ? (b.penerima || []) : (b.lampiran?.sopir || []).filter((x) => x.nama)
     for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_pekanan', judul: `Daftar Hadir Pekan ${i}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja, baris: b.lampiran?.baris_tukang || 10 }, id: `hp${i}` })
   }
-  if (ada('penerima_konsumsi')) h.push({ kunci: 'penerima_konsumsi', judul: 'Penerima Konsumsi', komponen: DokPenerimaKonsumsi, props: { ...dasar, baris: b.lampiran?.baris_konsumsi || 50 } })
+  if (ada('penerima_konsumsi')) {
+    // Nama otomatis dari data pegawai, atau baris kosong (diisi tangan)
+    const peserta = b.lampiran?.konsumsi_pegawai ? urutJabatan((o.pegawai || []).filter((p) => p.aktif !== false)).map((p) => ({ nama: namaOrang(p), jabatan: p.jabatan })) : []
+    h.push({ kunci: 'penerima_konsumsi', judul: 'Penerima Konsumsi', komponen: DokPenerimaKonsumsi, props: { ...dasar, peserta, baris: b.lampiran?.baris_konsumsi || 50 } })
+  }
   if (ada('tanda_terima_orang')) {
     const orang = (b.lampiran?.sopir || []).filter((x) => x.nama)
     if (b.lampiran?.mode_terima === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_orang', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima, props: { ...dasar, orang: [x], individu: true }, id: `tt${i}` }))

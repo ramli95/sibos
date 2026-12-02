@@ -13,7 +13,9 @@ const props = defineProps({
   grup: { type: Object, required: true }, // { bnu, baris: [{ uraian, kode_kegiatan, kode_rekening, jumlah }] }
   namaKeg: { type: Function, default: () => '' },
 })
-const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0))
+// Biaya admin transfer ikut dijumlah di sampul (terbayar sekali saat transfer CMS)
+const admin = computed(() => props.grup.admin || 0)
+const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + admin.value)
 // Nomor Kode Rekening (Pengaturan → Cetak): kode rekening belanja RKAS (bawaan), kegiatan / rekening, kode kegiatan (program.komponen.kegiatan),
 // atau format SNP Jurnal lama "1.<nomor SNP>" (mis. 1.5 = Sarana dan Prasarana)
 const kodeSatu = (x) => {
@@ -25,24 +27,23 @@ const kodeSatu = (x) => {
     default: return x.kode_rekening || props.b.kode_asli || ''
   }
 }
-const kode = computed(() => [...new Set(props.grup.baris.map(kodeSatu).filter(Boolean))].join('; '))
+const kode = computed(() => [...new Set(props.grup.baris.map(kodeSatu).filter(Boolean))])
 const tglLunas = computed(() => props.b.tgl_lunas || props.b.tgl_kwitansi)
 const tglNota = computed(() => props.b.tgl_invoice || props.b.tgl_terima || props.b.tgl_kegiatan || props.b.tgl_kwitansi || props.b.tgl_lunas)
 const snp = computed(() => {
-  const s = String(props.grup.baris[0]?.kode_kegiatan || '').split('.')[0]
-  const n = NAMA_KODE_ARKAS[s] || props.namaKeg(s) || ''
-  return n ? `Pengembangan ${n}` : ''
+  const nama = [...new Set(props.grup.baris.map((x) => { const s = String(x.kode_kegiatan || '').split('.')[0]; return NAMA_KODE_ARKAS[s] || props.namaKeg(s) || '' }).filter(Boolean))]
+  return nama.length ? `Pengembangan ${nama.join(' dan ')}` : ''
 })
 // Gelombang 3 (no. 34): standar SNP, komponen BOSP, sumber dana & tahap tampil di sampul (saran Dinas Pendidikan)
 const kodeKeg = computed(() => [...new Set(props.grup.baris.map((x) => String(x.kode_kegiatan || '')))].filter(Boolean))
 const sumberTeks = computed(() => teksSumberDana(props.b))
 const sk = computed(() => snpKomponen(props.b, kodeKeg.value.length ? kodeKeg.value : null))
-const snpTeks = computed(() => sk.value.snp)
-const komponenTeks = computed(() => sk.value.komponen)
+const snpTeks = computed(() => sk.value.snp.split('; ').filter(Boolean))
+const komponenTeks = computed(() => sk.value.komponen.split('; ').filter(Boolean))
 const pembayaran = computed(() => {
-  const teks = props.b.uraian_pembayaran || props.b.nama_pekerjaan
-  if (props.grup.baris.length > 1) return props.grup.baris.map((x) => x.uraian)
-  return [teks]
+  // Satu transaksi (meski beberapa rekening) = satu nama pekerjaan; BNU gabungan beberapa transaksi = daftar nama
+  const nama = [...new Set(props.grup.baris.map((x) => x.uraian).filter(Boolean))]
+  return nama.length > 1 ? nama : [props.b.uraian_pembayaran || props.b.nama_pekerjaan]
 })
 // "Dua juta tujuh ratus ribu rupiah" → "Dua Juta Tujuh Ratus Ribu Rupiah"
 const uang = computed(() => terbilang(total.value).replace(/\b\w/g, (h) => h.toUpperCase()))
@@ -70,11 +71,11 @@ const penerima = computed(() => {
       <td class="isi">
         <div class="judul-sampul">SPJ BOSP TAHUN {{ b.tahun || String(tglLunas || '').slice(0, 4) }}</div>
         <table class="isian lebar">
-          <tr><td class="lb">Nomor Kode Rekening</td><td class="tt">:</td><td>{{ kode }}</td></tr>
+          <tr><td class="lb">Nomor Kode Rekening</td><td class="tt">:</td><td><template v-for="(x, i) in kode" :key="x">{{ x }}<br v-if="i < kode.length - 1" /></template></td></tr>
           <tr><td class="lb">Lunas Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tglLunas) }}</td></tr>
           <tr><td class="lb">Nomor Buku Kas</td><td class="tt">:</td><td>{{ grup.bnu }}</td></tr>
-          <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td>{{ snpTeks || "—" }}</td></tr>
-          <tr><td class="lb">Komponen BOSP</td><td class="tt">:</td><td>{{ komponenTeks || "—" }}</td></tr>
+          <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td><template v-for="(x, i) in snpTeks" :key="x">{{ x }}<br v-if="i < snpTeks.length - 1" /></template><template v-if="!snpTeks.length">—</template></td></tr>
+          <tr><td class="lb">Komponen BOSP</td><td class="tt">:</td><td><template v-for="(x, i) in komponenTeks" :key="x">{{ x }}<br v-if="i < komponenTeks.length - 1" /></template><template v-if="!komponenTeks.length">—</template></td></tr>
           <tr><td class="lb">Sumber Dana</td><td class="tt">:</td><td>{{ sumberTeks }}</td></tr>
           <tr><td class="lb">Sudah Terima Dari</td><td class="tt">:</td><td>Bendahara BOSP {{ k.sekolah.nama }}</td></tr>
           <tr class="jarak"><td class="lb" style="vertical-align: middle">Banyaknya Uang</td><td class="tt" style="vertical-align: middle">:</td><td><div class="kotak-uang miring">{{ uang }}</div></td></tr>
@@ -82,6 +83,7 @@ const penerima = computed(() => {
             <td>
               <template v-if="snp">{{ snp }}, yaitu:<br /></template>
               <template v-for="(t, i) in pembayaran" :key="i">{{ pembayaran.length > 1 ? `${i + 1}. ` : '' }}{{ t }}<br /></template>
+              <template v-if="admin">Termasuk biaya admin transfer bank Rp {{ rupiah(admin, { tanpaRp: true }) }},-</template>
             </td>
           </tr>
         </table>

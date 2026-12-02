@@ -24,13 +24,9 @@ function cocokkan(x) {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-      <input v-model="f.dokumen.tanda_terima_barang" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
-      <span><b class="flex items-center gap-1.5 text-sm"><Ikon nama="HandHelping" :ukuran="15" class="text-biru" /> Tanda Terima Barang</b>
-        <span class="text-xs text-slate-500">Penyerahan barang ke pemakai, mis. foto siswa atau map rapor yang diambil wali kelas. Ikut tercetak di Paket SPJ.</span></span>
-    </label>
+  <div>
     <div v-if="f.dokumen.tanda_terima_barang" class="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
+      <p class="flex items-center gap-1.5 text-sm font-bold"><Ikon nama="HandHelping" :ukuran="15" class="text-biru" /> Tanda Terima Barang</p>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-semibold">Bentuk:</span>
         <label v-for="m in [['kolektif', 'Kolektif (satu daftar)'], ['individu', 'Individu (satu lembar per orang)']]" :key="m[0]" :class="['cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold', (f.lampiran.mode_terima_barang || 'kolektif') === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']">

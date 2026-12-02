@@ -58,6 +58,7 @@ const kas = useKas()
 const setoranPajak = computed(() => (kas.setoran || []).filter((st) => (st.butir || []).some((x) => x.id_belanja === b.value?.id)))
 const bayar = computed(() => (b.value ? daftarPembayaran(b.value) : []))
 const admin = computed(() => (b.value ? biayaAdmin(b.value) : 0))
+const bnuTransaksi = computed(() => [...new Set(Object.values(b.value?.bnu || {}).map((v) => String(v || '').trim()).filter(Boolean))].join(', '))
 const potong = computed(() => (!pajakLewatKas(b.value?.cara_pajak) ? 0 : (b.value?.pajak || []).filter((p) => p.cara === 'potong' || p.cara === 'pungut').reduce((s2, p) => s2 + (p.nilai || 0), 0)))
 const pajakTitip = computed(() => (b.value?.cara_pajak === 'titip' ? (b.value?.pajak || []).filter((p) => p.cara !== 'mitra' && p.cara !== 'luar').reduce((s2, p) => s2 + (p.nilai || 0), 0) : 0))
 const fotoDok = computed(() => foto.value.filter((f) => f.kelompok !== 'nota'))
@@ -435,9 +436,9 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               </div>
             </div>
             <div class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
-              <p v-for="g in kelompokRekening(b.item)" :key="g.kunci" class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span><span class="kode">{{ g.kunci }}</span> <span class="text-slate-500">{{ namaRek(g.kode_rekening) }}</span></span>
-                <span :class="['lencana', b.bnu?.[g.kunci] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200']"><Ikon nama="BookOpenText" :ukuran="12" /> {{ b.bnu?.[g.kunci] || 'BNU belum diisi' }}</span>
+              <p class="flex flex-wrap items-start justify-between gap-2 text-xs">
+                <span class="min-w-0"><span v-for="g in kelompokRekening(b.item)" :key="g.kunci" class="block"><span class="kode">{{ g.kunci }}</span> <span class="text-slate-500">{{ namaRek(g.kode_rekening) }}</span></span></span>
+                <span :class="['lencana', bnuTransaksi ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200']"><Ikon nama="BookOpenText" :ukuran="12" /> {{ bnuTransaksi || 'BNU belum diisi' }}</span>
               </p>
               <p v-for="p in b.pajak || []" :key="p.jenis" class="flex justify-between text-xs"><span class="text-slate-500">{{ p.jenis }} <template v-if="p.tarif">({{ p.tarif }}%)</template> — {{ p.ket }}</span><span class="angka">{{ rupiah(p.nilai) }}</span></p>
             </div>

@@ -12,9 +12,13 @@ const props = defineProps({
   grup: { type: Object, required: true }, // { bnu, baris: [{ uraian, kode_kegiatan, kode_rekening, jumlah }], pajak: [] }
   namaKeg: { type: Function, default: () => '' }, namaRek: { type: Function, default: () => '' }, tahun: Number,
 })
-const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0))
-const kodeKeg = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_kegiatan))])
-const kodeRek = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_rekening))])
+// Biaya admin transfer ikut dijumlah di kwitansi besar (terbayar sekali saat transfer CMS)
+const admin = computed(() => props.grup.admin || 0)
+const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + admin.value)
+// Satu transaksi = satu nama pekerjaan; BNU gabungan beberapa transaksi = daftar nama
+const namaBayar = computed(() => [...new Set(props.grup.baris.map((x) => x.uraian).filter(Boolean))])
+const kodeKeg = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_kegiatan))].filter(Boolean))
+const kodeRek = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_rekening))].filter(Boolean))
 const tgl = computed(() => props.b.tgl_kwitansi || props.b.tgl_lunas || props.b.tgl_terima || props.b.tgl_kegiatan)
 const honor = computed(() => props.b.jenis === 'honor')
 const penerima = computed(() => {
@@ -23,8 +27,8 @@ const penerima = computed(() => {
   return { jabatan: 'Yang menerima,', nama: x.nama, nip: x.sub ? '' : x.nip, sub: x.sub }
 })
 const sk = computed(() => snpKomponen(props.b, kodeKeg.value.filter(Boolean).length ? kodeKeg.value : null))
-const snpTeks = computed(() => sk.value.snp)
-const komponenTeks = computed(() => sk.value.komponen)
+const snpTeks = computed(() => sk.value.snp.split('; ').filter(Boolean))
+const komponenTeks = computed(() => sk.value.komponen.split('; ').filter(Boolean))
 const pajak = computed(() => (props.grup.pajak || []).filter((p) => p.nilai))
 const r = (n) => rupiah(n, { tanpaRp: true })
 </script>
@@ -40,8 +44,8 @@ const r = (n) => rupiah(n, { tanpaRp: true })
           <table class="isian kecil" style="margin-left: auto">
             <tr><td class="lb">Tahun Anggaran</td><td class="tt">:</td><td>{{ tahun || b.tahun }}</td></tr>
             <tr><td class="lb">Nomor Buku Kas</td><td class="tt">:</td><td class="tebal">{{ grup.bnu || '……………' }}</td></tr>
-            <tr><td class="lb">Kode Kegiatan</td><td class="tt">:</td><td>{{ kodeKeg.join(', ') }}</td></tr>
-            <tr><td class="lb">Kode Rekening</td><td class="tt">:</td><td>{{ kodeRek.join(', ') }}</td></tr>
+            <tr><td class="lb">Kode Kegiatan</td><td class="tt">:</td><td><div v-for="x in kodeKeg" :key="x">{{ x }}</div></td></tr>
+            <tr><td class="lb">Kode Rekening</td><td class="tt">:</td><td><div v-for="x in kodeRek" :key="x">{{ x }}</div></td></tr>
             <tr><td class="lb">Sumber Dana</td><td class="tt">:</td><td>{{ namaSumberDana(b.sumber_dana) }} · Tahap {{ tahapTransaksi(b) }}</td></tr>
           </table>
         </td>
@@ -53,16 +57,16 @@ const r = (n) => rupiah(n, { tanpaRp: true })
       <tr><td class="lb">Uang sebanyak</td><td class="tt">:</td><td><div class="kotak-ganda tebal miring">{{ terbilang(total) }}</div></td></tr>
       <tr><td class="lb">Untuk pembayaran</td><td class="tt">:</td>
         <td>
-          {{ b.uraian_pembayaran || `Pembayaran ${b.nama_pekerjaan}` }}<template v-if="!honor && b.rekanan?.nama_usaha"> pada {{ b.rekanan.nama_usaha }}</template>
-          <table v-if="grup.baris.length > 1" class="tabel rapat kecil" style="margin-top: 0.15cm">
-            <tr v-for="(x, i) in grup.baris" :key="i"><td style="width: 0.6cm" class="tengah">{{ i + 1 }}</td><td>{{ x.uraian }}</td><td style="width: 2.6cm" class="kode">{{ x.kode_rekening }}</td><td style="width: 2.6cm" class="kanan">{{ r(x.jumlah) }}</td></tr>
-          </table>
+          <template v-if="namaBayar.length > 1"><template v-for="(t, i) in namaBayar" :key="i">{{ i + 1 }}. {{ t }}<br /></template></template>
+          <template v-else>{{ b.uraian_pembayaran || `Pembayaran ${b.nama_pekerjaan}` }}<template v-if="!honor && b.rekanan?.nama_usaha"> pada {{ b.rekanan.nama_usaha }}</template></template>
+          <template v-if="admin"><br />Termasuk biaya admin transfer bank Rp {{ r(admin) }},-</template>
         </td>
       </tr>
-      <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ kodeKeg.map((x) => `${x} ${namaKeg(x)}`.trim()).join('; ') }}</td></tr>
-      <tr><td class="lb">Rekening Belanja</td><td class="tt">:</td><td>{{ kodeRek.map((x) => `${x} ${namaRek(x)}`.trim()).join('; ') }}</td></tr>
-      <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td>{{ snpTeks || "—" }}</td></tr>
-      <tr><td class="lb">Komponen BOSP</td><td class="tt">:</td><td>{{ komponenTeks || "—" }}</td></tr>
+      <!-- Beberapa kegiatan/rekening/SNP/komponen ditulis berbaris -->
+      <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td><div v-for="x in kodeKeg" :key="x">{{ `${x} ${namaKeg(x)}`.trim() }}</div></td></tr>
+      <tr><td class="lb">Rekening Belanja</td><td class="tt">:</td><td><div v-for="x in kodeRek" :key="x">{{ `${x} ${namaRek(x)}`.trim() }}</div></td></tr>
+      <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td><div v-for="x in snpTeks" :key="x">{{ x }}</div><template v-if="!snpTeks.length">—</template></td></tr>
+      <tr><td class="lb">Komponen BOSP</td><td class="tt">:</td><td><div v-for="x in komponenTeks" :key="x">{{ x }}</div><template v-if="!komponenTeks.length">—</template></td></tr>
       <tr><td class="lb">Sumber Dana</td><td class="tt">:</td><td>{{ teksSumberDana(b) }}</td></tr>
     </table>
     <table style="width: 100%; margin-top: 0.3cm; border-collapse: collapse">
