@@ -4,44 +4,23 @@
 // Cetak: isi berkas diambil lewat penghubung Apps Script (v12) lalu dicetak langsung dari SIBOS.
 // berkas: { id_berkas_drive, tautan, nama }
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { ambilBerkas } from '@/services/penghubung'
+import { tautanPratinjau as pratinjauDari, tautanUnduh as unduhDari, cetakBerkasDrive, bersihkanCetak } from '@/utils/berkasDrive'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from './Ikon.vue'
 
 const props = defineProps({ berkas: { type: Object, required: true }, judul: String })
 const emit = defineEmits(['tutup'])
 const notif = useNotifikasi()
-const id = computed(() => props.berkas.id_berkas_drive || (String(props.berkas.tautan || '').match(/\/d\/([^/]+)/) || [])[1] || '')
-const tautanPratinjau = computed(() => (id.value ? `https://drive.google.com/file/d/${id.value}/preview` : props.berkas.tautan))
-const tautanUnduh = computed(() => (id.value ? `https://drive.google.com/uc?export=download&id=${id.value}` : props.berkas.tautan))
+const tautanPratinjau = computed(() => pratinjauDari(props.berkas))
+const tautanUnduh = computed(() => unduhDari(props.berkas))
 const esc = (e) => { if (e.key === 'Escape') emit('tutup') }
 onMounted(() => { addEventListener('keydown', esc); document.body.style.overflow = 'hidden' })
-onBeforeUnmount(() => { removeEventListener('keydown', esc); document.body.style.overflow = ''; if (urlCetak) URL.revokeObjectURL(urlCetak); bingkai?.remove() })
+onBeforeUnmount(() => { removeEventListener('keydown', esc); document.body.style.overflow = ''; bersihkanCetak() })
 
 const mencetak = ref(false)
-let urlCetak = ''
-let bingkai = null
 async function cetak() {
-  if (!id.value) { window.open(props.berkas.tautan, '_blank', 'noopener'); return }
   mencetak.value = true
-  try {
-    const blob = await ambilBerkas(id.value)
-    if (urlCetak) URL.revokeObjectURL(urlCetak)
-    urlCetak = URL.createObjectURL(blob)
-    bingkai?.remove()
-    bingkai = document.createElement('iframe')
-    bingkai.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'
-    if (blob.type.startsWith('image/')) {
-      bingkai.srcdoc = `<html><head><style>@page{size:215mm 330mm;margin:1cm}html,body{margin:0}img{display:block;max-width:100%;max-height:100vh;margin:0 auto;object-fit:contain}</style></head><body><img src="${urlCetak}"></body></html>`
-    } else bingkai.src = urlCetak
-    bingkai.onload = () => setTimeout(() => { try { bingkai.contentWindow.focus(); bingkai.contentWindow.print() } catch { window.open(urlCetak, '_blank') } mencetak.value = false }, 400)
-    document.body.appendChild(bingkai)
-  } catch (e) {
-    mencetak.value = false
-    const lama = /versi lama|Aksi tidak dikenal/i.test(e.message)
-    notif.kabari(lama ? 'Untuk cetak langsung, perbarui Penghubung Apps Script ke versi 12. Sementara itu berkas dibuka di Drive — tekan Ctrl+P untuk mencetak.' : `${e.message} — berkas dibuka di Drive, tekan Ctrl+P untuk mencetak.`, 'peringatan')
-    window.open(props.berkas.tautan, '_blank', 'noopener')
-  }
+  try { const pesan = await cetakBerkasDrive(props.berkas); if (pesan) notif.kabari(pesan, 'peringatan') } finally { mencetak.value = false }
 }
 </script>
 

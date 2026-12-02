@@ -8,6 +8,7 @@ import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
+import { bandingkanSiplah, teksBeda, kunciItem, idTergantikan } from '@/utils/gabungSiplah'
 import { WARNA_PAJAK } from '@/config/pajak'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
@@ -28,6 +29,7 @@ import {
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
+import { konfirmasi } from '@/utils/konfirmasi'
 import PilihItem from './PilihItem.vue'
 
 const route = useRoute()
@@ -112,24 +114,33 @@ const bukaSiplah = ref(false)
 const mengisiSiplah = ref(false)
 async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
   bukaSiplah.value = false
+  // Unggahan bertahap: PDF berikutnya melengkapi data yang sudah terbaca, bukan menggantikannya.
+  const { isi, beda } = bandingkanSiplah({ mitra_siplah: f.mitra_siplah, siplah: f.siplah, rekanan: f.rekanan }, h)
+  let pakaiBaru = false
+  if (beda.length) {
+    pakaiBaru = await konfirmasi(`Data di PDF berbeda dengan yang sudah terisi:\n${teksBeda(beda)}\n\nMungkin PDF dari pesanan lain. Pakai data PDF baru?`, { judul: 'PDF tidak cocok', ya: 'Pakai data baru', tidak: 'Batal', nada: 'peringatan' })
+    if (!pakaiBaru) return
+  }
   mengisiSiplah.value = true
   const catatan = []
+  const isiKosong = (k, v) => { if (v && (pakaiBaru || !f[k])) f[k] = v }
   try {
     f.cara = 'siplah'
-    if (h.mitra) f.mitra_siplah = h.mitra
-    f.siplah = { ...f.siplah, nomor_sp: h.nomor_sp || h.nomor_order || f.siplah.nomor_sp, nomor_bast: h.nomor_bast || f.siplah.nomor_bast, nomor_invoice: h.nomor_invoice || f.siplah.nomor_invoice,
-      nomor_order: h.nomor_order || '', nomor_kwitansi: h.nomor_kwitansi || '', berkas: { ...(f.siplah.berkas || {}) },
-      // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak
-      ppn: h.ppn ?? null, pph22: h.pph22 ?? null, total_dokumen: h.total || null }
-    // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dititip rekanan
-    if (item.some((it) => it.jenis !== 'barang')) f.cara_pajak = 'titip'
-    if (h.tgl_pesanan) f.tgl_pesanan = h.tgl_pesanan
-    if (h.tgl_terima) f.tgl_terima = h.tgl_terima
-    if (h.tgl_invoice) f.tgl_invoice = h.tgl_invoice
-    if (h.tgl_lunas) { f.tgl_lunas = h.tgl_lunas; f.tgl_kwitansi = h.tgl_lunas }
-    // Penyedia: pakai rekanan yang cocok, atau tambahkan baru
-    if (rekanan) pilihRekanan(rekanan)
-    else if (h.penyedia.nama_usaha) {
+    if (h.mitra && (pakaiBaru || !f.mitra_siplah)) f.mitra_siplah = h.mitra
+    const nomorPdf = { nomor_order: h.nomor_order, nomor_sp: h.nomor_sp || h.nomor_order, nomor_bast: h.nomor_bast, nomor_invoice: h.nomor_invoice, nomor_kwitansi: h.nomor_kwitansi }
+    const ganti = pakaiBaru ? Object.fromEntries(Object.entries(nomorPdf).filter(([, v]) => v)) : {}
+    f.siplah = { ...f.siplah, ...isi, ...ganti, berkas: { ...(f.siplah.berkas || {}) },
+      // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak (yang terbaca terakhir melengkapi)
+      ppn: h.ppn ?? f.siplah.ppn ?? null, pph22: h.pph22 ?? f.siplah.pph22 ?? null, total_dokumen: h.total || f.siplah.total_dokumen || null }
+    // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
+    if (item.some((it) => it.jenis !== 'barang') && !f.cara_pajak) f.cara_pajak = 'titip'
+    isiKosong('tgl_pesanan', h.tgl_pesanan)
+    isiKosong('tgl_terima', h.tgl_terima)
+    isiKosong('tgl_invoice', h.tgl_invoice)
+    if (h.tgl_lunas && (pakaiBaru || !f.tgl_lunas)) { f.tgl_lunas = h.tgl_lunas; f.tgl_kwitansi = h.tgl_lunas }
+    // Penyedia: pakai rekanan yang cocok, atau tambahkan baru (hanya bila belum ada / pengguna memilih data baru)
+    if (rekanan && (pakaiBaru || !f.rekanan)) pilihRekanan(rekanan)
+    else if (!rekanan && h.penyedia.nama_usaha && (pakaiBaru || !f.rekanan)) {
       const p = h.penyedia
       const data = { nama_usaha: p.nama_usaha, pemilik: p.pemilik || '', jabatan_pemilik: p.jabatan || '', alamat: p.alamat || '', telepon: p.telepon || '', no_wa: '', npwp: p.npwp || '',
         status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '', siplah: true, mitra_siplah: h.mitra || '' }
@@ -141,25 +152,30 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
         catatan.push(`rekanan baru “${p.nama_usaha}” ditambahkan`)
       } catch (e) { f.rekanan = { ...data }; f.id_rekanan = null; catatan.push(`rekanan belum tersimpan (${e.message})`) }
     }
-    // Rincian barang
-    const lama = f.item.length
-    item.forEach((it) => f.item.push(rapikanItem(it)))
-    if (!f.nama_pekerjaan.trim() && item.length) f.nama_pekerjaan = `Belanja ${item[0].nama}${item.length > 1 ? ` dan ${item.length - 1} barang lainnya` : ''}`
-    catatan.push(`${item.length} item${lama ? ' ditambahkan' : ''}`)
-    // PDF → Drive (folder SPJ transaksi / SIPLah)
-    let naik = 0
+    // Rincian barang: item yang sudah ada (nama & harga sama) tidak digandakan
+    const ada = new Set(f.item.map(kunciItem))
+    const baru = item.filter((it) => !ada.has(kunciItem(it)))
+    baru.forEach((it) => f.item.push(rapikanItem(it)))
+    if (!f.nama_pekerjaan.trim() && baru.length) f.nama_pekerjaan = `Belanja ${baru[0].nama}${baru.length > 1 ? ` dan ${baru.length - 1} barang lainnya` : ''}`
+    if (baru.length) catatan.push(`${baru.length} item ditambahkan`)
+    if (item.length - baru.length) catatan.push(`${item.length - baru.length} item sudah ada`)
+    const nIsi = Object.keys(isi).length
+    if (nIsi) catatan.push(`${nIsi} nomor dokumen dilengkapi`)
+    // PDF → Drive (folder SPJ transaksi / SIPLah). Jenis dokumen yang sama menggantikan berkas lama (tidak ganda).
+    let naik = 0, diganti = 0
     for (const b of berkas) {
-      const jenis = b.jenis.filter((j) => !f.siplah.berkas[j])
-      if (!jenis.length) continue
+      if (!b.jenis.length) continue
       try {
-        const x = await unggahBerkas(b.file, [...namaFolder(f), 'SIPLah'])
+        const lama = idTergantikan(f.siplah.berkas, b.jenis)
+        const x = await unggahBerkas(b.file, [...namaFolder(f), 'SIPLah'], undefined, { ganti: lama, timpa: true })
         const entri = { nama: x.nama || b.file.name, tautan: x.tautan, id: x.id_berkas_drive, waktu: new Date().toISOString() }
-        jenis.forEach((j) => { f.siplah.berkas[j] = entri }) // PDF gabungan: satu berkas untuk beberapa dokumen
+        b.jenis.forEach((j) => { f.siplah.berkas[j] = entri }) // PDF gabungan: satu berkas untuk beberapa dokumen
         naik++
+        if (lama.length) diganti++
       } catch (e) { catatan.push(`PDF belum terunggah (${e.message})`); break }
     }
-    if (naik) catatan.push(`${naik} PDF diunggah`)
-    notif.kabari(`Formulir diisi dari PDF SIPLah: ${catatan.join(' · ')}. Periksa kembali sebelum simpan.`)
+    if (naik) catatan.push(`${naik} PDF diunggah${diganti ? ` (${diganti} menggantikan berkas lama)` : ''}`)
+    notif.kabari(`Formulir diisi dari PDF SIPLah: ${catatan.join(' · ') || 'tidak ada data baru'}. Periksa kembali sebelum simpan.`)
   } finally { mengisiSiplah.value = false }
 }
 

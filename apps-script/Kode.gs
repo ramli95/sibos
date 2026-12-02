@@ -11,6 +11,9 @@
  * v12 (Gelombang 4): aksi 'ambil' — SIBOS mengambil isi berkas Drive (PDF/JPG di folder SIBOS) agar bisa
  *   langsung dicetak dari jendela Preview tanpa membuka Google Drive.
  * v13: peran Tata Usaha boleh mengunggah berkas (surat masuk & surat bertanda tangan Paket Kegiatan).
+ * v14: unggah tanpa dokumen ganda — berkas lama yang digantikan (m.ganti) dan berkas bernama sama di folder
+ *   tujuan (m.timpa) dipindah ke Sampah Drive (masih bisa dipulihkan 30 hari). Aksi 'folder': tautan folder
+ *   Drive satu transaksi.
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -20,7 +23,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 13;
+const VERSI = 14;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -49,6 +52,8 @@ function doPost(e) {
         return balas(unggah(m, p));
       case 'ambil':
         return balas(ambil(m, p));
+      case 'folder':
+        return balas(tautanFolder(m, p));
       case 'cadangkan':
         wajibAdmin(p);
         return balas(cadangkan('manual', p.email));
@@ -110,7 +115,42 @@ function unggah(m, p) {
   const blob = Utilities.newBlob(Utilities.base64Decode(m.base64), m.mime || 'application/octet-stream', m.nama);
   const f = folder.createFile(blob);
   f.setDescription('Diunggah lewat SIBOS oleh ' + p.nama + ' (' + p.email + ')');
-  return { ok: true, id_berkas_drive: f.getId(), tautan: f.getUrl(), nama: f.getName(), folder: jalur.join('/') };
+  let dibuang = 0;
+  // Berkas lama yang digantikan (jenis dokumen sama) → Sampah
+  (m.ganti || []).forEach(function (id) {
+    try {
+      if (!id || id === f.getId()) return;
+      const lama = DriveApp.getFileById(String(id));
+      if (diDalamSibos(lama) && !lama.isTrashed()) { lama.setTrashed(true); dibuang++; }
+    } catch (e) { /* berkas sudah tidak ada */ }
+  });
+  // Berkas bernama sama di folder yang sama → Sampah (unggah ulang dokumen yang sama)
+  if (m.timpa) {
+    const it = folder.getFilesByName(m.nama);
+    while (it.hasNext()) {
+      const x = it.next();
+      if (x.getId() !== f.getId() && !x.isTrashed()) { x.setTrashed(true); dibuang++; }
+    }
+  }
+  return { ok: true, id_berkas_drive: f.getId(), tautan: f.getUrl(), nama: f.getName(), folder: jalur.join('/'), tautan_folder: folder.getUrl(), dibuang: dibuang };
+}
+
+/* ======================= TAUTAN FOLDER TRANSAKSI ======================= */
+
+// Tautan folder Drive satu transaksi (dibuat bila belum ada), untuk tombol "Folder Drive" di rincian belanja.
+function tautanFolder(m, p) {
+  const jalur = (m.jalur || []).map(function (s) { return String(s).replace(/[\\/]/g, '-').trim(); }).filter(String);
+  if (!jalur.length) throw new Error('Jalur folder kosong.');
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(20000);
+  let folder;
+  try {
+    folder = DriveApp.getFolderById(KONFIG.FOLDER_INDUK);
+    jalur.forEach(function (n) { folder = ambilFolder(folder, n); });
+  } finally {
+    kunci.releaseLock();
+  }
+  return { ok: true, id_folder: folder.getId(), tautan: folder.getUrl(), folder: jalur.join('/') };
 }
 
 /* ======================= AMBIL BERKAS (untuk cetak) ======================= */

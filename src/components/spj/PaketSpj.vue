@@ -12,6 +12,8 @@ import { konteks } from '@/utils/dokumenSpj'
 import { eksporExcel } from '@/utils/excel'
 import { rupiah } from '@/utils/format'
 import { susunPaket, pilihanPaket } from './paket'
+import { DOKUMEN_SIPLAH, ARSIP } from '@/config/belanja'
+import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak } from '@/utils/berkasDrive'
 import Ikon from '@/components/Ikon.vue'
 import Halaman from './Halaman.vue'
 import './gaya-spj.css'
@@ -58,16 +60,42 @@ const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.l
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
 const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
 
+/* ---------- PDF yang diunggah (dokumen mitra SIPLah & arsip): telusuri dengan Sebelumnya/Berikutnya ---------- */
+const berkasUnggah = computed(() => {
+  if (props.massal || !props.b) return []
+  const b = props.b
+  const hasil = []
+  const peta = new Map()
+  DOKUMEN_SIPLAH.forEach((d) => {
+    const e = b.siplah?.berkas?.[d.kunci]
+    if (!e?.tautan) return
+    const k = e.id || e.tautan
+    if (peta.has(k) && k !== 'contoh') { peta.get(k).judul += ` + ${d.judul}`; return }
+    const x = { judul: d.judul, kelompok: 'SIPLah', berkas: e }
+    peta.set(k, x); hasil.push(x)
+  })
+  ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', berkas: e }) }))
+  return hasil
+})
+const posisi = ref(-1) // -1 = Paket SIBOS, 0… = PDF unggahan
+const terpilih = computed(() => (posisi.value >= 0 ? berkasUnggah.value[posisi.value] : null))
+const geser = (arah) => { const n = berkasUnggah.value.length; if (n) posisi.value = Math.min(n - 1, Math.max(-1, posisi.value + arah)) }
+const mencetakBerkas = ref(false)
+async function cetakBerkas() {
+  mencetakBerkas.value = true
+  try { const pesan = await cetakBerkasDrive(terpilih.value.berkas); if (pesan) notif.kabari(pesan, 'peringatan') } finally { mencetakBerkas.value = false }
+}
+
 function alih(kunci) { const s = new Set(pilih.value); s.has(kunci) ? s.delete(kunci) : s.add(kunci); pilih.value = s }
 
 let gayaHalaman = null
-const esc = (e) => { if (e.key === 'Escape') emit('tutup') }
+const esc = (e) => { if (e.key === 'Escape') emit('tutup'); else if (berkasUnggah.value.length && e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) geser(e.key === 'ArrowRight' ? 1 : -1) }
 onMounted(async () => {
   cetak.value = await muatCetak().catch(() => structuredClone(CETAK_AWAL))
   document.body.style.overflow = 'hidden'
   addEventListener('keydown', esc)
 })
-onBeforeUnmount(() => { gayaHalaman?.remove(); document.body.style.overflow = ''; document.body.classList.remove('sedang-cetak-paket'); removeEventListener('keydown', esc) })
+onBeforeUnmount(() => { bersihkanCetak(); gayaHalaman?.remove(); document.body.style.overflow = ''; document.body.classList.remove('sedang-cetak-paket'); removeEventListener('keydown', esc) })
 
 const m = (o) => `${cetak.value[o].atas}cm ${cetak.value[o].kanan}cm ${cetak.value[o].bawah}cm ${cetak.value[o].kiri}cm`
 const gayaWadah = computed(() => ({ '--mp': m('portrait'), '--ml': m('landscape'), '--ukuran': `${cetak.value.ukuran_huruf}pt`, '--spasi': cetak.value.spasi }))
@@ -147,6 +175,23 @@ async function excel() {
           <h2 class="truncate text-base font-bold sm:text-lg">Pratinjau: {{ judul }}</h2>
           <p class="truncate text-xs text-white/70 sm:text-sm">Kertas F4 215 × 330 mm · {{ halaman.length }} dokumen ({{ jumlahTegak }} tegak, {{ halaman.length - jumlahTegak }} mendatar) · Times New Roman</p>
         </div>
+        <!-- Telusuri Paket SIBOS ↔ PDF unggahan transaksi ini -->
+        <div v-if="berkasUnggah.length && !props.hanya" class="order-last flex w-full items-center gap-1.5 rounded-xl bg-white/10 p-1 sm:order-none sm:w-auto">
+          <button class="tb-ikon h-8 w-8" :disabled="posisi < 0" title="Sebelumnya (Alt+←)" aria-label="Dokumen sebelumnya" @click="geser(-1)"><Ikon nama="ChevronLeft" :ukuran="17" /></button>
+          <span class="min-w-0 flex-1 px-1 text-center text-xs leading-tight sm:w-52 sm:flex-none">
+            <b class="block truncate">{{ terpilih ? terpilih.judul : 'Paket SIBOS' }}</b>
+            <span class="text-white/60">{{ terpilih ? `${terpilih.kelompok} · PDF ${posisi + 1}/${berkasUnggah.length}` : `${berkasUnggah.length} PDF unggahan →` }}</span>
+          </span>
+          <button class="tb-ikon h-8 w-8" :disabled="posisi >= berkasUnggah.length - 1" title="Berikutnya (Alt+→)" aria-label="Dokumen berikutnya" @click="geser(1)"><Ikon nama="ChevronRight" :ukuran="17" /></button>
+        </div>
+        <template v-if="terpilih">
+          <a :href="tautanUnduh(terpilih.berkas)" target="_blank" rel="noopener" class="tb-ikon" title="Unduh PDF ini" aria-label="Unduh PDF ini"><Ikon nama="FileDown" :ukuran="18" /></a>
+          <a :href="terpilih.berkas.tautan" target="_blank" rel="noopener" class="tb-ikon" title="Buka di Drive" aria-label="Buka di Drive"><Ikon nama="ExternalLink" :ukuran="18" /></a>
+          <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="mencetakBerkas" :title="mencetakBerkas ? 'Menyiapkan…' : 'Cetak PDF ini'" aria-label="Cetak PDF ini" @click="cetakBerkas">
+            <Ikon :nama="mencetakBerkas ? 'RefreshCw' : 'Printer'" :ukuran="18" :class="mencetakBerkas && 'animate-spin'" />
+          </button>
+        </template>
+        <template v-else>
         <div v-if="!props.hanya" class="relative">
           <button :class="['tb-ikon', menuDok && 'tb-nyala']" :title="`Ceklis dokumen (${pilih.size}/${pilihan.length})`" aria-label="Ceklis dokumen" @click="menuDok = !menuDok"><Ikon nama="ListChecks" :ukuran="18" /><span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-kuning px-1 text-[10px] font-bold text-slate-900">{{ pilih.size }}</span></button>
           <div v-if="menuDok" class="absolute right-0 top-12 z-10 w-72 rounded-2xl bg-white p-2 text-slate-800 shadow-2xl">
@@ -167,10 +212,15 @@ async function excel() {
           <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
         <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
+        </template>
         <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white" title="Tutup" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="22" /></button>
       </header>
 
-      <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
+      <div v-if="terpilih" class="flex flex-1 justify-center overflow-hidden p-2 sm:p-6">
+        <iframe v-if="terpilih.berkas.tautan !== '#'" :key="terpilih.berkas.tautan" :src="tautanPratinjau(terpilih.berkas)" class="h-full w-full max-w-[860px] rounded-md bg-white shadow-2xl shadow-black/50" allow="autoplay" :title="terpilih.judul" />
+        <div v-else class="grid w-full max-w-[860px] place-items-center rounded-md bg-white p-8 text-center text-slate-500 shadow-2xl"><div><Ikon nama="FileText" :ukuran="40" class="mx-auto mb-2 text-slate-300" /><b class="block text-slate-700">{{ terpilih.berkas.nama }}</b>Mode Pratinjau: berkas contoh tidak tersimpan di Drive.</div></div>
+      </div>
+      <div v-show="!terpilih" class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
         <SkalaPratinjau ref="skala" :asli="ukuranAsli">
           <div ref="wadah" class="paket" :style="gayaWadah">
             <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul" :no="nomorHalaman && h.dari > 1 ? h.no : 0" :dari="h.dari">

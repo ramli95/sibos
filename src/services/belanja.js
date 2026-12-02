@@ -13,6 +13,7 @@ import {
 } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 import { unggahBerkas } from './penghubung'
+import { idTergantikan } from '@/utils/gabungSiplah'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
 import { salin, rapikanItem, totalItem, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima } from '@/utils/belanja'
 import { kecilkanGambar, dataUrlKeBerkas } from '@/utils/gambar'
@@ -267,28 +268,45 @@ export async function hapusFoto(b, foto) {
 
 /* ---------------- Arsip unggah (dokumen bertanda tangan, nota asli, PDF SIPLah) ---------------- */
 
-/** kelompok: 'arsip' (kunci ARSIP) atau 'siplah' (kunci DOKUMEN_SIPLAH) */
-export async function unggahArsip(b, kelompok, kunci, file) {
+/** kelompok: 'arsip' (kunci ARSIP) atau 'siplah' (kunci DOKUMEN_SIPLAH).
+ *  kunci boleh berupa array (PDF gabungan SIPLah: satu berkas untuk beberapa dokumen).
+ *  Dokumen yang sama tidak ganda: SIPLah menggantikan berkas jenis yang sama, arsip menggantikan berkas bernama sama;
+ *  berkas lama dipindah ke Sampah Drive. opsi.siplah: kolom SIPLah tambahan (nomor dari PDF) yang ikut disimpan. */
+export async function unggahArsip(b, kelompok, kunci, file, opsi = {}) {
+  const daftarKunci = Array.isArray(kunci) ? kunci : [kunci]
+  const pasang = (x, entri) => {
+    if (kelompok === 'siplah') {
+      x.siplah = { ...(x.siplah || {}), ...(opsi.siplah || {}) }
+      x.siplah.berkas = { ...(x.siplah.berkas || {}) }
+      daftarKunci.forEach((k) => { x.siplah.berkas[k] = entri })
+    } else {
+      x.arsip = x.arsip || {}
+      const k = daftarKunci[0]
+      x.arsip[k] = [...(x.arsip[k] || []).filter((y) => y.nama !== entri.nama), entri]
+    }
+  }
   if (modePratinjau) {
     const x = (await dataContoh()).daftar.find((y) => y.id === b.id)
     const entri = { nama: file.name, tautan: '#', id: 'contoh', waktu: new Date().toISOString() }
-    if (kelompok === 'siplah') { x.siplah = x.siplah || {}; x.siplah.berkas = { ...(x.siplah.berkas || {}), [kunci]: entri } }
-    else { x.arsip = x.arsip || {}; x.arsip[kunci] = [...(x.arsip[kunci] || []), entri] }
+    pasang(x, entri)
     x.persen_lengkap = persenLengkap(kelengkapan(x))
     return entri
   }
   const jalur = [...namaFolder(b), ...(kelompok === 'siplah' ? ['SIPLah'] : [])]
-  const h = await unggahBerkas(file, jalur)
+  const ganti = kelompok === 'siplah'
+    ? idTergantikan(b.siplah?.berkas, daftarKunci)
+    : (b.arsip?.[daftarKunci[0]] || []).filter((y) => y.nama === file.name).map((y) => y.id)
+  const h = await unggahBerkas(file, jalur, undefined, { ganti, timpa: true })
   const entri = { nama: h.nama, tautan: h.tautan, id: h.id_berkas_drive, waktu: new Date().toISOString() }
   const baru = salin(b)
-  if (kelompok === 'siplah') { baru.siplah = baru.siplah || {}; baru.siplah.berkas = { ...(baru.siplah.berkas || {}), [kunci]: entri } }
-  else { baru.arsip = baru.arsip || {}; baru.arsip[kunci] = [...(baru.arsip[kunci] || []), entri] }
+  pasang(baru, entri)
   const bt = writeBatch(db)
   bt.update(doc(db, 'belanja', b.id), {
     ...(kelompok === 'siplah' ? { siplah: baru.siplah } : { arsip: baru.arsip }),
+    ...(kelompok !== 'siplah' && h.tautan_folder && !b.folder_drive ? { folder_drive: h.tautan_folder } : {}),
     persen_lengkap: persenLengkap(kelengkapan(baru)), diperbarui: serverTimestamp(),
   })
-  log(bt, 'unggah', `Mengarsipkan "${h.nama}" untuk belanja "${b.nama_pekerjaan}" ke Drive`, 'belanja', b.id)
+  log(bt, 'unggah', `Mengarsipkan "${h.nama}" untuk belanja "${b.nama_pekerjaan}" ke Drive${ganti.length ? ' (menggantikan berkas lama)' : ''}`, 'belanja', b.id)
   await bt.commit()
   return entri
 }

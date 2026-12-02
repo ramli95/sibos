@@ -1,6 +1,7 @@
 <script setup>
 import { bacaBarisPdf } from '@/utils/bacaPdf'
-import { kenaliJenis } from '@/utils/siplahPdf'
+import { uraikanSiplah } from '@/utils/siplahPdf'
+import { bandingkanSiplah, teksBeda } from '@/utils/gabungSiplah'
 import { DOKUMEN_SETORAN, dokSetoran } from '@/config/setoranPajak'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Rincian satu transaksi: status, dokumen (cetak satu per satu atau Paket SPJ sekali klik), foto dokumentasi,
@@ -15,7 +16,11 @@ import { muatBahan } from '@/services/bahanBelanja'
 import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JENIS_NOMOR } from '@/config/belanja'
-import { kelengkapan, persenLengkap, kelompokRekening } from '@/utils/belanja'
+import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian } from '@/utils/belanja'
+import { dariIso } from '@/utils/format'
+import PilihItem from './PilihItem.vue'
+import { panggilPenghubung } from '@/services/penghubung'
+import { namaFolder } from '@/services/belanja'
 import { rupiah, tanggalPanjang, tanggalPendek } from '@/utils/format'
 import { pilihanPaket, grupKwitansiBesar } from '@/components/spj/paket'
 import Ikon from '@/components/Ikon.vue'
@@ -209,6 +214,52 @@ async function geserFoto(i, arah) {
   try { await Promise.all(foto.value.map((f, n) => (f.urutan !== n ? ubahFoto(b.value, f, { urutan: (f.urutan = n) }) : null))) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
+/* ---------- Kaitkan item ke uraian RKAS langsung dari rincian ---------- */
+const kaitItem = ref(null) // { indeks, item }
+const belumKait = computed(() => (b.value?.item || []).map((it, i) => ({ it, i })).filter(({ it }) => !/^\d+\.\d+/.test(String(it.kode_kegiatan || '')) || !it.kode_rekening))
+function bukaKaitan(i = belumKait.value[0]?.i ?? 0) { if (b.value?.item?.[i]) kaitItem.value = { indeks: i, item: { ...b.value.item[i] } } }
+const bulanKait = computed(() => { const d = dariIso(b.value?.tgl_lunas || b.value?.tgl_terima || b.value?.tgl_pesanan); return d ? d.getMonth() : null })
+function pakaiKait(kunci) {
+  const p = belanja.hitungPemakaian(b.value.id).get(kunci) || { komitmen: 0, bulanKomitmen: Array(12).fill(0) }
+  const x = { komitmen: p.komitmen, bulanKomitmen: [...p.bulanKomitmen] }
+  ;(b.value.item || []).forEach((it, i) => {
+    if (i === kaitItem.value?.indeks || kunciUraian(it) !== kunci) return
+    x.komitmen += it.jumlah || 0
+    if (bulanKait.value != null) x.bulanKomitmen[bulanKait.value] += it.jumlah || 0
+  })
+  return x
+}
+async function simpanKaitan(it) {
+  const { indeks } = kaitItem.value
+  const item = (b.value.item || []).map((x, i) => (i === indeks ? rapikanItem({ ...it, id: x.id }) : x))
+  const total = item.reduce((s, x) => s + (x.jumlah || 0), 0)
+  if (total !== (b.value.total || 0) && !(await konfirmasi(`Jumlah transaksi berubah dari ${rupiah(b.value.total || 0)} menjadi ${rupiah(total)}. Simpan perubahan item ini?`, { nada: 'peringatan' }))) return
+  try {
+    const data = { item, kategori: kategoriBelanja(item), total }
+    await simpanSatuCatatan('belanja', b.value.id, data, `Mengaitkan item "${it.nama}" ke uraian RKAS pada ${b.value.nama_pekerjaan}`)
+    b.value = { ...b.value, ...data }
+    belanja.ganti(b.value)
+    kaitItem.value = null
+    const sisa = belumKait.value
+    notif.kabari(sisa.length ? `Item dikaitkan. Masih ${sisa.length} item belum dikaitkan.` : 'Semua item sudah dikaitkan ke uraian RKAS.')
+  } catch (e) { notif.kabari(e.message, 'galat') }
+}
+
+/* ---------- Folder Drive transaksi ---------- */
+const bukaFolder = ref(false)
+async function folderDrive() {
+  if (b.value.folder_drive) return window.open(b.value.folder_drive, '_blank', 'noopener')
+  bukaFolder.value = true
+  try {
+    const j = await panggilPenghubung('folder', { jalur: namaFolder(b.value) })
+    if (!j.tautan) throw new Error('Penghubung belum mendukung tautan folder. Perbarui Kode.gs ke versi 14.')
+    await simpanSatuCatatan('belanja', b.value.id, { folder_drive: j.tautan }, '')
+    b.value = { ...b.value, folder_drive: j.tautan }
+    belanja.ganti(b.value)
+    window.open(j.tautan, '_blank', 'noopener')
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { bukaFolder.value = false }
+}
+
 /* ---------- Arsip & SIPLah ---------- */
 const masukanArsip = ref(null)
 const targetArsip = ref(null)
@@ -239,25 +290,35 @@ async function unggah(e) {
     notif.kabari(`"${f.name}" diarsipkan ke Drive.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
-// Unggah beberapa PDF SIPLah sekaligus — jenis dokumen dikenali dari isinya
+// Unggah beberapa PDF SIPLah sekaligus — jenis dokumen dikenali dari isinya.
+// Boleh bertahap: unggahan berikutnya melengkapi yang sudah ada (nomor yang masih kosong diisi),
+// dokumen yang sama menggantikan berkas lama (tidak ganda), dan SIBOS memperingatkan bila PDF tampak dari pesanan lain.
 async function unggahBanyakSiplah(e) {
-  const daftar = [...(e.target.files || [])]
+  const daftar = [...(e.target.files || [])].filter((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name))
   e.target.value = ''
   if (!daftar.length) return
   sibuk.value = 'arsip:banyak'
   const hasil = []
   try {
-    for (const file of daftar) {
-      const hal = await bacaBarisPdf(file)
-      // PDF gabungan: kenali tiap halaman berjudul dokumen
-      const semua = [...new Set(hal.map((h) => kenaliJenis([h], file.name, { tanpaNama: true })).filter((j) => j && j !== 'riwayat'))]
-      const jenis = semua.length ? semua : [kenaliJenis(hal, file.name)].filter(Boolean)
-      if (!jenis.length) { hasil.push(`“${file.name}” tidak dikenali`); continue }
-      for (const j of jenis) { await unggahArsip(b.value, 'siplah', j, file); b.value = await muatBelanja(b.value.id) }
-      hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((d) => d.kunci === j)?.judul || j).join(' + '))
+    const dok = []
+    for (const file of daftar) dok.push({ file, nama: file.name, halaman: await bacaBarisPdf(file) })
+    const h = uraikanSiplah(dok.map((d) => ({ nama: d.nama, halaman: d.halaman })))
+    const { isi, beda } = bandingkanSiplah(b.value, h)
+    if (beda.length && !(await konfirmasi(`Data di PDF berbeda dengan transaksi ini:\n${teksBeda(beda)}\n\nMungkin PDF dari pesanan lain. Tetap unggah?`, { judul: 'PDF tidak cocok', ya: 'Tetap unggah', nada: 'peringatan' }))) return
+    let tambahan = { ...isi }
+    if (h.mitra && !b.value.mitra_siplah) await simpanSatuCatatan('belanja', b.value.id, { mitra_siplah: h.mitra }, '')
+    for (const [i, d] of dok.entries()) {
+      const jenis = h.berkas[i]?.semua?.length ? h.berkas[i].semua : [h.berkas[i]?.jenis].filter(Boolean)
+      if (!jenis.length) { hasil.push(`“${d.nama}” tidak dikenali`); continue }
+      const lama = jenis.filter((j) => b.value.siplah?.berkas?.[j]).length
+      await unggahArsip(b.value, 'siplah', jenis, d.file, { siplah: tambahan })
+      tambahan = {}
+      b.value = await muatBelanja(b.value.id)
+      hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((x) => x.kunci === j)?.judul || j).join(' + ') + (lama ? ' (diganti)' : ''))
     }
     belanja.ganti(b.value)
-    notif.kabari(`Diunggah: ${hasil.join(', ')}.`)
+    const nomorBaru = Object.keys(isi).length ? ` · ${Object.keys(isi).length} nomor dokumen dilengkapi` : ''
+    notif.kabari(`Diunggah: ${hasil.join(', ')}${nomorBaru}.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
 async function lepas(kelompok, kunci, entri) {
@@ -312,6 +373,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
         <div class="mt-4 flex flex-wrap gap-2">
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
+          <button class="tombol-garis" :disabled="bukaFolder" title="Buka folder Drive transaksi ini" @click="folderDrive"><Ikon :nama="bukaFolder ? 'RefreshCw' : 'FolderOpen'" :ukuran="17" :class="['text-amber-500', bukaFolder && 'animate-spin']" /> Folder Drive</button>
           <template v-if="auth.bisa('belanja')">
             <RouterLink :to="ubahKe" class="tombol-garis"><Ikon nama="Pencil" :ukuran="17" class="text-biru" /> Ubah</RouterLink>
 
@@ -340,7 +402,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <div v-if="!kodeKegiatanTransaksi(b).length" class="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
             <Ikon nama="TriangleAlert" :ukuran="18" class="shrink-0" />
             <span class="min-w-0 flex-1">Belum dikaitkan ke uraian RKAS, jadi <b>Standar (SNP)</b> dan <b>Komponen BOSP</b> di sampul &amp; kwitansi masih kosong.</span>
-            <RouterLink v-if="auth.bisa('belanja')" :to="honor ? `/belanja/honor/ubah/${b.id}` : `/belanja/ubah/${b.id}`" class="tombol bg-amber-500 px-3 py-1.5 text-white hover:bg-amber-600"><Ikon nama="Link" :ukuran="15" /> Kaitkan</RouterLink>
+            <RouterLink v-if="auth.bisa('belanja') && honor" :to="`/belanja/honor/ubah/${b.id}`" class="tombol bg-amber-500 px-3 py-1.5 text-white hover:bg-amber-600"><Ikon nama="Link" :ukuran="15" /> Kaitkan</RouterLink>
+            <button v-else-if="auth.bisa('belanja') && (b.item || []).length" type="button" class="tombol bg-amber-500 px-3 py-1.5 text-white hover:bg-amber-600" @click="bukaKaitan()"><Ikon nama="Link" :ukuran="15" /> Kaitkan</button>
           </div>
           <!-- Item / penerima -->
           <section class="kartu p-4 sm:p-5">
@@ -361,11 +424,13 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               </div>
             </div>
             <div v-else-if="!honor" class="divide-y divide-slate-100 dark:divide-slate-800">
-              <div v-for="it in b.item" :key="it.id" class="flex items-start gap-3 py-2.5">
+              <div v-for="(it, i) in b.item" :key="it.id" class="flex items-start gap-3 py-2.5">
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="it.jenis === 'jasa' ? 'Wrench' : it.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
                 <div class="min-w-0 flex-1"><p class="font-semibold leading-snug">{{ it.nama }}</p>
                   <p class="angka text-xs text-slate-500">{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}</p>
-                  <p class="kode truncate text-[11px] text-slate-500">{{ it.kode_kegiatan }} · {{ it.kode_rekening }} · {{ it.uraian_rkas }}</p></div>
+                  <p v-if="belumKait.some((x) => x.i === i)" class="mt-0.5"><button v-if="auth.bisa('belanja')" type="button" class="lencana bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-200" @click="bukaKaitan(i)"><Ikon nama="Link" :ukuran="12" /> Belum dikaitkan — kaitkan ke RKAS</button><span v-else class="text-[11px] text-amber-600">Belum dikaitkan ke RKAS</span></p>
+                  <p v-else class="flex items-center gap-1"><span class="kode min-w-0 truncate text-[11px] text-slate-500">{{ it.kode_kegiatan }} · {{ it.kode_rekening }} · {{ it.uraian_rkas }}</span>
+                    <button v-if="auth.bisa('belanja')" type="button" class="shrink-0 text-slate-400 hover:text-biru" title="Ubah kaitan RKAS" :aria-label="`Ubah kaitan RKAS ${it.nama}`" @click="bukaKaitan(i)"><Ikon nama="Pencil" :ukuran="12" /></button></p></div>
                 <b class="angka">{{ rupiah(it.jumlah) }}</b>
               </div>
             </div>
@@ -380,6 +445,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <Ikon nama="Link" :ukuran="15" /> {{ g.bnu }} digabung dengan {{ g.dari.size - 1 }} transaksi lain dalam satu kwitansi besar ({{ rupiah(g.baris.reduce((s, x) => s + x.jumlah, 0)) }}).
             </div>
           </section>
+
+          <PaketKegiatanBelanja :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
 
           <!-- Dokumen -->
           <section class="kartu p-4 sm:p-5">
@@ -404,6 +471,26 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <p v-if="skHonor.length" class="mt-2 text-xs text-slate-500">SK Honor berupa berkas PDF di Drive: buka lewat Preview lalu cetak, dan selipkan setelah Daftar Penerimaan Honor.</p>
             <p v-if="siplah" class="mt-3 text-xs text-slate-500">Surat pesanan, BAST dan invoice SIPLah memakai dokumen dari mitra — unggah PDF-nya di bawah.</p>
           </section>
+
+          <!-- PDF SIPLah -->
+          <section v-if="siplah" class="kartu p-4 sm:p-5">
+            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="17" /></span> Dokumen mitra SIPLah</h2>
+            <p class="mb-2 text-xs text-slate-500">SP {{ b.siplah?.nomor_sp || '—' }} · BAST {{ b.siplah?.nomor_bast || '—' }} · Invoice {{ b.siplah?.nomor_invoice || '—' }}</p>
+            <label v-if="auth.bisa('belanja')" class="tombol-garis mb-2 h-auto w-full cursor-pointer flex-wrap justify-center whitespace-normal py-2 text-center text-sm leading-tight"><Ikon :nama="sibuk === 'arsip:banyak' ? 'RefreshCw' : 'Files'" :ukuran="15" :class="['shrink-0 text-biru', sibuk === 'arsip:banyak' && 'animate-spin']" /> <span>Unggah beberapa PDF sekaligus <span class="block text-[11px] font-normal text-slate-500">dikenali otomatis · boleh bertahap · dokumen sama diganti</span></span>
+              <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!!sibuk" @change="unggahBanyakSiplah" /></label>
+            <ul class="grid gap-1.5 sm:grid-cols-2">
+              <li v-for="d in DOKUMEN_SIPLAH" :key="d.kunci" class="flex items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm dark:border-slate-700">
+                <Ikon :nama="b.siplah?.berkas?.[d.kunci] ? 'CircleCheck' : d.ikon" :ukuran="16" :class="b.siplah?.berkas?.[d.kunci] ? 'text-emerald-500' : 'text-slate-400'" />
+                <span class="min-w-0 flex-1 truncate">{{ d.judul }}</span>
+                <button v-if="b.siplah?.berkas?.[d.kunci]" class="text-biru" :aria-label="`Preview ${d.judul}`" title="Preview" @click="pratinjauArsip(b.siplah.berkas[d.kunci], d.judul)"><Ikon nama="ScanEye" :ukuran="16" /></button>
+                <a v-if="b.siplah?.berkas?.[d.kunci]" :href="b.siplah.berkas[d.kunci].tautan" target="_blank" rel="noopener" class="text-biru" :aria-label="`Buka ${d.judul}`"><Ikon nama="ExternalLink" :ukuran="15" /></a>
+                <button v-if="auth.bisa('belanja') && b.siplah?.berkas?.[d.kunci]" class="text-amber-500" title="Ganti PDF (berkas lama dibuang ke Sampah Drive)" :aria-label="`Ganti ${d.judul}`" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'RefreshCcw'" :ukuran="15" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /></button>
+                <button v-if="auth.bisa('belanja') && b.siplah?.berkas?.[d.kunci]" class="text-rose-500" :aria-label="`Lepas ${d.judul}`" @click="lepas('siplah', d.kunci, b.siplah.berkas[d.kunci])"><Ikon nama="X" :ukuran="15" /></button>
+                <button v-else-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /> PDF</button>
+              </li>
+            </ul>
+          </section>
+
 
           <!-- Foto -->
           <section class="kartu p-4 sm:p-5">
@@ -501,26 +588,6 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           </section>
 
           <input ref="masukanArsip" type="file" accept="application/pdf,image/*" class="hidden" @change="unggah" />
-          <!-- PDF SIPLah -->
-          <section v-if="siplah" class="kartu p-4 sm:p-5">
-            <h2 class="judul-bagian mb-3 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ShoppingBag" :ukuran="17" /></span> Dokumen mitra SIPLah</h2>
-            <p class="mb-2 text-xs text-slate-500">SP {{ b.siplah?.nomor_sp || '—' }} · BAST {{ b.siplah?.nomor_bast || '—' }} · Invoice {{ b.siplah?.nomor_invoice || '—' }}</p>
-            <label v-if="auth.bisa('belanja')" class="tombol-garis mb-2 w-full cursor-pointer justify-center py-1.5 text-sm"><Ikon :nama="sibuk === 'arsip:banyak' ? 'RefreshCw' : 'Files'" :ukuran="15" :class="['text-biru', sibuk === 'arsip:banyak' && 'animate-spin']" /> Unggah beberapa PDF sekaligus (dikenali otomatis)
-              <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="!!sibuk" @change="unggahBanyakSiplah" /></label>
-            <ul class="space-y-1.5">
-              <li v-for="d in DOKUMEN_SIPLAH" :key="d.kunci" class="flex items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm dark:border-slate-700">
-                <Ikon :nama="b.siplah?.berkas?.[d.kunci] ? 'CircleCheck' : d.ikon" :ukuran="16" :class="b.siplah?.berkas?.[d.kunci] ? 'text-emerald-500' : 'text-slate-400'" />
-                <span class="min-w-0 flex-1 truncate">{{ d.judul }}</span>
-                <button v-if="b.siplah?.berkas?.[d.kunci]" class="text-biru" :aria-label="`Preview ${d.judul}`" title="Preview" @click="pratinjauArsip(b.siplah.berkas[d.kunci], d.judul)"><Ikon nama="ScanEye" :ukuran="16" /></button>
-                <a v-if="b.siplah?.berkas?.[d.kunci]" :href="b.siplah.berkas[d.kunci].tautan" target="_blank" rel="noopener" class="text-biru" :aria-label="`Buka ${d.judul}`"><Ikon nama="ExternalLink" :ukuran="15" /></a>
-                <button v-if="auth.bisa('belanja') && b.siplah?.berkas?.[d.kunci]" class="text-rose-500" :aria-label="`Lepas ${d.judul}`" @click="lepas('siplah', d.kunci, b.siplah.berkas[d.kunci])"><Ikon nama="X" :ukuran="15" /></button>
-                <button v-else-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${d.kunci}`" @click="pilihArsip('siplah', d.kunci)"><Ikon :nama="sibuk === `arsip:${d.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${d.kunci}` && 'animate-spin'" /> PDF</button>
-              </li>
-            </ul>
-          </section>
-
-          <PaketKegiatanBelanja :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
-
           <!-- Arsip -->
           <section class="kartu p-4 sm:p-5">
             <h2 class="judul-bagian mb-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
@@ -557,6 +624,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       </div>
 
       <WaTransaksi v-if="bukaWa && b" :b="b" @ubah="b = $event" @tutup="bukaWa = false" />
+      <PilihItem v-if="kaitItem" :item="kaitItem.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="pakaiKait" :bulan="bulanKait"
+                 :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="kaitItem = null" @simpan="simpanKaitan" />
       <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" @tutup="lihatDrive = null" />
       <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" @tutup="paket = null" />
     </template>

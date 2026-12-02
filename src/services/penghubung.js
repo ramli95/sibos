@@ -40,10 +40,12 @@ const keBase64 = (file) => new Promise((selesai, gagal) => {
   r.readAsDataURL(file)
 })
 
-/** Unggah berkas ke Drive. jalur contoh: ['2026', '10 Oktober', 'SPJ'] */
-export async function unggahBerkas(file, jalur, namaBaru) {
+/** Unggah berkas ke Drive. jalur contoh: ['2026', '10 Oktober', 'SPJ']
+ *  opsi.ganti: id berkas lama yang digantikan (dipindah ke Sampah Drive) · opsi.timpa: berkas bernama sama
+ *  di folder tujuan ikut dipindah ke Sampah, agar dokumen tidak ganda (penghubung v14). */
+export async function unggahBerkas(file, jalur, namaBaru, { ganti = [], timpa = false } = {}) {
   if (file.size > 25 * 1024 * 1024) throw new Error('Ukuran berkas maksimal 25 MB.')
-  return panggilPenghubung('unggah', { nama: namaBaru || file.name, mime: file.type, base64: await keBase64(file), jalur })
+  return panggilPenghubung('unggah', { nama: namaBaru || file.name, mime: file.type, base64: await keBase64(file), jalur, ganti: ganti.filter(Boolean), timpa })
 }
 
 /** Ambil isi berkas Drive (penghubung v12) → Blob, untuk dicetak langsung dari Preview */

@@ -94,7 +94,7 @@ function terapkan() {
       <label :class="['flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition', membaca ? 'border-biru bg-blue-50 dark:bg-blue-950/30' : 'border-slate-300 hover:border-biru hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800/40']">
         <span class="grid h-12 w-12 place-items-center rounded-2xl ikon-chip"><Ikon :nama="membaca ? 'RefreshCw' : 'FileUp'" :ukuran="22" :class="membaca && 'animate-spin'" /></span>
         <b class="text-sm">{{ membaca ? 'Membaca PDF…' : berkas.length ? 'Tambah PDF lain' : 'Pilih PDF pesanan SIPLah' }}</b>
-        <span class="text-xs text-slate-500">Surat Pesanan, BAST, SHP, Proforma, Invoice, Kuitansi — boleh sekaligus. Semua mitra SIPLah Kemendikdasmen (Blibli, Eureka, Gramedia, Intan Pariwara, Masmedia, Telkom, Temprina, Toko Ladang); PDF gabungan juga bisa.</span>
+        <span class="text-xs text-slate-500">Surat Pesanan, BAST, SHP, Proforma, Invoice, Kuitansi — boleh sekaligus atau bertahap (PDF berikutnya melengkapi data sebelumnya). Semua mitra SIPLah Kemendikdasmen (Blibli, Eureka, Gramedia, Intan Pariwara, Masmedia, Telkom, Temprina, Toko Ladang); PDF gabungan juga bisa.</span>
         <input type="file" accept="application/pdf" multiple class="sr-only" :disabled="membaca" @change="pilih" />
       </label>
       <p v-if="galat" class="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{{ galat }}</p>
