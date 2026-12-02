@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Surat pengantar usulan Kenaikan Gaji Berkala (KGB) dari Kepala Sekolah ke Dinas Pendidikan, beserta lampiran
 // "Daftar Nama Guru Kenaikan Gaji Berkala" (format sheet KGB Jurnal Dana BOS). F4, Times New Roman.
 import { computed } from 'vue'
@@ -29,7 +30,7 @@ const rp = (n) => (n ? rupiah(n, { tanpaRp: true }) : '-')
             <tr><td class="l">Perihal</td><td class="t">:</td><td class="tebal">Usulan Kenaikan Gaji Berkala</td></tr>
           </table>
         </td>
-        <td class="kanan-atas">Makassar, {{ tanggalPanjang(props.u.tanggal) }}</td>
+        <td class="kanan-atas">{{ kotaTtd }}, {{ tanggalPanjang(props.u.tanggal) }}</td>
       </tr>
     </table>
     <div class="tujuan">

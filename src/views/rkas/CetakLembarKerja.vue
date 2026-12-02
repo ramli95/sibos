@@ -3,7 +3,7 @@
 // jenis: 'unit' (rincian per rekening + rencana per tahap/triwulan/bulan) | 'program' (program & kegiatan) | 'rekening' (rincian per rekening & uraian)
 import { ref, computed, onMounted } from 'vue'
 import { modePratinjau } from '@/services/supabase'
-import { muatProfilSekolah } from '@/services/cetak'
+import { muatProfilSekolah, kotaTtd } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import { NAMA_REKENING } from '@/services/rkas'
@@ -44,6 +44,10 @@ const jumlahModal = computed(() => total.value - jumlahBarang.value)
 const mendatar = computed(() => props.jenis === 'program' || (props.jenis === 'unit' && props.periode === 'bulan'))
 const judulJendela = computed(() => props.jenis === 'unit' ? `Lembar Kertas Kerja Unit Kerja per ${judulPeriode.value}` : props.jenis === 'program' ? 'Lembar Kertas Kerja · Program dan Kegiatan' : 'Lembar Kertas Kerja · Rincian per Rekening')
 const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - ${judulJendela.value}`.replace(/\s+/g, ' '))
+// Nama sekolah dalam Title Case: "UPT SPF SMP NEGERI 19 MAKASSAR" → "UPT SPF SMP Negeri 19 Makassar" (singkatan tetap kapital)
+const SINGKATAN = new Set(['UPT', 'SPF', 'SMP', 'SD', 'SMA', 'SMK', 'MTS', 'MI', 'MA', 'SLB', 'TK', 'PAUD', 'UPTD', 'SDN', 'SMPN', 'SMAN', 'SMKN'])
+const titleCase = (t = '') => t.toLowerCase().replace(/\S+/g, (w) => (SINGKATAN.has(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+const namaSekolah = computed(() => titleCase(profil.value?.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR'))
 const nip = (x = '') => String(x).replace(/\s/g, '')
 </script>
 
@@ -57,12 +61,12 @@ const nip = (x = '') => String(x).replace(/\s/g, '')
         <tr><td class="identitas">
           <table>
             <tr><td>Urusan Pemerintahan</td><td>: 1.01 - PENDIDIKAN</td></tr>
-            <tr><td>Organisasi</td><td>: {{ profil.npsn || '40307324' }} - {{ profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR' }}</td></tr>
+            <tr><td>Organisasi</td><td>: {{ profil.npsn || '40307324' }} - {{ namaSekolah }}</td></tr>
             <template v-if="jenis === 'rekening'">
               <tr><td>Program</td><td>: <span class="geser">-</span></td></tr>
               <tr><td>Sub Program</td><td>:</td></tr>
               <tr><td>Kegiatan</td><td>: <span class="geser">-</span></td></tr>
-              <tr><td>Lokasi Kegiatan</td><td>: {{ profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR' }}</td></tr>
+              <tr><td>Lokasi Kegiatan</td><td>: {{ namaSekolah }}</td></tr>
               <tr><td>Jumlah Tahun n-1</td><td>: Rp. 0,00</td></tr>
               <tr><td>Jumlah Tahun n</td><td>: Rp.</td></tr>
               <tr><td>Jumlah Tahun n+1</td><td>: Rp. 0,00</td></tr>
@@ -118,7 +122,7 @@ const nip = (x = '') => String(x).replace(/\s/g, '')
             <td>{{ b.rekening }}</td>
             <td>{{ b.kode[0] }}.</td><td>{{ b.kode[1] ? b.kode[1] + '.' : '' }}</td><td>{{ b.kode[2] ? b.kode[2] + '.' : '' }}</td>
             <td>{{ b.nama }}</td>
-            <td>{{ b.tingkat === 3 ? (profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR') : '' }}</td><td />
+            <td>{{ b.tingkat === 3 ? (namaSekolah) : '' }}</td><td />
             <td class="kanan">{{ n(b.barang) }}</td><td class="kanan">{{ n(b.modal) }}</td><td class="kanan">{{ n(b.barang + b.modal) }}</td><td />
           </tr>
           <tr class="tebal"><td colspan="7" class="tengah">Jumlah</td><td class="kanan">{{ n(jumlahBarang) }}</td><td class="kanan">{{ n(jumlahModal) }}</td><td class="kanan">{{ n(total) }}</td><td /></tr>
@@ -161,7 +165,7 @@ const nip = (x = '') => String(x).replace(/\s/g, '')
 
       <!-- Tanda tangan: Mengetahui, Kepala Sekolah -->
       <div class="ttd">
-        <p>Kec. {{ profil.kecamatan || 'Manggala' }}, {{ tanggalPanjang(tglDok) }}</p>
+        <p>{{ kotaTtd }}, {{ tanggalPanjang(tglDok) }}</p>
         <p>Mengetahui,</p>
         <p>Kepala Sekolah</p>
         <p class="nama">{{ namaKepsek }}</p>
@@ -180,7 +184,7 @@ const nip = (x = '') => String(x).replace(/\s/g, '')
           <tr v-for="i in 2" :key="i"><td class="tengah">{{ i }}.</td><td /><td /><td class="tengah">{{ i }}.</td><td /><td /></tr>
         </table>
       </template>
-      <p class="kaki">Kertas Kerja - NPSN : {{ profil.npsn || '40307324' }}, Nama Sekolah : {{ profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR' }}</p>
+      <p class="kaki">Kertas Kerja - NPSN : {{ profil.npsn || '40307324' }}, Nama Sekolah : {{ namaSekolah }}</p>
     </div>
   </JendelaCetak>
 </template>

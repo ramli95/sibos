@@ -217,7 +217,7 @@ const namaBerkas = computed(() => `RKAS ${rkas.tahun} ${v.value?.nama || ''} - $
           </tr>
         </tbody>
       </table>
-      <BlokTandaTangan v-if="pakaiTtd" v-bind="ttd" :tanggal="tglDok" tempat="Kec. Manggala" />
+      <BlokTandaTangan v-if="pakaiTtd" v-bind="ttd" :tanggal="tglDok" />
     </div>
   </JendelaCetak>
 </template>

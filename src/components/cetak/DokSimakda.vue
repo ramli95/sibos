@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Dokumen laporan format SIMAKDA (Pemkot Makassar), periode bebas. Susunan kolom, judul, identitas,
 // baris jumlah, dan tanda tangan mengikuti cetakan SIMAKDA; huruf Times New Roman, kertas F4.
 import { computed } from 'vue'
@@ -250,7 +251,7 @@ const tglPanjang = (s) => tanggalPanjang(s).replace(/^(\d) /, '0$1 ')
     <!-- ============ Tanda tangan ============ -->
     <table v-if="props.jenis === 'lrpb' || props.jenis === 'sptjm'" class="ttd">
       <tr><td></td><td>
-        <div>Makassar, {{ tglPanjang(props.tanggal) }}</div>
+        <div>{{ kotaTtd }}, {{ tglPanjang(props.tanggal) }}</div>
         <div>KEPALA {{ props.jenis === 'lrpb' ? 'SEKOLAH ' : '' }}{{ sekolah }}</div>
         <div class="ruang" />
         <div class="nama">{{ namaTtd(props.kepsek) }}</div>
@@ -267,7 +268,7 @@ const tglPanjang = (s) => tanggalPanjang(s).replace(/^(\d) /, '0$1 ')
           <div v-if="props.kepsek?.nip && props.jenis !== 'bmd'">NIP: {{ props.kepsek.nip }}</div>
         </td>
         <td>
-          <div>Makassar, {{ tglPanjang(props.tanggal) }}</div>
+          <div>{{ kotaTtd }}, {{ tglPanjang(props.tanggal) }}</div>
           <div>BENDAHARA DANA BOS</div>
           <div class="ruang" />
           <div class="nama">{{ namaTtd(props.bendahara) }}</div>

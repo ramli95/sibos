@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 import { computed } from 'vue'
 // Blok tanda tangan: kiri (Kepala Sekolah), tengah opsional (mis. Komite), kanan (tempat, tanggal, Bendahara).
 import { formatNip } from '@/utils/validasi'
@@ -6,7 +7,7 @@ import { tanggalPanjang } from '@/utils/format'
 const props = defineProps({
   kiri: Object, kanan: Object, tengah: Object, // { label, pejabat }
   tanggal: { type: [String, Date], default: () => new Date() },
-  tempat: { type: String, default: 'Makassar' },
+  tempat: { type: String, default: '' }, // kosong = Kabupaten/Kota sekolah
   gambar: Boolean,
 })
 const kolom = computed(() => (props.tengah ? [props.kiri, props.tengah, props.kanan] : [props.kiri, props.kanan]))
@@ -19,7 +20,7 @@ const nama = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '………�
        walaupun jabatan di satu kolom lebih panjang (mis. dua baris). Nama selalu satu baris (lihat pasNamaTtd). -->
   <table class="ttd">
     <tr>
-      <td v-for="(s, i) in kolom" :key="i" :style="{ width: lebar }"><span v-if="s" :class="s !== kanan && 'tak-terlihat'">{{ tempat }}, {{ tanggalPanjang(tanggal) }}</span></td>
+      <td v-for="(s, i) in kolom" :key="i" :style="{ width: lebar }"><span v-if="s" :class="s !== kanan && 'tak-terlihat'">{{ tempat || kotaTtd }}, {{ tanggalPanjang(tanggal) }}</span></td>
     </tr>
     <tr>
       <td v-for="(s, i) in kolom" :key="i" class="jabatan-ttd"><template v-if="s">{{ s.label }}</template></td>

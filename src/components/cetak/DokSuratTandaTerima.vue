@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Surat Tanda Terima — bukti penyerahan dokumen (mis. berkas perubahan RKAS ke Dinas). Isian penerima boleh
 // dikosongkan agar ditulis tangan oleh penerima saat menerima.
 import { computed } from 'vue'
@@ -26,7 +27,7 @@ const isi = (v) => v || ''
         <td class="k">{{ l }}</td><td>: <span :class="!isi(v) && 'kosong'">{{ isi(v) }}</span></td></tr>
     </table>
     <table class="ttd"><tr><td />
-      <td>Makassar, {{ props.tt.tanggal_terima ? tanggalPanjang(props.tt.tanggal_terima) : '……………………………' }}<br />Yang menerima,
+      <td>{{ kotaTtd }}, {{ props.tt.tanggal_terima ? tanggalPanjang(props.tt.tanggal_terima) : '……………………………' }}<br />Yang menerima,
         <div class="ruang" />
         <div :class="p.nama ? 'tebal u' : 'titik'">{{ p.nama || '' }}</div>
       </td></tr></table>

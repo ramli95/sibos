@@ -7,6 +7,7 @@ export const MENU = [
     judul: 'RKAS', ikon: 'ClipboardList', nada: 'biru', fase: 2,
     anak: [
       { judul: 'Ringkasan', ikon: 'ChartPie', ke: '/rkas/ringkasan', fase: 2 },
+      { judul: 'Rapor & PBD', ikon: 'Gauge', ke: '/rkas/rapor', fase: 2 },
       { judul: 'Kertas Kerja', ikon: 'ListTree', ke: '/rkas/kertas-kerja', fase: 2 },
       { judul: 'Lembar Kerja', ikon: 'Building2', ke: '/rkas/lembar-kerja', fase: 2 },
       { judul: 'Per Bulan', ikon: 'CalendarDays', ke: '/rkas/per-bulan', fase: 2 },
@@ -14,7 +15,6 @@ export const MENU = [
       { judul: 'Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
       { judul: 'Grafik', ikon: 'ChartColumn', ke: '/rkas/grafik', fase: 2 },
       { judul: 'Versi Anggaran', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
-      { judul: 'Rapor & PBD', ikon: 'Gauge', ke: '/rkas/rapor', fase: 2 },
     ],
   },
   {
@@ -136,6 +136,7 @@ export const TAB_PENGATURAN = [
 // Tab halaman RKAS (rute /rkas/:tab)
 export const TAB_RKAS = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'ChartPie', warna: '' },
+  { kunci: 'rapor', judul: 'Rapor & PBD', ikon: 'Gauge', warna: '' },
   { kunci: 'kertas-kerja', judul: 'Kertas Kerja', ikon: 'ListTree', warna: '' },
   { kunci: 'lembar-kerja', judul: 'Lembar Kerja', ikon: 'Building2', warna: '' },
   { kunci: 'per-bulan', judul: 'Per Bulan', ikon: 'CalendarDays', warna: '' },
@@ -143,7 +144,6 @@ export const TAB_RKAS = [
   { kunci: 'pergeseran', judul: 'Perubahan', ikon: 'ArrowRightLeft', warna: '' },
   { kunci: 'grafik', judul: 'Grafik', ikon: 'ChartColumn', warna: '' },
   { kunci: 'versi', judul: 'Versi Anggaran', ikon: 'GitCompareArrows', warna: '' },
-  { kunci: 'rapor', judul: 'Rapor & PBD', ikon: 'Gauge', warna: '' },
 ]
 
 // Tab halaman Belanja (rute /belanja/:tab)

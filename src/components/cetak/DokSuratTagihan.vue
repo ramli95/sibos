@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Surat Pemberitahuan Tagihan Iuran (Kas Lain & Iuran) — satu surat per orang, F4 tegak, Times New Roman.
 // Memuat rincian tagihan yang belum lunas dari beberapa pos sekaligus, cara pembayaran, dan tanda tangan pengelola.
 import KopSurat from './KopSurat.vue'
@@ -18,7 +19,7 @@ const nm = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '…………�
   <div class="st">
     <KopSurat :profil="props.profil" />
     <table class="kepala">
-      <tr><td class="k">Nomor</td><td class="t">:</td><td>{{ props.s.nomor || '……………………' }}</td><td class="tg">Makassar, {{ tanggalPanjang(props.s.tanggal) }}</td></tr>
+      <tr><td class="k">Nomor</td><td class="t">:</td><td>{{ props.s.nomor || '……………………' }}</td><td class="tg">{{ kotaTtd }}, {{ tanggalPanjang(props.s.tanggal) }}</td></tr>
       <tr><td class="k">Lampiran</td><td class="t">:</td><td>-</td><td /></tr>
       <tr><td class="k">Perihal</td><td class="t">:</td><td><b>Pemberitahuan Tagihan Iuran</b></td><td /></tr>
     </table>

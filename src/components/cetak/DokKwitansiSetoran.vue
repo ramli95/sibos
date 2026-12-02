@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Kwitansi Setoran Kas Lain & Iuran. Dua rangkap dalam satu lembar F4 tegak: lembar penyetor dan arsip
 // pengelola, dipisah garis potong. Bisa memuat beberapa tagihan sekaligus (rincian). Bila lunas: cap LUNAS
 // merah lembut di tengah kwitansi. Times New Roman, ruang tanda tangan & stempel.
@@ -55,7 +56,7 @@ const unit = () => props.profil.nama_arkas || props.profil.nama || 'UPT SPF SMP 
               <div class="nm nama-ttd">{{ props.k.dari }}</div>
             </td>
             <td>
-              <div>Makassar, {{ tanggalPanjang(props.k.tanggal) }}</div>
+              <div>{{ kotaTtd }}, {{ tanggalPanjang(props.k.tanggal) }}</div>
               <div>{{ props.labelPenerima }}</div>
               <div class="ruang" />
               <div class="nm nama-ttd">{{ nama(props.penerima) }}</div>

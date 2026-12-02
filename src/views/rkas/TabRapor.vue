@@ -15,6 +15,7 @@ import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 import InputAngka from '@/components/InputAngka.vue'
 import CetakTabelRkas from './CetakTabelRkas.vue'
+import { konfirmasi } from '@/utils/konfirmasi'
 
 const rkas = useRkas()
 const auth = useAuth()
@@ -79,7 +80,31 @@ const kegiatanArkas = (t = '') => t.split('\n').map((x) => x.replace(/^[-•]\s*
 const bukaRek = ref(new Set())
 function alihRek(no) { const s = new Set(bukaRek.value); s.has(no) ? s.delete(no) : s.add(no); bukaRek.value = s }
 const sumberRek = ref('prioritas')
-const rekomendasi = computed(() => rapor.value?.[sumberRek.value] || [])
+// Filter capaian rekomendasi (Baik, Sedang, Kurang, … sesuai label di Rapor Pendidikan)
+const labelCapaian = (c = '') => c.split(' (')[0].trim() || 'Lainnya'
+const saringCapaian = ref('')
+const pilihanCapaian = computed(() => {
+  const m = new Map()
+  ;(rapor.value?.[sumberRek.value] || []).forEach((r) => { const l = labelCapaian(r.capaian); m.set(l, (m.get(l) || 0) + 1) })
+  const urut = ['Kurang', 'Sedang', 'Cukup', 'Baik']
+  return [...m.entries()].sort((a, b) => (urut.indexOf(a[0]) + 1 || 9) - (urut.indexOf(b[0]) + 1 || 9))
+})
+const rekomendasi = computed(() => (rapor.value?.[sumberRek.value] || []).filter((r) => !saringCapaian.value || labelCapaian(r.capaian) === saringCapaian.value))
+
+// Pilihan identifikasi (indikator) & akar masalah (sub-indikator) untuk formulir RKJP
+const pilihanIdentifikasi = computed(() => {
+  const ind = (rapor.value?.indikator || []).filter((x) => x.kode.split('.').length === 2 && !x.kode.endsWith('.skor'))
+  const perlu = (x) => ['sedang', 'kurang'].includes(tingkatCapaian(x.capaian)) || arahPerubahan(x.perubahan) === 'turun'
+  return [...ind.filter(perlu), ...ind.filter((x) => !perlu(x))].map((x) => ({ nilai: `${x.kode} ${x.nama}`, label: `${x.kode} ${x.nama} — ${labelCapaian(x.capaian)}${perlu(x) ? ' ⚠' : ''}`, kode: x.kode }))
+})
+const pilihanAkar = computed(() => {
+  const kode = (formRkjp.value?.identifikasi || '').split(' ')[0]
+  const sub = (rapor.value?.indikator || []).filter((x) => kode && x.kode.startsWith(kode + '.') && !x.kode.endsWith('.skor'))
+  const dariRek = [...(rapor.value?.prioritas || []), ...(rapor.value?.keseluruhan || [])].filter((r) => r.identifikasi.startsWith(kode + ' ')).map((r) => r.akar2)
+  const nilai = [...new Set([...sub.map((x) => `${x.kode} ${x.nama}`), ...dariRek].filter(Boolean))]
+  return nilai.map((v) => { const x = sub.find((s) => v.startsWith(s.kode + ' ')); return { nilai: v, label: x?.capaian ? `${v} — ${labelCapaian(x.capaian)}` : v } })
+})
+const tambahKini = (daftar, v) => (v && !daftar.some((x) => x.nilai === v) ? [{ nilai: v, label: v }, ...daftar] : daftar)
 
 /* ---------- RKJP & Lembar Kerja ARKAS ---------- */
 const idBaru = () => Math.random().toString(36).slice(2, 10)
@@ -109,7 +134,7 @@ async function simpanRkjp() {
   if (await simpanLembar(daf, rapor.value.arkas || [], `RKJP ${rapor.value.tahun}: ${i >= 0 ? 'mengubah' : 'menambah'} "${f.benahi.slice(0, 60)}"`)) formRkjp.value = null
 }
 async function hapusRkjp(b) {
-  if (!confirm('Hapus baris RKJP ini?')) return
+  if (!(await konfirmasi(`Hapus baris RKJP "${b.benahi.slice(0, 60)}"?`))) return
   await simpanLembar(rapor.value.rkjp.filter((x) => x.id !== b.id), (rapor.value.arkas || []).filter((x) => x.id_rkjp !== b.id), `RKJP ${rapor.value.tahun}: menghapus "${b.benahi.slice(0, 60)}"`)
 }
 
@@ -145,7 +170,7 @@ async function simpanArkas() {
   if (await simpanLembar(rapor.value.rkjp || [], daf, `Lembar Kerja ARKAS ${rapor.value.tahun}: ${i >= 0 ? 'mengubah' : 'menambah'} "${f.uraian.slice(0, 60)}"`)) formArkas.value = null
 }
 async function hapusArkas(b) {
-  if (!confirm('Hapus baris Lembar Kerja ARKAS ini?')) return
+  if (!(await konfirmasi(`Hapus baris Lembar Kerja ARKAS "${b.uraian.slice(0, 60)}"?`))) return
   await simpanLembar(rapor.value.rkjp || [], rapor.value.arkas.filter((x) => x.id !== b.id), `Lembar Kerja ARKAS ${rapor.value.tahun}: menghapus "${b.uraian.slice(0, 60)}"`)
 }
 const alihBulan = (i) => { const s = new Set(formArkas.value.bulan); s.has(i) ? s.delete(i) : s.add(i); formArkas.value.bulan = [...s].sort((a, b) => a - b) }
@@ -268,7 +293,13 @@ async function excel() {
             <button v-for="[k, j] in [['prioritas', `Prioritas (${rapor.prioritas.length})`], ['keseluruhan', `Keseluruhan (${rapor.keseluruhan.length})`]]" :key="k" @click="sumberRek = k"
                     :class="['rounded-lg px-3 py-1.5 text-xs font-semibold', sumberRek === k ? 'bg-white text-violet-700 shadow-kartu dark:bg-slate-700 dark:text-violet-200' : 'text-slate-500']">{{ j }}</button>
           </div>
-          <p class="text-xs text-slate-500">Pilih akar masalah yang akan dibenahi, lalu tambahkan ke RKJP.</p>
+          <div class="flex flex-wrap gap-1" role="group" aria-label="Saring capaian">
+            <button :class="['rounded-lg border px-2.5 py-1 text-xs font-semibold', !saringCapaian ? 'border-violet-300 bg-violet-50 text-violet-800 dark:bg-violet-400/15 dark:text-violet-100' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']" @click="saringCapaian = ''">Semua</button>
+            <button v-for="[l, n] in pilihanCapaian" :key="l" @click="saringCapaian = saringCapaian === l ? '' : l"
+                    :class="['flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold', saringCapaian === l ? 'border-violet-300 bg-violet-50 text-violet-800 dark:bg-violet-400/15 dark:text-violet-100' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']">
+              <span :class="['h-2 w-2 rounded-full', WARNA[tingkatCapaian(l)].lencana.split(' ')[0]]" /> {{ l }} ({{ n }})</button>
+          </div>
+          <p class="w-full text-xs text-slate-500">Pilih akar masalah yang akan dibenahi, lalu tambahkan ke RKJP.</p>
         </div>
         <div class="space-y-3">
           <article v-for="r in rekomendasi" :key="r.no" class="kartu overflow-hidden">
@@ -364,8 +395,10 @@ async function excel() {
     <!-- Form RKJP -->
     <Laci v-if="formRkjp" judul="Baris RKJP" subjudul="Rencana Kerja Jangka Pendek" ikon="ClipboardList" @tutup="formRkjp = null">
       <div class="space-y-3 p-5">
-        <label class="block"><span class="label">Identifikasi (indikator prioritas)</span><input v-model="formRkjp.identifikasi" class="masukan" placeholder="mis. A.3 Karakter" /></label>
-        <label class="block"><span class="label">Akar masalah</span><input v-model="formRkjp.akar" class="masukan" placeholder="mis. A.3.12 Kemandirian" /></label>
+        <label class="block"><span class="label">Identifikasi (indikator prioritas)</span>
+          <select v-model="formRkjp.identifikasi" class="masukan" @change="formRkjp.akar = ''"><option value="">— pilih indikator —</option><option v-for="x in tambahKini(pilihanIdentifikasi, formRkjp.identifikasi)" :key="x.nilai" :value="x.nilai">{{ x.label }}</option></select></label>
+        <label class="block"><span class="label">Akar masalah</span>
+          <select v-model="formRkjp.akar" class="masukan" :disabled="!formRkjp.identifikasi"><option value="">— pilih akar masalah —</option><option v-for="x in tambahKini(pilihanAkar, formRkjp.akar)" :key="x.nilai" :value="x.nilai">{{ x.label }}</option></select></label>
         <label class="block"><span class="label">Kegiatan benahi</span><textarea v-model="formRkjp.benahi" rows="4" class="masukan" /></label>
         <label class="block"><span class="label">Penjelasan implementasi kegiatan</span><textarea v-model="formRkjp.implementasi" rows="3" class="masukan" placeholder="Rincian kegiatan yang lebih spesifik, mis. diskusi mingguan guru…" /></label>
         <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="formRkjp.biaya" type="checkbox" class="h-4 w-4" /> Kegiatan membutuhkan biaya</label>

@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 // Pengaturan cetak & data bersama untuk dokumen (profil sekolah, kop, pejabat).
 import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
 import { db, modePratinjau } from './supabase'
@@ -27,10 +28,16 @@ export async function simpanCetak(data) {
   await catatAktivitas('ubah', 'Memperbarui pengaturan cetak', { koleksi: 'sekolah', id: 'cetak' })
 }
 
+// Tempat tanda tangan di semua surat = Kabupaten/Kota sekolah (Pengaturan → Profil Sekolah), tanpa awalan "Kota"/"Kabupaten"
+export const namaKota = (k = '') => String(k || 'Makassar').replace(/^(Kota|Kabupaten|Kab\.)\s+/i, '').trim() || 'Makassar'
+export const kotaTtd = ref(namaKota(SEKOLAH_AWAL.kota))
+
 export async function muatProfilSekolah() {
   if (modePratinjau) return { ...SEKOLAH_AWAL }
   const s = await getDoc(doc(db, 'sekolah', 'profil'))
-  return s.exists() ? { ...SEKOLAH_AWAL, ...s.data() } : { ...SEKOLAH_AWAL }
+  const hasil = s.exists() ? { ...SEKOLAH_AWAL, ...s.data() } : { ...SEKOLAH_AWAL }
+  kotaTtd.value = namaKota(hasil.kota)
+  return hasil
 }
 
 /** CSS @page untuk F4 sesuai pengaturan; dipasang di <head> saat halaman cetak dibuka */

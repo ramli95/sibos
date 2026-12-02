@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Surat Pesanan Barang (Pengurus Barang / Tata Usaha) — F4 tegak, Times New Roman.
 import { computed } from 'vue'
 import KopSurat from './KopSurat.vue'
@@ -29,7 +30,7 @@ const nm = (x) => (x ? x.nama + (x.gelar ? ', ' + x.gelar : '') : '…………�
     <p class="rata">Mohon barang tersebut dapat dikirim/diserahkan kepada kami. Atas kerja samanya diucapkan terima kasih.</p>
     <table class="ttd"><tr>
       <td>Mengetahui,<br />Kepala Sekolah,<div class="ruang" /><b class="u">{{ nm(props.kepsek) }}</b><br />NIP. {{ props.kepsek?.nip ? formatNip(props.kepsek.nip) : '……………………' }}</td>
-      <td>Makassar, {{ tanggalPanjang(props.p.tanggal) }}<br />Pengurus Barang,<div class="ruang" /><b class="u">{{ nm(props.pengurus) }}</b><br />NIP. {{ props.pengurus?.nip ? formatNip(props.pengurus.nip) : '……………………' }}</td>
+      <td>{{ kotaTtd }}, {{ tanggalPanjang(props.p.tanggal) }}<br />Pengurus Barang,<div class="ruang" /><b class="u">{{ nm(props.pengurus) }}</b><br />NIP. {{ props.pengurus?.nip ? formatNip(props.pengurus.nip) : '……………………' }}</td>
     </tr></table>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup>
+import { kotaTtd } from '@/services/cetak'
 // Buku Pembantu Pajak format ARKAS (BKU - PAJAK): kolom PPN, PPh 21, PPh 23, PPh 4, SSPD, Pengeluaran/Kredit, Saldo.
 // Baris "Terima <jenis> <nama kegiatan>" dan "Setor <jenis> …"; transaksi SIPLah diberi keterangan (Transaksi SIPLah).
 import { computed } from 'vue'
@@ -76,7 +77,7 @@ const nm = (p) => (p ? [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.ge
       </tbody>
     </table>
     <table class="ttd">
-      <tr><td>Menyetujui,<br />Kepala Sekolah</td><td>Kec. {{ profil.kecamatan || 'Manggala' }}, {{ tanggalPanjang(sampai) }}<br />Bendahara</td></tr>
+      <tr><td>Menyetujui,<br />Kepala Sekolah</td><td>{{ kotaTtd }}, {{ tanggalPanjang(sampai) }}<br />Bendahara</td></tr>
       <tr class="ruang"><td /><td /></tr>
       <tr><td>{{ nm(ks) || '……………………' }}</td><td>{{ nm(bendahara) || '……………………' }}</td></tr>
       <tr><td>{{ ks?.nip ? 'NIP. ' + ks.nip : '' }}</td><td>{{ bendahara?.nip ? 'NIP. ' + bendahara.nip : '' }}</td></tr>
