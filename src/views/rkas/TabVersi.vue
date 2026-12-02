@@ -10,6 +10,7 @@ import { modePratinjau } from '@/services/supabase'
 import { JENIS_VERSI, simpanVersi, jadikanBerlaku, hapusVersi, muatUraian } from '@/services/rkas'
 import { uraiKertasKerjaTahap, uraiKertasKerjaBulan, pasangBulanan, uraianDariBulanan, NAMA_BULAN_KECIL } from '@/utils/arkas'
 import { bangunPohon } from '@/utils/rkasPohon'
+import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import CetakTabelRkas from './CetakTabelRkas.vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
@@ -54,14 +55,17 @@ const banding = computed(() => {
   if (!dataBanding.value) return null
   const t = MODE_BANDING.find((m) => m.k === modeBanding.value).t
   const A = simpulTingkat(dataBanding.value.a, t), B = simpulTingkat(dataBanding.value.b, t)
-  return [...new Set([...A.keys(), ...B.keys()])].sort((x, y) => x.localeCompare(y, 'id', { numeric: true })).map((kode) => {
+  // SNP: kedelapan standar selalu tampil walau anggarannya nol di kedua versi
+  const kunci = new Set([...(t === 1 ? ['01', '02', '03', '04', '05', '06', '07', '08'] : []), ...A.keys(), ...B.keys()])
+  return [...kunci].sort((x, y) => x.localeCompare(y, 'id', { numeric: true })).map((kode) => {
     const x = A.get(kode), y = B.get(kode)
-    return { kode, nama: (y || x).nama, lama: x?.jumlah || 0, baru: y?.jumlah || 0, nLama: x?.jumlahUraian || 0, nBaru: y?.jumlahUraian || 0 }
+    return { kode, nama: (y || x)?.nama || NAMA_KODE_ARKAS[kode] || `SNP ${kode}`, lama: x?.jumlah || 0, baru: y?.jumlah || 0, nLama: x?.jumlahUraian || 0, nBaru: y?.jumlahUraian || 0 }
   }).map((x) => ({ ...x, selisih: x.baru - x.lama }))
 })
 const bandingBeda = computed(() => (banding.value || []).filter((x) => x.selisih !== 0 || x.nLama !== x.nBaru))
 const hanyaBeda = ref(true)
-const barisBanding = computed(() => (hanyaBeda.value ? bandingBeda.value : banding.value || []))
+// 'Hanya yang berbeda' berlaku untuk kegiatan; SNP & komponen selalu ditampilkan lengkap (termasuk yang nol)
+const barisBanding = computed(() => (hanyaBeda.value && modeBanding.value === 'kegiatan' ? bandingBeda.value : banding.value || []))
 const cetakBanding = ref(false)
 const isiCetakBanding = computed(() => {
   const b = barisBanding.value
@@ -73,7 +77,7 @@ const isiCetakBanding = computed(() => {
       { judul: namaVersi(idA.value), kanan: true, lebar: '3.2cm' }, { judul: namaVersi(idB.value), kanan: true, lebar: '3.2cm' }, { judul: 'Selisih', kanan: true, lebar: '3cm' }],
     baris: b.map((x, i) => ({ sel: [i + 1 + '.', x.kode, x.nama, x.lama, x.baru, (x.selisih > 0 ? '+' : x.selisih < 0 ? '-' : '') + rupiah(Math.abs(x.selisih), { tanpaRp: true })] })),
     jumlah: ['', '', 'Jumlah', jml('lama'), jml('baru'), (jml('selisih') > 0 ? '+' : jml('selisih') < 0 ? '-' : '') + rupiah(Math.abs(jml('selisih')), { tanpaRp: true })],
-    catatan: hanyaBeda.value ? `Hanya ${namaMode.value.toLowerCase()} yang berbeda anggarannya.` : '',
+    catatan: hanyaBeda.value && modeBanding.value === 'kegiatan' ? `Hanya ${namaMode.value.toLowerCase()} yang berbeda anggarannya.` : '',
   }
 })
 
@@ -385,7 +389,7 @@ const adaBulanDiPratinjau = computed(() => uraianAkhir.value.some((u) => u.bulan
             <button v-for="m in MODE_BANDING" :key="m.k" type="button" :aria-pressed="modeBanding === m.k" @click="modeBanding = m.k"
                     :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition', modeBanding === m.k ? 'bg-white text-biru shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-blue-300 dark:ring-slate-600/60' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200']"><Ikon :nama="m.ikon" :ukuran="14" /> {{ m.j }}</button>
           </div>
-          <label class="flex items-center gap-2 text-sm"><input v-model="hanyaBeda" type="checkbox" class="h-4 w-4 rounded" /> Hanya yang berbeda</label>
+          <label v-if="modeBanding === 'kegiatan'" class="flex items-center gap-2 text-sm"><input v-model="hanyaBeda" type="checkbox" class="h-4 w-4 rounded" /> Hanya yang berbeda</label>
           <span class="ml-auto text-xs text-slate-500">{{ bandingBeda.length }} {{ namaMode.toLowerCase() }} berbeda</span>
         </div>
         <p v-if="!barisBanding.length" class="text-sm text-slate-500">Tidak ada perbedaan anggaran per {{ namaMode.toLowerCase() }}.</p>

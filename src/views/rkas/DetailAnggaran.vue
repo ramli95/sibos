@@ -37,8 +37,20 @@ if (!bulan.value.length) {
 props.dibelanjakan.forEach((rp, i) => { if (rp && !bulan.value.some((b) => b.i === i)) bulan.value.push({ i, vol: 0 }) })
 bulan.value.sort((a, b) => a.i - b.i)
 
+// Pengisian bertahap: kegiatan → rekening → uraian → harga → bulan
+const okKeg = computed(() => /^\d{2}\.\d{2}\.\d{2}$/.test(f.kode_kegiatan))
+const okRek = computed(() => okKeg.value && /^5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}$/.test(f.kode_rekening))
+const okUraian = computed(() => okRek.value && !!f.uraian.trim())
+const okHarga = computed(() => okUraian.value && Number(f.harga) > 0)
+// Bulan baru hanya bisa ditambah bila bulan yang ada sudah berisi jumlah & satuan
+const bulanLengkap = computed(() => bulan.value.every((b) => Number(b.vol) > 0) && (!bulan.value.length || !!f.satuan.trim()))
+const bolehTambahBulan = computed(() => okHarga.value && bulanLengkap.value)
+const petunjukBulan = computed(() => !okKeg.value ? 'Pilih kegiatan dulu.' : !okRek.value ? 'Pilih rekening belanja dulu.' : !okUraian.value ? 'Isi uraian dulu.'
+  : !okHarga.value ? 'Isi harga satuan dulu.' : !bulanLengkap.value ? 'Lengkapi jumlah & satuan bulan sebelumnya dulu.' : '')
+const langkah = computed(() => (!okKeg.value ? 1 : !okRek.value ? 2 : !okUraian.value ? 3 : !okHarga.value ? 4 : 5))
+
 const sisaBulan = computed(() => NAMA_BULAN.map((n, i) => i).filter((i) => !bulan.value.some((b) => b.i === i)))
-function tambahBulan() { if (sisaBulan.value.length) bulan.value.push({ i: sisaBulan.value[0], vol: 1 }); bulan.value.sort((a, b) => a.i - b.i) }
+function tambahBulan() { if (!bolehTambahBulan.value) return; if (sisaBulan.value.length) bulan.value.push({ i: sisaBulan.value[0], vol: 1 }); bulan.value.sort((a, b) => a.i - b.i) }
 function buangBulan(k) { bulan.value.splice(k, 1) }
 const rpBulan = (b) => Math.round((Number(b.vol) || 0) * (Number(f.harga) || 0))
 const total = computed(() => bulan.value.reduce((s, b) => s + rpBulan(b), 0))
@@ -117,7 +129,7 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
         <fieldset :disabled="!props.bolehUbah" class="min-w-0 space-y-4 p-5">
           <!-- Kegiatan -->
           <div class="relative">
-            <label class="label" for="da-keg">Kegiatan</label>
+            <label class="label flex items-center gap-1.5" for="da-keg"><span :class="['grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', okKeg ? 'bg-emerald-500 text-white' : 'bg-biru text-white']">{{ okKeg ? '✓' : 1 }}</span> Kegiatan</label>
             <div class="relative">
               <Ikon nama="Search" :ukuran="17" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input id="da-keg" :disabled="terkunci" :value="bukaKeg ? cariKeg : namaKeg" class="masukan pl-9" placeholder="Apa kegiatan yang ingin dianggarkan?" autocomplete="off"
@@ -130,10 +142,10 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
           </div>
           <!-- Rekening -->
           <div class="relative">
-            <label class="label" for="da-rek">Rekening Belanja</label>
+            <label class="label flex items-center gap-1.5" for="da-rek"><span :class="['grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', okRek ? 'bg-emerald-500 text-white' : langkah === 2 ? 'bg-biru text-white' : 'bg-slate-200 text-slate-500 dark:bg-slate-700']">{{ okRek ? '✓' : 2 }}</span> Rekening Belanja</label>
             <div class="relative">
               <Ikon nama="Search" :ukuran="17" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input id="da-rek" :disabled="terkunci" :value="bukaRek ? cariRek : namaRek" class="masukan pl-9" placeholder="Apa jenis rekening belanja untuk kegiatan tersebut?" autocomplete="off"
+              <input id="da-rek" :disabled="terkunci || !okKeg" :value="bukaRek ? cariRek : namaRek" class="masukan pl-9" placeholder="Apa jenis rekening belanja untuk kegiatan tersebut?" autocomplete="off"
                      @focus="bukaRek = true; cariRek = ''" @input="cariRek = $event.target.value" @blur="tutupNanti('rek')" />
             </div>
             <ul v-if="bukaRek && props.bolehUbah" class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
@@ -145,11 +157,11 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
 
           <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-400/25 dark:bg-amber-400/[0.06]">
             <div class="grid gap-3 sm:grid-cols-[1fr_14rem]">
-              <div><label class="label" for="da-ur">Uraian</label><input id="da-ur" v-model="f.uraian" :disabled="terkunci" class="masukan" placeholder="Apa detail barang atau jasanya? (mis. papan tulis, honor narasumber)" /></div>
-              <div><label class="label" for="da-hg">Harga Satuan yang Dianggarkan</label><InputAngka id="da-hg" v-model="f.harga" class="masukan angka" placeholder="Berapa perkiraan harganya?" /></div>
+              <div><label class="label flex items-center gap-1.5" for="da-ur"><span :class="['grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', okUraian ? 'bg-emerald-500 text-white' : langkah === 3 ? 'bg-biru text-white' : 'bg-slate-200 text-slate-500 dark:bg-slate-700']">{{ okUraian ? '✓' : 3 }}</span> Uraian</label><input id="da-ur" v-model="f.uraian" :disabled="terkunci || !okRek" class="masukan" placeholder="Apa detail barang atau jasanya? (mis. papan tulis, honor narasumber)" /></div>
+              <div><label class="label flex items-center gap-1.5" for="da-hg"><span :class="['grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', okHarga ? 'bg-emerald-500 text-white' : langkah === 4 ? 'bg-biru text-white' : 'bg-slate-200 text-slate-500 dark:bg-slate-700']">{{ okHarga ? '✓' : 4 }}</span> Harga Satuan yang Dianggarkan</label><InputAngka id="da-hg" v-model="f.harga" :disabled="!okUraian" class="masukan angka" placeholder="Berapa perkiraan harganya?" /></div>
             </div>
             <div class="mt-4 flex flex-wrap items-end justify-between gap-2 border-b border-amber-200 pb-2 dark:border-amber-400/25">
-              <p class="font-semibold">Dianggarkan untuk Bulan</p>
+              <p class="flex items-center gap-1.5 font-semibold"><span :class="['grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', langkah === 5 ? 'bg-biru text-white' : 'bg-slate-200 text-slate-500 dark:bg-slate-700']">5</span> Dianggarkan untuk Bulan</p>
               <p class="text-sm">Total Anggaran: <b class="angka">{{ rupiah(total) }}</b><span v-if="props.uraian && total !== props.uraian.jumlah" :class="['ml-1 text-xs', total > props.uraian.jumlah ? 'text-emerald-600' : 'text-rose-600']">({{ total > props.uraian.jumlah ? '+' : '' }}{{ rupiah(total - props.uraian.jumlah) }})</span></p>
             </div>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -174,8 +186,10 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
                   </div>
                 </template>
               </div>
-              <button v-if="props.bolehUbah && sisaBulan.length" type="button" class="flex min-h-[8rem] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-biru hover:text-biru dark:border-slate-600 dark:text-slate-300" @click="tambahBulan">
-                <Ikon nama="Plus" :ukuran="17" /> Tambah Bulan
+              <button v-if="props.bolehUbah && sisaBulan.length" type="button" :disabled="!bolehTambahBulan" :title="petunjukBulan"
+                      class="flex min-h-[8rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 enabled:hover:border-biru enabled:hover:text-biru disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-slate-300" @click="tambahBulan">
+                <span class="flex items-center gap-2"><Ikon :nama="bolehTambahBulan ? 'Plus' : 'Lock'" :ukuran="17" /> Tambah Bulan</span>
+                <span v-if="petunjukBulan" class="text-xs font-normal text-slate-500">{{ petunjukBulan }}</span>
               </button>
             </div>
           </div>
@@ -184,7 +198,7 @@ const kat = computed(() => (f.kode_rekening ? KATEGORI[kategoriRekening(f.kode_r
         </div>
 
         <footer class="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-[#161D2B]">
-          <ul v-if="props.bolehUbah && galat.length" class="w-full space-y-0.5 text-xs text-rose-600"><li v-for="g in galat" :key="g" class="flex gap-1"><Ikon nama="CircleAlert" :ukuran="13" class="mt-0.5" /> {{ g }}</li></ul>
+          <ul v-if="props.bolehUbah && galat.length" class="w-full space-y-0.5 text-xs text-rose-600"><li v-for="g in galat.slice(0, 1)" :key="g" class="flex gap-1"><Ikon nama="CircleAlert" :ukuran="13" class="mt-0.5" /> {{ g }}</li></ul>
           <button v-if="props.bolehUbah && props.uraian && !props.dibelanjakan.some((x) => x)" class="tombol-garis text-rose-600" @click="emit('hapus')"><Ikon nama="Trash2" :ukuran="16" /> Hapus uraian</button>
           <div class="ml-auto flex gap-2">
             <button class="tombol-garis" @click="emit('tutup')">{{ props.bolehUbah ? 'Batal' : 'Tutup' }}</button>

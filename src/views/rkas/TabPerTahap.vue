@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRkas } from '@/stores/rkas'
 import { useNotifikasi } from '@/stores/notifikasi'
+import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { bangunPohon, ringkasan } from '@/utils/rkasPohon'
 import { KATEGORI } from '@/utils/arkas'
 import { rupiah, rupiahRingkas, persen } from '@/utils/format'
@@ -16,13 +17,19 @@ const tahap = ref(new Date().getMonth() < 6 ? 1 : 2)
 const r = computed(() => ringkasan(rkas.uraian))
 const nilai = (x) => (tahap.value === 1 ? x.tahap1 : x.tahap2)
 const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) => nilai(u) > 0 }))
+const pohonPenuh = computed(() => bangunPohon(rkas.uraian, rkas.nama))
+const SNP_SEMUA = ['01', '02', '03', '04', '05', '06', '07', '08']
 const kegiatan = computed(() => pohon.value.flatMap((s) => s.anak.flatMap((c) => c.anak.map((g) => ({ ...g, uraian: g.anak.flatMap((x) => x.uraian) })))))
 // Porsi dilihat per SNP, komponen, atau kegiatan (awal: kegiatan)
 const MODE = [{ k: 'snp', j: 'SNP', ikon: 'Layers' }, { k: 'komponen', j: 'Komponen', ikon: 'Boxes' }, { k: 'kegiatan', j: 'Kegiatan', ikon: 'FolderTree' }]
 const mode = ref('kegiatan')
 const barisPorsi = computed(() => {
-  if (mode.value === 'snp') return pohon.value.map((x) => ({ kode: x.kode, nama: x.nama, n: x.jumlahUraian, nilai: nilai(x) }))
-  if (mode.value === 'komponen') return pohon.value.flatMap((x) => x.anak.map((c) => ({ kode: c.kode, nama: c.nama, n: c.jumlahUraian, nilai: nilai(c) })))
+  // SNP: kedelapan standar selalu tampil; komponen: semua komponen di RKAS ini, walau di tahap ini nol
+  const peta = new Map()
+  const isi = (n) => peta.set(n.kode, n)
+  pohon.value.forEach((x) => { isi(x); x.anak.forEach(isi) })
+  if (mode.value === 'snp') return SNP_SEMUA.map((kd) => { const x = peta.get(kd); return { kode: kd, nama: x?.nama || NAMA_KODE_ARKAS[kd] || `SNP ${kd}`, n: x?.jumlahUraian || 0, nilai: x ? nilai(x) : 0 } })
+  if (mode.value === 'komponen') return pohonPenuh.value.flatMap((x) => x.anak).map((c) => { const y = peta.get(c.kode); return { kode: c.kode, nama: c.nama, n: y?.jumlahUraian || 0, nilai: y ? nilai(y) : 0 } })
   return kegiatan.value.map((x) => ({ kode: x.kode, nama: x.nama, n: x.uraian.length, nilai: nilai(x) }))
 })
 const namaMode = computed(() => MODE.find((m) => m.k === mode.value).j)
