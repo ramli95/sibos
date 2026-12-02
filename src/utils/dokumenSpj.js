@@ -32,9 +32,12 @@ export function konteks(b, bahan) {
     jabatan: `${r.jabatan_pemilik || 'Pemilik'} ${r.nama_usaha || ''}`.trim(), nama: r.pemilik || r.nama_usaha || '', usaha: r.nama_usaha || '',
     alamat: r.alamat || '', telepon: r.telepon || (r.no_wa ? '+' + r.no_wa : ''), npwp: r.npwp || '',
   }
+  // Perantara (talangan/reimburse): orang yang menerima transfer BOSP lalu membayar rekanan — menandatangani kwitansi
+  const pt = b.perantara?.ada && b.perantara.nama ? b.perantara : null
+  const perantara = pt ? { nama: pt.nama, nip: pt.nip || '', jabatan: pt.jabatan || '', rekanan: r.nama_usaha || '' } : null
   const pemeriksa = b.pemeriksa ? { jabatan: b.pemeriksa.jabatan || 'Pemeriksa Barang', nama: namaOrang(b.pemeriksa), nip: b.pemeriksa.nip || '' } : null
   return {
-    sekolah, penyedia, pemeriksa, pakaiGambar, kodeSampul: bahan.cetak?.kode_sampul || 'rekening',
+    sekolah, penyedia, perantara, pemeriksa, pakaiGambar, kodeSampul: bahan.cetak?.kode_sampul || 'rekening',
     ks: (t) => pj('kepala_sekolah', t),
     bendahara: (t) => pj('bendahara_bosp', t),
     komite: (t) => pj('ketua_komite', t),

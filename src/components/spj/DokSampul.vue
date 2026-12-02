@@ -56,7 +56,7 @@ const besar = (p) => {
 const ks = computed(() => props.k.ks(tglLunas.value))
 const bend = computed(() => props.k.bendahara(tglLunas.value))
 const penerima = computed(() => {
-  if (props.b.jenis !== 'honor') return { nama: props.k.penyedia.nama, sub: '' }
+  if (props.b.jenis !== 'honor') return props.k.perantara ? { nama: props.k.perantara.nama, sub: props.k.perantara.nip ? `NIP. ${formatNip(props.k.perantara.nip)}` : props.k.perantara.jabatan } : { nama: props.k.penyedia.nama, sub: '' }
   const x = penerimaKwitansi(props.b)
   return { nama: x.nama, sub: x.sub || (x.nip ? `NIP. ${formatNip(x.nip)}` : '') }
 })

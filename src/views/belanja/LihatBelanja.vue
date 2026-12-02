@@ -119,7 +119,7 @@ const st = computed(() => STATUS[b.value?.status] || STATUS.draf)
 const cek = computed(() => (b.value ? kelengkapan(b.value, { foto: fotoDok.value.length }) : []))
 const persen = computed(() => persenLengkap(cek.value))
 const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value, suratPaket.value) : []))
-const nomorDok = (k) => b.value?.nomor?.[k] || (['kwitansi_besar', 'sampul'].includes(k) ? Object.values(b.value?.bnu || {}).filter(Boolean).join(', ') : '')
+const nomorDok = (k) => b.value?.nomor?.[k] || (['kwitansi_besar', 'sampul'].includes(k) ? bnuTransaksi.value : '')
 const gabung = computed(() => (b.value ? grupKwitansiBesar(b.value, belanja.daftar).filter((g) => g.dari.size > 1) : []))
 const namaRek = (k) => rkas.nama.rekening(k) || NAMA_REKENING[k] || ''
 const namaKeg = (k) => rkas.nama.kegiatan(k)
@@ -569,6 +569,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <li v-if="potong" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Pajak dipotong/dipungut</span><span class="angka">− {{ rupiah(potong) }}</span></li>
               <li v-if="pajakTitip" class="flex justify-between gap-2 text-xs"><span class="text-violet-600">Pajak dititip rekanan (dibayar lewat Kantor Pos/mobile banking)</span><span class="angka">{{ rupiah(pajakTitip) }}</span></li>
               <li v-if="(b.pajak || []).length && ['siplah', 'luar'].includes(b.cara_pajak)" class="text-xs text-violet-600">Pajak: {{ labelAsal(asalDariCara(b.cara_pajak)) }} — tidak dipotong dari pembayaran</li>
+              <li v-if="b.perantara?.ada" class="flex items-start gap-1.5 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><Ikon nama="HandCoins" :ukuran="14" class="mt-0.5 shrink-0" /><span>Dibayar melalui perantara <b>{{ b.perantara.nama }}</b><template v-if="b.perantara.jabatan"> ({{ b.perantara.jabatan }})</template><template v-if="b.perantara.no_rekening"> · transfer ke {{ b.perantara.bank }} {{ b.perantara.no_rekening }}</template> — perantara menandatangani kwitansi.</span></li>
               <li v-if="admin" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Biaya admin</span><span class="angka">+ {{ rupiah(admin) }}</span></li>
               <li v-if="potong || admin" class="flex justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800"><span class="font-semibold">Terdebit dari rekening</span><b class="angka">{{ rupiah((b.total || 0) - potong + admin) }}</b></li>
             </ul>

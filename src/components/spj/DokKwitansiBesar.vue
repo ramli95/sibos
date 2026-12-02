@@ -22,6 +22,7 @@ const kodeRek = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_re
 const tgl = computed(() => props.b.tgl_kwitansi || props.b.tgl_lunas || props.b.tgl_terima || props.b.tgl_kegiatan)
 const honor = computed(() => props.b.jenis === 'honor')
 const penerima = computed(() => {
+  if (!honor.value && props.k.perantara) return { jabatan: 'Yang menerima,', nama: props.k.perantara.nama, nip: props.k.perantara.nip, sub: props.k.perantara.nip ? '' : props.k.perantara.jabatan }
   if (!honor.value) return { jabatan: 'Yang menerima,', nama: props.k.penyedia.nama, sub: props.k.penyedia.usaha }
   const x = penerimaKwitansi(props.b)
   return { jabatan: 'Yang menerima,', nama: x.nama, nip: x.sub ? '' : x.nip, sub: x.sub }
@@ -58,7 +59,7 @@ const r = (n) => rupiah(n, { tanpaRp: true })
       <tr><td class="lb">Untuk pembayaran</td><td class="tt">:</td>
         <td>
           <template v-if="namaBayar.length > 1"><template v-for="(t, i) in namaBayar" :key="i">{{ i + 1 }}. {{ t }}<br /></template></template>
-          <template v-else>{{ b.uraian_pembayaran || `Pembayaran ${b.nama_pekerjaan}` }}<template v-if="!honor && b.rekanan?.nama_usaha"> pada {{ b.rekanan.nama_usaha }}</template></template>
+          <template v-else>{{ b.uraian_pembayaran || `Pembayaran ${b.nama_pekerjaan}` }}<template v-if="!honor && b.rekanan?.nama_usaha"> pada {{ b.rekanan.nama_usaha }}</template><template v-if="k.perantara"> (dibayarkan melalui {{ k.perantara.nama }})</template></template>
           <template v-if="admin"><br />Termasuk biaya admin transfer bank Rp {{ r(admin) }},-</template>
         </td>
       </tr>

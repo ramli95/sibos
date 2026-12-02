@@ -9,7 +9,7 @@ const nilai = computed(() => (props.bayar ? props.bayar.nilai : props.b.total))
 const tgl = computed(() => (props.bayar?.jenis === 'panjar' ? props.bayar.tanggal : props.b.tgl_kwitansi || props.b.tgl_lunas))
 const meterai = computed(() => nilai.value > 5_000_000)
 const untuk = computed(() => {
-  const dasar = props.b.uraian_pembayaran || `Pembayaran ${props.b.nama_pekerjaan}`
+  const dasar = (props.b.uraian_pembayaran || `Pembayaran ${props.b.nama_pekerjaan}`) + (props.k.perantara ? ` kepada ${props.k.perantara.rekanan} (dibayarkan melalui ${props.k.perantara.nama})` : '')
   if (!props.bayar) return dasar
   return `${props.bayar.jenis === 'panjar' ? 'Panjar (pembayaran I)' : 'Pelunasan (pembayaran II)'} ${dasar.replace(/^Pembayaran\s+/i, '')} — nilai kontrak Rp ${rupiah(props.b.total, { tanpaRp: true })}`
 })
@@ -28,7 +28,7 @@ const untuk = computed(() => {
       <tr>
         <td style="vertical-align: bottom; width: 50%"><span class="kotak-ganda tebal" style="font-size: 1.15em; display: inline-block">Rp {{ rupiah(nilai, { tanpaRp: true }) }},-</span></td>
         <td>
-          <TtdKolom :kolom="[{ tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Yang menerima,', jabatan: k.penyedia.usaha, nama: k.penyedia.nama, meterai }]" />
+          <TtdKolom :kolom="[{ tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Yang menerima,', ...(k.perantara ? { jabatan: k.perantara.jabatan, nama: k.perantara.nama, nip: k.perantara.nip } : { jabatan: k.penyedia.usaha, nama: k.penyedia.nama }), meterai }]" />
         </td>
       </tr>
     </table>

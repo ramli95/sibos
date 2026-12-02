@@ -7,6 +7,9 @@ import PanelTerimaBarang from '@/components/belanja/PanelTerimaBarang.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
 import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
+import FormRekanan from '@/views/master/FormRekanan.vue'
+import { modePratinjau } from '@/services/supabase'
+import { namaOrang } from '@/utils/dokumenSpj'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { bandingkanSiplah, teksBeda, kunciItem, idTergantikan } from '@/utils/gabungSiplah'
@@ -66,6 +69,7 @@ function lengkapiBaru() {
   f.pajak_pilih = { ...(f.pajak_pilih || {}) }
   f.pajak_nilai = { ...(f.pajak_nilai || {}) }
   f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', terima_barang: [], mode_terima_barang: 'kolektif', penyerah_barang: '', konsumsi_pegawai: false, ...(f.lampiran || {}) }
+  f.perantara = { ada: false, id_pegawai: null, nama: '', nip: '', jabatan: '', bank: '', no_rekening: '', ...(f.perantara || {}) }
   f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'
   ambilAlihPajakManual()
 }
@@ -120,11 +124,60 @@ onMounted(async () => {
 
 /* ---------- Penyedia ---------- */
 const cariRekanan = ref('')
+// Tanpa pencarian: 4 rekanan paling cocok — kemiripan kata dengan transaksi ini (nama pekerjaan & barang
+// dibanding riwayat belanja rekanan tsb.), lalu paling sering dan paling baru dipakai.
+const KATA_UMUM = new Set(['dan', 'yang', 'untuk', 'belanja', 'pembayaran', 'pengadaan', 'bulan', 'tahun', 'sekolah', 'kegiatan', 'jasa', 'barang', 'smp', 'negeri', 'makassar'])
+const kataDari = (t) => new Set(String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !KATA_UMUM.has(w)))
+const riwayatRekanan = computed(() => {
+  const m = new Map()
+  ;(belanja.daftar || []).filter((x) => x.id !== idUbah.value && x.id_rekanan).forEach((x) => {
+    const r = m.get(x.id_rekanan) || { n: 0, akhir: '', kata: new Set() }
+    r.n++
+    const t = x.tgl_lunas || x.tgl_pesanan || ''
+    if (t > r.akhir) r.akhir = t
+    kataDari(`${x.nama_pekerjaan} ${(x.item || []).map((i) => `${i.nama} ${i.uraian_rkas || ''}`).join(' ')}`).forEach((w) => r.kata.add(w))
+    m.set(x.id_rekanan, r)
+  })
+  return m
+})
+const skorRekanan = (r, kataKini) => {
+  const h = riwayatRekanan.value.get(r.id) || { n: 0, akhir: '', kata: new Set() }
+  const milik = kataDari(`${r.nama_usaha} ${r.jenis_usaha || ''}`)
+  let cocok = 0
+  kataKini.forEach((w) => { if (h.kata.has(w)) cocok += 3; if (milik.has(w) || [...milik].some((m) => m.startsWith(w) || w.startsWith(m))) cocok += 5 })
+  return cocok * 10 + Math.min(h.n, 20) + (h.akhir ? Number(h.akhir.slice(0, 10).replace(/-/g, '')) / 1e8 : 0)
+}
 const hasilRekanan = computed(() => {
   const q = cariRekanan.value.trim().toLowerCase()
-  return (bahan.value?.rekanan || []).filter((r) => r.aktif !== false && (!q || [r.nama_usaha, r.pemilik, r.npwp].some((v) => String(v || '').toLowerCase().includes(q)))).slice(0, 8)
+  const aktif = (bahan.value?.rekanan || []).filter((r) => r.aktif !== false)
+  if (q) return aktif.filter((r) => [r.nama_usaha, r.pemilik, r.npwp].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 8)
+  const kataKini = kataDari(`${f.nama_pekerjaan} ${f.item.map((i) => `${i.nama} ${i.uraian_rkas || ''}`).join(' ')}`)
+  return aktif.map((r) => [r, skorRekanan(r, kataKini)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([r]) => r)
 })
 function pilihRekanan(r) { f.id_rekanan = r.id; f.rekanan = { ...r }; cariRekanan.value = '' }
+// Tambah rekanan langsung dari formulir belanja (tersimpan ke data Rekanan)
+const rekananBaru = ref(null)
+const menyimpanRekanan = ref(false)
+async function simpanRekananBaru(data) {
+  menyimpanRekanan.value = true
+  try {
+    const id = modePratinjau ? `contoh-rekanan-${Date.now()}` : await simpanRekanan(null, data) // Mode Pratinjau: hanya di memori
+    const r = { id, ...data }
+    bahan.value?.rekanan?.push(r)
+    pilihRekanan(r)
+    rekananBaru.value = null
+    notif.kabari(`Rekanan "${data.nama_usaha}" ditambahkan dan dipilih.`)
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpanRekanan.value = false }
+}
+
+/* ---------- Perantara: belanja ditalangi/dibayarkan pegawai lalu diganti (reimburse) lewat transfer BOSP ---------- */
+function pilihPerantara(nama) {
+  const p = (bahan.value?.pegawai || []).find((x) => namaOrang(x) === nama || x.nama === nama)
+  f.perantara.nama = nama
+  if (!p) return
+  Object.assign(f.perantara, { id_pegawai: p.id, nama: namaOrang(p), nip: p.nip || '', jabatan: p.jabatan || '', bank: p.bank || '', no_rekening: p.no_rekening || '' })
+}
+watch(() => f.perantara?.ada, (v, lama) => { if (v && lama === false) f.dokumen.lampiran_nota = true })
 const normNama = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '')
 const milikPegawai = computed(() => {
   const r = f.rekanan
@@ -444,8 +497,23 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               <span class="min-w-0 flex-1"><b class="block truncate">{{ r.nama_usaha }}</b><span class="text-xs text-slate-500">{{ r.status_pkp ? 'PKP' : 'Non-PKP' }} · {{ r.pemilik || '—' }}</span></span>
             </button>
           </div>
-          <p class="text-xs text-slate-500">Penyedia belum ada? <RouterLink to="/rekanan" class="font-semibold text-biru">Tambahkan di Rekanan</RouterLink>.</p>
+          <p class="flex flex-wrap items-center gap-2 text-xs text-slate-500"><span v-if="!cariRekanan">Saran rekanan untuk transaksi ini — ketik untuk mencari yang lain.</span><span v-else>Penyedia belum ada?</span>
+            <button type="button" class="tombol-garis ml-auto px-2.5 py-1 text-xs" @click="rekananBaru = { nama_usaha: cariRekanan.trim() }"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Tambah rekanan baru</button></p>
         </template>
+        <!-- Perantara / reimburse -->
+        <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+          <label class="flex cursor-pointer items-start gap-3"><input v-model="f.perantara.ada" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
+            <span><b class="flex items-center gap-1.5 text-sm"><Ikon nama="HandCoins" :ukuran="15" class="text-amber-600" /> Dibayar melalui perantara (talangan/reimburse)</b>
+              <span class="text-xs text-slate-500">Mis. listrik lewat PLN Mobile, wifi lewat virtual account, atau guru belanja dulu lalu diganti. Transfer BOSP ke perantara; perantara menandatangani Sampul, Kwitansi besar & kecil.</span></span></label>
+          <div v-if="f.perantara.ada" class="mt-3 grid gap-2 sm:grid-cols-2">
+            <datalist id="dl-perantara"><option v-for="p in bahan?.pegawai || []" :key="p.id" :value="namaOrang(p)">{{ p.jabatan }}</option></datalist>
+            <div><label class="label text-xs" for="pr-nama">Nama perantara (penerima dana)</label><input id="pr-nama" :value="f.perantara.nama" list="dl-perantara" class="masukan py-2" placeholder="Pilih pegawai atau ketik nama" @change="pilihPerantara($event.target.value)" /></div>
+            <div><label class="label text-xs" for="pr-jab">Jabatan</label><input id="pr-jab" v-model="f.perantara.jabatan" class="masukan py-2" placeholder="Guru Mata Pelajaran" /></div>
+            <div><label class="label text-xs" for="pr-nip">NIP (bila ada)</label><input id="pr-nip" v-model="f.perantara.nip" class="masukan kode py-2" /></div>
+            <div><label class="label text-xs" for="pr-rek">Rekening tujuan transfer</label><input id="pr-rek" :value="[f.perantara.bank, f.perantara.no_rekening].filter(Boolean).join(' · ')" class="masukan kode py-2" placeholder="Bank · nomor rekening" @change="[f.perantara.bank, f.perantara.no_rekening] = $event.target.value.split('·').map((x) => x.trim()).concat(['', '']).slice(0, 2)" /></div>
+            <p class="rounded-lg bg-amber-50 p-2 text-xs text-amber-900 sm:col-span-2 dark:bg-amber-950/30 dark:text-amber-200"><Ikon nama="Info" :ukuran="13" class="inline" /> Rekanan tetap tercatat sebagai penyedia (mis. PLN/Telkom/toko). Lampirkan struk/nota asli dari rekanan (Lampiran Nota otomatis dicentang). Dokumen yang harus ditandatangani rekanan (surat pesanan, BAST, faktur) sebaiknya tidak dicentang bila rekanan tidak bisa menandatangani.</p>
+          </div>
+        </div>
       </section>
 
       <!-- Pembiayaan -->
@@ -662,6 +730,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       </div>
     </template>
 
+    <FormRekanan v-if="rekananBaru" :rekanan="rekananBaru" :boleh-ubah="true" :menyimpan="menyimpanRekanan" :pegawai="bahan?.pegawai || []" :semua-rekanan="bahan?.rekanan || []" @tutup="rekananBaru = null" @simpan="simpanRekananBaru" />
     <PilihItem v-if="itemDiubah" :item="itemDiubah.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="(k) => pakai(k)" :bulan="bulanTransaksi"
                :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="itemDiubah = null" @simpan="simpanItem" />
     <BacaSiplah v-if="bukaSiplah" :rekanan="bahan?.rekanan || []" :uraian="rkas.uraian" :nama-kegiatan="namaKeg" @tutup="bukaSiplah = false" @terapkan="terapkanSiplah" />
