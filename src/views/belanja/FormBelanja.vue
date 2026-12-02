@@ -354,6 +354,7 @@ async function simpan() {
   menyimpan.value = true
   try {
     if (bnuSatu.value) isiBnu(bnuSatu.value) // satu BNU untuk semua rekening
+    if (f.cara === 'siplah' && (!f.cara_pajak || f.cara_pajak === 'siplah')) f.cara_pajak = 'titip' // pajak di luar SIPLah
     const data = { ...salin(f), item: items.value, tahun: dariIso(f.tgl_pesanan || f.tgl_lunas)?.getFullYear() || belanja.tahun }
     const id = await simpanBelanja(idUbah.value, data, sebelum.value, bahan.value.pola)
     const baru = await muatBelanja(id)
@@ -535,7 +536,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <!-- Pembayaran (biaya admin, panjar) -->
       <section v-show="langkah === 3" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
-        <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.some((p) => p.cara !== 'mitra')" />
+        <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.some((p) => p.cara !== 'mitra')" :pajak-mitra="pajak.some((p) => p.cara === 'mitra')" />
       </section>
 
       <!-- 5. Pelaksana, pemeriksa, serah terima -->

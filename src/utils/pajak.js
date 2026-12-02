@@ -282,8 +282,13 @@ function kandidatAsli(b, A) {
   const r = b.rekanan || {}
   const tPpn = baris('ppn', A)
   const tarifPpn = tPpn ? Number(tPpn.tarif) : 11
-  const pakaiPpn = pilih.ppn ?? usul.some((p) => p.kunci === 'ppn')
-  const dpp = (n) => (r.status_pkp || pakaiPpn ? Math.round((n * 100) / (100 + tarifPpn)) : n)
+  const siplah = b.cara === 'siplah'
+  // SIPLah: PPN SIPLah (usulan, dipungut mitra) juga membuat PPh dihitung dari DPP — rasio DPP mengikuti invoice
+  const ppnMitra = siplah ? usul.find((p) => p.jenis === 'PPN' && p.cara === 'mitra') : null
+  const ppnMitraAktif = !!ppnMitra && (pilih[ppnMitra.kunci] ?? true) && ppnMitra.nilai > 0
+  const rasioMitra = ppnMitraAktif && ppnMitra.dasar ? ppnMitra.dasar / (ppnMitra.dasar + ppnMitra.nilai) : 100 / (100 + tarifPpn)
+  const pakaiPpn = siplah ? ppnMitraAktif : pilih.ppn ?? usul.some((p) => p.kunci === 'ppn')
+  const dpp = (n) => (siplah ? (pakaiPpn ? Math.round(n * rasioMitra) : n) : r.status_pkp || pakaiPpn ? Math.round((n * 100) / (100 + tarifPpn)) : n)
   const total = jumlah(item, (i) => i.jumlah)
   const grup = {
     barang: jumlah(item.filter((i) => i.jenis !== 'jasa' && i.jenis !== 'konsumsi'), (i) => i.jumlah),
@@ -296,6 +301,8 @@ function kandidatAsli(b, A) {
   Object.keys(dasarUntuk).forEach((k) => {
     const t = baris(k, A)
     if (!t) return
+    // SIPLah: PPN & PPh 22 cukup versi SIPLah (dipungut mitra) — versi manual disembunyikan agar tidak ganda
+    if (siplah && ((k === 'ppn' && ppnMitra) || (k === 'pph22' && usul.some((p) => p.jenis === 'PPh 22' && p.cara === 'mitra')))) return
     const u = usul.find((p) => p.kunci === k)
     let p = u
     if (!p) {

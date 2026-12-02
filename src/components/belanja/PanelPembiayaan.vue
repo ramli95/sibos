@@ -9,7 +9,9 @@ import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
 import { CARA_PAJAK_BELANJA } from '@/config/setoranPajak'
 
-const props = defineProps({ f: { type: Object, required: true }, total: { type: Number, default: 0 }, bagian: { type: String, default: 'semua' }, adaPajak: { type: Boolean, default: true } }) // bagian: dana | bayar | semua
+const props = defineProps({ f: { type: Object, required: true }, total: { type: Number, default: 0 }, bagian: { type: String, default: 'semua' }, adaPajak: { type: Boolean, default: true }, pajakMitra: { type: Boolean, default: false } }) // bagian: dana | bayar | semua
+// Cara untuk pajak di luar SIPLah; transaksi SIPLah lama yang tersimpan 'siplah' dianggap Dibayar Rekanan
+const caraLain = computed(() => (props.f.cara === 'siplah' && (!props.f.cara_pajak || props.f.cara_pajak === 'siplah') ? 'titip' : props.f.cara_pajak || 'potong'))
 const f = props.f
 const sumber = ref([])
 onMounted(async () => {
@@ -58,15 +60,22 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
         </div>
       </div>
       <!-- 3. Cara pembayaran pajak — hanya bila transaksi dikenai pajak; pilihan sama dengan Ubah setoran pajak -->
-      <div v-if="adaPajak" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+      <div v-if="adaPajak || pajakMitra" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="Percent" :ukuran="15" class="text-violet-600" /> Cara pembayaran pajak</p>
-        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">SIPLah: PPN &amp; PPh 22 sudah dibayar otomatis oleh sistem SIPLah (tanggal invoice, bukti = invoice). Pilihan di bawah hanya untuk pajak lain yang Bapak tambahkan, mis. PPh 23 jasa — biasanya <b>Dibayar Rekanan</b>.</p>
+        <p v-if="f.cara === 'siplah'" class="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200">Boleh lebih dari satu: PPN &amp; PPh 22 SIPLah otomatis <b>Dipotong SIPLah</b> (tanggal invoice, bukti = invoice). Pajak lain (mis. PPh 23) pilih salah satu cara di bawah.</p>
         <div class="grid gap-2 sm:grid-cols-2">
-          <label v-for="c in CARA_PAJAK_BELANJA" :key="c.nilai" :class="['flex cursor-pointer gap-2.5 rounded-xl border p-2.5 text-sm transition', (f.cara_pajak || 'potong') === c.nilai ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40']">
-            <input v-model="f.cara_pajak" type="radio" :value="c.nilai" class="sr-only" />
-            <Ikon :nama="c.ikon" :ukuran="17" :class="['mt-0.5 shrink-0', c.warna]" />
-            <span><b>{{ c.label }}</b><span class="block text-xs text-slate-500">{{ c.ket }}</span></span>
-          </label>
+          <template v-for="c in CARA_PAJAK_BELANJA" :key="c.nilai">
+            <!-- SIPLah: "Dipotong SIPLah" tercentang tetap untuk PPN & PPh 22 SIPLah -->
+            <div v-if="f.cara === 'siplah' && c.nilai === 'siplah'" :class="['flex gap-2.5 rounded-xl border p-2.5 text-sm', pajakMitra ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 opacity-60 dark:border-slate-700']">
+              <Ikon :nama="pajakMitra ? 'SquareCheck' : 'Square'" :ukuran="17" class="mt-0.5 shrink-0 text-violet-600" />
+              <span><b>{{ c.label }}</b><span class="block text-xs text-slate-500">Otomatis untuk PPN &amp; PPh 22 SIPLah</span></span>
+            </div>
+            <label v-else-if="f.cara !== 'siplah' || adaPajak" :class="['flex cursor-pointer gap-2.5 rounded-xl border p-2.5 text-sm transition', caraLain === c.nilai ? 'border-violet-400 bg-violet-50 ring-1 ring-violet-300 dark:bg-violet-950/30' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40']">
+              <input v-model="f.cara_pajak" type="radio" :value="c.nilai" class="sr-only" />
+              <Ikon :nama="f.cara === 'siplah' ? (caraLain === c.nilai ? 'SquareCheck' : 'Square') : c.ikon" :ukuran="17" :class="['mt-0.5 shrink-0', f.cara === 'siplah' ? 'text-violet-600' : c.warna]" />
+              <span><b>{{ c.label }}</b><span class="block text-xs text-slate-500">{{ f.cara === 'siplah' ? 'Untuk pajak di luar SIPLah (PPh 23, dll.)' : c.ket }}</span></span>
+            </label>
+          </template>
         </div>
       </div>
     </template>
