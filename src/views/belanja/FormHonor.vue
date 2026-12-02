@@ -3,7 +3,7 @@ import { masihAktif, cocokPegawai } from '@/utils/pegawai'
 // Formulir honor, narasumber, transpor & insentif: penerima dari data pegawai atau orang luar (tersimpan otomatis),
 // besaran dari Standar Harga, PPh 21 dihitung, syarat honor Pasal 43 diperiksa untuk komponen pembayaran honor.
 import InputAngka from '@/components/InputAngka.vue'
-import { reactive, ref, shallowRef, computed, onMounted } from 'vue'
+import { reactive, ref, shallowRef, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
@@ -12,7 +12,8 @@ import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, simpanOrangLuar, rapikanBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { JENIS_HONOR, DOKUMEN, STATUS } from '@/config/belanja'
-import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal } from '@/utils/belanja'
+import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening } from '@/utils/belanja'
+import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
 import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
@@ -88,6 +89,22 @@ const daftarUraian = computed(() => {
   const pola = POLA[f.jenis_honor]
   return rkas.uraian.filter((u) => (q ? [u.uraian, u.kode_kegiatan, u.kode_rekening].some((v) => String(v).toLowerCase().includes(q)) : pola.test(u.uraian) || u.kode_rekening.startsWith('5.1.02.02.01.00') || u.kode_rekening.startsWith('5.1.02.04'))).slice(0, 40)
 })
+// Pilihan uraian RKAS per penerima (honor/transpor sejenis), selain uraian utama
+const uraianSejenis = computed(() => {
+  const pola = POLA[f.jenis_honor]
+  return rkas.uraian.filter((u) => pola.test(u.uraian) || u.kode_rekening.startsWith('5.1.02.02.01.00') || u.kode_rekening.startsWith('5.1.02.04'))
+})
+const opsiUraianPenerima = (p) => {
+  const utama = f.uraian_honor ? kunciUraian(f.uraian_honor) : ''
+  const d = uraianSejenis.value.filter((u) => kunciUraian(u) !== utama)
+  if (p.uraian?.kode_rekening && !d.some((u) => kunciUraian(u) === kunciUraian(p.uraian))) d.unshift({ ...p.uraian, uraian: p.uraian.uraian_rkas, harga: p.uraian.harga_rkas })
+  return d
+}
+function pilihUraianPenerima(p, k) {
+  const u = k && opsiUraianPenerima(p).find((x) => kunciUraian(x) === k)
+  p.uraian = u ? { kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian_rkas: u.uraian, harga_rkas: u.harga, kategori: u.kategori, satuan: u.satuan } : null
+  if (u && !p.besaran) p.besaran = u.harga
+}
 const uraianDipilih = computed(() => f.uraian_honor && rkas.uraian.find((u) => kunciUraian(u) === kunciUraian(f.uraian_honor)))
 function pilihUraian(u) {
   f.uraian_honor = { kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian_rkas: u.uraian, harga_rkas: u.harga, kategori: u.kategori, satuan: u.satuan }
@@ -161,6 +178,7 @@ async function simpan() {
   if (galat.value.length) { notif.kabari(galat.value[0], 'galat'); return }
   menyimpan.value = true
   try {
+    if (bnuSatu.value) isiBnu(bnuSatu.value) // satu BNU untuk semua rekening
     const data = salin(f)
     // Kosong → sama dengan nama kegiatan/pembayaran (no. 52)
     if (!String(data.uraian_pembayaran || '').trim()) data.uraian_pembayaran = f.uraian_pembayaran = data.nama_pekerjaan
@@ -175,7 +193,18 @@ async function simpan() {
 }
 const pratinjau = computed(() => rapikanBelanja({ ...f }))
 const status = computed(() => pratinjau.value.status)
-const kunciBnu = computed(() => (f.uraian_honor ? `${f.uraian_honor.kode_kegiatan} ${f.uraian_honor.kode_rekening}` : ''))
+// BNU: cukup angka, satu BNU untuk seluruh transaksi; terisi otomatis dari BNU terakhir (tetap bisa diubah)
+const kunciBnuSemua = computed(() => kelompokRekening(pratinjau.value.item || []).map((g) => g.kunci))
+const kunciBnu = computed(() => kunciBnuSemua.value[0] || '')
+const bnuSatu = computed(() => angkaBnu(kunciBnuSemua.value.map((k) => f.bnu?.[k]).find((v) => angkaBnu(v)) || Object.values(f.bnu || {}).find((v) => angkaBnu(v)) || ''))
+const bnuOtomatis = ref(false)
+const isiBnu = (v) => { f.bnu = bnuSemua(kunciBnuSemua.value, v) }
+watch(() => langkah.value === 3 && kunciBnuSemua.value.join(), (v) => {
+  if (!v) return
+  if (bnuSatu.value) { if (kunciBnuSemua.value.some((k) => angkaBnu(f.bnu?.[k]) !== bnuSatu.value)) isiBnu(bnuSatu.value); return }
+  const n = bnuBerikut(bnuTerakhir(belanja.daftar, idUbah.value))
+  if (n) { isiBnu(n); bnuOtomatis.value = true }
+})
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
 const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'biodata']
 const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.uraian_honor && f.penerima.length > 0, 3: !!f.tgl_kegiatan, 4: true }))
@@ -224,7 +253,12 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
           <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" @change="f.tgl_kwitansi ||= f.tgl_lunas" /></div>
-          <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label><input id="bnu" v-model="f.bnu[kunciBnu]" class="masukan kode" placeholder="Mis. BNU 188" /></div>
+          <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label>
+            <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
+              <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
+              <input id="bnu" :value="bnuSatu" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="Angka saja, mis. 188" @input="isiBnu($event.target.value); $event.target.value = bnuSatu; bnuOtomatis = false" />
+            </div>
+            <p v-if="bnuOtomatis" class="mt-0.5 text-[11px] text-sky-600">Otomatis dari BNU terakhir — ubah bila berbeda dengan ARKAS.</p></div>
         </div>
         <PanelPembiayaan :f="f" :total="jumlahBruto" bagian="bayar" :ada-pajak="jumlahPph > 0" />
         <div v-if="f.penerima.length > 1" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -289,6 +323,13 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
             <input v-model="p.jabatan" class="masukan py-1.5 text-xs" placeholder="Jabatan" />
             <input v-model="p.instansi" class="masukan py-1.5 text-xs" placeholder="Instansi" />
           </div>
+          <!-- Uraian RKAS per penerima: untuk honor bulanan yang kode rekeningnya berbeda-beda dalam satu laporan -->
+          <label v-if="f.uraian_honor" class="block text-[11px] text-slate-500">Uraian RKAS penerima ini
+            <select :value="p.uraian?.kode_rekening ? kunciUraian(p.uraian) : ''" :class="['masukan py-1.5 text-xs', p.uraian?.kode_rekening && 'border-violet-400 bg-violet-50/60 dark:bg-violet-950/30']" @change="pilihUraianPenerima(p, $event.target.value)">
+              <option value="">Sama dengan uraian utama — {{ f.uraian_honor.kode_rekening }} · {{ f.uraian_honor.uraian_rkas }}</option>
+              <option v-for="u in opsiUraianPenerima(p)" :key="kunciUraian(u)" :value="kunciUraian(u)">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ u.uraian }} ({{ rupiah(u.harga) }})</option>
+            </select>
+          </label>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <label class="text-[11px] text-slate-500">Besaran<InputAngka v-model="p.besaran" class="masukan angka py-1.5" /></label>
             <label class="text-[11px] text-slate-500">Volume<InputAngka v-model="p.volume" class="masukan angka py-1.5" /></label>

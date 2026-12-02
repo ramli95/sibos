@@ -6,7 +6,7 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { STATUS, KATEGORI_LABEL, JENIS_HONOR } from '@/config/belanja'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso } from '@/utils/format'
-import { tanggalRealisasi, jenisTransaksi, pihakTransaksi, bnuTransaksi } from '@/utils/belanja'
+import { tanggalRealisasi, jenisTransaksi, pihakTransaksi, bnuTransaksi, jumlahKeluar } from '@/utils/belanja'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -54,7 +54,7 @@ watch(hasil, (h) => { try { sessionStorage.setItem('sibos.urutanLihat', JSON.str
 
 const statistik = computed(() => {
   const d = sumber.value
-  const jml = (arr) => arr.reduce((s, b) => s + (b.total || 0), 0)
+  const jml = (arr) => arr.reduce((s, b) => s + jumlahKeluar(b), 0)
   const lunas = d.filter((b) => b.status === 'lunas')
   const belum = d.filter((b) => b.status !== 'lunas')
   const kurang = d.filter((b) => (b.persen_lengkap || 0) < 100)
@@ -83,15 +83,15 @@ const kolomCetak = computed(() => (semua.value ? [
   { judul: 'Penyedia / Penerima', nilai: pihakTransaksi, lebar: '4.2cm' },
   { judul: 'Jenis', nilai: jenisTransaksi, lebar: '2.4cm' },
   { judul: 'Status', nilai: (b) => STATUS[b.status]?.label || '', lebar: '1.7cm' },
-  { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(b.total, { tanpaRp: true }), lebar: '2.8cm', rata: 'kanan' },
+  { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(jumlahKeluar(b), { tanpaRp: true }), lebar: '2.8cm', rata: 'kanan' },
 ] : [
   { judul: 'Tanggal', nilai: (b) => tanggalPendek(tanggalRealisasi(b)), lebar: '2.2cm' },
   { judul: honor.value ? 'Kegiatan' : 'Pekerjaan', nilai: (b) => b.nama_pekerjaan },
   { judul: honor.value ? 'Jenis' : 'Penyedia', nilai: (b) => (honor.value ? JENIS_HONOR[b.jenis_honor]?.label : b.rekanan?.nama_usaha) || '', lebar: '4.5cm' },
   { judul: 'Kategori', nilai: (b) => KATEGORI_LABEL[b.kategori] || '', lebar: '2.8cm' },
-  { judul: 'BNU', nilai: (b) => Object.values(b.bnu || {}).filter(Boolean).join(', '), lebar: '2.6cm' },
+  { judul: 'BNU', nilai: bnuTransaksi, lebar: '2.6cm' },
   { judul: 'Status', nilai: (b) => STATUS[b.status]?.label || '', lebar: '1.9cm' },
-  { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(b.total, { tanpaRp: true }), lebar: '3cm', rata: 'kanan' },
+  { judul: 'Jumlah (Rp)', nilai: (b) => rupiah(jumlahKeluar(b), { tanpaRp: true }), lebar: '3cm', rata: 'kanan' },
 ]))
 async function ekspor() {
   const kolom = [
@@ -102,7 +102,7 @@ async function ekspor() {
     { judul: 'Cara', lebar: 12, nilai: (b) => (b.jenis === 'honor' ? '-' : b.cara === 'siplah' ? 'SIPLah' : 'Non-SIPLah') },
     { judul: 'Kategori', lebar: 16, nilai: (b) => KATEGORI_LABEL[b.kategori] || '' },
     { judul: 'Kode Rekening', lebar: 30, nilai: (b) => [...new Set((b.item || []).map((i) => `${i.kode_kegiatan} ${i.kode_rekening}`))].join('; ') },
-    { judul: 'BNU', lebar: 14, nilai: (b) => Object.values(b.bnu || {}).filter(Boolean).join(', ') },
+    { judul: 'BNU', lebar: 14, nilai: bnuTransaksi },
     { judul: 'Status', lebar: 10, nilai: (b) => STATUS[b.status]?.label || '' },
     { kunci: 'total', judul: 'Jumlah', lebar: 16, jenis: 'uang' },
     { judul: 'Kelengkapan (%)', lebar: 12, nilai: (b) => b.persen_lengkap || 0 },
@@ -174,7 +174,7 @@ async function ekspor() {
             <td class="p-2.5"><span :class="['lencana', b.jenis === 'honor' ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : b.cara === 'siplah' ? 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300' : 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300']">
               <Ikon :nama="b.jenis === 'honor' ? JENIS_HONOR[b.jenis_honor]?.ikon || 'Wallet' : b.cara === 'siplah' ? 'ShoppingBag' : 'Package'" :ukuran="11" /> {{ jenisTransaksi(b) }}{{ b.cara === 'siplah' ? ' · SIPLah' : '' }}</span></td>
             <td class="p-2.5 text-center"><span :class="['lencana', (STATUS[b.status] || STATUS.draf).lencana]"><Ikon :nama="(STATUS[b.status] || STATUS.draf).ikon" :ukuran="11" /> {{ (STATUS[b.status] || STATUS.draf).label }}</span></td>
-            <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(b.total) }}</td>
+            <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(jumlahKeluar(b)) }}</td>
           </tr>
         </tbody>
         <tfoot><tr class="border-t-2 border-emerald-200 bg-emerald-50/60 font-bold dark:border-slate-700 dark:bg-slate-800/60"><td colspan="7" class="p-2.5 text-right">Jumlah {{ hasil.length }} transaksi</td><td class="angka whitespace-nowrap p-2.5 text-right">{{ rupiah(hasil.reduce((x, b) => x + (b.total || 0), 0)) }}</td></tr></tfoot>
@@ -195,7 +195,7 @@ async function ekspor() {
             <td class="kode whitespace-nowrap p-2.5 text-xs">{{ Object.values(b.bnu || {}).filter(Boolean).join(', ') || '—' }}</td>
             <td class="p-2.5 text-center"><span :class="['lencana', (STATUS[b.status] || STATUS.draf).lencana]"><Ikon :nama="(STATUS[b.status] || STATUS.draf).ikon" :ukuran="11" /> {{ (STATUS[b.status] || STATUS.draf).label }}</span></td>
             <td class="p-2.5"><div class="flex items-center gap-1.5"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div :class="['h-full rounded-full', (b.persen_lengkap || 0) === 100 ? 'bg-emerald-500' : (b.persen_lengkap || 0) >= 60 ? 'bg-biru' : 'bg-amber-500']" :style="{ width: Math.max(b.persen_lengkap || 0, 4) + '%' }" /></div><span class="text-[11px] text-slate-500">{{ b.persen_lengkap || 0 }}%</span></div></td>
-            <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(b.total) }}</td>
+            <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(jumlahKeluar(b)) }}</td>
           </tr>
         </tbody>
       </table>

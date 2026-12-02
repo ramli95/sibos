@@ -113,6 +113,8 @@ export function penerimaKwitansi(b) {
 }
 export const CARA_BAYAR = { bank: { label: 'Non-tunai (bank)', ikon: 'Landmark' }, tunai: { label: 'Tunai', ikon: 'Banknote' } }
 export const biayaAdmin = (b) => (b.biaya_admin?.ada ? Math.round(Number(b.biaya_admin.nilai) || 0) : 0)
+/** Jumlah uang keluar transaksi = nilai belanja + biaya admin transfer (sesuai rekening koran) */
+export const jumlahKeluar = (b) => (b?.total || 0) + biayaAdmin(b || {})
 /** Pembayaran: satu kali (bawaan) atau dua kali (panjar + pelunasan). Hasil [{ ke, jenis, tanggal, nilai }] */
 export function daftarPembayaran(b) {
   const p = b.pembayaran
@@ -199,6 +201,8 @@ export function rapikanPenerima(p, jenis) {
     besaran, volume, satuan: p.satuan || '', hari: Number(p.hari) || 1, bruto,
     kategori_pph21: p.kategori_pph21 || '', kategori_pph21_hasil: otomatis.kategori, ptkp: p.ptkp || '', gaji_bruto: Math.round(Number(p.gaji_bruto) || 0),
     tarif_pph21: manual ? tarif : '', pph21_manual: manual, tarif_efektif: tarif, alasan_pph21: manual ? 'Diisi manual' : otomatis.alasan, pph21, diterima: bruto - pph21,
+    // Uraian RKAS khusus penerima ini (mis. honor bulanan dengan kode rekening berbeda); kosong = ikut uraian utama
+    uraian: p.uraian?.kode_rekening ? p.uraian : null,
   }
 }
 
@@ -296,4 +300,5 @@ const JENIS_HONOR_LABEL = { honor: 'Honor', narasumber: 'Narasumber', transpor: 
 export const pihakTransaksi = (b) => (b.jenis === 'honor'
   ? ((b.penerima || []).length === 1 ? b.penerima[0].nama : `${(b.penerima || []).length} penerima${b.penerima?.[0]?.nama ? ` (${b.penerima[0].nama}, dkk.)` : ''}`)
   : b.rekanan?.nama_usaha || '')
-export const bnuTransaksi = (b) => Object.values(b.bnu || {}).filter(Boolean).join(', ')
+// BNU untuk tampilan: satu transaksi biasanya satu BNU (BKU tetap per rekening mengikuti ARKAS)
+export const bnuTransaksi = (b) => [...new Set(Object.values(b.bnu || {}).map((v) => String(v || '').trim()).filter(Boolean))].join(', ')

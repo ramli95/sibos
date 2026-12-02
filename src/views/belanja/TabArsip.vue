@@ -2,7 +2,7 @@
 // Arsip & kelengkapan: daftar periksa per transaksi (dokumen, foto, BNU, arsip bertanda tangan)
 import { ref, computed } from 'vue'
 import { useBelanja } from '@/stores/belanja'
-import { kelengkapan, persenLengkap, tanggalRealisasi } from '@/utils/belanja'
+import { kelengkapan, persenLengkap, tanggalRealisasi, jumlahKeluar } from '@/utils/belanja'
 import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -44,23 +44,26 @@ const statistik = computed(() => {
   <div class="space-y-5">
     <GridStat :daftar="statistik" :memuat="belanja.memuat" :aktif="(s) => saring === s.s" @klik="(s) => (saring = saring === s.s ? 'belum' : s.s)" />
 
-    <div class="kartu tanpa-penggulir flex gap-1.5 overflow-x-auto p-3">
-      <button v-for="[k, l, ik] in [['belum', 'Belum lengkap', 'ListChecks'], ['lengkap', 'Lengkap', 'BadgeCheck'], ['semua', 'Semua', 'Layers']]" :key="k" type="button" @click="saring = k"
-              :class="['flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
-                       saring === k ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-400/15 dark:text-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-transparent dark:text-slate-300']">
-        <Ikon :nama="ik" :ukuran="13" /> {{ l }}
-      </button>
-      <PilihTampilan v-model="tampilan" kunci="arsipBelanja" class="ml-auto" />
-    </div>
-    <div class="kartu flex flex-wrap items-center gap-2 p-3">
-      <div class="relative min-w-[12rem] flex-1">
-        <Ikon nama="Search" :ukuran="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input v-model="cari" type="search" class="masukan pl-9" placeholder="Cari transaksi, kegiatan, barang, rekanan, BNU…" aria-label="Cari transaksi" />
+    <!-- Satu kartu: pencarian, bulan, tampilan, urutan, lalu saringan status (seperti Semua Transaksi) -->
+    <div class="kartu space-y-3 p-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative min-w-[13rem] flex-1">
+          <Ikon nama="Search" :ukuran="17" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input v-model="cari" type="search" class="masukan pl-9" placeholder="Cari transaksi, kegiatan, barang, rekanan, BNU…" aria-label="Cari transaksi" />
+        </div>
+        <select v-model.number="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option :value="0">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
+        <PilihTampilan v-model="tampilan" kunci="arsipBelanja" />
+        <div class="flex shrink-0 gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Urutan">
+          <button v-for="[k, l, ik] in URUTAN" :key="k" type="button" :title="l" :aria-label="l" :aria-pressed="urutan === k" @click="urutan = k"
+                  :class="['grid h-8 w-9 place-items-center rounded-lg transition', urutan === k ? 'bg-white text-emerald-700 shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-800']"><Ikon :nama="ik" :ukuran="17" /></button>
+        </div>
       </div>
-      <select v-model.number="bulan" class="masukan w-auto" aria-label="Bulan"><option :value="0">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
-      <div class="flex gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Urutan">
-        <button v-for="[k, l, ik] in URUTAN" :key="k" type="button" :title="l" :aria-label="l" :aria-pressed="urutan === k" @click="urutan = k"
-                :class="['grid h-9 w-9 place-items-center rounded-lg transition', urutan === k ? 'bg-white text-emerald-700 shadow-kartu ring-1 ring-slate-200/70 dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-800']"><Ikon :nama="ik" :ukuran="17" /></button>
+      <div class="tanpa-penggulir flex gap-1.5 overflow-x-auto">
+        <button v-for="[k, l, ik] in [['belum', 'Belum lengkap', 'ListChecks'], ['lengkap', 'Lengkap', 'BadgeCheck'], ['semua', 'Semua', 'Layers']]" :key="k" type="button" @click="saring = k"
+                :class="['flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                         saring === k ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-400/15 dark:text-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-transparent dark:text-slate-300']">
+          <Ikon :nama="ik" :ukuran="13" /> {{ l }}
+        </button>
       </div>
     </div>
 
@@ -74,7 +77,7 @@ const statistik = computed(() => {
           <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-extrabold', p === 100 ? 'ikon-chip-sukses' : p >= 60 ? 'ikon-chip' : 'ikon-chip-peringatan']">{{ p }}%</span>
           <div class="min-w-0 flex-1">
             <p class="truncate font-bold">{{ b.nama_pekerjaan }}</p>
-            <p class="truncate text-xs text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }} · {{ b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '—' }} · <span class="angka">{{ rupiah(b.total) }}</span></p>
+            <p class="truncate text-xs text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }} · {{ b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '—' }} · <span class="angka">{{ rupiah(jumlahKeluar(b)) }}</span></p>
           </div>
           <Ikon nama="ChevronRight" class="mt-2 text-slate-300" />
         </div>

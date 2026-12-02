@@ -19,6 +19,7 @@ import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JE
 import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
 import PilihItem from './PilihItem.vue'
+import Laci from '@/components/Laci.vue'
 import { panggilPenghubung } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { rupiah, tanggalPanjang, tanggalPendek } from '@/utils/format'
@@ -33,7 +34,7 @@ import { simpanSatu as simpanSatuCatatan } from '@/services/catatan'
 import PaketKegiatanBelanja from '@/components/belanja/PaketKegiatanBelanja.vue'
 import { cocokPegawai } from '@/utils/pegawai'
 import { useKas } from '@/stores/kas'
-import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi } from '@/utils/belanja'
+import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi, jumlahKeluar } from '@/utils/belanja'
 import { WARNA_PAJAK } from '@/config/pajak'
 
 const route = useRoute()
@@ -53,6 +54,7 @@ const skHonor = computed(() => (b.value?.jenis === 'honor' ? (b.value.penerima |
   if (!p || ['PNS', 'PPPK'].includes(p.status_kepegawaian)) return null
   return { nama: x.nama, nomor: p.sk_penugasan || '', tanggal: p.sk_penugasan_tanggal || '', berkas: p.berkas_sk_penugasan?.tautan ? p.berkas_sk_penugasan : null }
 }).filter(Boolean))
+const daftarSk = computed(() => skHonor.value.filter((x) => x.berkas).map((x) => ({ berkas: x.berkas, judul: `SK Honor · ${x.nama}` })))
 const kas = useKas()
 // Setoran pajak yang memuat kewajiban transaksi ini (Gelombang 3 no. 45)
 const setoranPajak = computed(() => (kas.setoran || []).filter((st) => (st.butir || []).some((x) => x.id_belanja === b.value?.id)))
@@ -265,6 +267,11 @@ async function folderDrive() {
 const masukanArsip = ref(null)
 const targetArsip = ref(null)
 // Jenis dokumen tambahan khusus transaksi ini (dokumen pendukung berbeda-beda tiap kegiatan) — ikut di arsip & kelengkapan
+const bukaArsip = ref(false)
+const cariArsip = ref('')
+const arsipTampil = computed(() => { const q = cariArsip.value.trim().toLowerCase(); return arsipDaftar.value.filter((a) => !q || `${a.judul} ${a.ket || ''}`.toLowerCase().includes(q)) })
+const arsipTerisi = computed(() => arsipDaftar.value.filter((a) => (b.value?.arsip?.[a.kunci] || []).length))
+const jumlahArsip = computed(() => arsipTerisi.value.reduce((s, a) => s + b.value.arsip[a.kunci].length, 0))
 const arsipDaftar = computed(() => [...ARSIP, ...(b.value?.arsip_lain || []).map((x) => ({ kunci: x.kunci, judul: x.judul, ikon: 'FilePlus2', lain: true }))])
 const namaArsipBaru = ref('')
 async function tambahJenisArsip() {
@@ -280,15 +287,19 @@ async function hapusJenisArsip(a) {
 }
 function pilihArsip(kelompok, kunci) { targetArsip.value = { kelompok, kunci }; masukanArsip.value.click() }
 async function unggah(e) {
-  const f = e.target.files[0]
+  // Arsip boleh beberapa berkas sekaligus (mis. daftar hadir beberapa hari); SIPLah satu berkas per jenis
+  const berkas = [...(e.target.files || [])]
   e.target.value = ''
-  if (!f || !targetArsip.value) return
-  sibuk.value = `arsip:${targetArsip.value.kunci}`
+  if (!berkas.length || !targetArsip.value) return
+  const { kelompok, kunci } = targetArsip.value
+  sibuk.value = `arsip:${kunci}`
   try {
-    await unggahArsip(b.value, targetArsip.value.kelompok, targetArsip.value.kunci, f)
-    b.value = await muatBelanja(b.value.id)
+    for (const f of kelompok === 'siplah' ? berkas.slice(0, 1) : berkas) {
+      await unggahArsip(b.value, kelompok, kunci, f)
+      b.value = await muatBelanja(b.value.id)
+    }
     belanja.ganti(b.value)
-    notif.kabari(`"${f.name}" diarsipkan ke Drive.`)
+    notif.kabari(berkas.length > 1 && kelompok !== 'siplah' ? `${berkas.length} berkas diarsipkan ke Drive.` : `"${berkas[0].name}" diarsipkan ke Drive.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
 // Unggah beberapa PDF SIPLah sekaligus — jenis dokumen dikenali dari isinya.
@@ -369,7 +380,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </h1>
             <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length} penerima · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
           </div>
-          <div class="flex w-full items-baseline justify-between gap-2 border-t border-emerald-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah</p><p class="angka text-xl font-extrabold">{{ rupiah(b.total) }}</p></div>
+          <div class="flex w-full items-baseline justify-between gap-2 border-t border-emerald-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah{{ admin ? ' (termasuk biaya admin)' : '' }}</p><p class="angka text-xl font-extrabold">{{ rupiah(jumlahKeluar(b)) }}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
@@ -420,7 +431,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <p class="mb-2 flex items-center gap-2 text-sm font-bold"><Ikon nama="FileBadge" :ukuran="16" class="text-amber-600" /> SK Honor / SK Penugasan (lampiran SPJ)</p>
               <div v-for="(x, i) in skHonor" :key="i" class="flex flex-wrap items-center gap-2 py-1 text-sm">
                 <span class="min-w-0 flex-1"><b>{{ x.nama }}</b> <span class="kode text-xs text-slate-500">{{ x.nomor || 'nomor SK belum diisi' }}<template v-if="x.tanggal"> · {{ tanggalPendek(x.tanggal) }}</template></span></span>
-                <button v-if="x.berkas" type="button" class="tombol-garis bg-white px-2.5 py-1 text-xs dark:bg-slate-900" @click="lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}` }"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview SK</button>
+                <button v-if="x.berkas" type="button" class="tombol-garis bg-white px-2.5 py-1 text-xs dark:bg-slate-900" @click="lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}`, daftar: daftarSk }"><Ikon nama="ScanEye" :ukuran="14" class="text-biru" /> Preview SK</button>
                 <RouterLink v-else to="/pegawai" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"><Ikon nama="Upload" :ukuran="12" /> SK belum diunggah</RouterLink>
               </div>
             </div>
@@ -447,7 +458,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </div>
           </section>
 
-          <PaketKegiatanBelanja :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
+          <PaketKegiatanBelanja v-if="honor" :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
 
           <!-- Dokumen -->
           <section class="kartu p-4 sm:p-5">
@@ -462,7 +473,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
                 <Ikon nama="ScanEye" :ukuran="16" class="text-slate-400" />
               </button>
               <!-- SK Honor penerima (berkas Drive dari Data Pegawai) -->
-              <button v-for="(x, i) in skHonor" :key="`sk${i}`" type="button" :disabled="!x.berkas" @click="x.berkas && (lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}` })"
+              <button v-for="(x, i) in skHonor" :key="`sk${i}`" type="button" :disabled="!x.berkas" @click="x.berkas && (lihatDrive = { berkas: x.berkas, judul: `SK Honor · ${x.nama}`, daftar: daftarSk })"
                       :class="['flex items-center gap-3 rounded-xl border p-3 text-left transition', x.berkas ? 'border-amber-200 bg-amber-50/50 hover:border-amber-400 dark:border-amber-900 dark:bg-amber-950/20' : 'border-rose-200 bg-rose-50/50 dark:border-rose-900 dark:bg-rose-950/20']">
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"><Ikon nama="FileBadge" :ukuran="17" /></span>
                 <span class="min-w-0 flex-1"><b class="block truncate text-sm">SK Honor · {{ x.nama }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ x.berkas ? x.nomor || 'Berkas Drive' : 'Belum diunggah di Data Pegawai' }}</span></span>
@@ -589,28 +600,20 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </ul>
           </section>
 
-          <input ref="masukanArsip" type="file" accept="application/pdf,image/*" class="hidden" @change="unggah" />
-          <!-- Arsip -->
+          <input ref="masukanArsip" type="file" accept="application/pdf,image/*" :multiple="targetArsip?.kelompok === 'arsip'" class="hidden" @change="unggah" />
+          <!-- Arsip ke Drive: tombol membuka daftar jenis dokumen; di sini hanya tampil yang sudah diunggah -->
           <section class="kartu p-4 sm:p-5">
-            <h2 class="judul-bagian mb-1 "><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive</h2>
-            <p class="mb-3 text-xs text-slate-500">Pindai/foto dokumen yang sudah ditandatangani & nota asli. Tersimpan di Drive SIBOS/{{ b.tahun }}/…/SPJ.</p>
-            <div v-for="a in arsipDaftar" :key="a.kunci" class="mb-2 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
-              <div class="flex items-center gap-2">
-                <Ikon :nama="a.ikon" :ukuran="16" :class="(b.arsip?.[a.kunci] || []).length ? 'text-emerald-500' : 'text-biru'" />
-                <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}<span v-if="a.ket" class="block text-[11px] font-normal text-slate-500">{{ a.ket }}</span></span>
-                <button v-if="a.lain && auth.bisa('belanja') && !(b.arsip?.[a.kunci] || []).length" class="text-slate-400 hover:text-rose-500" :aria-label="`Hapus jenis ${a.judul}`" @click="hapusJenisArsip(a)"><Ikon nama="X" :ukuran="14" /></button>
-                <button v-if="auth.bisa('belanja')" class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
-              </div>
-              <div v-for="(x, i) in b.arsip?.[a.kunci] || []" :key="i" class="mt-1.5 flex items-center gap-2 pl-6 text-xs">
+            <h2 class="judul-bagian mb-1"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Archive" :ukuran="17" /></span> Arsip ke Drive<span v-if="jumlahArsip" class="lencana ml-auto bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{{ jumlahArsip }} berkas</span></h2>
+            <p class="mb-3 text-xs text-slate-500">Pindaian dokumen bertanda tangan & nota asli, tersimpan di Drive SIBOS/{{ b.tahun }}/…/SPJ.</p>
+            <button v-if="auth.bisa('belanja')" type="button" class="tombol-utama w-full justify-center" @click="bukaArsip = true"><Ikon nama="CloudUpload" :ukuran="17" /> Arsip ke Drive</button>
+            <div v-for="a in arsipTerisi" :key="a.kunci" class="mt-2.5 rounded-xl border border-emerald-100 bg-emerald-50/40 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+              <p class="flex items-center gap-2 text-sm font-semibold"><Ikon :nama="a.ikon" :ukuran="15" class="text-emerald-600" /> <span class="min-w-0 flex-1 truncate">{{ a.judul }}</span><span class="text-[11px] font-normal text-slate-500">{{ b.arsip[a.kunci].length }}</span></p>
+              <div v-for="(x, i) in b.arsip[a.kunci]" :key="i" class="mt-1 flex items-center gap-2 pl-6 text-xs">
                 <button type="button" class="min-w-0 flex-1 truncate text-left text-biru hover:underline" title="Preview" @click="pratinjauArsip(x, a.judul)"><Ikon nama="ScanEye" :ukuran="13" class="inline" /> {{ x.nama }}</button>
                 <a :href="x.tautan" target="_blank" rel="noopener" class="text-slate-400 hover:text-biru" :aria-label="`Buka ${x.nama} di Drive`"><Ikon nama="ExternalLink" :ukuran="13" /></a>
-                <button v-if="auth.bisa('belanja')" class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
               </div>
             </div>
-            <div v-if="auth.bisa('belanja')" class="mt-2 flex gap-2">
-              <input v-model="namaArsipBaru" class="masukan flex-1 py-1.5 text-sm" placeholder="Jenis dokumen lain, mis. Sertifikat lomba" aria-label="Jenis dokumen lain" @keyup.enter="tambahJenisArsip" />
-              <button class="tombol-garis px-2.5 text-xs" :disabled="!namaArsipBaru.trim()" @click="tambahJenisArsip"><Ikon nama="FilePlus2" :ukuran="14" class="text-biru" /> Tambah</button>
-            </div>
+            <p v-if="!arsipTerisi.length" class="mt-2.5 text-center text-xs text-slate-400">Belum ada berkas diarsipkan.</p>
           </section>
 
           <!-- Nomor -->
@@ -625,11 +628,37 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
         </aside>
       </div>
 
+      <!-- Popup Arsip ke Drive: semua jenis dokumen yang bisa diunggah -->
+      <Laci v-if="bukaArsip" judul="Arsip ke Drive" :subjudul="b.nama_pekerjaan" ikon="CloudUpload" @tutup="bukaArsip = false">
+        <div class="space-y-3 p-5">
+          <div class="relative"><Ikon nama="Search" :ukuran="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input v-model="cariArsip" class="masukan pl-9" placeholder="Cari jenis dokumen…" aria-label="Cari jenis dokumen" /></div>
+          <p class="text-xs text-slate-500">Unggah PDF/foto ke jenis yang sesuai. Satu jenis boleh beberapa berkas (pilih sekaligus). Berkas bernama sama menggantikan yang lama.</p>
+          <div v-for="a in arsipTampil" :key="a.kunci" :class="['rounded-xl border p-2.5', (b.arsip?.[a.kunci] || []).length ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-700']">
+            <div class="flex items-center gap-2">
+              <Ikon :nama="a.ikon" :ukuran="16" :class="(b.arsip?.[a.kunci] || []).length ? 'text-emerald-500' : 'text-biru'" />
+              <span class="min-w-0 flex-1 text-sm font-semibold">{{ a.judul }}<span v-if="a.ket" class="block text-[11px] font-normal text-slate-500">{{ a.ket }}</span></span>
+              <button v-if="a.lain && !(b.arsip?.[a.kunci] || []).length" class="text-slate-400 hover:text-rose-500" :aria-label="`Hapus jenis ${a.judul}`" @click="hapusJenisArsip(a)"><Ikon nama="X" :ukuran="14" /></button>
+              <button class="tombol-garis px-2 py-1 text-xs" :disabled="sibuk === `arsip:${a.kunci}`" @click="pilihArsip('arsip', a.kunci)"><Ikon :nama="sibuk === `arsip:${a.kunci}` ? 'RefreshCw' : 'Upload'" :ukuran="13" :class="sibuk === `arsip:${a.kunci}` && 'animate-spin'" /> Unggah</button>
+            </div>
+            <div v-for="(x, i) in b.arsip?.[a.kunci] || []" :key="i" class="mt-1.5 flex items-center gap-2 pl-6 text-xs">
+              <button type="button" class="min-w-0 flex-1 truncate text-left text-biru hover:underline" title="Preview" @click="pratinjauArsip(x, a.judul)"><Ikon nama="ScanEye" :ukuran="13" class="inline" /> {{ x.nama }}</button>
+              <a :href="x.tautan" target="_blank" rel="noopener" class="text-slate-400 hover:text-biru" :aria-label="`Buka ${x.nama} di Drive`"><Ikon nama="ExternalLink" :ukuran="13" /></a>
+              <button class="text-rose-500" :aria-label="`Lepas ${x.nama}`" @click="lepas('arsip', a.kunci, x)"><Ikon nama="X" :ukuran="14" /></button>
+            </div>
+          </div>
+          <div class="flex gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+            <input v-model="namaArsipBaru" class="masukan flex-1 py-1.5 text-sm" placeholder="Jenis dokumen lain, mis. Sertifikat lomba" aria-label="Jenis dokumen lain" @keyup.enter="tambahJenisArsip" />
+            <button class="tombol-garis px-2.5 text-xs" :disabled="!namaArsipBaru.trim()" @click="tambahJenisArsip"><Ikon nama="FilePlus2" :ukuran="14" class="text-biru" /> Tambah</button>
+          </div>
+        </div>
+        <template #kaki><button class="tombol-utama w-full justify-center" @click="bukaArsip = false"><Ikon nama="Check" :ukuran="17" /> Selesai</button></template>
+      </Laci>
       <WaTransaksi v-if="bukaWa && b" :b="b" @ubah="b = $event" @tutup="bukaWa = false" />
       <PilihItem v-if="kaitItem" :item="kaitItem.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="pakaiKait" :bulan="bulanKait"
                  :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="kaitItem = null" @simpan="simpanKaitan" />
-      <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" @tutup="lihatDrive = null" />
-      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" @tutup="paket = null" />
+      <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" :daftar="lihatDrive.daftar || []" @tutup="lihatDrive = null" />
+      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" :lampiran-drive="daftarSk" @tutup="paket = null" />
     </template>
   </div>
 </template>

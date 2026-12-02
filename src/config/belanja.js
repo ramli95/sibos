@@ -136,6 +136,7 @@ export const ARSIP = [
   { kunci: 'sppd', judul: 'SPPD (Surat Perintah Perjalanan Dinas)', ikon: 'Bus' },
   { kunci: 'rekomendasi_dinas', judul: 'Surat rekomendasi Dinas', ikon: 'FileCheck2' },
   { kunci: 'surat_izin', judul: 'Surat izin mengikuti kegiatan', ikon: 'GraduationCap' },
+  { kunci: 'daftar_hadir', judul: 'Daftar hadir (ditandatangani)', ikon: 'Users', ket: 'Boleh beberapa berkas, mis. kegiatan beberapa hari' },
   { kunci: 'berita_acara', judul: 'Berita acara (ditandatangani)', ikon: 'FileCheck' },
   { kunci: 'biodata', judul: 'Biodata/CV narasumber', ikon: 'IdCard' },
   { kunci: 'kwitansi_luar', judul: 'Kwitansi pembayaran pihak luar', ikon: 'Receipt', ket: 'mis. pendaftaran lomba, kontribusi MGMP/pelatihan' },

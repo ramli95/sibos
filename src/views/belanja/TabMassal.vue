@@ -9,7 +9,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { muatBahan } from '@/services/bahanBelanja'
 import { muatFoto } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
-import { tanggalRealisasi } from '@/utils/belanja'
+import { tanggalRealisasi, jumlahKeluar, bnuTransaksi } from '@/utils/belanja'
 import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
@@ -31,7 +31,7 @@ const daftar = computed(() => belanja.daftar
   .filter((b) => jenis.value === 'semua' || (jenis.value === 'honor' ? b.jenis === 'honor' : jenis.value === 'siplah' ? b.cara === 'siplah' && b.jenis !== 'honor' : b.jenis !== 'honor' && b.cara !== 'siplah'))
   .sort((a, b) => String(tanggalRealisasi(a)).localeCompare(String(tanggalRealisasi(b))) || bnuAwal(a) - bnuAwal(b)))
 const terpilih = computed(() => daftar.value.filter((b) => pilih.value.has(b.id)))
-const total = computed(() => terpilih.value.reduce((s, b) => s + (b.total || 0), 0))
+const total = computed(() => terpilih.value.reduce((s, b) => s + jumlahKeluar(b), 0))
 const semuaTerpilih = computed(() => daftar.value.length > 0 && daftar.value.every((b) => pilih.value.has(b.id)))
 function alih(id) { const s = new Set(pilih.value); s.has(id) ? s.delete(id) : s.add(id); pilih.value = s }
 function alihSemua() { pilih.value = semuaTerpilih.value ? new Set() : new Set(daftar.value.map((b) => b.id)) }
@@ -76,10 +76,10 @@ const STATUS = { lunas: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 
             <Ikon :nama="b.jenis === 'honor' ? 'HandCoins' : b.cara === 'siplah' ? 'ShoppingBag' : 'ShoppingCart'" :ukuran="17" :class="b.jenis === 'honor' ? 'text-rose-500' : b.cara === 'siplah' ? 'text-[#22A08D]' : 'text-biru'" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold">{{ b.nama_pekerjaan }}</p>
-              <p class="truncate text-xs text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) }} · {{ Object.values(b.bnu || {}).filter(Boolean).join(', ') || 'BNU belum diisi' }}</p>
+              <p class="truncate text-xs text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) }} · {{ bnuTransaksi(b) || 'BNU belum diisi' }}</p>
             </div>
             <span :class="['lencana hidden sm:inline-flex', STATUS[b.status] || STATUS.draf]">{{ b.status }}</span>
-            <span class="angka text-sm font-bold">{{ rupiah(b.total) }}</span>
+            <span class="angka text-sm font-bold">{{ rupiah(jumlahKeluar(b)) }}</span>
           </label>
         </li>
       </ul>

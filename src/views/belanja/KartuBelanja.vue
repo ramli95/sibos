@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { STATUS, CARA, JENIS_HONOR, KATEGORI_LABEL } from '@/config/belanja'
 import { rupiah, tanggalPendek } from '@/utils/format'
-import { tanggalRealisasi } from '@/utils/belanja'
+import { tanggalRealisasi, jumlahKeluar } from '@/utils/belanja'
 import Ikon from '@/components/Ikon.vue'
 import { salinTeks } from '@/utils/salin'
 
@@ -45,7 +45,7 @@ const lengkap = computed(() => props.b.persen_lengkap || 0)
           <div :class="['h-full rounded-full transition-all', lengkap === 100 ? 'bg-emerald-500' : lengkap >= 60 ? 'bg-biru' : 'bg-amber-500']" :style="{ width: Math.max(lengkap, 4) + '%' }" />
         </div>
       </div>
-      <b class="angka shrink-0 text-base text-slate-900 dark:text-white">{{ rupiah(props.b.total) }}</b>
+      <b class="angka shrink-0 text-base text-slate-900 dark:text-white">{{ rupiah(jumlahKeluar(props.b)) }}</b>
     </div>
   </RouterLink>
 </template>

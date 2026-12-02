@@ -6,7 +6,7 @@
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_BELANJA } from '@/config/laporan'
 import { NAMA_REKENING } from '@/services/rkas'
-import { kelompokRekening, tanggalRealisasi } from './belanja'
+import { kelompokRekening, tanggalRealisasi, bnuTransaksi } from './belanja'
 import { dariIso } from './format'
 
 const jumlah = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0)
@@ -292,7 +292,7 @@ export function rekapSiplah(belanja = [], { dari = 0, sampai = 11, hanyaLunas = 
     return {
       id: b.id, tanggal: t, bulan: bulanIso(t), mitra: b.mitra_siplah || 'Tanpa mitra', penyedia: b.rekanan?.nama_usaha || '', npwp: b.rekanan?.npwp || '',
       pekerjaan: b.nama_pekerjaan || '', nomor_sp: b.siplah?.nomor_sp || '', nomor_bast: b.siplah?.nomor_bast || '', nomor_invoice: b.siplah?.nomor_invoice || '',
-      bnu: Object.values(b.bnu || {}).filter(Boolean).join(', '), status: b.status, kategori: b.kategori, nilai: b.total || 0, pajak,
+      bnu: bnuTransaksi(b), status: b.status, kategori: b.kategori, nilai: b.total || 0, pajak,
     }
   }).filter((r) => r.bulan != null && r.bulan >= dari && r.bulan <= sampai)
     .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))

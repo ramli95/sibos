@@ -8,6 +8,7 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { muatSemua, simpanSatu } from '@/services/catatan'
+import { bnuTransaksi } from '@/utils/belanja'
 import { tandaiInput } from '@/services/belanja'
 import { rekonBulan, idBulan } from '@/utils/rekonsiliasi'
 import { rupiah, rupiahRingkas, tanggalPendek, keIso, NAMA_BULAN } from '@/utils/format'
@@ -111,7 +112,7 @@ const NADA = { cocok: 'bg-emerald-500', selisih: 'bg-amber-500', belum: 'bg-slat
             <tr v-for="b in r.transaksi" :key="b.id">
               <td class="whitespace-nowrap px-3 py-2 text-xs">{{ tanggalPendek(b.tgl_lunas) }}</td>
               <td class="px-3 py-2"><RouterLink :to="`/belanja/lihat/${b.id}`" class="font-semibold hover:text-biru">{{ b.nama_pekerjaan }}</RouterLink></td>
-              <td class="kode px-3 py-2 text-xs">{{ Object.values(b.bnu || {}).filter(Boolean).join(', ') || '—' }}</td>
+              <td class="kode px-3 py-2 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
               <td class="angka whitespace-nowrap px-3 py-2 text-right">{{ rupiah(b.total, { tanpaRp: true }) }}</td>
               <td v-for="j in ['arkas', 'simakda']" :key="j" class="px-3 py-2 text-center">
                 <button :disabled="!auth.isAdmin || !!sibuk" :aria-label="`${b.nama_pekerjaan} sudah diinput ke ${j.toUpperCase()}`" :title="b[`input_${j}`] ? `Diinput ${tanggalPendek(b[`input_${j}`])}` : 'Belum diinput'" @click="tandai([b], j, !b[`input_${j}`])"

@@ -25,6 +25,7 @@ const props = defineProps({
   bahan: { type: Object, required: true }, // { profil, pejabat, pegawai }
   foto: { type: Array, default: () => [] },
   semua: { type: Array, default: () => [] },
+  lampiranDrive: { type: Array, default: () => [] }, // [{ berkas, judul }] mis. SK Honor penerima — ikut digeser & dicetak
   namaKeg: { type: Function, default: () => '' },
   namaRek: { type: Function, default: () => '' },
   hanya: { type: Array, default: null }, // kunci dokumen tertentu (cetak satu dokumen)
@@ -74,6 +75,7 @@ const berkasUnggah = computed(() => {
     const x = { judul: d.judul, kelompok: 'SIPLah', berkas: e }
     peta.set(k, x); hasil.push(x)
   })
+  props.lampiranDrive.forEach((x) => { if (x.berkas?.tautan) hasil.push({ judul: x.judul, kelompok: 'Lampiran', berkas: x.berkas }) })
   ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', berkas: e }) }))
   return hasil
 })

@@ -15,7 +15,7 @@ import { db, auth, modePratinjau } from './supabase'
 import { unggahBerkas } from './penghubung'
 import { idTergantikan } from '@/utils/gabungSiplah'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
-import { salin, rapikanItem, totalItem, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima } from '@/utils/belanja'
+import { salin, rapikanItem, totalItem, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
 import { kecilkanGambar, dataUrlKeBerkas } from '@/utils/gambar'
 import { NAMA_BULAN, dariIso } from '@/utils/format'
 
@@ -92,11 +92,17 @@ export function rapikanBelanja(f) {
   const penerima = honor ? (f.penerima || []).map((p) => rapikanPenerima(p, f.jenis_honor)).filter((p) => p.nama) : []
   let item = (f.item || []).map(rapikanItem).filter((i) => i.nama)
   if (honor && f.uraian_honor) {
-    // Item honor = satu baris per uraian RKAS: volume total × besaran (dipakai realisasi & kwitansi besar)
-    const u = f.uraian_honor
-    const bruto = penerima.reduce((s, p) => s + p.bruto, 0)
-    const vol = penerima.reduce((s, p) => s + p.volume, 0)
-    item = [rapikanItem({ ...u, id: 'honor', nama: f.nama_pekerjaan || u.uraian_rkas, volume: 1, harga: bruto, jenis: 'honor', volume_asli: vol })]
+    // Item honor = satu baris per uraian RKAS: volume total × besaran (dipakai realisasi & kwitansi besar).
+    // Penerima boleh memakai uraian RKAS sendiri (kode rekening berbeda) → baris item terpisah per uraian.
+    const grup = new Map()
+    penerima.forEach((p) => {
+      const u = p.uraian || f.uraian_honor
+      const k = kunciUraian(u)
+      if (!grup.has(k)) grup.set(k, { u, bruto: 0, vol: 0 })
+      const g = grup.get(k); g.bruto += p.bruto; g.vol += p.volume
+    })
+    if (!grup.size) grup.set(kunciUraian(f.uraian_honor), { u: f.uraian_honor, bruto: 0, vol: 0 })
+    item = [...grup.values()].map((g, i) => rapikanItem({ ...g.u, id: i ? `honor${i + 1}` : 'honor', nama: f.nama_pekerjaan || g.u.uraian_rkas, volume: 1, harga: g.bruto, jenis: 'honor', volume_asli: g.vol }))
   }
   const b = {
     ...f,

@@ -14,7 +14,7 @@ import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { muatSatu, simpanSatu } from '@/services/catatan'
-import { tanggalRealisasi } from '@/utils/belanja'
+import { tanggalRealisasi, bnuTransaksi } from '@/utils/belanja'
 import { itemLunas, akhirBulanIso } from '@/utils/laporan'
 import { kolomExcel } from '@/utils/bku'
 import { rupiah, rupiahRingkas, tanggalPendek, keIso } from '@/utils/format'
@@ -41,7 +41,7 @@ const cetak = ref('')
 const nonSiplah = computed(() => belanja.daftar
   .filter((b) => b.jenis !== 'honor' && b.cara !== 'siplah' && dalam(tanggalRealisasi(b)))
   .map((b) => ({ id: b.id, tanggal: tanggalRealisasi(b), pekerjaan: b.nama_pekerjaan, penyedia: b.rekanan?.nama_usaha || '', npwp: b.rekanan?.npwp || '',
-    sp: b.nomor?.surat_pesanan || '', bast: b.nomor?.bast || '', bnu: Object.values(b.bnu || {}).filter(Boolean).join(', '), status: b.status, nilai: b.total || 0,
+    sp: b.nomor?.surat_pesanan || '', bast: b.nomor?.bast || '', bnu: bnuTransaksi(b), status: b.status, nilai: b.total || 0,
     pajak: (b.pajak || []).filter((p) => p.cara !== 'luar').reduce((s, p) => s + (p.nilai || 0), 0) }))
   .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal))))
 const kolomNon = [

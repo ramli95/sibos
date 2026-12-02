@@ -5,7 +5,7 @@ import { pesanRamah } from '@/utils/pesanGalat'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { muatDaftarBelanja } from '@/services/belanja'
-import { kunciUraian, tanggalRealisasi } from '@/utils/belanja'
+import { kunciUraian, tanggalRealisasi, jumlahKeluar } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
 import { useTahun } from './tahun'
 
@@ -48,10 +48,10 @@ export const useBelanja = defineStore('belanja', () => {
   const pemakaian = computed(() => hitungPemakaian())
 
   const lunas = computed(() => daftar.value.filter((b) => b.status === 'lunas'))
-  const totalRealisasi = computed(() => lunas.value.reduce((s, b) => s + (b.total || 0), 0))
+  const totalRealisasi = computed(() => lunas.value.reduce((s, b) => s + jumlahKeluar(b), 0))
   const realisasiBulanan = computed(() => {
     const r = Array(12).fill(0)
-    lunas.value.forEach((b) => { const m = bulanDari(b); if (m != null) r[m] += b.total || 0 })
+    lunas.value.forEach((b) => { const m = bulanDari(b); if (m != null) r[m] += jumlahKeluar(b) })
     return r
   })
   const realisasiKategori = computed(() => {
