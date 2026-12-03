@@ -105,14 +105,14 @@ const NADA = { cocok: 'bg-emerald-500', selisih: 'bg-amber-500', belum: 'bg-slat
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[620px] text-sm">
           <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60"><tr>
-            <th class="px-3 py-2.5 text-left">Tanggal</th><th class="px-3 py-2.5 text-left">Transaksi</th><th class="px-3 py-2.5 text-left">BNU</th><th class="px-3 py-2.5 text-right">Nilai</th>
+            <th class="px-3 py-2.5 text-left">Tanggal</th><th class="px-3 py-2.5 text-left">BNU</th><th class="px-3 py-2.5 text-left">Transaksi</th><th class="px-3 py-2.5 text-right">Nilai</th>
             <th class="px-3 py-2.5 text-center">ARKAS</th><th class="px-3 py-2.5 text-center">SIMAKDA</th>
           </tr></thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="b in r.transaksi" :key="b.id">
               <td class="whitespace-nowrap px-3 py-2 text-xs">{{ tanggalPendek(b.tgl_lunas) }}</td>
-              <td class="px-3 py-2"><RouterLink :to="`/belanja/lihat/${b.id}`" class="font-semibold hover:text-biru">{{ b.nama_pekerjaan }}</RouterLink></td>
               <td class="kode px-3 py-2 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
+              <td class="px-3 py-2"><RouterLink :to="`/belanja/lihat/${b.id}`" class="font-semibold hover:text-biru">{{ b.nama_pekerjaan }}</RouterLink></td>
               <td class="angka whitespace-nowrap px-3 py-2 text-right">{{ rupiah(b.total, { tanpaRp: true }) }}</td>
               <td v-for="j in ['arkas', 'simakda']" :key="j" class="px-3 py-2 text-center">
                 <button :disabled="!auth.isAdmin || !!sibuk" :aria-label="`${b.nama_pekerjaan} sudah diinput ke ${j.toUpperCase()}`" :title="b[`input_${j}`] ? `Diinput ${tanggalPendek(b[`input_${j}`])}` : 'Belum diinput'" @click="tandai([b], j, !b[`input_${j}`])"

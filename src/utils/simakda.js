@@ -3,6 +3,7 @@
 // (SPJ Belanja BOS), Buku Subrincian Objek, Laporan Realisasi Penerimaan & Belanja, SPTJM, Rekap Pembelian BMD.
 // Sumber data sama dengan BKU SIBOS (kas.baris, kewajiban & setoran pajak, belanja Lunas, uraian RKAS).
 import { NAMA_BULAN, dariIso } from './format'
+import { nomorBnu } from './belanja'
 
 /* ---------------- Akun ---------------- */
 // Akun belanja SIMAKDA per kelompok rekening (dengan jenjang induk untuk LPJ)
@@ -334,7 +335,7 @@ export function sptjmSimakda(data, dari, sampai) {
 export function bmdSimakda(belanja = [], dari, sampai) {
   const grup = AKUN_SIMAKDA.filter((a) => a.jenis === 'modal').map((a) => ({ akun: a, item: [] }))
   belanja.filter((b) => b.status === 'lunas' && b.tgl_lunas >= dari && b.tgl_lunas <= sampai)
-    .sort((a, b) => String(a.tgl_lunas).localeCompare(String(b.tgl_lunas)))
+    .sort((a, b) => String(a.tgl_lunas).localeCompare(String(b.tgl_lunas)) || nomorBnu(a.bnu) - nomorBnu(b.bnu))
     .forEach((b) => (b.item || []).forEach((i) => {
       const g = grup.find((x) => String(i.kode_rekening || '').startsWith(x.akun.awalan))
       if (!g) return

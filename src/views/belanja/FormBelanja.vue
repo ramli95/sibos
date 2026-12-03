@@ -8,8 +8,8 @@ import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
 import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
 import FormRekanan from '@/views/master/FormRekanan.vue'
+import PanelPerantara from '@/components/belanja/PanelPerantara.vue'
 import { modePratinjau } from '@/services/supabase'
-import { namaOrang } from '@/utils/dokumenSpj'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { bandingkanSiplah, teksBeda, kunciItem, idTergantikan } from '@/utils/gabungSiplah'
@@ -170,14 +170,6 @@ async function simpanRekananBaru(data) {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpanRekanan.value = false }
 }
 
-/* ---------- Perantara: belanja ditalangi/dibayarkan pegawai lalu diganti (reimburse) lewat transfer BOSP ---------- */
-function pilihPerantara(nama) {
-  const p = (bahan.value?.pegawai || []).find((x) => namaOrang(x) === nama || x.nama === nama)
-  f.perantara.nama = nama
-  if (!p) return
-  Object.assign(f.perantara, { id_pegawai: p.id, nama: namaOrang(p), nip: p.nip || '', jabatan: p.jabatan || '', bank: p.bank || '', no_rekening: p.no_rekening || '' })
-}
-watch(() => f.perantara?.ada, (v, lama) => { if (v && lama === false) f.dokumen.lampiran_nota = true })
 const normNama = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '')
 const milikPegawai = computed(() => {
   const r = f.rekanan
@@ -500,20 +492,8 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-500"><span v-if="!cariRekanan">Saran rekanan untuk transaksi ini — ketik untuk mencari yang lain.</span><span v-else>Penyedia belum ada?</span>
             <button type="button" class="tombol-garis ml-auto px-2.5 py-1 text-xs" @click="rekananBaru = { nama_usaha: cariRekanan.trim() }"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Tambah rekanan baru</button></p>
         </template>
-        <!-- Perantara / reimburse -->
-        <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-          <label class="flex cursor-pointer items-start gap-3"><input v-model="f.perantara.ada" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
-            <span><b class="flex items-center gap-1.5 text-sm"><Ikon nama="HandCoins" :ukuran="15" class="text-amber-600" /> Dibayar melalui perantara (talangan/reimburse)</b>
-              <span class="text-xs text-slate-500">Mis. listrik lewat PLN Mobile, wifi lewat virtual account, atau guru belanja dulu lalu diganti. Transfer BOSP ke perantara; perantara menandatangani Sampul, Kwitansi besar & kecil.</span></span></label>
-          <div v-if="f.perantara.ada" class="mt-3 grid gap-2 sm:grid-cols-2">
-            <datalist id="dl-perantara"><option v-for="p in bahan?.pegawai || []" :key="p.id" :value="namaOrang(p)">{{ p.jabatan }}</option></datalist>
-            <div><label class="label text-xs" for="pr-nama">Nama perantara (penerima dana)</label><input id="pr-nama" :value="f.perantara.nama" list="dl-perantara" class="masukan py-2" placeholder="Pilih pegawai atau ketik nama" @change="pilihPerantara($event.target.value)" /></div>
-            <div><label class="label text-xs" for="pr-jab">Jabatan</label><input id="pr-jab" v-model="f.perantara.jabatan" class="masukan py-2" placeholder="Guru Mata Pelajaran" /></div>
-            <div><label class="label text-xs" for="pr-nip">NIP (bila ada)</label><input id="pr-nip" v-model="f.perantara.nip" class="masukan kode py-2" /></div>
-            <div><label class="label text-xs" for="pr-rek">Rekening tujuan transfer</label><input id="pr-rek" :value="[f.perantara.bank, f.perantara.no_rekening].filter(Boolean).join(' · ')" class="masukan kode py-2" placeholder="Bank · nomor rekening" @change="[f.perantara.bank, f.perantara.no_rekening] = $event.target.value.split('·').map((x) => x.trim()).concat(['', '']).slice(0, 2)" /></div>
-            <p class="rounded-lg bg-amber-50 p-2 text-xs text-amber-900 sm:col-span-2 dark:bg-amber-950/30 dark:text-amber-200"><Ikon nama="Info" :ukuran="13" class="inline" /> Rekanan tetap tercatat sebagai penyedia (mis. PLN/Telkom/toko). Lampirkan struk/nota asli dari rekanan (Lampiran Nota otomatis dicentang). Dokumen yang harus ditandatangani rekanan (surat pesanan, BAST, faktur) sebaiknya tidak dicentang bila rekanan tidak bisa menandatangani.</p>
-          </div>
-        </div>
+        <!-- Perantara -->
+        <PanelPerantara :f="f" :pegawai="bahan?.pegawai || []" />
       </section>
 
       <!-- Pembiayaan -->

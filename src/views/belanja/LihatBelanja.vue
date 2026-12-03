@@ -16,7 +16,7 @@ import { muatBahan } from '@/services/bahanBelanja'
 import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JENIS_NOMOR } from '@/config/belanja'
-import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian } from '@/utils/belanja'
+import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian, urutTglBnu } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
 import PilihItem from './PilihItem.vue'
 import Laci from '@/components/Laci.vue'
@@ -105,7 +105,7 @@ const urutanLihat = computed(() => {
   try { const u = JSON.parse(sessionStorage.getItem('sibos.urutanLihat') || 'null'); if (Array.isArray(u) && u.includes(route.params.id)) return u } catch { /* abaikan */ }
   const jenisHonor = b.value?.jenis === 'honor'
   return belanja.daftar.filter((x) => (x.jenis === 'honor') === jenisHonor)
-    .sort((x, y) => String(tanggalRealisasi(y)).localeCompare(String(tanggalRealisasi(x)))).map((x) => x.id)
+    .sort((x, y) => urutTglBnu(y, x)).map((x) => x.id)
 })
 const tutupRincian = () => router.push(/^\/belanja\/(semua|daftar|honor|arsip|massal)/.test(history.state?.back || '') ? history.state.back : '/belanja/semua')
 const history = window.history

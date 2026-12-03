@@ -2,7 +2,7 @@
 // Arsip & kelengkapan: daftar periksa per transaksi (dokumen, foto, BNU, arsip bertanda tangan)
 import { ref, computed } from 'vue'
 import { useBelanja } from '@/stores/belanja'
-import { kelengkapan, persenLengkap, tanggalRealisasi, jumlahKeluar } from '@/utils/belanja'
+import { kelengkapan, persenLengkap, tanggalRealisasi, jumlahKeluar, urutTglBnu } from '@/utils/belanja'
 import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -24,7 +24,7 @@ const cocok = (b) => {
   return [b.nama_pekerjaan, b.uraian_pembayaran, b.rekanan?.nama_usaha, ...Object.values(b.bnu || {}), b.no_pesanan, ...(b.item || []).map((i) => i.nama || i.uraian)].filter(Boolean).join(' ').toLowerCase().includes(q)
 }
 const baris = computed(() => belanja.daftar.filter(cocok).map((b) => { const c = kelengkapan(b); return { b, c, p: persenLengkap(c) } })
-  .sort((a, x) => urutan.value === 'kurang' ? a.p - x.p || tgl(x.b).localeCompare(tgl(a.b)) : urutan.value === 'lama' ? tgl(a.b).localeCompare(tgl(x.b)) : tgl(x.b).localeCompare(tgl(a.b))))
+  .sort((a, x) => urutan.value === 'kurang' ? a.p - x.p || tgl(x.b).localeCompare(tgl(a.b)) : urutan.value === 'lama' ? urutTglBnu(a.b, x.b) : urutTglBnu(x.b, a.b)))
 const kurang = (k) => baris.value.filter((x) => x.c.some((c) => c.kunci === k && !c.ok)).length
 const hasil = computed(() => baris.value.filter((x) => saring.value === 'semua' || (saring.value === 'belum' ? x.p < 100 : saring.value === 'lengkap' ? x.p === 100 : x.c.some((c) => c.kunci === saring.value && !c.ok))))
 
@@ -82,8 +82,12 @@ const statistik = computed(() => {
           <Ikon nama="ChevronRight" class="mt-2 text-slate-300" />
         </div>
         <div class="mt-3 flex flex-wrap gap-1.5">
-          <span v-for="x in c" :key="x.kunci" :class="['lencana', x.ok ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200']">
-            <Ikon :nama="x.ok ? 'CircleCheck' : 'CircleAlert'" :ukuran="12" /> {{ x.judul }}<template v-if="x.ket"> ({{ x.ket }})</template>
+          <!-- Yang lengkap cukup dihitung; hanya yang belum lengkap disebutkan -->
+          <span class="lencana bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" :title="c.filter((x) => x.ok).map((x) => x.judul).join(', ')">
+            <Ikon nama="CircleCheck" :ukuran="12" /> {{ c.filter((x) => x.ok).length }} dari {{ c.length }} lengkap
+          </span>
+          <span v-for="x in c.filter((y) => !y.ok)" :key="x.kunci" class="lencana bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <Ikon nama="CircleAlert" :ukuran="12" /> {{ x.judul }}<template v-if="x.ket"> ({{ x.ket }})</template>
           </span>
         </div>
       </RouterLink>

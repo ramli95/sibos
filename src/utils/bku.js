@@ -65,7 +65,8 @@ export function susunBaris({ belanja = [], kewajiban = [], setoran = [], kas = [
     }
     baris.push({ id: `ks|${k.id}`, tanggal: k.tanggal, jenis: k.jenis, bnu: k.bnu || '', kode_kegiatan: k.kode_kegiatan || '', kode_rekening: k.kode_rekening || '', uraian: k.uraian || info.label, bank, tunai, ref: { tipe: 'kas', id: k.id }, sumber: k.sumber_data })
   })
-  return baris.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || (URUT[a.jenis] ?? 20) - (URUT[b.jenis] ?? 20) || angkaBnu(a.bnu) - angkaBnu(b.bnu) || a.id.localeCompare(b.id))
+  // Urut tanggal, lalu nomor BNU (belanja & pajaknya berdampingan), lalu jenis baris
+  return baris.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || (a.bnu && b.bnu ? angkaBnu(a.bnu) - angkaBnu(b.bnu) : 0) || (URUT[a.jenis] ?? 20) - (URUT[b.jenis] ?? 20) || angkaBnu(a.bnu) - angkaBnu(b.bnu) || a.id.localeCompare(b.id))
 }
 
 /**

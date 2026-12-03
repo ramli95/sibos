@@ -45,11 +45,11 @@ const judulCetak = computed(() => `Rekapitulasi Belanja melalui SIPLah${mitra.va
 const subCetak = computed(() => `Periode ${per.value[1]} Tahun Anggaran ${kas.tahun}`)
 const kolomCetak = [
   { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2.1cm', rata: 'tengah' },
+  { judul: 'BNU', nilai: (r) => r.bnu, lebar: '1.9cm', rata: 'tengah' },
   { judul: 'Mitra SIPLah', nilai: (r) => r.mitra, lebar: '2.6cm' },
   { judul: 'Penyedia', nilai: (r) => r.penyedia, lebar: '3.6cm' },
   { judul: 'Pekerjaan', nilai: (r) => r.pekerjaan },
   { judul: 'No. SP / BAST / Invoice', nilai: (r) => [r.nomor_sp, r.nomor_bast, r.nomor_invoice].filter(Boolean).join(' / '), lebar: '4.2cm' },
-  { judul: 'BNU', nilai: (r) => r.bnu, lebar: '1.9cm', rata: 'tengah' },
   { judul: 'Status', nilai: (r) => STATUS[r.status]?.label || '', lebar: '1.7cm', rata: 'tengah' },
   { judul: 'Pajak', nilai: (r) => r.pajak, lebar: '2.4cm', uang: true, jumlah: true },
   { judul: 'Nilai (Rp)', nilai: (r) => r.nilai, lebar: '2.8cm', uang: true, jumlah: true },
@@ -60,9 +60,9 @@ async function excel() {
     await eksporExcel({
       judul: `${judulCetak.value} — ${subCetak.value}`,
       kolom: [
-        { judul: 'Tanggal', lebar: 12, nilai: (r) => tanggalPendek(r.tanggal) }, { kunci: 'mitra', judul: 'Mitra SIPLah', lebar: 18 }, { kunci: 'penyedia', judul: 'Penyedia', lebar: 28 },
+        { judul: 'Tanggal', lebar: 12, nilai: (r) => tanggalPendek(r.tanggal) }, { kunci: 'bnu', judul: 'BNU', lebar: 12 }, { kunci: 'mitra', judul: 'Mitra SIPLah', lebar: 18 }, { kunci: 'penyedia', judul: 'Penyedia', lebar: 28 },
         { kunci: 'npwp', judul: 'NPWP', lebar: 22 }, { kunci: 'pekerjaan', judul: 'Pekerjaan', lebar: 40 }, { kunci: 'nomor_sp', judul: 'No. SP/PO', lebar: 20 },
-        { kunci: 'nomor_bast', judul: 'No. BAST', lebar: 20 }, { kunci: 'nomor_invoice', judul: 'No. Invoice', lebar: 20 }, { kunci: 'bnu', judul: 'BNU', lebar: 12 },
+        { kunci: 'nomor_bast', judul: 'No. BAST', lebar: 20 }, { kunci: 'nomor_invoice', judul: 'No. Invoice', lebar: 20 },
         { judul: 'Kategori', lebar: 14, nilai: (r) => KATEGORI_LABEL[r.kategori] || '' }, { judul: 'Status', lebar: 10, nilai: (r) => STATUS[r.status]?.label || '' },
         { kunci: 'pajak', judul: 'Pajak', lebar: 14, jenis: 'uang' }, { kunci: 'nilai', judul: 'Nilai', lebar: 16, jenis: 'uang' },
       ],
@@ -114,18 +114,18 @@ async function excel() {
       </div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[860px] text-sm">
-          <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Mitra / Penyedia</th><th class="p-2 text-left">Pekerjaan</th><th class="p-2 text-left">No. SP · BAST · Invoice</th><th class="p-2 text-left">BNU</th><th class="p-2">Status</th><th class="p-2 text-right">Nilai</th></tr></thead>
+          <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">BNU</th><th class="p-2 text-left">Mitra / Penyedia</th><th class="p-2 text-left">Pekerjaan</th><th class="p-2 text-left">No. SP · BAST · Invoice</th><th class="p-2">Status</th><th class="p-2 text-right">Nilai</th></tr></thead>
           <tbody>
             <tr v-for="r in baris" :key="r.id" class="cursor-pointer border-t border-slate-100 hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${r.id}`)">
               <td class="whitespace-nowrap p-2">{{ tanggalPendek(r.tanggal) || '—' }}</td>
+              <td class="kode whitespace-nowrap p-2 text-xs">{{ r.bnu || '—' }}</td>
               <td class="p-2"><b class="block">{{ r.mitra }}</b><span class="text-xs text-slate-500">{{ r.penyedia || '—' }}</span></td>
               <td class="p-2"><span class="line-clamp-2">{{ r.pekerjaan }}</span></td>
               <td class="kode p-2 text-xs">{{ [r.nomor_sp, r.nomor_bast, r.nomor_invoice].filter(Boolean).join(' · ') || '—' }}</td>
-              <td class="kode whitespace-nowrap p-2 text-xs">{{ r.bnu || '—' }}</td>
               <td class="p-2 text-center"><span :class="['lencana', STATUS[r.status]?.lencana]"><Ikon :nama="STATUS[r.status]?.ikon || 'FilePen'" :ukuran="11" /> {{ STATUS[r.status]?.label }}</span></td>
               <td class="angka p-2 text-right font-semibold">{{ rupiah(r.nilai, { tanpaRp: true }) }}</td>
             </tr>
-            <tr v-if="!baris.length"><td colspan="7" class="p-6 text-center text-slate-500"><Ikon nama="SearchX" :ukuran="18" class="mr-1 inline" /> Tidak ada transaksi SIPLah.</td></tr>
+            <tr v-if="!baris.length"><td colspan="8" class="p-6 text-center text-slate-500"><Ikon nama="SearchX" :ukuran="18" class="mr-1 inline" /> Tidak ada transaksi SIPLah.</td></tr>
           </tbody>
         </table>
       </div>

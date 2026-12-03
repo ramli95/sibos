@@ -16,6 +16,7 @@ import { DOKUMEN_SIPLAH, ARSIP } from '@/config/belanja'
 import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak, idDrive } from '@/utils/berkasDrive'
 import { gabungPdf, cetakPdf, bersihkanCetakGabung } from '@/utils/gabungPdf'
 import { ambilBerkas } from '@/services/penghubung'
+import { bnuTransaksi } from '@/utils/belanja'
 import Ikon from '@/components/Ikon.vue'
 import Halaman from './Halaman.vue'
 import './gaya-spj.css'
@@ -65,9 +66,8 @@ const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMass
 const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
 
 /* ---------- PDF yang diunggah (dokumen mitra SIPLah & arsip): telusuri dengan Sebelumnya/Berikutnya ---------- */
-const berkasUnggah = computed(() => {
-  if (props.massal || !props.b) return []
-  const b = props.b
+// Daftar PDF unggahan satu transaksi: dokumen mitra SIPLah, lampiran (mis. SK Honor), lalu arsip Drive
+function unggahanDari(b, lampiran = []) {
   const hasil = []
   const peta = new Map()
   DOKUMEN_SIPLAH.forEach((d) => {
@@ -78,10 +78,12 @@ const berkasUnggah = computed(() => {
     const x = { judul: d.judul, kelompok: 'SIPLah', berkas: e }
     peta.set(k, x); hasil.push(x)
   })
-  props.lampiranDrive.forEach((x) => { if (x.berkas?.tautan) hasil.push({ judul: x.judul, kelompok: 'Lampiran', berkas: x.berkas }) })
+  lampiran.forEach((x) => { if (x.berkas?.tautan) hasil.push({ judul: x.judul, kelompok: 'Lampiran', berkas: x.berkas }) })
   ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', kunci: a.kunci, berkas: e }) }))
   return hasil
-})
+}
+const berkasUnggah = computed(() => (props.massal || !props.b ? [] : unggahanDari(props.b, props.lampiranDrive)))
+const adaUnggahan = computed(() => (props.massal ? props.massal.some((x) => unggahanDari(x.b).length) : berkasUnggah.value.length > 0))
 const posisi = ref(-1) // -1 = Paket SIBOS, 0… = PDF unggahan
 const terpilih = computed(() => (posisi.value >= 0 ? berkasUnggah.value[posisi.value] : null))
 const geser = (arah) => { const n = berkasUnggah.value.length; if (n) posisi.value = Math.min(n - 1, Math.max(-1, posisi.value + arah)) }
@@ -133,16 +135,25 @@ async function cetakSemua() {
   try {
     kemajuanSemua.value = 'Menyusun dokumen SIBOS…'
     await nextTick()
-    const pdfSibos = await denganUkuranAsli(() => {
-      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
-      return buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
-    })
-    const unggahan = berkasUnggah.value.filter((x) => !LEWATI.includes(x.kunci)).map((x) => ({
+    const elHalaman = [...wadah.value.querySelectorAll('.halaman')].map((s, i) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah, grup: Number(String(halaman.value[i]?.id || '0-').split('-')[0]) }))
+    const ambilDari = (x) => ({
       judul: x.judul,
       ambil: () => { const id = idDrive(x.berkas); if (!id) throw new Error('berkas contoh/tidak ada di Drive'); return ambilBerkas(id) },
-    }))
-    const { blob, gagal } = await gabungPdf([{ judul: 'Dokumen SIBOS', blob: pdfSibos }, ...unggahan], {
-      kemajuan: (i, n, j) => { kemajuanSemua.value = i < n ? `Mengambil ${j} (${i + 1}/${n})…` : 'Menyiapkan cetak…' },
+    })
+    const daftar = []
+    // Per transaksi: dokumen SIBOS-nya, lalu PDF unggahannya (cetak massal tetap berurutan per transaksi)
+    const grupB = props.massal ? props.massal.map((x) => ({ b: x.b, lampiran: [] })) : [{ b: props.b, lampiran: props.lampiranDrive }]
+    for (const [n, g] of grupB.entries()) {
+      const el = elHalaman.filter((h) => h.grup === n)
+      if (el.length) {
+        kemajuanSemua.value = props.massal ? `Menyusun dokumen SIBOS ${n + 1}/${grupB.length}…` : 'Menyusun dokumen SIBOS…'
+        const blob = await denganUkuranAsli(() => buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true }))
+        daftar.push({ judul: `Dokumen SIBOS ${g.b.nama_pekerjaan}`, blob })
+      }
+      unggahanDari(g.b, g.lampiran).filter((x) => !LEWATI.includes(x.kunci)).forEach((x) => daftar.push(ambilDari({ ...x, judul: props.massal ? `${g.b.nama_pekerjaan} · ${x.judul}` : x.judul })))
+    }
+    const { blob, gagal } = await gabungPdf(daftar, {
+      kemajuan: (i, n, j) => { kemajuanSemua.value = i < n ? `Menggabungkan ${j} (${i + 1}/${n})…` : 'Menyiapkan cetak…' },
     })
     if (gagal.length) notif.kabari(`Dicetak tanpa: ${gagal.join('; ')}. ${gagal.some((g) => /Aksi tidak dikenal|versi lama/i.test(g)) ? 'Perbarui Penghubung Apps Script ke versi terbaru.' : ''}`, 'peringatan')
     await cetakPdf(blob)
@@ -181,9 +192,9 @@ async function simpanDrive() {
 
 async function excel() {
   if (props.massal) {
-    const kolom = [{ judul: 'Tanggal Lunas', lebar: 14, nilai: (x) => x.b.tgl_lunas || '' }, { judul: 'Pekerjaan', lebar: 44, nilai: (x) => x.b.nama_pekerjaan },
+    const kolom = [{ judul: 'Tanggal Lunas', lebar: 14, nilai: (x) => x.b.tgl_lunas || '' }, { judul: 'BNU', lebar: 14, nilai: (x) => bnuTransaksi(x.b) }, { judul: 'Pekerjaan', lebar: 44, nilai: (x) => x.b.nama_pekerjaan },
       { judul: 'Penyedia/Penerima', lebar: 30, nilai: (x) => (x.b.jenis === 'honor' ? `${(x.b.penerima || []).length} penerima` : x.b.rekanan?.nama_usaha || '') },
-      { judul: 'BNU', lebar: 14, nilai: (x) => Object.values(x.b.bnu || {}).filter(Boolean).join(', ') }, { judul: 'Nilai', lebar: 16, jenis: 'uang', nilai: (x) => x.b.total || 0 }]
+      { judul: 'Nilai', lebar: 16, jenis: 'uang', nilai: (x) => x.b.total || 0 }]
     try { await eksporExcel({ judul: judul.value, kolom, baris: props.massal, namaBerkas: namaBerkas.value }) } catch (e) { notif.kabari(e.message, 'galat') }
     return
   }
@@ -246,7 +257,7 @@ async function excel() {
           <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
         <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
-        <button v-if="berkasUnggah.length" class="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold shadow-lg shadow-emerald-900/30 hover:bg-emerald-700 disabled:opacity-60" :disabled="!halaman.length || !!sibuk" title="Cetak dokumen SIBOS + semua PDF unggahan (SIPLah, lampiran, arsip) sekaligus" @click="cetakSemua">
+        <button v-if="adaUnggahan || props.massal" class="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold shadow-lg shadow-emerald-900/30 hover:bg-emerald-700 disabled:opacity-60" :disabled="!halaman.length || !!sibuk" title="Cetak dokumen SIBOS + semua PDF unggahan (SIPLah, lampiran, arsip) sekaligus" @click="cetakSemua">
           <Ikon :nama="sibuk === 'semua' ? 'RefreshCw' : 'PrinterCheck'" :ukuran="17" :class="sibuk === 'semua' && 'animate-spin'" /> <span class="hidden sm:inline">Cetak Semua</span>
         </button>
         </template>

@@ -6,7 +6,7 @@
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_BELANJA } from '@/config/laporan'
 import { NAMA_REKENING } from '@/services/rkas'
-import { kelompokRekening, tanggalRealisasi, bnuTransaksi } from './belanja'
+import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu } from './belanja'
 import { dariIso } from './format'
 
 const jumlah = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0)
@@ -182,9 +182,9 @@ export function hasilPengadaan(belanja = []) {
       id: b.id, tanggal: b.tgl_lunas, nama_pekerjaan: b.nama_pekerjaan, penyedia: b.rekanan?.nama_usaha || '', npwp: b.rekanan?.npwp || '',
       cara: b.cara === 'siplah' ? `SIPLah${b.siplah?.mitra ? ' – ' + b.siplah.mitra : ''}` : 'Non-SIPLah',
       nomor_sp: b.nomor?.surat_pesanan || b.siplah?.nomor_sp || '', tgl_pesanan: b.tgl_pesanan || '', tgl_bast: b.tgl_terima || '', nomor_bast: b.nomor?.bast || b.siplah?.nomor_bast || '',
-      nilai: b.total || 0, kategori: b.kategori,
+      nilai: b.total || 0, kategori: b.kategori, bnu: bnuTransaksi(b),
     }))
-    .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
+    .sort(urutBarisTglBnu)
 }
 
 /* ---------------- Bantu salin SIMAKDA ---------------- */
@@ -295,7 +295,7 @@ export function rekapSiplah(belanja = [], { dari = 0, sampai = 11, hanyaLunas = 
       bnu: bnuTransaksi(b), status: b.status, kategori: b.kategori, nilai: b.total || 0, pajak,
     }
   }).filter((r) => r.bulan != null && r.bulan >= dari && r.bulan <= sampai)
-    .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
+    .sort(urutBarisTglBnu)
   const peta = new Map()
   baris.forEach((r) => { if (!peta.has(r.mitra)) peta.set(r.mitra, { mitra: r.mitra, transaksi: 0, nilai: 0, pajak: 0, lunas: 0 }); const m = peta.get(r.mitra); m.transaksi++; m.nilai += r.nilai; m.pajak += r.pajak; if (r.status === 'lunas') m.lunas += r.nilai })
   return { baris, perMitra: [...peta.values()].sort((a, b) => b.nilai - a.nilai), total: jumlah(baris, (r) => r.nilai), pajak: jumlah(baris, (r) => r.pajak) }

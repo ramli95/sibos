@@ -176,7 +176,18 @@ export function statusBelanja(b) {
 }
 
 /** Tanggal realisasi (bulan masuk RKAS): lunas → kwitansi → terima → pesanan */
+/** Pilihan saringan jenis transaksi (Semua Transaksi, Cetak Massal) — sesuai jenisTransaksi() */
+export const JENIS_PILIHAN = ['Barang', 'Jasa', 'Barang & Jasa', 'Konsumsi', 'Belanja Modal', 'Honor', 'Transpor', 'Narasumber', 'Upah Kerja', 'Uang Saku/Hadiah', 'Insentif/Lainnya']
 export const tanggalRealisasi = (b) => b.tgl_lunas || b.tgl_kwitansi || (b.jenis === 'honor' ? b.tgl_kegiatan : b.tgl_terima) || b.tgl_pesanan || ''
+/** Angka BNU terkecil dari teks/objek BNU ("BNU 12, BNU 13" → 12); tanpa BNU → paling akhir */
+export const nomorBnu = (v) => {
+  const n = (typeof v === 'object' && v ? Object.values(v) : [v]).flatMap((x) => String(x || '').match(/\d+/g) || []).map(Number)
+  return n.length ? Math.min(...n) : 1e9
+}
+/** Urutan baku transaksi: tanggal realisasi (lunas/rekening koran), lalu nomor BNU */
+export const urutTglBnu = (a, b) => String(tanggalRealisasi(a)).localeCompare(String(tanggalRealisasi(b))) || nomorBnu(a.bnu) - nomorBnu(b.bnu)
+/** Sama untuk baris laporan { tanggal, bnu } */
+export const urutBarisTglBnu = (a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')) || nomorBnu(a.bnu) - nomorBnu(b.bnu)
 
 /* ---------------- Pajak (dari tabel aturan — lihat utils/pajak.js) ---------------- */
 

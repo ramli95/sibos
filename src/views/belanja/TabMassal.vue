@@ -9,7 +9,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { muatBahan } from '@/services/bahanBelanja'
 import { muatFoto } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
-import { tanggalRealisasi, jumlahKeluar, bnuTransaksi } from '@/utils/belanja'
+import { tanggalRealisasi, jumlahKeluar, bnuTransaksi, urutTglBnu, JENIS_PILIHAN, jenisTransaksi } from '@/utils/belanja'
 import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
@@ -20,16 +20,17 @@ const notif = useNotifikasi()
 rkas.muat().catch(() => {})
 
 const bulan = ref(new Date().getMonth())
-const jenis = ref('semua')
+const jenis = ref('')
+const cara = ref('semua')
 const hanyaLunas = ref(true)
 const pilih = ref(new Set())
 const bulanDari = (b) => { const t = tanggalRealisasi(b); return t ? Number(t.slice(5, 7)) - 1 : null }
-const bnuAwal = (b) => { const x = String(Object.values(b.bnu || {})[0] || '').match(/(\d+)\s*$/); return x ? Number(x[1]) : 1e9 }
 
 const daftar = computed(() => belanja.daftar
   .filter((b) => (bulan.value === -1 || bulanDari(b) === bulan.value) && (!hanyaLunas.value || b.status === 'lunas'))
-  .filter((b) => jenis.value === 'semua' || (jenis.value === 'honor' ? b.jenis === 'honor' : jenis.value === 'siplah' ? b.cara === 'siplah' && b.jenis !== 'honor' : b.jenis !== 'honor' && b.cara !== 'siplah'))
-  .sort((a, b) => String(tanggalRealisasi(a)).localeCompare(String(tanggalRealisasi(b))) || bnuAwal(a) - bnuAwal(b)))
+  .filter((b) => !jenis.value || jenisTransaksi(b) === jenis.value)
+  .filter((b) => cara.value === 'semua' || (cara.value === 'siplah' ? b.cara === 'siplah' && b.jenis !== 'honor' : cara.value === 'honor' ? b.jenis === 'honor' : b.jenis !== 'honor' && b.cara !== 'siplah'))
+  .sort(urutTglBnu))
 const terpilih = computed(() => daftar.value.filter((b) => pilih.value.has(b.id)))
 const total = computed(() => terpilih.value.reduce((s, b) => s + jumlahKeluar(b), 0))
 const semuaTerpilih = computed(() => daftar.value.length > 0 && daftar.value.every((b) => pilih.value.has(b.id)))
@@ -39,8 +40,10 @@ function alihSemua() { pilih.value = semuaTerpilih.value ? new Set() : new Set(d
 const paket = ref(null)
 const bahan = ref(null)
 const memuat = ref(false)
-async function buka() {
+const semuaDicetak = ref(false)
+async function buka(semua = false) {
   if (!terpilih.value.length) return
+  semuaDicetak.value = semua
   if (terpilih.value.length > 40 && !(await konfirmasi(`${terpilih.value.length} transaksi akan menjadi berkas yang sangat panjang. Unduh PDF bisa lama di HP. Lanjutkan?`))) return
   memuat.value = true
   try {
@@ -56,12 +59,13 @@ const STATUS = { lunas: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="flex min-h-[calc(100dvh-11rem)] flex-col gap-4">
     <div class="kartu flex flex-wrap items-center gap-2 p-3" data-tur="massal-saring">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip"><Ikon nama="Files" :ukuran="19" /></span>
       <select v-model.number="bulan" class="masukan w-auto py-2" aria-label="Bulan"><option :value="-1">Setahun</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
-      <select v-model="jenis" class="masukan w-auto py-2" aria-label="Jenis transaksi">
-        <option value="semua">Semua jenis</option><option value="nonsiplah">Belanja Non-SIPLah</option><option value="siplah">Belanja SIPLah</option><option value="honor">Honor & transpor</option>
+      <select v-model="jenis" class="masukan w-auto py-2" aria-label="Jenis transaksi"><option value="">Semua jenis</option><option v-for="j in JENIS_PILIHAN" :key="j">{{ j }}</option></select>
+      <select v-model="cara" class="masukan w-auto py-2" aria-label="Kelompok transaksi">
+        <option value="semua">Semua kelompok</option><option value="nonsiplah">Belanja Non-SIPLah</option><option value="siplah">Belanja SIPLah</option><option value="honor">Honor & transpor</option>
       </select>
       <label class="flex items-center gap-2 px-1 text-sm"><input v-model="hanyaLunas" type="checkbox" class="h-4 w-4 accent-[#22A08D]" /> Hanya lunas</label>
       <button class="tombol-garis ml-auto px-3 py-2 text-sm" :disabled="!daftar.length" @click="alihSemua"><Ikon :nama="semuaTerpilih ? 'Square' : 'SquareCheck'" :ukuran="16" class="text-biru" /> {{ semuaTerpilih ? 'Batalkan semua' : 'Pilih semua' }}</button>
@@ -86,12 +90,13 @@ const STATUS = { lunas: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 
     </section>
 
     <!-- Bilah aksi -->
-    <div class="bilah-melayang nada-hijau sticky bottom-20 z-10 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
+    <div class="bilah-melayang nada-hijau sticky bottom-20 z-10 mt-auto flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
       <div class="min-w-0 flex-1 text-sm"><b>{{ terpilih.length }}</b> transaksi · <span class="angka font-bold">{{ rupiah(total) }}</span>
         <span class="block text-xs text-slate-500">Satu berkas F4: sampul, kwitansi, dokumen pengadaan, BAST, foto, daftar penerimaan.</span></div>
-      <button class="tombol-utama" :disabled="!terpilih.length || memuat" @click="buka"><Ikon :nama="memuat ? 'RefreshCw' : 'Printer'" :ukuran="17" :class="memuat && 'animate-spin'" /> Gabungkan & cetak</button>
+      <button class="tombol-utama" :disabled="!terpilih.length || memuat" @click="buka(false)"><Ikon :nama="memuat && !semuaDicetak ? 'RefreshCw' : 'Printer'" :ukuran="17" :class="memuat && !semuaDicetak && 'animate-spin'" /> Gabungkan & cetak</button>
+      <button class="tombol bg-emerald-600 text-white hover:bg-emerald-700" :disabled="!terpilih.length || memuat" title="Dokumen SIBOS + PDF SIPLah + arsip Drive tiap transaksi, dicetak sekaligus" @click="buka(true)"><Ikon :nama="memuat && semuaDicetak ? 'RefreshCw' : 'PrinterCheck'" :ukuran="17" :class="memuat && semuaDicetak && 'animate-spin'" /> Cetak Semua</button>
     </div>
 
-    <PaketSpj v-if="paket && bahan" :massal="paket" :judul-massal="judulBerkas" :bahan="bahan" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" @tutup="paket = null" />
+    <PaketSpj v-if="paket && bahan" :massal="paket" :judul-massal="judulBerkas" :bahan="bahan" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :cetak-semua-otomatis="semuaDicetak" @tutup="paket = null" />
   </div>
 </template>

@@ -20,6 +20,7 @@ import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import Laci from '@/components/Laci.vue'
+import PanelPerantara from '@/components/belanja/PanelPerantara.vue'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 
 const route = useRoute()
@@ -261,6 +262,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
             <p v-if="bnuOtomatis" class="mt-0.5 text-[11px] text-sky-600">Otomatis dari BNU terakhir — ubah bila berbeda dengan ARKAS.</p></div>
         </div>
         <PanelPembiayaan :f="f" :total="jumlahBruto" bagian="bayar" :ada-pajak="jumlahPph > 0" />
+          <PanelPerantara :f="f" :pegawai="bahan?.pegawai || []" honor />
         <div v-if="f.penerima.length > 1" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <p class="mb-2 text-sm font-semibold">Penerima di sampul &amp; kwitansi besar</p>
           <div class="grid gap-2 sm:grid-cols-2">
