@@ -73,11 +73,26 @@ async function tambahKePdf(pdf, el, { orientasi, margin, pertama }) {
   const atas = el.getBoundingClientRect().top
   const titik = [...new Set([...el.querySelectorAll('tr, p, li, h1, h2, h3, table, .ttd, .potong, :scope > div > div')].filter((x) => x.classList.contains('ttd') || !x.closest('.ttd'))
     .map((x) => Math.round(x.getBoundingClientRect().bottom - atas)))].sort((a, b) => a - b)
+  // Titik cadangan per baris teks (mis. isi notulen dalam satu kotak): dipakai bila titik blok membuang terlalu banyak
+  // ruang, sehingga teks panjang berlanjut ke halaman berikutnya baris demi baris (seperti cetak browser)
+  const baris = []
+  const jalan = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const r = document.createRange()
+  for (let n = jalan.nextNode(); n; n = jalan.nextNode()) {
+    if (!n.textContent.trim() || n.parentElement?.closest('.ttd, tr')) continue
+    r.selectNodeContents(n)
+    for (const k of r.getClientRects()) if (k.height) baris.push(Math.round(k.bottom - atas + 1))
+  }
+  const titikBaris = [...new Set(baris)].sort((a, b) => a - b)
   const totalPx = el.scrollHeight
   let mulai = 0, ke = 0
   while (mulai < totalPx - 2) {
     const batas = mulai + tinggiHalamanPx
     let akhir = batas >= totalPx ? totalPx : Math.max(...titik.filter((t) => t > mulai + 20 && t <= batas), 0)
+    if (batas < totalPx && (!akhir || akhir - mulai < tinggiHalamanPx * 0.7)) {
+      const cadangan = Math.max(...titikBaris.filter((t) => t > mulai + 20 && t <= batas), 0)
+      if (cadangan > akhir) akhir = cadangan
+    }
     if (!akhir || akhir <= mulai) akhir = Math.min(batas, totalPx)
     const potong = document.createElement('canvas')
     potong.width = kanvas.width

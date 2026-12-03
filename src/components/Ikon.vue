@@ -14,6 +14,7 @@ import {
   ClipboardCheck, QrCode, DoorOpen, Warehouse, PackagePlus, PackageMinus, CircleHelp, Route, Compass, MapPin, Lightbulb, Play, Tag, Armchair, PackageSearch, CalendarClock, Split, ListOrdered, MousePointerClick, Footprints, ShieldAlert, Award, Barcode, Eraser, FolderOpen, LayoutGrid, Rows3, ImageDown,
   Megaphone, Presentation, Send, MessageCircle, MessageSquareText, NotebookPen, LockKeyhole, Files, Timer, UserMinus, Sheet, CopyPlus, ListX, Square, SquareCheck, BookUser, CalendarSync,
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
+  UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
 } from 'lucide-vue-next'
 
 const DAFTAR = {
@@ -30,6 +31,7 @@ const DAFTAR = {
   ClipboardCheck, QrCode, DoorOpen, Warehouse, PackagePlus, PackageMinus, CircleHelp, Route, Compass, MapPin, Lightbulb, Play, Tag, Armchair, PackageSearch, CalendarClock, Split, ListOrdered, MousePointerClick, Footprints, ShieldAlert, Award, Barcode, Eraser, FolderOpen, LayoutGrid, Rows3, ImageDown,
   Megaphone, Presentation, Send, MessageCircle, MessageSquareText, NotebookPen, LockKeyhole, Files, Timer, UserMinus, Sheet, CopyPlus, ListX, Square, SquareCheck, BookUser, CalendarSync,
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
+  UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
 }
 
 const props = defineProps({ nama: { type: String, required: true }, ukuran: { type: [Number, String], default: 18 } })

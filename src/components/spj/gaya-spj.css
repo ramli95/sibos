@@ -45,3 +45,10 @@
 .spj .rapat-dok .isian td { padding: 0 3px; }
 .spj .rapat-dok .ttd-kolom { margin-top: 0.3cm; }
 .spj .rapat-dok .ttd-kolom .ruang { height: 1.55cm; }
+/* Teks berformat notulen / hasil rapat */
+.spj .teks-kaya { text-align: justify; line-height: 1.4; }
+.spj .teks-kaya p, .spj .teks-kaya div { margin: 0; }
+.spj .teks-kaya ol { list-style: decimal; margin: 0.05cm 0; padding-left: 0.75cm; }
+.spj .teks-kaya ul { list-style: disc; margin: 0.05cm 0; padding-left: 0.75cm; }
+.spj .teks-kaya ol ol { list-style: lower-alpha; }
+.spj .teks-kaya blockquote { margin: 0 0 0 1cm; }

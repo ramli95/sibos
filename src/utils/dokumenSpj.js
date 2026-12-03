@@ -46,6 +46,13 @@ export function konteks(b, bahan) {
     pengurusBarang: (t) => pj('pengurus_barang', t),
     pelaksana: (t) => pj(b.pelaksana || 'kepala_sekolah', t),
     pemeriksaPada: (t) => pemeriksa || { ...pj('pengurus_barang', t), jabatan: 'Pemeriksa Barang' },
+    // Penanggung jawab dokumen yang ditunjuk di popup atur dokumen: { peran: 'bendahara_bosp' | 'pengurus_barang' |
+    // 'kepala_sekolah' | 'pegawai', nama, jabatan, nip, pangkat }. Kosong → bawaan (peran pejabat) atau null.
+    penanggungJawab: (x, t, bawaan = '') => {
+      if (x?.peran === 'pegawai' && x.nama) return { jabatan: x.jabatan || '', nama: x.nama, nip: x.nip || '', pangkat: x.pangkat || '', ttd: null, ada: true }
+      const peran = x?.peran && x.peran !== 'pegawai' ? x.peran : bawaan
+      return peran ? pj(peran, t) : null
+    },
     tempatTanggal: (tgl, f) => `${sekolah.kota}, ${f(tgl)}`,
   }
 }

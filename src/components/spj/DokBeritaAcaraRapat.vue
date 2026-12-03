@@ -2,13 +2,14 @@
 // Berita Acara Rapat — pelengkap SPJ rapat (konsumsi/uang rapat): waktu, tempat, agenda, pimpinan, hasil rapat.
 import { computed } from 'vue'
 import { tanggalPanjang, tanggalKata } from '@/utils/format'
+import { htmlAman } from '@/utils/teksKaya'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
 const tgl = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan)
 const ba = computed(() => props.b.ba_rapat || {})
 const ks = computed(() => props.k.ks(tgl.value))
-const hasil = computed(() => ba.value.hasil || props.b.notulen || '')
+const hasil = computed(() => htmlAman(ba.value.hasil || props.b.notulen || ''))
 </script>
 
 <template>
@@ -23,9 +24,9 @@ const hasil = computed(() => ba.value.hasil || props.b.notulen || '')
     <tr><td class="lb">Agenda rapat</td><td class="tt">:</td><td style="white-space: pre-line">{{ ba.agenda }}</td></tr>
   </table>
   <p class="tebal" style="margin-top: 0.3cm">Hasil rapat / kesepakatan:</p>
-  <div class="kotak" style="min-height: 9cm; white-space: pre-line">{{ hasil }}</div>
+  <div class="kotak teks-kaya" style="min-height: 9cm" v-html="hasil" />
   <p class="rata" style="margin-top: 0.3cm">Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Notulis,', jabatan: '', nama: ba.notulis || '' }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Pimpinan Rapat,', ...ks }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Notulis,', jabatan: '', nama: ba.notulis || '', nip: ba.notulis_nip || '' }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Pimpinan Rapat,', ...ks }]" />
 </template>
 
 <style scoped>

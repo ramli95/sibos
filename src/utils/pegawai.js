@@ -116,3 +116,32 @@ export function peringkatJabatan(p) {
 /** Urut pegawai menurut jabatan, lalu ASN lebih dulu, lalu nama */
 export const urutJabatan = (daftar = []) => [...daftar].sort((a, b) =>
   peringkatJabatan(a) - peringkatJabatan(b) || (a.nip ? 0 : 1) - (b.nip ? 0 : 1) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'))
+
+/* ---------- Urutan formal daftar hadir ----------
+ * Kepala Sekolah → Wakasek → kepala-kepala lain (perpustakaan, lab, TU) → PNS (pangkat/golongan tertinggi, lalu
+ * masa kerja terlama) → PPPK (golongan tertinggi) → honorer/lainnya. */
+const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16, XVII: 17 }
+/** "IV/b" → 42, "III/c" → 33, "IX" → 90; tidak dikenal → 0 */
+export function nilaiGolongan(g = '') {
+  const t = String(g || '').toUpperCase()
+  const m = t.match(/\b([IVX]+)\s*\/\s*([A-E])\b/) || t.trim().match(/^([IVX]+)$/) || t.match(/,\s*([IVX]+)\s*$/)
+  return m && ROMAWI[m[1]] ? ROMAWI[m[1]] * 10 + (m[2] ? m[2].charCodeAt(0) - 64 : 0) : 0
+}
+function kelompokStatus(p) {
+  const s = String(p?.status_kepegawaian || p?.status || '').toLowerCase()
+  if (/pppk|p3k/.test(s)) return 1
+  if (/pns|asn|cpns/.test(s) || (!s && String(p?.nip || '').replace(/\D/g, '').length === 18)) return 0
+  return 2
+}
+// TMT CPNS dari NIP (digit 9–14: tahun+bulan) — makin kecil makin lama masa kerjanya
+const tmtNip = (p) => { const n = String(p?.nip || '').replace(/\D/g, ''); return n.length === 18 ? Number(n.slice(8, 14)) : 999999 }
+export function peringkatFormal(p) {
+  const j = String(p?.jabatan || '').toLowerCase()
+  if (/kepala\s*(sekolah|uptd|upt)/.test(j)) return 0
+  if (/wakil|wakasek|waka\b/.test(j)) return 1
+  if (/^kepala\b|kepala\s*(perpus|lab|tata\s*usaha|tu\b|bengkel)|koordinator/.test(j)) return 2
+  return 3 + kelompokStatus(p)
+}
+export const urutFormal = (daftar = []) => [...daftar].sort((a, b) =>
+  peringkatFormal(a) - peringkatFormal(b) || nilaiGolongan(b.golongan || b.pangkat) - nilaiGolongan(a.golongan || a.pangkat) || tmtNip(a) - tmtNip(b) ||
+  String(a.nama || '').localeCompare(String(b.nama || ''), 'id'))

@@ -5,13 +5,20 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { pasNamaTtd } from '@/utils/pasNama'
 
-const props = defineProps({ asli: Boolean })
+// muatHalaman: satu lembar utuh terlihat setinggi layar (fit to page)
+const props = defineProps({ asli: Boolean, muatHalaman: Boolean })
 const luar = ref(null)
 const dalam = ref(null)
 const lebar = ref(0)
 const tinggi = ref(0)
 const tersedia = ref(0)
-const s = computed(() => (props.asli || !lebar.value || !tersedia.value ? 1 : Math.min(1, tersedia.value / lebar.value)))
+const tinggiTersedia = ref(0)
+const tinggiLembar = ref(0)
+const s = computed(() => {
+  if (props.asli || !lebar.value || !tersedia.value) return 1
+  const sLebar = Math.min(1, tersedia.value / lebar.value)
+  return props.muatHalaman && tinggiLembar.value && tinggiTersedia.value ? Math.min(sLebar, tinggiTersedia.value / tinggiLembar.value) : sLebar
+})
 
 let ro = null
 let mo = null
@@ -24,7 +31,11 @@ function ukur() {
   if (area) {
     const g = getComputedStyle(area)
     tersedia.value = area.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight)
+    tinggiTersedia.value = area.clientHeight - parseFloat(g.paddingTop) - parseFloat(g.paddingBottom) - 8
   }
+  // Tinggi satu lembar tegak (termasuk jarak antarlembar) untuk mode muat satu halaman
+  const lembar = dalam.value.querySelector('.halaman:not(.mendatar)') || dalam.value.querySelector('.halaman')
+  if (lembar) tinggiLembar.value = lembar.offsetHeight
 }
 function rapikan() { clearTimeout(jeda); jeda = setTimeout(() => { pasNamaTtd(dalam.value); ukur() }, 120) }
 

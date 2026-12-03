@@ -4,7 +4,7 @@
 import { DOKUMEN } from '@/config/belanja'
 import { dokumenTransaksi, kelompokRekening, itemPesanan, daftarPembayaran, biayaAdmin, biayaKirim } from '@/utils/belanja'
 import { namaOrang } from '@/utils/dokumenSpj'
-import { urutJabatan } from '@/utils/pegawai'
+import { urutFormal } from '@/utils/pegawai'
 import DokKwitansiBesar from './DokKwitansiBesar.vue'
 import DokSampul from './DokSampul.vue'
 import DokKwitansiKecil from './DokKwitansiKecil.vue'
@@ -151,11 +151,20 @@ export function susunPaket(b, o) {
     ;(b.penerima || []).forEach((x, i) => h.push({ kunci: ada('tanda_terima_transpor') ? 'tanda_terima_transpor' : 'penerimaan_honor', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima,
       props: { ...dasar, individu: true, orang: [{ nama: x.nama, peran: x.jabatan || '', nilai: x.diterima ?? x.bruto, uraian: `${b.jenis_honor === 'transpor' ? 'Uang transpor' : 'Honorarium'} ${b.nama_pekerjaan}` }] }, id: `ti${i}` }))
   }
-  const semuaPegawai = () => urutJabatan((o.pegawai || []).filter((p) => p.aktif !== false)).map((p) => ({ nama: namaOrang(p), jabatan: p.jabatan }))
+  const semuaPegawai = () => urutFormal((o.pegawai || []).filter((p) => p.aktif !== false)).map((p) => ({ nama: namaOrang(p), jabatan: p.jabatan }))
+  // Nama terpilih diurutkan formal memakai data pegawai; orang luar tetap di bawah sesuai urutan input
+  const urutPeserta = (daftar) => {
+    const peta = new Map((o.pegawai || []).map((p) => [p.id, p]))
+    const pg = daftar.filter((x) => x.id && peta.has(x.id))
+    return [...urutFormal(pg.map((x) => ({ ...peta.get(x.id), _x: x }))).map((p) => p._x), ...daftar.filter((x) => !x.id || !peta.has(x.id))]
+  }
   if (ada('daftar_hadir')) {
     // Pilih nama → baris sebanyak nama dipilih; tanpa nama → baris kosong sebanyak yang diminta
     const L = b.lampiran || {}
-    const peserta = L.hadir_mode === 'nama' ? L.hadir_nama || [] : L.hadir_mode === 'kosong' ? [] : L.peserta_pegawai ? semuaPegawai() : b.jenis === 'honor' ? b.penerima : []
+    let peserta = L.hadir_mode === 'nama' ? urutPeserta(L.hadir_nama || []) : L.hadir_mode === 'kosong' ? [] : L.peserta_pegawai ? semuaPegawai() : b.jenis === 'honor' ? b.penerima : []
+    // Kepala Sekolah selalu tercantum paling atas pada daftar hadir bernama
+    const ks = o.k.ks(b.tgl_kegiatan || b.tgl_terima || b.tgl_pesanan)
+    if (peserta.length && ks.nama) peserta = [{ nama: ks.nama, jabatan: 'Kepala Sekolah' }, ...peserta.filter((x) => x.nama !== ks.nama && !/kepala\s*(sekolah|upt)/i.test(x.jabatan || ''))]
     h.push({ kunci: 'daftar_hadir', judul: 'Daftar Hadir', komponen: DokDaftarHadir, props: { ...dasar, peserta, baris: L.baris_hadir || 30 } })
   }
   if (ada('hadir_pekanan')) {
@@ -166,7 +175,7 @@ export function susunPaket(b, o) {
   if (ada('penerima_konsumsi')) {
     // Nama otomatis dari data pegawai, atau baris kosong (diisi tangan)
     const L = b.lampiran || {}
-    const peserta = L.konsumsi_mode === 'nama' ? L.konsumsi_nama || [] : L.konsumsi_mode === 'kosong' ? [] : L.konsumsi_pegawai ? semuaPegawai() : []
+    const peserta = L.konsumsi_mode === 'nama' ? urutPeserta(L.konsumsi_nama || []) : L.konsumsi_mode === 'kosong' ? [] : L.konsumsi_pegawai ? semuaPegawai() : []
     h.push({ kunci: 'penerima_konsumsi', judul: 'Penerima Konsumsi', komponen: DokPenerimaKonsumsi, props: { ...dasar, peserta, baris: b.lampiran?.baris_konsumsi || 50 } })
   }
   if (ada('tanda_terima_orang')) {

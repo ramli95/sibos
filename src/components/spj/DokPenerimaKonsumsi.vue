@@ -25,5 +25,5 @@ const n = computed(() => props.peserta.length || props.baris || konsumsi.value.r
     <thead><tr><th style="width: 0.9cm">No</th><th>Nama</th><th style="width: 4cm">Unsur</th><th style="width: 5cm">Tanda Tangan</th></tr></thead>
     <tbody><tr v-for="i in n" :key="i"><td class="tengah">{{ i }}</td><td>{{ peserta[i - 1]?.nama || '' }}</td><td>{{ peserta[i - 1]?.jabatan || '' }}</td><td class="ttd-sel"><span :class="(i - 1) % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i }}.</span></td></tr></tbody>
   </table>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: '', ...k.bendahara(tgl) }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: b.lampiran?.pj_konsumsi?.peran ? 'Penanggung Jawab,' : '', ...k.penanggungJawab(b.lampiran?.pj_konsumsi, tgl, 'bendahara_bosp') }]" />
 </template>

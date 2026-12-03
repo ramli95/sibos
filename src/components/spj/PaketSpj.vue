@@ -64,7 +64,7 @@ function alihNomor() { nomorHalaman.value = !nomorHalaman.value; try { localStor
 const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.length} transaksi)` : props.hanya?.length === 1 ? pilihan.value.find((p) => p.kunci === props.hanya[0])?.judul || 'Dokumen' : 'Paket SPJ'))
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
 // Tinggi isi satu lembar F4 tegak (cm) — sampul & kwitansi besar dipaksa muat satu lembar
-const tinggiSatuHalaman = computed(() => 33 - (Number(cetak.value?.portrait?.atas) || 1.5) - (Number(cetak.value?.portrait?.bawah) || 1.5) - 0.3)
+const tinggiSatuHalaman = computed(() => 33 - (Number(cetak.value?.portrait?.atas) || 1.5) - (Number(cetak.value?.portrait?.bawah) || 1.5) - 0.8)
 const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
 
 /* ---------- PDF yang diunggah (dokumen mitra SIPLah & arsip): telusuri dengan Sebelumnya/Berikutnya ---------- */
@@ -111,10 +111,29 @@ const m = (o) => `${cetak.value[o].atas}cm ${cetak.value[o].kanan}cm ${cetak.val
 const gayaWadah = computed(() => ({ '--mp': m('portrait'), '--ml': m('landscape'), '--ukuran': `${cetak.value.ukuran_huruf}pt`, '--spasi': cetak.value.spasi }))
 
 const ukuranAsli = ref(false)
+// Desktop: muat satu lembar penuh setinggi layar (fit to page), diingat di perangkat ini
+const muatHalaman = ref(localStorage.getItem('sibos.muatHalaman') === '1')
+function alihMuat() { muatHalaman.value = !muatHalaman.value; ukuranAsli.value = false; try { localStorage.setItem('sibos.muatHalaman', muatHalaman.value ? '1' : '0') } catch {} }
 const skala = ref(null)
 async function denganUkuranAsli(fn) { const lama = ukuranAsli.value; ukuranAsli.value = true; await nextTick(); skala.value?.rapikan(); try { return await fn() } finally { ukuranAsli.value = lama } }
 
-function cetakSekarang() {
+// Cetak = PDF yang sama dengan "Unduh PDF" lalu dikirim ke printer, sehingga hasil printer, "Save as PDF" dan
+// unduhan PDF selalu sama (pemenggalan halaman, sampul/kwitansi satu lembar). HP/tablet: cetak peramban biasa.
+const cetakPeramban = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+async function cetakSekarang() {
+  if (cetakPeramban) return cetakLangsung()
+  if (sibuk.value) return
+  sibuk.value = 'cetak'
+  kemajuanSemua.value = 'Menyiapkan cetak (sama dengan PDF)…'
+  try {
+    const blob = await denganUkuranAsli(() => {
+      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
+      return buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
+    })
+    await cetakPdf(blob)
+  } catch (e) { notif.kabari('Cetak gagal: ' + e.message, 'galat') } finally { sibuk.value = ''; kemajuanSemua.value = '' }
+}
+function cetakLangsung() {
   skala.value?.rapikan()
   gayaHalaman?.remove()
   gayaHalaman = document.createElement('style')
@@ -248,6 +267,9 @@ async function excel() {
           </div>
         </div>
         <button :class="['tb-ikon', nomorHalaman && 'tb-nyala']" :aria-pressed="nomorHalaman" title="Nomor halaman 1/n di pojok kanan atas" aria-label="Nomor halaman" @click="alihNomor"><Ikon nama="Hash" :ukuran="18" /></button>
+        <button :class="['tb-ikon max-lg:hidden', muatHalaman && 'tb-nyala']" :aria-pressed="muatHalaman" :title="muatHalaman ? 'Kembali ke lebar normal' : 'Muat satu halaman penuh di layar (fit to page)'" aria-label="Muat satu halaman penuh" @click="alihMuat">
+          <Ikon :nama="muatHalaman ? 'StretchHorizontal' : 'Fullscreen'" :ukuran="17" />
+        </button>
         <button class="tb-ikon lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" :aria-label="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
           <Ikon :nama="ukuranAsli ? 'Minimize2' : 'Maximize2'" :ukuran="17" />
         </button>
@@ -258,7 +280,7 @@ async function excel() {
         <button class="tb-ikon" :disabled="!!sibuk || !halaman.length" :title="sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF'" aria-label="Unduh PDF" @click="unduhPdf">
           <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
-        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
+        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length || !!sibuk" :title="sibuk === 'cetak' ? 'Menyiapkan cetak…' : 'Cetak (hasil sama dengan PDF)'" aria-label="Cetak" @click="cetakSekarang"><Ikon :nama="sibuk === 'cetak' ? 'RefreshCw' : 'Printer'" :ukuran="18" :class="sibuk === 'cetak' && 'animate-spin'" /></button>
         <button v-if="adaUnggahan || props.massal" class="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold shadow-lg shadow-emerald-900/30 hover:bg-emerald-700 disabled:opacity-60" :disabled="!halaman.length || !!sibuk" title="Cetak dokumen SIBOS + semua PDF unggahan (SIPLah, lampiran, arsip) sekaligus" @click="cetakSemua">
           <Ikon :nama="sibuk === 'semua' ? 'RefreshCw' : 'PrinterCheck'" :ukuran="17" :class="sibuk === 'semua' && 'animate-spin'" /> <span class="hidden sm:inline">Cetak Semua</span>
         </button>
@@ -271,7 +293,7 @@ async function excel() {
         <div v-else class="grid w-full max-w-[860px] place-items-center rounded-md bg-white p-8 text-center text-slate-500 shadow-2xl"><div><Ikon nama="FileText" :ukuran="40" class="mx-auto mb-2 text-slate-300" /><b class="block text-slate-700">{{ terpilih.berkas.nama }}</b>Mode Pratinjau: berkas contoh tidak tersimpan di Drive.</div></div>
       </div>
       <div v-show="!terpilih" class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
-        <SkalaPratinjau ref="skala" :asli="ukuranAsli">
+        <SkalaPratinjau ref="skala" :asli="ukuranAsli" :muat-halaman="muatHalaman">
           <div ref="wadah" class="paket" :style="gayaWadah">
             <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul" :no="nomorHalaman && h.dari > 1 ? h.no : 0" :dari="h.dari" :tinggi-maks="h.satuHalaman ? tinggiSatuHalaman : 0">
               <component :is="h.komponen" v-bind="h.props" />

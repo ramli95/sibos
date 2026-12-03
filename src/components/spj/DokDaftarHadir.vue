@@ -8,6 +8,8 @@ const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { typ
 const tgl = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan)
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
 // Nama dipilih → baris sebanyak nama; tanpa nama → baris kosong sebanyak yang diminta
+// Penanggung jawab (opsional) ditunjuk di popup; Kepala Sekolah tetap menandatangani "Mengetahui"
+const pj = computed(() => props.k.penanggungJawab(props.b.lampiran?.pj_hadir, tgl.value))
 const isi = computed(() => { const n = props.peserta.length || props.baris || 30; return Array.from({ length: n }, (_, i) => props.peserta[i] || null) })
 </script>
 
@@ -29,5 +31,5 @@ const isi = computed(() => { const n = props.peserta.length || props.baris || 30
       </tr>
     </tbody>
   </table>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{}, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Mengetahui,', ...k.ks(tgl) }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="pj ? [{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Penanggung Jawab,', ...pj }] : [{}, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Mengetahui,', ...k.ks(tgl) }]" />
 </template>

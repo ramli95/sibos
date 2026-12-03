@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
+import PilihPenanggungJawab from '@/components/PilihPenanggungJawab.vue'
 
 const props = defineProps({ f: { type: Object, required: true }, pegawai: { type: Array, default: () => [] }, item: { type: Array, default: () => [] } })
 const f = props.f
@@ -15,6 +16,11 @@ function tambah() {
   daftar.value.push({ nama: '', jabatan: akhir?.jabatan?.replace(/\s+\S+$/, ' ') || 'Wali Kelas ', barang: akhir?.barang || barangAwal.value.nama || '', jumlah: akhir?.jumlah ?? '', satuan: akhir?.satuan || barangAwal.value.satuan || '', ket: '' })
 }
 const aktif = computed(() => props.pegawai.filter((p) => p.aktif !== false))
+// Data lama memakai penyerah_barang ('' | 'pengurus_barang')
+const pj = computed({
+  get: () => f.lampiran.pj_terima_barang || { peran: f.lampiran.penyerah_barang === 'pengurus_barang' ? 'pengurus_barang' : '' },
+  set: (v) => { f.lampiran.pj_terima_barang = v; f.lampiran.penyerah_barang = v.peran === 'pengurus_barang' ? 'pengurus_barang' : '' },
+})
 function pilihPegawai(x, p) { x.nip = p.nip || ''; x.jabatan = p.wali_kelas ? `Wali Kelas ${p.wali_kelas}` : p.jabatan || x.jabatan }
 function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) => i.nama === nama); if (it) x.satuan = it.satuan || x.satuan }
 </script>
@@ -27,8 +33,6 @@ function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) 
         <span class="text-sm font-semibold">Bentuk:</span>
         <label v-for="m in [['kolektif', 'Kolektif (satu daftar)'], ['individu', 'Individu (satu lembar per orang)']]" :key="m[0]" :class="['cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold', (f.lampiran.mode_terima_barang || 'kolektif') === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']">
           <input v-model="f.lampiran.mode_terima_barang" type="radio" :value="m[0]" class="sr-only" />{{ m[1] }}</label>
-        <label class="ml-auto flex items-center gap-1.5 text-xs"><span class="text-slate-500">Diserahkan oleh</span>
-          <select v-model="f.lampiran.penyerah_barang" class="masukan w-auto py-1 text-xs"><option value="">Bendahara BOSP</option><option value="pengurus_barang">Pengurus Barang</option></select></label>
       </div>
       <div class="grid gap-2 sm:grid-cols-[12rem_1fr]">
         <div><label class="label text-xs" for="tgl-tb">Tanggal diterima</label><input id="tgl-tb" v-model="f.lampiran.tgl_terima_barang" type="date" class="masukan py-2" /></div>
@@ -45,16 +49,18 @@ function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) 
             <option v-for="it in item" :key="it.id" :value="it.nama">{{ it.nama }}</option>
             <option v-if="x.barang && !item.some((it) => it.nama === x.barang)" :value="x.barang">{{ x.barang }}</option>
           </select>
-          <div class="grid grid-cols-[4.5rem_5.5rem_1fr] gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <input v-model="x.jumlah" type="number" min="0" step="any" class="masukan angka py-2" placeholder="Qty" :aria-label="`Jumlah ${i + 1}`" />
             <input v-model="x.satuan" class="masukan py-2" placeholder="Satuan" :aria-label="`Satuan ${i + 1}`" />
-            <input v-model="x.ket" class="masukan py-2" placeholder="Keterangan (opsional)" :aria-label="`Keterangan ${i + 1}`" />
           </div>
+          <textarea v-model="x.ket" rows="2" class="masukan py-2 sm:col-span-2" placeholder="Keterangan (opsional), mis. untuk kelas VII A — 32 siswa" :aria-label="`Keterangan ${i + 1}`" />
         </div>
         <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus ${x.nama || 'baris'}`" @click="daftar.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
       </div>
       <p v-if="daftar.length" class="text-xs text-slate-500">{{ daftar.length }} penerima</p>
       <button type="button" class="tombol-garis w-full justify-center bg-white py-1.5 text-xs dark:bg-slate-900" @click="tambah"><Ikon nama="Plus" :ukuran="14" /> Penerima</button>
+      <!-- Yang menyerahkan: Bendahara, Pengurus Barang, atau pegawai lain (pangkat & NIP otomatis) -->
+      <PilihPenanggungJawab v-model="pj" id="pj-tb" :pegawai="aktif" label="Diserahkan oleh" />
     </div>
   </div>
 </template>

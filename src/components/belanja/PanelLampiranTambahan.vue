@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
+import PilihPenanggungJawab from '@/components/PilihPenanggungJawab.vue'
 import { rupiah } from '@/utils/format'
 
 const props = defineProps({ f: { type: Object, required: true }, pegawai: { type: Array, default: () => [] } })
@@ -25,6 +26,11 @@ const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) 
         <input v-model="f.lampiran.mode_terima" type="radio" :value="m[0]" class="sr-only" />{{ m[1] }}</label>
       <button type="button" class="tombol-garis ml-auto bg-white py-1.5 text-xs dark:bg-slate-900" @click="tambah"><Ikon nama="Plus" :ukuran="14" /> Orang</button>
     </div>
+    <!-- Judul: DAFTAR TANDA TERIMA + teks tambahan, mis. SEWA MOBIL -->
+    <div class="rounded-lg bg-white p-2 dark:bg-slate-900">
+      <label class="label text-xs" for="tt-judul">Pelengkap judul</label>
+      <div class="flex items-center gap-2"><span class="shrink-0 text-xs font-bold text-slate-500">DAFTAR TANDA TERIMA</span><input id="tt-judul" v-model="f.lampiran.judul_terima" class="masukan py-2 uppercase" placeholder="mis. SEWA MOBIL" /></div>
+    </div>
     <div v-for="(x, i) in daftar" :key="i" class="flex gap-2 rounded-lg bg-white p-2 dark:bg-slate-900">
       <span class="grid h-9 w-7 shrink-0 place-items-center rounded-lg bg-biru/10 text-xs font-bold text-biru">{{ i + 1 }}</span>
       <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -41,5 +47,6 @@ const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) 
     </div>
     <p v-if="daftar.length" class="text-xs text-slate-500">{{ daftar.length }} penerima</p>
     <p v-if="daftar.length" class="text-right text-xs">Jumlah: <b class="angka">{{ rupiah(total) }}</b></p>
+    <PilihPenanggungJawab v-model="f.lampiran.pj_terima_orang" id="pj-tt" :pegawai="pegawai.filter((p) => p.aktif !== false)" label="Yang bertanda tangan (penanggung jawab)" />
   </div>
 </template>

@@ -18,7 +18,8 @@ import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
-import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
+import PanelAturDokumen from '@/components/belanja/PanelAturDokumen.vue'
+import { teksPolos } from '@/utils/teksKaya'
 import Laci from '@/components/Laci.vue'
 import PanelPerantara from '@/components/belanja/PanelPerantara.vue'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
@@ -209,6 +210,21 @@ watch(() => langkah.value === 3 && kunciBnuSemua.value.join(), (v) => {
 })
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
 const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'biodata']
+// Dokumen dengan isian tambahan → popup saat dicentang / lewat ikon atur (sama dengan Belanja)
+const ADA_ATUR = new Set(['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat'])
+const aturDok = ref('')
+function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
+function ringkasDok(k) {
+  if (!f.dokumen[k]) return ''
+  const L = f.lampiran || {}
+  if (k === 'daftar_hadir') return L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : L.hadir_mode === 'kosong' ? `${L.baris_hadir || 30} baris kosong` : 'Nama penerima honor'
+  if (k === 'penerimaan_honor' || k === 'tanda_terima_transpor') return L.mode_terima === 'individu' ? 'Individu (satu lembar per orang)' : 'Kolektif (satu daftar)'
+  if (k === 'hadir_pekanan') return `${L.jumlah_pekan || 1} pekan`
+  if (k === 'foto') return `${L.foto_per_halaman || 4} foto per halaman`
+  if (k === 'notulen') return teksPolos(f.notulen) ? `${teksPolos(f.notulen).split(/\s+/).length} kata` : 'Isi notulen belum diisi'
+  if (k === 'berita_acara_rapat') return [f.tempat, f.ba_rapat?.notulis && 'notulis ' + f.ba_rapat.notulis].filter(Boolean).join(' · ')
+  return ''
+}
 const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.uraian_honor && f.penerima.length > 0, 3: !!f.tgl_kegiatan, 4: true }))
 </script>
 
@@ -372,34 +388,19 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
       <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen pendukung</h2>
+        <!-- Sama dengan "Dokumen yang dibuat" di belanja: ceklis, isian tambahan lewat popup -->
         <div class="grid gap-2 sm:grid-cols-2">
           <span class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><Ikon nama="BookOpenText" :ukuran="16" /> Sampul &amp; Kwitansi Besar (selalu)</span>
-          <label v-for="k in DOK_HONOR" :key="k" class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
-            <input v-model="f.dokumen[k]" type="checkbox" class="h-5 w-5 accent-biru" /><Ikon :nama="DOKUMEN[k].ikon" :ukuran="16" class="text-biru" /> <b>{{ DOKUMEN[k].judul }}</b>
-          </label>
-        </div>
-        <div v-if="f.dokumen.daftar_hadir" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div><label class="label text-xs" for="hb">Baris daftar hadir</label><input id="hb" v-model.number="f.lampiran.baris_hadir" type="number" min="1" class="masukan angka" /></div>
-          <label class="flex cursor-pointer items-center gap-2 self-end pb-2 text-sm"><input v-model="f.lampiran.peserta_pegawai" type="checkbox" class="h-5 w-5 accent-biru" /> Nama dari data pegawai</label>
-        </div>
-        <div v-if="f.dokumen.tanda_terima_transpor || f.dokumen.penerimaan_honor" class="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
-          <span class="font-semibold">Tanda terima:</span>
-          <label v-for="m in [['kolektif', 'Kolektif (satu daftar)'], ['individu', 'Individu (satu lembar per orang)']]" :key="m[0]" :class="['cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold', f.lampiran.mode_terima === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']">
-            <input v-model="f.lampiran.mode_terima" type="radio" :value="m[0]" class="sr-only" />{{ m[1] }}</label>
-          <span class="w-full text-xs text-slate-500">Individu: setiap penerima (mis. sopir/peserta) mendapat lembar tanda terima sendiri, selain daftar kolektif.</span>
+          <div v-for="k in DOK_HONOR" :key="k" :class="['flex items-start gap-3 rounded-xl border p-3 transition', f.dokumen[k] ? 'border-biru/50 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-700']">
+            <input :id="`dokh-${k}`" :checked="!!f.dokumen[k]" type="checkbox" class="mt-0.5 h-5 w-5 cursor-pointer accent-biru" @change="centangDok(k, $event.target.checked)" />
+            <label :for="`dokh-${k}`" class="min-w-0 flex-1 cursor-pointer"><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[k].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[k].judul }}</b><span v-if="ringkasDok(k)" class="text-xs text-slate-500">{{ ringkasDok(k) }}</span></label>
+            <button v-if="f.dokumen[k] && ADA_ATUR.has(k)" type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-biru hover:bg-biru/10" :title="`Atur ${DOKUMEN[k].judul}`" :aria-label="`Atur ${DOKUMEN[k].judul}`" @click="aturDok = k"><Ikon nama="SlidersHorizontal" :ukuran="16" /></button>
+          </div>
         </div>
         <div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <p class="flex items-center gap-2 font-semibold"><Ikon nama="Percent" :ukuran="16" class="text-[#E3A414]" /> Pajak: PPh 21 dipotong {{ rupiah(jumlahPph) }}</p>
           <p class="text-xs text-slate-500">Diatur per penerima di langkah 2 (perlakuan PPh 21 &amp; tarif manual).</p>
         </div>
-        <div v-if="f.dokumen.hadir_pekanan" class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50 sm:grid-cols-4">
-          <div><label class="label text-xs" for="hp-m">Pekan mulai</label><input id="hp-m" v-model="f.lampiran.pekan_mulai" type="date" class="masukan" /></div>
-          <div><label class="label text-xs" for="hp-n">Jumlah pekan</label><input id="hp-n" v-model.number="f.lampiran.jumlah_pekan" type="number" min="1" class="masukan angka" /></div>
-          <div><label class="label text-xs" for="hp-h">Hari kerja</label><select id="hp-h" v-model.number="f.lampiran.hari_kerja" class="masukan"><option :value="7">7 hari</option><option :value="6">6 hari (tanpa Minggu)</option></select></div>
-          <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><input id="hp-p" v-model="f.lampiran.pengawas" class="masukan" /></div>
-        </div>
-        <div v-if="f.dokumen.notulen"><label class="label" for="nth">Notulen / laporan singkat</label><textarea id="nth" v-model="f.notulen" rows="4" class="masukan" /></div>
-        <FormBaRapat v-if="f.dokumen.berita_acara_rapat" v-model="f.ba_rapat" />
       </section>
 
       <div v-for="(w, i) in peringatan" v-show="langkah === 4 || langkah === 2" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
@@ -415,6 +416,11 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
     </template>
 
     <!-- Pilih pegawai -->
+    <!-- Popup isian dokumen pendukung (sama dengan Belanja) -->
+    <Laci v-if="aturDok" :judul="DOKUMEN[aturDok].judul" subjudul="Atur isian dokumen" :ikon="DOKUMEN[aturDok].ikon" :lebar="['notulen', 'berita_acara_rapat'].includes(aturDok) ? 'max-w-4xl' : 'max-w-2xl'" @tutup="aturDok = ''">
+      <PanelAturDokumen :key="aturDok" :kunci="aturDok" :f="f" :bahan="bahan" :penerima="penerima" />
+      <template #kaki><button class="tombol-utama w-full justify-center" @click="aturDok = ''"><Ikon nama="Check" :ukuran="17" /> Selesai</button></template>
+    </Laci>
     <Laci v-if="pilihPegawai" judul="Pilih pegawai" subjudul="Centang penerima" ikon="Users" @tutup="pilihPegawai = false">
       <div class="space-y-3 p-5">
         <div class="relative"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cariPegawai" class="masukan pl-9" placeholder="Cari nama/jabatan…" /></div>

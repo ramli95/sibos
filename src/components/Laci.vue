@@ -29,7 +29,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', esc); document.body.style
           </div>
           <button class="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="emit('tutup')"><Ikon nama="X" :ukuran="19" /></button>
         </header>
-        <div class="flex-1 overflow-y-auto"><slot /></div>
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto"><slot /></div>
         <footer v-if="$slots.kaki" class="flex flex-wrap items-center gap-2 border-t border-slate-200 px-5 py-3.5 dark:border-slate-700"><slot name="kaki" /></footer>
       </section>
     </div>
