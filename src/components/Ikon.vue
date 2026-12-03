@@ -3,7 +3,7 @@
 import {
   LayoutDashboard, ClipboardList, ShoppingCart, ReceiptText, BookOpenText, FileBarChart, ArrowRightLeft, Boxes,
   IdCard, Users, Wallet, FileSignature, TrendingUp, Database, Store, BookMarked, Tags, Mailbox, FileUp, History,
-  Settings, School, Image, UserCheck, UsersRound, Printer, PrinterCheck, HardDrive, ShieldCheck, Stamp, Handshake, PackageCheck,
+  Settings, School, Image, UserCheck, UsersRound, Printer, PrinterCheck, SlidersHorizontal, HardDrive, ShieldCheck, Stamp, Handshake, PackageCheck,
   Bell, BellRing, Sun, Moon, Monitor, LogOut, Menu, X, ChevronDown, ChevronRight, Lock, User, Eye, EyeOff, KeyRound,
   Mail, Info, Sparkles, CircleCheck, TriangleAlert, Download, Upload, Search, Plus, CloudUpload, WifiOff,
   FileSpreadsheet, Construction, ArrowLeft, CalendarDays, Banknote, PiggyBank, Building2, Smartphone, RefreshCw, RefreshCcw,
@@ -19,7 +19,7 @@ import {
 const DAFTAR = {
   LayoutDashboard, ClipboardList, ShoppingCart, ReceiptText, BookOpenText, FileBarChart, ArrowRightLeft, Boxes,
   IdCard, Users, Wallet, FileSignature, TrendingUp, Database, Store, BookMarked, Tags, Mailbox, FileUp, History,
-  Settings, School, Image, UserCheck, UsersRound, Printer, PrinterCheck, HardDrive, ShieldCheck, Stamp, Handshake, PackageCheck,
+  Settings, School, Image, UserCheck, UsersRound, Printer, PrinterCheck, SlidersHorizontal, HardDrive, ShieldCheck, Stamp, Handshake, PackageCheck,
   Bell, BellRing, Sun, Moon, Monitor, LogOut, Menu, X, ChevronDown, ChevronRight, Lock, User, Eye, EyeOff, KeyRound,
   Mail, Info, Sparkles, CircleCheck, TriangleAlert, Download, Upload, Search, Plus, CloudUpload, WifiOff,
   FileSpreadsheet, Construction, ArrowLeft, CalendarDays, Banknote, PiggyBank, Building2, Smartphone, RefreshCw, RefreshCcw,

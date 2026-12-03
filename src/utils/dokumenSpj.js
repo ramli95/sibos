@@ -31,6 +31,8 @@ export function konteks(b, bahan) {
   const penyedia = {
     jabatan: `${r.jabatan_pemilik || 'Pemilik'} ${r.nama_usaha || ''}`.trim(), nama: r.pemilik || r.nama_usaha || '', usaha: r.nama_usaha || '',
     alamat: r.alamat || '', telepon: r.telepon || (r.no_wa ? '+' + r.no_wa : ''), npwp: r.npwp || '',
+    // Logo diambil dari data Rekanan terbaru (tidak disalin ke setiap transaksi agar data ringan)
+    logo: (bahan.rekanan || []).find((x) => x.id === b.id_rekanan)?.logo || r.logo || '',
   }
   // Perantara (talangan/reimburse): orang yang menerima transfer BOSP lalu membayar rekanan — menandatangani kwitansi
   const pt = b.perantara?.ada && b.perantara.nama ? b.perantara : null

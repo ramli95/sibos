@@ -1,5 +1,5 @@
 // Nama penanda tangan wajib satu baris (nama + gelar tidak boleh turun/terpotong).
-// Bila terlalu panjang untuk kolomnya, ukuran huruf nama itu saja yang dikecilkan sedikit demi sedikit (paling kecil 60%).
+// Bila terlalu panjang untuk kolomnya, ukuran huruf nama itu saja yang dikecilkan sedikit demi sedikit (paling kecil 50%; bila masih tidak muat, nama turun baris di dalam kolomnya).
 // Ruang stempel di kiri kolom dikurangi lebih dulu sebelum huruf dikecilkan.
 export const PEMILIH_NAMA_TTD = '.nama-ttd, .ttd .nama, .ttd-kolom .nama, .kw-ttd .nm, .ttd .nm, .ttd b.u, .ttd .tebal-nama'
 
@@ -33,11 +33,14 @@ export function pasNamaTtd(akar) {
       td.style.paddingLeft = `${Math.max(pl / 2, pl - (lebarTeks(el) / skala - lebarIsi()))}px`
       if (muat()) return
     }
-    // 2) kecilkan huruf nama saja (paling kecil 60%)
+    // 2) kecilkan huruf nama saja (paling kecil 50%; bila masih tidak muat, nama turun baris di dalam kolomnya)
     const asal = parseFloat(getComputedStyle(el).fontSize)
-    for (let f = 0.97; f >= 0.6; f -= 0.03) {
+    for (let f = 0.97; f >= 0.5; f -= 0.03) {
       el.style.fontSize = `${(asal * f).toFixed(2)}px`
-      if (muat()) break
+      if (muat()) return
     }
+    // 3) nama sangat panjang: tetap di dalam kolomnya (turun baris) agar tidak menggeser kolom di sampingnya
+    el.style.fontSize = `${(asal * 0.75).toFixed(2)}px`
+    el.style.whiteSpace = 'normal'
   })
 }

@@ -272,8 +272,11 @@ export function kandidatPajak(b, A = aktif) {
   // b.pajak_nilai = { [kunci]: rupiah } — nilai pajak diubah manual oleh Bendahara (mis. menyesuaikan invoice/bukti potong)
   const ubah = b.pajak_nilai || {}
   const timpa = (p) => (ubah[p.kunci] != null && ubah[p.kunci] !== '' ? { ...p, nilai: Math.round(Number(ubah[p.kunci]) || 0), nilai_usulan: p.nilai, diubah: true } : p)
-  return kandidatAsli(b, A).map(timpa)
+  // Urutan tampil: PPN, PPh 21, PPh 22, PPh 23, PPh 4(2), PPh Final UMKM
+  return kandidatAsli(b, A).map(timpa).map((p, i) => [p, i]).sort((x, y) => urutJenisPajak(x[0].jenis) - urutJenisPajak(y[0].jenis) || x[1] - y[1]).map(([p]) => p)
 }
+const URUT_JENIS_PAJAK = ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)', 'PPh Final UMKM']
+export const urutJenisPajak = (j) => { const i = URUT_JENIS_PAJAK.indexOf(j); return i < 0 ? 99 : i }
 function kandidatAsli(b, A) {
   const pilih = b.pajak_pilih || {}
   const usul = hitungPajak(b, A)

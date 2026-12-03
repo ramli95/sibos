@@ -32,7 +32,7 @@ const r = computed(() => props.b.rekanan || {})
     </tr>
   </table>
   <p v-if="b.nama_pekerjaan" style="margin-bottom: 0.1cm">Perihal: <b>{{ b.nama_pekerjaan }}</b></p>
-  <TabelItem :item="b.item" :pkp="!!r.status_pkp" :spesifikasi="false" />
+  <TabelItem :item="b.item" :pkp="!!r.status_pkp" :spesifikasi="false" :ongkir="b.ongkir?.ada && b.ongkir.nilai ? { nilai: Math.round(Number(b.ongkir.nilai) || 0), sekolah: b.ongkir.ditanggung === 'sekolah' } : null" />
   <p class="paragraf" v-if="r.bank">Pembayaran mohon ditransfer ke rekening <b>{{ r.bank }} {{ r.no_rekening }}</b> a.n. {{ r.atas_nama_rekening || r.pemilik || r.nama_usaha }}.</p>
   <p class="paragraf" v-if="proforma">Proforma invoice ini merupakan tagihan sementara; invoice final diterbitkan setelah serah terima barang/jasa.</p>
   <p class="paragraf" v-else>Invoice ini sah sebagai tagihan atas pekerjaan yang telah diserahterimakan sesuai Berita Acara Serah Terima{{ b.nomor?.bast ? ` Nomor ${b.nomor.bast}` : '' }}.</p>

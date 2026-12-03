@@ -26,7 +26,7 @@ export const KOLOM_PEGAWAI_RAHASIA = [
 ]
 export const KOLOM_REKANAN = [
   'nama_usaha', 'pemilik', 'jabatan_pemilik', 'alamat', 'telepon', 'no_wa', 'npwp', 'status_pkp',
-  'bentuk_usaha', 'bank', 'no_rekening', 'atas_nama_rekening', 'aktif', 'suket_umkm', 'jenis_usaha', 'siplah', 'mitra_siplah',
+  'bentuk_usaha', 'bank', 'no_rekening', 'atas_nama_rekening', 'aktif', 'suket_umkm', 'jenis_usaha', 'siplah', 'mitra_siplah', 'logo',
 ]
 
 const ambil = (obj, kolom) => Object.fromEntries(kolom.map((k) => [k, obj[k] ?? (k === 'aktif' ? true : k === 'terima_tpg' || k === 'status_pkp' || k === 'suket_umkm' ? false : k === 'rekening_lain' || k === 'anak_tanggungan' || k === 'riwayat_sk' ? [] : k === 'berkas_kp' || k === 'berkas_kgb' || k === 'berkas_sk_penugasan' ? null : '')]))

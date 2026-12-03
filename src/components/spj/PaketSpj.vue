@@ -63,6 +63,8 @@ const nomorHalaman = ref(localStorage.getItem('sibos.noHalamanSpj') !== '0')
 function alihNomor() { nomorHalaman.value = !nomorHalaman.value; try { localStorage.setItem('sibos.noHalamanSpj', nomorHalaman.value ? '1' : '0') } catch {} }
 const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.length} transaksi)` : props.hanya?.length === 1 ? pilihan.value.find((p) => p.kunci === props.hanya[0])?.judul || 'Dokumen' : 'Paket SPJ'))
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
+// Tinggi isi satu lembar F4 tegak (cm) — sampul & kwitansi besar dipaksa muat satu lembar
+const tinggiSatuHalaman = computed(() => 33 - (Number(cetak.value?.portrait?.atas) || 1.5) - (Number(cetak.value?.portrait?.bawah) || 1.5) - 0.3)
 const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
 
 /* ---------- PDF yang diunggah (dokumen mitra SIPLah & arsip): telusuri dengan Sebelumnya/Berikutnya ---------- */
@@ -271,7 +273,7 @@ async function excel() {
       <div v-show="!terpilih" class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8" @click="menuDok = false">
         <SkalaPratinjau ref="skala" :asli="ukuranAsli">
           <div ref="wadah" class="paket" :style="gayaWadah">
-            <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul" :no="nomorHalaman && h.dari > 1 ? h.no : 0" :dari="h.dari">
+            <Halaman v-for="(h, i) in halaman" :key="h.id + i" :mendatar="h.mendatar" :judul="h.judul" :no="nomorHalaman && h.dari > 1 ? h.no : 0" :dari="h.dari" :tinggi-maks="h.satuHalaman ? tinggiSatuHalaman : 0">
               <component :is="h.komponen" v-bind="h.props" />
             </Halaman>
             <p v-if="!halaman.length" class="py-20 text-center text-white/70">Tidak ada dokumen dipilih.</p>

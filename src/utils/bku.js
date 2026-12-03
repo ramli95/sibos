@@ -1,7 +1,7 @@
 // Penyusunan Buku Kas Umum, Buku Bank, Kas Tunai dan Buku Pembantu Pajak.
 // Sumber: belanja Lunas (per kode kegiatan+rekening = per BNU), kewajiban pajak (pungut/potong),
 // setoran pajak, dan baris kas manual. Setiap baris punya "efek" ke bank dan tunai.
-import { kelompokRekening, biayaAdmin } from './belanja'
+import { kelompokRekening, biayaAdmin, biayaKirim } from './belanja'
 import { JENIS_KAS } from '@/config/pajak'
 import { dariIso } from './format'
 
@@ -20,7 +20,7 @@ export function susunBaris({ belanja = [], kewajiban = [], setoran = [], kas = [
     const tunai = b.cara_bayar === 'tunai'
     bayar.set(b.id, tunai ? 'tunai' : 'bank')
     // Biaya admin transfer ikut keluar bersama pembayaran (rekening koran) → ditambahkan ke baris rekening pertama
-    const admin = biayaAdmin(b)
+    const admin = biayaAdmin(b) + biayaKirim(b) // admin transfer & ongkir ditanggung sekolah ikut keluar
     kelompokRekening(b.item || []).forEach((g, i) => {
       const v = -(g.jumlah + (i === 0 ? admin : 0))
       baris.push({

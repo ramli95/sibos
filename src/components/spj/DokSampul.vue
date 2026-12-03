@@ -15,7 +15,8 @@ const props = defineProps({
 })
 // Biaya admin transfer ikut dijumlah di sampul (terbayar sekali saat transfer CMS)
 const admin = computed(() => props.grup.admin || 0)
-const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + admin.value)
+const ongkir = computed(() => props.grup.ongkir || 0)
+const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + ongkir.value + admin.value)
 // Nomor Kode Rekening (Pengaturan → Cetak): kode rekening belanja RKAS (bawaan), kegiatan / rekening, kode kegiatan (program.komponen.kegiatan),
 // atau format SNP Jurnal lama "1.<nomor SNP>" (mis. 1.5 = Sarana dan Prasarana)
 const kodeSatu = (x) => {
@@ -85,6 +86,7 @@ const penerima = computed(() => {
             <td>
               <template v-if="snp">{{ snp }}, yaitu:<br /></template>
               <template v-for="(t, i) in pembayaran" :key="i">{{ pembayaran.length > 1 ? `${i + 1}. ` : '' }}{{ t }}<br /></template>
+              <template v-if="ongkir">Termasuk biaya pengiriman Rp {{ rupiah(ongkir, { tanpaRp: true }) }},-<br /></template>
               <template v-if="admin">Termasuk biaya admin transfer bank Rp {{ rupiah(admin, { tanpaRp: true }) }},-</template>
             </td>
           </tr>
@@ -147,7 +149,7 @@ const penerima = computed(() => {
 .blok-ttd { padding-left: 1.6cm; }
 .ruang-ttd { height: 2.1cm; position: relative; }
 .ruang-ttd img { position: absolute; left: 0; top: 0.1cm; height: 1.9cm; object-fit: contain; }
-.dua-ttd { width: 100%; border-collapse: collapse; margin-top: 1cm; }
+.dua-ttd { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 1cm; }
 .dua-ttd td { vertical-align: top; width: 50%; }
 .dua-ttd td + td { padding-left: 1.2cm; }
 .terbilang-rp { margin-top: 1cm; border-collapse: collapse; }

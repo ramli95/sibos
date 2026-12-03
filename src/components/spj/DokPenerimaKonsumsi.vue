@@ -1,14 +1,15 @@
 <script setup>
 // Daftar penerima konsumsi: nama otomatis dari data pegawai atau tanpa nama (diisi tangan), jumlah baris bebas, tanda tangan zig-zag
 import { computed } from 'vue'
-import { tanggalPanjang, NAMA_HARI, dariIso, rupiah } from '@/utils/format'
+import { tanggalPanjang, NAMA_HARI, dariIso } from '@/utils/format'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { type: Array, default: () => [] }, baris: { type: Number, default: 50 } })
 const tgl = computed(() => props.b.tgl_terima || props.b.tgl_kegiatan || props.b.tgl_pesanan)
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
 const konsumsi = computed(() => (props.b.item || []).filter((i) => i.jenis === 'konsumsi'))
-const n = computed(() => Math.max(props.baris || konsumsi.value.reduce((s, i) => s + i.volume, 0) || 30, props.peserta.length))
+// Nama dipilih → baris sebanyak nama; tanpa nama → baris sebanyak yang diminta
+const n = computed(() => props.peserta.length || props.baris || konsumsi.value.reduce((s, i) => s + i.volume, 0) || 30)
 </script>
 
 <template>
@@ -18,7 +19,6 @@ const n = computed(() => Math.max(props.baris || konsumsi.value.reduce((s, i) =>
   <table class="isian">
     <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
     <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(tgl) }}</td></tr>
-    <tr><td class="lb">Jenis Konsumsi</td><td class="tt">:</td><td>{{ (konsumsi.length ? konsumsi : b.item).map((i) => `${i.nama} (${i.volume} ${i.satuan} × ${rupiah(i.harga)})`).join('; ') }}</td></tr>
     <tr><td class="lb">Jumlah Penerima</td><td class="tt">:</td><td>{{ n }} orang</td></tr>
   </table>
   <table class="tabel zig">

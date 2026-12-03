@@ -6,10 +6,19 @@ import { periksaNpwp, formatNpwp, normalWa, hanyaAngka } from '@/utils/validasi'
 import { KOLOM_REKANAN } from '@/services/master'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
+import { kecilkanGambar } from '@/utils/gambar'
+import { useNotifikasi } from '@/stores/notifikasi'
 
 const props = defineProps({ rekanan: Object, bolehUbah: Boolean, menyimpan: Boolean, pegawai: { type: Array, default: () => [] }, semuaRekanan: { type: Array, default: () => [] } })
 const emit = defineEmits(['tutup', 'simpan', 'hapus'])
 
+// Logo rekanan diperkecil (maks 360 px) & disimpan bersama data rekanan
+async function unggahLogo(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  try { f.logo = await kecilkanGambar(file, { maks: 360, format: 'image/png', batasKb: 120 }) } catch (err) { useNotifikasi().kabari(err.message, 'galat') }
+}
 const f = reactive({ ...Object.fromEntries(KOLOM_REKANAN.map((k) => [k, ''])), aktif: true, status_pkp: false, suket_umkm: false, jenis_usaha: 'umum', siplah: false, mitra_siplah: '', bentuk_usaha: 'orang_pribadi', ...(props.rekanan || {}) })
 const galatNpwp = computed(() => periksaNpwp(f.npwp))
 const normNama = (s) => String(s || '').toLowerCase().replace(/\b(drs|dra|ir|h|hj|s\.?\w+|m\.?\w+)\b\.?/g, '').replace(/[^a-z]/g, '')
@@ -38,7 +47,22 @@ function simpan() {
     <fieldset :disabled="!props.bolehUbah" class="space-y-5 p-5">
       <section class="space-y-4">
         <h3 class="flex items-center gap-2 text-sm font-bold"><Ikon nama="Store" :ukuran="16" class="text-biru" /> Usaha</h3>
-        <div><label class="label" for="nu">Nama usaha / toko <span class="text-merah">*</span></label><input id="nu" v-model="f.nama_usaha" class="masukan" /></div>
+        <div class="flex gap-3">
+          <!-- Logo rekanan: tampil di kop proforma & invoice -->
+          <div class="shrink-0">
+            <span class="label">Logo</span>
+            <label class="relative grid h-[5.5rem] w-[5.5rem] cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 hover:border-biru hover:text-biru dark:border-slate-600 dark:bg-slate-800/50" title="Unggah logo (PNG/JPG)">
+              <img v-if="f.logo" :src="f.logo" alt="Logo rekanan" class="h-full w-full object-contain p-1" />
+              <span v-else class="flex flex-col items-center text-[10px] font-semibold"><Ikon nama="ImagePlus" :ukuran="20" /> Unggah</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="unggahLogo" />
+            </label>
+            <button v-if="f.logo" type="button" class="mt-1 w-full text-center text-[11px] text-rose-600 hover:underline" @click="f.logo = ''">Hapus logo</button>
+          </div>
+          <div class="min-w-0 flex-1 space-y-3">
+            <div><label class="label" for="nu">Nama usaha / toko <span class="text-merah">*</span></label><input id="nu" v-model="f.nama_usaha" class="masukan" /></div>
+            <div><label class="label" for="al">Alamat</label><textarea id="al" v-model="f.alamat" rows="2" class="masukan" /></div>
+          </div>
+        </div>
         <div>
           <span class="label">Bentuk usaha</span>
           <div class="grid grid-cols-2 gap-2">
@@ -48,34 +72,32 @@ function simpan() {
             </label>
           </div>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <!-- Kotak centang sejajar dan sama tinggi -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex h-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+            <input v-model="f.siplah" type="checkbox" class="h-5 w-5 shrink-0 accent-biru" />
+            <span><b class="block text-sm">Toko di SIPLah</b><span class="text-xs text-slate-500">Penyedia yang bertransaksi lewat marketplace SIPLah</span></span>
+          </label>
+          <label class="flex h-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+            <input v-model="f.suket_umkm" type="checkbox" class="h-5 w-5 shrink-0 accent-biru" />
+            <span><b class="block text-sm">Punya Suket PP 55/2022 (UMKM)</b><span class="text-xs text-slate-500">PPh final 0,5% menggantikan PPh 21/23</span></span>
+          </label>
+        </div>
+        <div v-if="f.siplah"><label class="label" for="ms">Mitra SIPLah</label>
+          <select id="ms" v-model="f.mitra_siplah" class="masukan"><option value="">— pilih —</option><option v-for="m in MITRA_SIPLAH" :key="m" :value="m">{{ m }}</option></select></div>
+        <div class="grid gap-3 sm:grid-cols-2">
           <div>
             <label class="label" for="np">NPWP</label><input id="np" v-model="f.npwp" class="masukan kode" />
             <p v-if="galatNpwp" class="mt-1 text-xs text-rose-600">{{ galatNpwp }}</p>
           </div>
-          <label class="flex cursor-pointer items-center gap-3 self-end rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
-            <input v-model="f.status_pkp" type="checkbox" class="h-5 w-5 accent-biru" />
-            <span><b class="block text-sm">Pengusaha Kena Pajak (PKP)</b><span class="text-xs text-slate-500">Memungut PPN</span></span>
-          </label>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div><label class="label" for="ju">Jenis usaha (perlakuan pajak konsumsi)</label>
+          <div><label class="label" for="ju">Jenis Usaha</label>
             <select id="ju" v-model="f.jenis_usaha" class="masukan"><option v-for="(l, k) in JENIS_USAHA" :key="k" :value="k">{{ l }}</option></select></div>
-          <label class="flex cursor-pointer items-center gap-3 self-end rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
-            <input v-model="f.suket_umkm" type="checkbox" class="h-5 w-5 accent-biru" />
-            <span><b class="block text-sm">Punya Suket PP 55/2022 (UMKM)</b><span class="text-xs text-slate-500">PPh final 0,5% menggantikan PPh 21/23 — simpan salinan suketnya</span></span>
-          </label>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
-            <input v-model="f.siplah" type="checkbox" class="h-5 w-5 accent-biru" />
-            <span><b class="block text-sm">Toko di SIPLah</b><span class="text-xs text-slate-500">Penyedia yang bertransaksi lewat marketplace SIPLah</span></span>
-          </label>
-          <div v-if="f.siplah"><label class="label" for="ms">Mitra SIPLah</label>
-            <select id="ms" v-model="f.mitra_siplah" class="masukan"><option value="">— pilih —</option><option v-for="m in MITRA_SIPLAH" :key="m" :value="m">{{ m }}</option></select></div>
-        </div>
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+          <input v-model="f.status_pkp" type="checkbox" class="h-5 w-5 shrink-0 accent-biru" />
+          <span><b class="block text-sm">Pengusaha Kena Pajak (PKP)</b><span class="text-xs text-slate-500">Memungut PPN</span></span>
+        </label>
         <p v-if="peringatanPajak" class="flex gap-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"><Ikon nama="Info" :ukuran="14" />{{ peringatanPajak }}</p>
-        <div><label class="label" for="al">Alamat</label><textarea id="al" v-model="f.alamat" rows="2" class="masukan" /></div>
       </section>
 
       <section class="space-y-4 border-t border-slate-200 pt-5 dark:border-slate-700">

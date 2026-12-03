@@ -7,10 +7,10 @@ import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
 const tgl = computed(() => props.b.tgl_pesanan)
 const kolom = computed(() => [
-  { nama: props.k.penyedia.usaha, produk: props.b.item.map((i) => i.nama).join('; '), harga: props.b.total, spek: props.b.item.map((i) => i.spesifikasi).filter(Boolean).join('; ') || '-', kirim: props.b.waktu_serah || '-', alamat: props.k.penyedia.alamat, pilih: true },
-  ...(props.b.pembanding || []).filter((p) => p.nama).map((p) => ({ nama: p.nama, produk: props.b.item.map((i) => i.nama).join('; '), harga: p.harga, spek: p.keterangan || 'Sesuai kebutuhan', kirim: '-', alamat: p.alamat || '-' })),
+  { nama: props.k.penyedia.usaha, produk: props.b.item.map((i) => i.nama).join('; '), harga: props.b.total, spek: props.b.item.map((i) => i.spesifikasi).filter(Boolean).join('; ') || '-', kirim: props.b.waktu_serah || '-', alamat: props.k.penyedia.alamat, npwp: props.b.rekanan?.npwp || '-', pilih: true },
+  ...(props.b.pembanding || []).filter((p) => p.nama).map((p) => ({ nama: p.nama, produk: props.b.item.map((i) => i.nama).join('; '), harga: p.harga, spek: p.keterangan || 'Sesuai kebutuhan', kirim: '-', alamat: p.alamat || '-', npwp: p.npwp || '-' })),
 ])
-const BARIS = [['Nama Calon Penyedia', 'nama'], ['Nama Produk', 'produk'], ['Gambar Produk', null], ['Harga', 'harga'], ['Spesifikasi', 'spek'], ['Estimasi Pengiriman', 'kirim'], ['Alamat Calon Penyedia', 'alamat']]
+const BARIS = [['Nama Calon Penyedia', 'nama'], ['Nama Produk', 'produk'], ['Gambar Produk', null], ['Harga', 'harga'], ['Spesifikasi', 'spek'], ['Estimasi Pengiriman', 'kirim'], ['Alamat Calon Penyedia', 'alamat'], ['NPWP Calon Penyedia', 'npwp']]
 </script>
 
 <template>

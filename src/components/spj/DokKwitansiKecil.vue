@@ -3,9 +3,10 @@
 import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang } from '@/utils/format'
 import TtdKolom from './TtdKolom.vue'
+import { biayaKirim } from '@/utils/belanja'
 // bayar (Gelombang 3 no. 34): { ke, jenis, judul, tanggal, nilai } bila dibayar dua kali (panjar + pelunasan)
 const props = defineProps({ b: { type: Object, required: true }, k: { type: Object, required: true }, bayar: { type: Object, default: null } })
-const nilai = computed(() => (props.bayar ? props.bayar.nilai : props.b.total))
+const nilai = computed(() => (props.bayar ? props.bayar.nilai : (props.b.total || 0) + biayaKirim(props.b)))
 const tgl = computed(() => (props.bayar?.jenis === 'panjar' ? props.bayar.tanggal : props.b.tgl_kwitansi || props.b.tgl_lunas))
 const meterai = computed(() => nilai.value > 5_000_000)
 const untuk = computed(() => {

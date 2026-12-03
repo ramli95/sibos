@@ -12,7 +12,7 @@ import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, simpanOrangLuar, rapikanBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { JENIS_HONOR, DOKUMEN, STATUS } from '@/config/belanja'
-import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening } from '@/utils/belanja'
+import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening, galatPembiayaan } from '@/utils/belanja'
 import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
 import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
@@ -165,6 +165,7 @@ const galat = computed(() => {
   if (!penerima.value.length) g.push('Tambahkan minimal satu penerima.')
   if (penerima.value.some((p) => !p.bruto)) g.push('Besaran & volume setiap penerima harus diisi.')
   if (f.tgl_lunas && f.tgl_kegiatan && f.tgl_lunas < f.tgl_kegiatan) g.push('Tanggal bayar tidak boleh sebelum tanggal kegiatan.')
+  g.push(...galatPembiayaan(f, jumlahBruto.value))
   return [...g, ...periksaUrutanTanggal({ tgl_lunas: f.tgl_lunas, tgl_kwitansi: f.tgl_kwitansi })]
 })
 const peringatan = computed(() => {

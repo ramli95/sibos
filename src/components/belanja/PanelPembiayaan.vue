@@ -49,6 +49,19 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
           <InputAngka v-model="f.biaya_admin.nilai" class="masukan angka w-32 py-1.5" aria-label="Biaya admin lainnya" />
         </div>
       </div>
+      <!-- Biaya pengiriman: ditanggung sekolah masuk nilai transaksi; ditanggung toko hanya dicantumkan -->
+      <div v-if="f.ongkir" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <label class="flex cursor-pointer items-center gap-3"><input v-model="f.ongkir.ada" type="checkbox" class="h-5 w-5 accent-biru" />
+          <span><b class="text-sm">Biaya Pengiriman</b><span class="block text-xs text-slate-500">Ongkos kirim barang. Ditanggung sekolah ikut dibayar & tercantum di sampul, kwitansi, proforma, dan invoice.</span></span></label>
+        <div v-if="f.ongkir.ada" class="mt-3 flex flex-wrap items-center gap-2">
+          <InputAngka v-model="f.ongkir.nilai" class="masukan angka w-36 py-1.5" aria-label="Nilai biaya pengiriman" />
+          <div class="flex gap-0.5 rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 dark:border-slate-700 dark:bg-slate-800/60" role="group" aria-label="Ditanggung oleh">
+            <button v-for="[k, l] in [['sekolah', 'Ditanggung sekolah'], ['toko', 'Ditanggung toko']]" :key="k" type="button" :aria-pressed="f.ongkir.ditanggung === k" @click="f.ongkir.ditanggung = k"
+                    :class="['rounded-lg px-2.5 py-1 text-xs font-semibold transition', f.ongkir.ditanggung === k ? 'bg-white text-biru shadow-kartu dark:bg-slate-700' : 'text-slate-500']">{{ l }}</button>
+          </div>
+          <span class="text-xs text-slate-500">{{ f.ongkir.ditanggung === 'sekolah' ? 'Masuk nilai transaksi.' : 'Hanya dicantumkan, tidak menambah nilai transaksi.' }}</span>
+        </div>
+      </div>
       <!-- 2. Panjar & pelunasan -->
       <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
         <label class="flex cursor-pointer items-center gap-3"><input v-model="f.pembayaran.bertahap" type="checkbox" class="h-5 w-5 accent-biru" />

@@ -21,7 +21,7 @@ const x = computed(() => props.orang[0] || {})
       <tr><td class="lb" style="width: 4cm">Sudah terima dari</td><td class="tt">:</td><td>Bendahara BOSP {{ k.sekolah.nama }}</td></tr>
       <tr><td class="lb">Uang sebesar</td><td class="tt">:</td><td><b>Rp {{ r(x.nilai) }},-</b></td></tr>
       <tr><td class="lb">Terbilang</td><td class="tt">:</td><td class="miring">{{ terbilang(Number(x.nilai) || 0) }}</td></tr>
-      <tr><td class="lb">Untuk</td><td class="tt">:</td><td>{{ x.uraian || `${x.peran || 'Jasa'} — ${b.nama_pekerjaan}` }}</td></tr>
+      <tr><td class="lb">Untuk</td><td class="tt">:</td><td>{{ x.uraian || `${x.peran || 'Jasa'} — ${b.nama_pekerjaan}` }}<template v-if="x.qty"> ({{ x.qty }} {{ x.satuan || '' }})</template></td></tr>
     </table>
     <TtdKolom style="margin-top: 0.8cm" :kolom="[
       { atas: 'Mengetahui,', ...k.bendahara(tgl) },
@@ -36,13 +36,14 @@ const x = computed(() => props.orang[0] || {})
       <tr><td class="lb">Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tgl) }}</td></tr>
     </table>
     <table class="tabel zig" style="margin-top: 0.2cm">
-      <thead><tr><th style="width: 0.8cm">No</th><th>Nama</th><th style="width: 2.6cm">Sebagai</th><th>Uraian</th><th style="width: 2.8cm">Jumlah (Rp)</th><th style="width: 4.4cm" colspan="2">Tanda Tangan</th></tr></thead>
+      <thead><tr><th style="width: 0.8cm">No</th><th style="width: 4.6cm">Nama</th><th style="width: 3cm">Sebagai</th><th>Uraian</th><th style="width: 1.5cm">Qty</th><th style="width: 2.6cm">Jumlah (Rp)</th><th style="width: 3.6cm">Tanda Tangan</th></tr></thead>
       <tbody>
-        <tr v-for="(o, i) in orang" :key="i" style="height: 1.1cm">
-          <td class="tengah">{{ i + 1 }}</td><td>{{ o.nama }}</td><td>{{ o.peran }}</td><td>{{ o.uraian || '-' }}</td><td class="kanan">{{ r(o.nilai) }}</td>
-          <td style="width: 2.2cm; vertical-align: top">{{ i % 2 === 0 ? `${i + 1}.` : '' }}</td><td style="width: 2.2cm; vertical-align: top">{{ i % 2 === 1 ? `${i + 1}.` : '' }}</td>
+        <!-- Tanda tangan zig-zag kiri-kanan seperti daftar hadir -->
+        <tr v-for="(o, i) in orang" :key="i">
+          <td class="tengah">{{ i + 1 }}</td><td>{{ o.nama }}</td><td>{{ o.peran }}</td><td>{{ o.uraian || '-' }}</td><td class="tengah">{{ [o.qty, o.satuan].filter(Boolean).join(' ') || '-' }}</td><td class="kanan">{{ r(o.nilai) }}</td>
+          <td class="ttd-sel"><span :class="i % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i + 1 }}.</span></td>
         </tr>
-        <tr class="tebal"><td colspan="4" class="kanan">JUMLAH</td><td class="kanan">{{ r(total) }}</td><td colspan="2" /></tr>
+        <tr class="tebal"><td colspan="5" class="kanan">JUMLAH</td><td class="kanan">{{ r(total) }}</td><td /></tr>
       </tbody>
     </table>
     <p class="miring">Terbilang: <b>{{ terbilang(total) }}</b></p>

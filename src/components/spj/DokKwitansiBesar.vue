@@ -14,7 +14,8 @@ const props = defineProps({
 })
 // Biaya admin transfer ikut dijumlah di kwitansi besar (terbayar sekali saat transfer CMS)
 const admin = computed(() => props.grup.admin || 0)
-const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + admin.value)
+const ongkir = computed(() => props.grup.ongkir || 0)
+const total = computed(() => props.grup.baris.reduce((s, x) => s + x.jumlah, 0) + ongkir.value + admin.value)
 // Satu transaksi = satu nama pekerjaan; BNU gabungan beberapa transaksi = daftar nama
 const namaBayar = computed(() => [...new Set(props.grup.baris.map((x) => x.uraian).filter(Boolean))])
 const kodeKeg = computed(() => [...new Set(props.grup.baris.map((x) => x.kode_kegiatan))].filter(Boolean))
@@ -60,6 +61,7 @@ const r = (n) => rupiah(n, { tanpaRp: true })
         <td>
           <template v-if="namaBayar.length > 1"><template v-for="(t, i) in namaBayar" :key="i">{{ i + 1 }}. {{ t }}<br /></template></template>
           <template v-else>{{ b.uraian_pembayaran || `Pembayaran ${b.nama_pekerjaan}` }}<template v-if="!honor && b.rekanan?.nama_usaha"> pada {{ b.rekanan.nama_usaha }}</template><template v-if="k.perantara"> (dibayarkan melalui {{ k.perantara.nama }})</template></template>
+          <template v-if="ongkir"><br />Termasuk biaya pengiriman Rp {{ r(ongkir) }},-</template>
           <template v-if="admin"><br />Termasuk biaya admin transfer bank Rp {{ r(admin) }},-</template>
         </td>
       </tr>

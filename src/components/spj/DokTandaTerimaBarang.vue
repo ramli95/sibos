@@ -43,11 +43,12 @@ const jml = (o) => [o.jumlah, o.satuan].filter((v) => v !== '' && v != null).joi
       <tr><td class="lb">Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tgl) }}</td></tr>
     </table>
     <table class="tabel zig" style="margin-top: 0.2cm">
-      <thead><tr><th style="width: 0.8cm">No</th><th>Nama Penerima</th><th style="width: 3.2cm">Jabatan</th><th>Nama Barang</th><th style="width: 2.2cm">Jumlah</th><th style="width: 4.4cm" colspan="2">Tanda Tangan</th></tr></thead>
+      <thead><tr><th style="width: 0.8cm">No</th><th style="width: 4.6cm">Nama Penerima</th><th style="width: 3.4cm">Jabatan</th><th>Nama Barang</th><th style="width: 2.2cm">Jumlah</th><th style="width: 3.6cm">Tanda Tangan</th></tr></thead>
       <tbody>
-        <tr v-for="(o, i) in orang" :key="i" style="height: 1.1cm">
+        <!-- Tanda tangan zig-zag kiri-kanan seperti daftar hadir -->
+        <tr v-for="(o, i) in orang" :key="i">
           <td class="tengah">{{ i + 1 }}</td><td>{{ o.nama }}</td><td>{{ o.jabatan || '-' }}</td><td>{{ o.barang || '-' }}<template v-if="o.ket"> ({{ o.ket }})</template></td><td class="tengah">{{ jml(o) }}</td>
-          <td style="width: 2.2cm; vertical-align: top">{{ i % 2 === 0 ? `${i + 1}.` : '' }}</td><td style="width: 2.2cm; vertical-align: top">{{ i % 2 === 1 ? `${i + 1}.` : '' }}</td>
+          <td class="ttd-sel"><span :class="i % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i + 1 }}.</span></td>
         </tr>
       </tbody>
     </table>

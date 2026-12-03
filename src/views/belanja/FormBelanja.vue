@@ -4,6 +4,8 @@ import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelLampiranTambahan from '@/components/belanja/PanelLampiranTambahan.vue'
 import PanelTerimaBarang from '@/components/belanja/PanelTerimaBarang.vue'
+import PilihBanyakOrang from '@/components/PilihBanyakOrang.vue'
+import Laci from '@/components/Laci.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
 import FormBaRapat from '@/components/belanja/FormBaRapat.vue'
 import { simpanRekanan } from '@/services/master'
@@ -29,7 +31,7 @@ import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
   rapikanItem, totalItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
-  salin,
+  salin, galatPembiayaan, biayaKirim,
 } from '@/utils/belanja'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
@@ -60,7 +62,7 @@ const f = reactive({
   pembanding: [], siplah: { nomor_sp: '', nomor_bast: '', nomor_invoice: '', berkas: {} }, catatan: '', notulen: '', ba_rapat: {},
   arsip: {}, jumlah_foto: 0,
   // Gelombang 3
-  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
+  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, ongkir: { ada: false, nilai: 0, ditanggung: 'sekolah' }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
 })
 // Lengkapi data lama yang belum punya isian Gelombang 3
 function lengkapiBaru() {
@@ -68,7 +70,8 @@ function lengkapiBaru() {
   f.pembayaran = { bertahap: false, panjar: 0, tgl_panjar: '', ...(f.pembayaran || {}) }
   f.pajak_pilih = { ...(f.pajak_pilih || {}) }
   f.pajak_nilai = { ...(f.pajak_nilai || {}) }
-  f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', terima_barang: [], mode_terima_barang: 'kolektif', penyerah_barang: '', konsumsi_pegawai: false, ...(f.lampiran || {}) }
+  f.lampiran = { baris_hadir: 30, baris_konsumsi: 50, foto_per_halaman: 4, peserta_pegawai: true, sopir: [], mode_terima: 'kolektif', terima_barang: [], mode_terima_barang: 'kolektif', penyerah_barang: '', konsumsi_pegawai: false, hadir_nama: [], konsumsi_nama: [], ...(f.lampiran || {}) }
+  f.ongkir = { ada: false, nilai: 0, ditanggung: 'sekolah', ...(f.ongkir || {}) }
   f.perantara = { ada: false, id_pegawai: null, nama: '', nip: '', jabatan: '', bank: '', no_rekening: '', ...(f.perantara || {}) }
   f.cara_bayar ||= 'bank'; f.cara_pajak ||= 'potong'
   ambilAlihPajakManual()
@@ -154,7 +157,7 @@ const hasilRekanan = computed(() => {
   const kataKini = kataDari(`${f.nama_pekerjaan} ${f.item.map((i) => `${i.nama} ${i.uraian_rkas || ''}`).join(' ')}`)
   return aktif.map((r) => [r, skorRekanan(r, kataKini)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([r]) => r)
 })
-function pilihRekanan(r) { f.id_rekanan = r.id; f.rekanan = { ...r }; cariRekanan.value = '' }
+function pilihRekanan(r) { f.id_rekanan = r.id; f.rekanan = { ...r, logo: undefined }; cariRekanan.value = '' } // logo tidak disalin ke transaksi
 // Tambah rekanan langsung dari formulir belanja (tersimpan ke data Rekanan)
 const rekananBaru = ref(null)
 const menyimpanRekanan = ref(false)
@@ -316,6 +319,23 @@ const lewatPagu = computed(() => items.value.map((it, i) => {
 
 /* ---------- Tanggal, nomor, dokumen ---------- */
 const siplah = computed(() => f.cara === 'siplah')
+// Dokumen yang punya isian tambahan → dibuka di popup saat dicentang / ikon atur
+// Pembanding dipilih dari data Rekanan → alamat & NPWP terisi
+function isiPembanding(p) { const r = (bahan.value?.rekanan || []).find((x) => x.nama_usaha === p.nama); if (r) { p.alamat = r.alamat || p.alamat; p.npwp = r.npwp || p.npwp } }
+const ADA_ATUR = new Set(['daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
+const aturDok = ref('')
+function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
+function ringkasDok(k) {
+  if (!f.dokumen[k]) return ''
+  const L = f.lampiran || {}
+  if (k === 'daftar_hadir') return L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : `${L.baris_hadir || 30} baris kosong`
+  if (k === 'penerima_konsumsi') return L.konsumsi_mode === 'nama' ? `${(L.konsumsi_nama || []).length} nama dipilih` : `${L.baris_konsumsi || 50} baris kosong`
+  if (k === 'tanda_terima_orang') return `${(L.sopir || []).filter((x) => x.nama).length} penerima`
+  if (k === 'tanda_terima_barang') return `${(L.terima_barang || []).filter((x) => x.nama).length} penerima`
+  if (k === 'pembandingan') return `${(f.pembanding || []).filter((x) => x.nama).length} pembanding`
+  if (k === 'foto') return `${L.foto_per_halaman || 4} foto per halaman`
+  return ''
+}
 // Daftar ceklis "Dokumen yang dibuat" (termasuk lampiran tambahan)
 const dokumenCeklis = computed(() => [
   ...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto'),
@@ -372,6 +392,7 @@ function pilihPemeriksa(id) {
 const tambahPembanding = () => f.pembanding.push({ nama: '', alamat: '', harga: 0, keterangan: '' })
 
 /* ---------- Simpan ---------- */
+const ongkirSekolah = computed(() => biayaKirim(f))
 const galat = computed(() => {
   const g = []
   if (!f.nama_pekerjaan.trim()) g.push('Nama pekerjaan belum diisi.')
@@ -380,6 +401,10 @@ const galat = computed(() => {
   if (items.value.some((i) => !i.kode_rekening)) g.push('Setiap item harus dikaitkan ke uraian RKAS.')
   if (siplah.value && !f.mitra_siplah) g.push('Pilih mitra SIPLah.')
   if (ganda.value) g.push(`Nomor invoice sudah dipakai di "${ganda.value.nama_pekerjaan}".`)
+  // Barang diterima tidak boleh lebih banyak dari yang dipesan (kurang boleh)
+  const lebih = items.value.filter((i) => i.volume_pesan != null && Number(i.volume) > Number(i.volume_pesan))
+  if (lebih.length) g.push(`Jumlah diterima melebihi jumlah dipesan: ${lebih.map((i) => `${i.nama} (dipesan ${i.volume_pesan}, diterima ${i.volume})`).join('; ')}.`)
+  g.push(...galatPembiayaan(f, total.value + ongkirSekolah.value))
   return [...g, ...galatTanggal.value]
 })
 const peringatan = computed(() => {
@@ -492,8 +517,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <p class="flex flex-wrap items-center gap-2 text-xs text-slate-500"><span v-if="!cariRekanan">Saran rekanan untuk transaksi ini — ketik untuk mencari yang lain.</span><span v-else>Penyedia belum ada?</span>
             <button type="button" class="tombol-garis ml-auto px-2.5 py-1 text-xs" @click="rekananBaru = { nama_usaha: cariRekanan.trim() }"><Ikon nama="Plus" :ukuran="14" class="text-biru" /> Tambah rekanan baru</button></p>
         </template>
-        <!-- Perantara -->
-        <PanelPerantara :f="f" :pegawai="bahan?.pegawai || []" />
+
       </section>
 
       <!-- Pembiayaan -->
@@ -510,30 +534,34 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         </div>
         <p v-if="!rkas.uraian.length" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="TriangleAlert" :ukuran="17" /> RKAS belum diimpor — item tidak bisa dikaitkan ke uraian.</p>
         <div v-if="!items.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada item. Tekan <b>+ Item</b> untuk memilih dari Standar Harga.</div>
-        <div v-for="(it, i) in items" :key="it.id" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-          <div class="flex items-start gap-3">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="it.jenis === 'jasa' ? 'Wrench' : it.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="17" /></span>
-            <div class="min-w-0 flex-1">
-              <p class="font-semibold leading-snug">{{ it.nama }}</p>
-              <p class="text-xs text-slate-500"><span class="angka">{{ it.volume }} {{ it.satuan }} × {{ rupiah(it.harga) }}</span><template v-if="it.harga_ssh"> · SSH <span :class="it.harga > it.harga_ssh ? 'text-rose-600' : ''">{{ rupiah(it.harga_ssh) }}</span></template></p>
-              <p class="kode truncate text-[11px] text-slate-500">{{ it.kode_kegiatan }} · {{ it.kode_rekening }} · {{ it.uraian_rkas }}<span v-if="it.luar_rkas" class="ml-1 rounded bg-amber-100 px-1 font-sans font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span></p>
-              <span :class="['mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', { operasional: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300', alat_mesin: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', aset_lain: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300' }[it.kategori || 'operasional']]"><Ikon nama="Layers" :ukuran="11" /> {{ KATEGORI_LABEL[it.kategori] || 'Operasional' }}</span>
-              <p v-if="lewatPagu[i]?.lewat" class="mt-1 text-xs font-semibold text-rose-600">Melebihi sisa pagu uraian ({{ rupiah(lewatPagu[i].sisa) }})</p>
-            </div>
+        <!-- Item ringkas per baris: nama, qty dipesan, qty diterima, harga, jumlah, aksi (ikon) -->
+        <div v-if="items.length" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+          <div class="hidden grid-cols-[2rem_1fr_6.5rem_5.5rem_8rem_8.5rem_4.5rem] gap-2 bg-slate-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:grid dark:bg-slate-800/60">
+            <span>No</span><span>Nama item</span><span class="text-center">{{ siplah ? '' : 'Dipesan' }}</span><span class="text-center">Diterima</span><span class="text-right">Harga</span><span class="text-right">Jumlah</span><span></span>
           </div>
-          <div v-if="!siplah" class="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800/50">
-            <Ikon nama="FileSignature" :ukuran="14" class="text-slate-500" />
-            <label :for="`vp-${i}`" class="text-slate-600 dark:text-slate-300">Jumlah dipesan</label>
-            <input :id="`vp-${i}`" type="number" min="0" step="any" class="masukan angka w-24 py-1 text-xs" :value="f.item[i].volume_pesan ?? it.volume" @input="f.item[i].volume_pesan = $event.target.value === '' ? null : Number($event.target.value)" />
-            <span class="text-slate-500">{{ it.satuan }} · diterima (BAST) <b class="angka">{{ it.volume }}</b></span>
-            <span v-if="it.volume_pesan != null" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Berbeda: dibayar sesuai BAST</span>
-          </div>
-          <div class="mt-2 flex items-center justify-end gap-1">
-            <b class="angka mr-auto">{{ rupiah(it.jumlah) }}</b>
-            <button type="button" class="tombol px-2.5 py-1.5 text-biru hover:bg-biru/10" @click="itemDiubah = { indeks: i, item: { ...f.item[i] } }"><Ikon nama="Pencil" :ukuran="15" /> Ubah</button>
-            <button type="button" class="tombol px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapusItem(i)"><Ikon nama="Trash2" :ukuran="15" /> Hapus</button>
+          <div v-for="(it, i) in items" :key="it.id" class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-2 gap-y-1 border-t border-slate-100 px-3 py-2 text-sm first:border-t-0 sm:grid-cols-[2rem_1fr_6.5rem_5.5rem_8rem_8.5rem_4.5rem] dark:border-slate-800">
+            <span class="angka text-xs text-slate-500">{{ i + 1 }}</span>
+            <span class="min-w-0">
+              <span class="block font-semibold leading-snug">{{ it.nama }}</span>
+              <span v-if="it.luar_rkas" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span>
+              <span v-if="lewatPagu[i]?.lewat" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" :title="`Sisa pagu ${rupiah(lewatPagu[i].sisa)}`">melebihi pagu</span>
+              <span v-if="!it.kode_rekening" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">belum dikaitkan</span>
+            </span>
+            <span class="flex justify-end gap-0.5 sm:order-last">
+              <button type="button" class="grid h-8 w-8 place-items-center rounded-lg text-biru hover:bg-biru/10" title="Ubah item" :aria-label="`Ubah ${it.nama}`" @click="itemDiubah = { indeks: i, item: { ...f.item[i] } }"><Ikon nama="Pencil" :ukuran="15" /></button>
+              <button type="button" class="grid h-8 w-8 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Hapus item" :aria-label="`Hapus ${it.nama}`" @click="hapusItem(i)"><Ikon nama="Trash2" :ukuran="15" /></button>
+            </span>
+            <span class="col-span-3 grid grid-cols-4 items-center gap-2 text-xs sm:contents sm:text-sm">
+              <span class="sm:text-center">
+                <input v-if="!siplah" :id="`vp-${i}`" type="number" min="0" step="any" :class="['masukan angka w-full py-1 text-center text-xs', it.volume_pesan != null && it.volume > it.volume_pesan && 'border-rose-400 bg-rose-50']" :value="f.item[i].volume_pesan ?? it.volume" :aria-label="`Jumlah dipesan ${it.nama}`" title="Jumlah dipesan" @input="f.item[i].volume_pesan = $event.target.value === '' ? null : Number($event.target.value)" />
+              </span>
+              <span class="angka sm:text-center" title="Jumlah diterima (BAST)">{{ it.volume }} {{ it.satuan }}</span>
+              <span class="angka text-right">{{ rupiah(it.harga) }}</span>
+              <b class="angka text-right">{{ rupiah(it.jumlah) }}</b>
+            </span>
           </div>
         </div>
+        <p v-if="items.some((it) => it.volume_pesan != null && it.volume < it.volume_pesan)" class="text-xs text-amber-700">Ada item yang diterima kurang dari dipesan — dibayar sesuai jumlah diterima (BAST).</p>
         <div v-if="items.length" class="flex items-center justify-between rounded-xl bg-navy px-4 py-3 text-white">
           <span class="text-sm">Total <span class="text-blue-200">· {{ KATEGORI_LABEL[pratinjau.kategori] }}</span></span><b class="angka text-lg">{{ rupiah(total) }}</b>
         </div>
@@ -585,6 +613,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       <section v-show="langkah === 3" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Landmark" :ukuran="17" /></span> Pembayaran</h2>
         <PanelPembiayaan :f="f" :total="total" bagian="bayar" :ada-pajak="pajak.some((p) => p.cara !== 'mitra')" :pajak-mitra="pajak.some((p) => p.cara === 'mitra')" />
+        <PanelPerantara :f="f" :pegawai="bahan?.pegawai || []" />
       </section>
 
       <!-- 5. Pelaksana, pemeriksa, serah terima -->
@@ -592,8 +621,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="UserCheck" :ukuran="17" /></span> Penanda tangan &amp; serah terima</h2>
         <div class="grid gap-3 sm:grid-cols-2">
           <div><label class="label" for="pl">Pelaksana (pemesan & penerima)</label>
-            <select id="pl" v-model="f.pelaksana" class="masukan"><option value="kepala_sekolah">Kepala Sekolah</option><option value="bendahara_bosp">Bendahara BOSP</option></select>
-            <p class="mt-1 text-xs text-slate-500">Nama diambil otomatis dari pejabat pada tanggal dokumen.</p></div>
+            <select id="pl" v-model="f.pelaksana" class="masukan"><option value="kepala_sekolah">Kepala Sekolah</option><option value="bendahara_bosp">Bendahara BOSP</option></select></div>
           <div><label class="label" for="pm">Pemeriksa barang</label>
             <select id="pm" :value="f.pemeriksa?.id || ''" class="masukan" @change="pilihPemeriksa($event.target.value)">
               <option value="">{{ f.pemeriksa && !f.pemeriksa.id ? namaGelar(f.pemeriksa) + ' (pejabat)' : 'Pilih pegawai…' }}</option>
@@ -621,51 +649,13 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
             <p class="mt-2 text-xs text-slate-500">Unggah lewat <b>Baca PDF SIPLah</b> di langkah 1, atau di halaman rincian setelah disimpan.</p>
           </div>
         </template>
-        <!-- Semua dokumen pilihan & lampiran dalam satu daftar ceklis -->
+        <!-- Semua dokumen pilihan & lampiran dalam satu daftar ceklis; isian tambahan dibuka lewat popup -->
         <div class="grid gap-2 sm:grid-cols-2">
-          <label v-for="d in dokumenCeklis" :key="d.kunci" :class="['flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition', f.dokumen[d.kunci] ? 'border-biru/50 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-700']">
-            <input v-model="f.dokumen[d.kunci]" type="checkbox" class="mt-0.5 h-5 w-5 accent-biru" />
-            <span><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[d.kunci].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[d.kunci].judul }}</b><span class="text-xs text-slate-500">{{ d.ket }}</span></span>
-          </label>
-        </div>
-        <!-- Pengaturan dokumen yang dicentang -->
-        <div v-if="f.dokumen.daftar_hadir || f.dokumen.penerima_konsumsi" class="grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 dark:border-slate-700">
-          <div v-for="d in [['daftar_hadir', 'peserta_pegawai', 'baris_hadir'], ['penerima_konsumsi', 'konsumsi_pegawai', 'baris_konsumsi']].filter(([k]) => f.dokumen[k])" :key="d[0]" class="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
-            <p class="flex items-center gap-1.5 text-sm font-bold"><Ikon :nama="DOKUMEN[d[0]].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[d[0]].judul }}</p>
-            <div class="grid grid-cols-2 gap-1.5">
-              <label v-for="m in [[true, 'Nama otomatis', 'Users'], [false, 'Tanpa nama', 'PenLine']]" :key="String(m[0])" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold', !!f.lampiran[d[1]] === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900']">
-                <input v-model="f.lampiran[d[1]]" type="radio" :value="m[0]" class="sr-only" /><Ikon :nama="m[2]" :ukuran="13" /> {{ m[1] }}</label>
-            </div>
-            <p class="text-[11px] text-slate-500">{{ f.lampiran[d[1]] ? 'Nama & jabatan diambil dari data pegawai aktif.' : 'Baris kosong, diisi tangan saat kegiatan.' }}</p>
-            <div class="flex items-center gap-2"><label class="text-xs text-slate-600 dark:text-slate-300" :for="`baris-${d[0]}`">Jumlah baris minimal</label><input :id="`baris-${d[0]}`" v-model.number="f.lampiran[d[2]]" type="number" min="1" class="masukan angka w-24 py-1.5" /></div>
+          <div v-for="d in dokumenCeklis" :key="d.kunci" :class="['flex items-start gap-3 rounded-xl border p-3 transition', f.dokumen[d.kunci] ? 'border-biru/50 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-700']">
+            <input :id="`dok-${d.kunci}`" :checked="!!f.dokumen[d.kunci]" type="checkbox" class="mt-0.5 h-5 w-5 cursor-pointer accent-biru" @change="centangDok(d.kunci, $event.target.checked)" />
+            <label :for="`dok-${d.kunci}`" class="min-w-0 flex-1 cursor-pointer"><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[d.kunci].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[d.kunci].judul }}</b><span class="text-xs text-slate-500">{{ ringkasDok(d.kunci) || d.ket }}</span></label>
+            <button v-if="f.dokumen[d.kunci] && ADA_ATUR.has(d.kunci)" type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-biru hover:bg-biru/10" :title="`Atur ${DOKUMEN[d.kunci].judul}`" :aria-label="`Atur ${DOKUMEN[d.kunci].judul}`" @click="aturDok = d.kunci"><Ikon nama="SlidersHorizontal" :ukuran="16" /></button>
           </div>
-        </div>
-        <div v-if="f.dokumen.foto" class="flex items-center gap-2"><label class="text-sm" for="fp">Foto per halaman</label><select id="fp" v-model.number="f.lampiran.foto_per_halaman" class="masukan w-24 py-1.5"><option :value="2">2</option><option :value="4">4</option><option :value="6">6</option></select></div>
-        <PanelLampiranTambahan :f="f" />
-        <PanelTerimaBarang :f="f" :pegawai="bahan?.pegawai || []" :item="items" />
-        <div v-if="f.dokumen.notulen"><label class="label" for="nt">Isi notulen / laporan singkat</label><textarea id="nt" v-model="f.notulen" rows="4" class="masukan" /></div>
-        <FormBaRapat v-if="f.dokumen.berita_acara_rapat" v-model="f.ba_rapat" />
-
-        <!-- Negosiasi -->
-        <div v-if="f.dokumen.negosiasi && items.length && !siplah" class="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-          <p class="flex items-center gap-2 text-sm font-semibold"><Ikon nama="Handshake" :ukuran="16" class="text-biru" /> Harga penawaran (sebelum negosiasi)</p>
-          <div v-for="(it, i) in f.item" :key="it.id" class="grid items-center gap-2 sm:grid-cols-[1fr_10rem_10rem]">
-            <span class="truncate text-sm">{{ it.nama }}</span>
-            <InputAngka v-model="f.item[i].harga_penawaran" class="masukan angka py-2" :aria-label="`Harga penawaran ${it.nama}`" />
-            <span class="angka text-right text-sm text-slate-500">nego {{ rupiah(items[i].harga) }}</span>
-          </div>
-        </div>
-        <!-- Pembandingan -->
-        <div v-if="f.dokumen.pembandingan && !siplah" class="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-          <div class="flex items-center gap-2"><p class="flex flex-1 items-center gap-2 text-sm font-semibold"><Ikon nama="Scale" :ukuran="16" class="text-biru" /> Calon penyedia pembanding</p>
-            <button type="button" class="tombol-garis py-1.5" @click="tambahPembanding"><Ikon nama="Plus" :ukuran="15" /> Pembanding</button></div>
-          <div v-for="(p, i) in f.pembanding" :key="i" class="grid gap-2 sm:grid-cols-[1fr_1fr_9rem_auto]">
-            <input v-model="p.nama" class="masukan py-2" placeholder="Nama calon penyedia" />
-            <input v-model="p.alamat" class="masukan py-2" placeholder="Alamat" />
-            <InputAngka v-model="p.harga" class="masukan angka py-2" placeholder="Total harga" />
-            <button type="button" class="tombol px-2 text-rose-600" aria-label="Hapus pembanding" @click="f.pembanding.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
-          </div>
-          <p class="text-xs text-slate-500">Penyedia terpilih otomatis menjadi kolom pertama.</p>
         </div>
       </section>
 
@@ -710,6 +700,59 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
       </div>
     </template>
 
+    <!-- Popup isian dokumen yang dicentang -->
+    <Laci v-if="aturDok" :judul="DOKUMEN[aturDok].judul" subjudul="Isian dokumen" :ikon="DOKUMEN[aturDok].ikon" @tutup="aturDok = ''">
+      <div class="space-y-3 p-5">
+        <template v-if="aturDok === 'daftar_hadir' || aturDok === 'penerima_konsumsi'">
+          <template v-for="d in [aturDok === 'daftar_hadir' ? ['hadir_mode', 'hadir_nama', 'baris_hadir'] : ['konsumsi_mode', 'konsumsi_nama', 'baris_konsumsi']]" :key="d[0]">
+            <div class="grid grid-cols-2 gap-1.5">
+              <label v-for="m in [['nama', 'Pilih nama', 'Users'], ['kosong', 'Tanpa nama / kosong', 'PenLine']]" :key="m[0]" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-semibold', (f.lampiran[d[0]] || 'kosong') === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']">
+                <input v-model="f.lampiran[d[0]]" type="radio" :value="m[0]" class="sr-only" /><Ikon :nama="m[2]" :ukuran="15" /> {{ m[1] }}</label>
+            </div>
+            <PilihBanyakOrang v-if="f.lampiran[d[0]] === 'nama'" v-model="f.lampiran[d[1]]" :pegawai="bahan?.pegawai || []" />
+            <div v-else class="flex items-center gap-2"><label class="text-sm" :for="`baris-${aturDok}`">Jumlah baris</label><input :id="`baris-${aturDok}`" v-model.number="f.lampiran[d[2]]" type="number" min="1" max="200" class="masukan angka w-24 py-1.5" />
+              <span class="text-xs text-slate-500">baris kosong yang dicetak (diisi tangan)</span></div>
+          </template>
+        </template>
+        <div v-else-if="aturDok === 'foto'" class="flex items-center gap-2"><label class="text-sm" for="fp">Foto per halaman</label><select id="fp" v-model.number="f.lampiran.foto_per_halaman" class="masukan w-24 py-1.5"><option :value="2">2</option><option :value="4">4</option><option :value="6">6</option></select></div>
+        <PanelLampiranTambahan v-else-if="aturDok === 'tanda_terima_orang'" :f="f" :pegawai="bahan?.pegawai || []" />
+        <PanelTerimaBarang v-else-if="aturDok === 'tanda_terima_barang'" :f="f" :pegawai="bahan?.pegawai || []" :item="items" />
+        <div v-else-if="aturDok === 'notulen'"><label class="label" for="nt">Isi notulen / laporan singkat</label><textarea id="nt" v-model="f.notulen" rows="8" class="masukan" /></div>
+        <FormBaRapat v-else-if="aturDok === 'berita_acara_rapat'" v-model="f.ba_rapat" />
+        <template v-else-if="aturDok === 'negosiasi'">
+        <!-- Negosiasi -->
+        <div class="space-y-2">
+          <p class="flex items-center gap-2 text-sm font-semibold"><Ikon nama="Handshake" :ukuran="16" class="text-biru" /> Harga penawaran (sebelum negosiasi)</p>
+          <div v-for="(it, i) in f.item" :key="it.id" class="grid items-center gap-2 sm:grid-cols-[1fr_10rem_10rem]">
+            <span class="truncate text-sm">{{ it.nama }}</span>
+            <InputAngka v-model="f.item[i].harga_penawaran" class="masukan angka py-2" :aria-label="`Harga penawaran ${it.nama}`" />
+            <span class="angka text-right text-sm text-slate-500">nego {{ rupiah(items[i].harga) }}</span>
+          </div>
+        </div>
+          <p v-if="items.length && items.every((it) => !it.harga_penawaran || it.harga_penawaran === it.harga)" class="rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Harga penawaran masih sama dengan harga negosiasi (harga item). Isi harga penawaran awal dari penyedia.</p>
+        </template>
+        <template v-else-if="aturDok === 'pembandingan'">
+        <!-- Pembandingan -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2"><p class="flex flex-1 items-center gap-2 text-sm font-semibold"><Ikon nama="Scale" :ukuran="16" class="text-biru" /> Calon penyedia pembanding</p>
+            <button type="button" class="tombol-garis py-1.5" @click="tambahPembanding"><Ikon nama="Plus" :ukuran="15" /> Pembanding</button></div>
+          <datalist id="dl-rekanan-banding"><option v-for="r in (bahan?.rekanan || []).filter((x) => x.aktif !== false && x.id !== f.id_rekanan)" :key="r.id" :value="r.nama_usaha" /></datalist>
+          <div v-for="(p, i) in f.pembanding" :key="i" class="flex gap-2 rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50">
+            <span class="grid h-9 w-7 shrink-0 place-items-center rounded-lg bg-biru/10 text-xs font-bold text-biru">{{ i + 2 }}</span>
+            <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+              <input v-model="p.nama" list="dl-rekanan-banding" class="masukan py-2" placeholder="Nama calon penyedia (pilih dari Rekanan atau ketik)" :aria-label="`Nama pembanding ${i + 1}`" @change="isiPembanding(p)" />
+              <input v-model="p.alamat" class="masukan py-2" placeholder="Alamat" :aria-label="`Alamat pembanding ${i + 1}`" />
+              <input v-model="p.npwp" class="masukan kode py-2" placeholder="NPWP (opsional)" :aria-label="`NPWP pembanding ${i + 1}`" />
+              <InputAngka v-model="p.harga" class="masukan angka py-2" placeholder="Total harga" :aria-label="`Harga pembanding ${i + 1}`" />
+            </div>
+            <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" aria-label="Hapus pembanding" @click="f.pembanding.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
+          </div>
+          <p class="text-xs text-slate-500">Penyedia terpilih otomatis menjadi kolom pertama.</p>
+        </div>
+        </template>
+      </div>
+      <template #kaki><button class="tombol-utama w-full justify-center" @click="aturDok = ''"><Ikon nama="Check" :ukuran="17" /> Selesai</button></template>
+    </Laci>
     <FormRekanan v-if="rekananBaru" :rekanan="rekananBaru" :boleh-ubah="true" :menyimpan="menyimpanRekanan" :pegawai="bahan?.pegawai || []" :semua-rekanan="bahan?.rekanan || []" @tutup="rekananBaru = null" @simpan="simpanRekananBaru" />
     <PilihItem v-if="itemDiubah" :item="itemDiubah.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="(k) => pakai(k)" :bulan="bulanTransaksi"
                :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="itemDiubah = null" @simpan="simpanItem" />

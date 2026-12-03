@@ -4,13 +4,14 @@
 import { computed } from 'vue'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
+import PilihOrang from '@/components/PilihOrang.vue'
 import { rupiah } from '@/utils/format'
 
-const props = defineProps({ f: { type: Object, required: true } })
+const props = defineProps({ f: { type: Object, required: true }, pegawai: { type: Array, default: () => [] } })
 const f = props.f
 if (!Array.isArray(f.lampiran.sopir)) f.lampiran.sopir = []
 const daftar = computed(() => f.lampiran.sopir)
-const tambah = () => daftar.value.push({ nama: '', peran: 'Sopir', nilai: 0, uraian: '' })
+const tambah = () => daftar.value.push({ nama: '', peran: 'Sopir', qty: '', satuan: '', nilai: 0, uraian: '' })
 const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) || 0), 0))
 </script>
 
@@ -24,13 +25,21 @@ const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) 
         <input v-model="f.lampiran.mode_terima" type="radio" :value="m[0]" class="sr-only" />{{ m[1] }}</label>
       <button type="button" class="tombol-garis ml-auto bg-white py-1.5 text-xs dark:bg-slate-900" @click="tambah"><Ikon nama="Plus" :ukuran="14" /> Orang</button>
     </div>
-    <div v-for="(x, i) in daftar" :key="i" class="grid gap-2 sm:grid-cols-[1fr_8rem_9rem_auto]">
-      <input v-model="x.nama" class="masukan py-2" placeholder="Nama penerima" :aria-label="`Nama penerima ${i + 1}`" />
-      <input v-model="x.peran" class="masukan py-2" placeholder="Sopir" :aria-label="`Peran ${i + 1}`" />
-      <InputAngka v-model="x.nilai" class="masukan angka py-2" placeholder="Besaran" :aria-label="`Besaran ${i + 1}`" />
-      <button type="button" class="tombol px-2 text-rose-600" :aria-label="`Hapus ${x.nama || 'baris'}`" @click="daftar.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
-      <input v-model="x.uraian" class="masukan py-2 sm:col-span-3" placeholder="Uraian (mis. Jasa sopir sewa mobil kegiatan O2SN, 2 hari)" :aria-label="`Uraian ${i + 1}`" />
+    <div v-for="(x, i) in daftar" :key="i" class="flex gap-2 rounded-lg bg-white p-2 dark:bg-slate-900">
+      <span class="grid h-9 w-7 shrink-0 place-items-center rounded-lg bg-biru/10 text-xs font-bold text-biru">{{ i + 1 }}</span>
+      <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <PilihOrang :model-value="x.nama" :pegawai="pegawai" :placeholder="`Nama penerima ${i + 1} (pegawai/orang luar)`" @update:model-value="x.nama = $event" @pilih="(p) => { x.peran = p.jabatan || x.peran }" />
+        <input v-model="x.peran" class="masukan py-2" placeholder="Sebagai, mis. Sopir" :aria-label="`Sebagai ${i + 1}`" />
+        <input v-model="x.uraian" class="masukan py-2 sm:col-span-2" placeholder="Uraian (mis. Jasa sopir sewa mobil O2SN)" :aria-label="`Uraian ${i + 1}`" />
+        <div class="grid grid-cols-[5rem_6rem_1fr] gap-2 sm:col-span-2">
+          <input v-model="x.qty" type="number" min="0" step="any" class="masukan angka py-2" placeholder="Qty" :aria-label="`Qty ${i + 1}`" />
+          <input v-model="x.satuan" class="masukan py-2" placeholder="hari" :aria-label="`Satuan ${i + 1}`" />
+          <InputAngka v-model="x.nilai" class="masukan angka py-2" placeholder="Jumlah (Rp)" :aria-label="`Jumlah ${i + 1}`" />
+        </div>
+      </div>
+      <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus ${x.nama || 'baris'}`" @click="daftar.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
     </div>
+    <p v-if="daftar.length" class="text-xs text-slate-500">{{ daftar.length }} penerima</p>
     <p v-if="daftar.length" class="text-right text-xs">Jumlah: <b class="angka">{{ rupiah(total) }}</b></p>
   </div>
 </template>

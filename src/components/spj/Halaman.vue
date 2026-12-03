@@ -1,14 +1,30 @@
 <script setup>
 // Satu lembar dalam paket cetak. mendatar = kertas F4 landscape.
 // no/dari (Gelombang 3 no. 36): nomor urut halaman paket SPJ, dari sampul sampai lampiran terakhir
-defineProps({ mendatar: Boolean, judul: String, no: Number, dari: Number })
+// tinggiMaks (cm): dokumen yang wajib satu lembar (sampul, kwitansi) diperkecil otomatis bila isinya lebih panjang
+import { ref, onMounted, onUpdated, nextTick } from 'vue'
+const props = defineProps({ mendatar: Boolean, judul: String, no: Number, dari: Number, tinggiMaks: { type: Number, default: 0 } })
+const isi = ref(null)
+const skala = ref(1)
+const PX_CM = 96 / 2.54
+async function muatkan() {
+  if (!props.tinggiMaks || !isi.value) return
+  skala.value = 1
+  await nextTick()
+  const tinggi = isi.value.scrollHeight
+  const maks = props.tinggiMaks * PX_CM
+  skala.value = tinggi > maks ? Math.max(0.6, Math.floor((maks / tinggi) * 100) / 100) : 1
+}
+onMounted(() => requestAnimationFrame(muatkan))
+onUpdated(() => requestAnimationFrame(muatkan))
 </script>
 
 <template>
   <section :class="['halaman', mendatar && 'mendatar']" :data-arah="mendatar ? 'landscape' : 'portrait'" :data-judul="judul">
     <div class="isi-halaman spj" style="position: relative">
       <div v-if="no" class="no-halaman">{{ no }}/{{ dari }}</div>
-      <slot />
+      <div v-if="tinggiMaks" ref="isi" :style="skala < 1 ? { zoom: skala } : null"><slot /></div>
+      <slot v-else />
     </div>
   </section>
 </template>

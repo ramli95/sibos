@@ -7,7 +7,8 @@ import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { type: Array, default: () => [] }, baris: { type: Number, default: 30 } })
 const tgl = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan)
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
-const isi = computed(() => { const n = Math.max(props.baris || 0, props.peserta.length); return Array.from({ length: n }, (_, i) => props.peserta[i] || null) })
+// Nama dipilih → baris sebanyak nama; tanpa nama → baris kosong sebanyak yang diminta
+const isi = computed(() => { const n = props.peserta.length || props.baris || 30; return Array.from({ length: n }, (_, i) => props.peserta[i] || null) })
 </script>
 
 <template>

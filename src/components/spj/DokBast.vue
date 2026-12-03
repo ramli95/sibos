@@ -42,6 +42,8 @@ const pemeriksa = computed(() => props.k.pemeriksaPada(tgl.value))
     <thead><tr><th style="width: 0.8cm">No</th><th>Nama Barang/Jasa</th><th style="width: 2.6cm">Jumlah Diserahkan</th><th style="width: 2.6cm">Jumlah Diterima</th><th style="width: 2.4cm">Kondisi</th></tr></thead>
     <tbody><tr v-for="(i, n) in b.item" :key="i.id"><td class="tengah">{{ n + 1 }}</td><td>{{ i.nama }}</td><td class="tengah">{{ i.volume }} {{ i.satuan }}</td><td class="tengah">{{ i.volume }} {{ i.satuan }}</td><td class="tengah">Baik</td></tr></tbody>
   </table>
+  <!-- Penutup + tanda tangan tidak dipisah: bila pindah ke lembar berikutnya, paragraf penutup ikut terbawa -->
+  <div class="ttd" style="break-inside: avoid; page-break-inside: avoid">
   <p class="paragraf">Berita Acara Serah Terima ini berfungsi sebagai bukti serah terima hasil pekerjaan kepada PIHAK KEDUA, untuk selanjutnya dicatat pada buku penerimaan barang Satuan Pendidikan.</p>
   <p class="paragraf">Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana seharusnya.</p>
   <TtdKolom :gambar="k.pakaiGambar" :kolom="[
@@ -49,5 +51,6 @@ const pemeriksa = computed(() => props.k.pemeriksaPada(tgl.value))
     { atas: 'PEMERIKSA BARANG', jabatan: pemeriksa.jabatan, nama: pemeriksa.nama, nip: pemeriksa.nip },
     { atas: 'PIHAK PERTAMA', jabatan: k.penyedia.jabatan, nama: k.penyedia.nama },
   ]" />
+  </div>
   </div>
 </template>

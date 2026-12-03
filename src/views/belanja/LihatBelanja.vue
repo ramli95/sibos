@@ -16,7 +16,7 @@ import { muatBahan } from '@/services/bahanBelanja'
 import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JENIS_NOMOR } from '@/config/belanja'
-import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian, urutTglBnu } from '@/utils/belanja'
+import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian, urutTglBnu, biayaKirim } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
 import PilihItem from './PilihItem.vue'
 import Laci from '@/components/Laci.vue'
@@ -60,6 +60,7 @@ const kas = useKas()
 const setoranPajak = computed(() => (kas.setoran || []).filter((st) => (st.butir || []).some((x) => x.id_belanja === b.value?.id)))
 const bayar = computed(() => (b.value ? daftarPembayaran(b.value) : []))
 const admin = computed(() => (b.value ? biayaAdmin(b.value) : 0))
+const ongkir = computed(() => biayaKirim(b.value))
 const bnuTransaksi = computed(() => [...new Set(Object.values(b.value?.bnu || {}).map((v) => String(v || '').trim()).filter(Boolean))].join(', '))
 const potong = computed(() => (!pajakLewatKas(b.value?.cara_pajak) ? 0 : (b.value?.pajak || []).filter((p) => p.cara === 'potong' || p.cara === 'pungut').reduce((s2, p) => s2 + (p.nilai || 0), 0)))
 const pajakTitip = computed(() => (b.value?.cara_pajak === 'titip' ? (b.value?.pajak || []).filter((p) => p.cara !== 'mitra' && p.cara !== 'luar').reduce((s2, p) => s2 + (p.nilai || 0), 0) : 0))
@@ -570,8 +571,9 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <li v-if="pajakTitip" class="flex justify-between gap-2 text-xs"><span class="text-violet-600">Pajak dititip rekanan (dibayar lewat Kantor Pos/mobile banking)</span><span class="angka">{{ rupiah(pajakTitip) }}</span></li>
               <li v-if="(b.pajak || []).length && ['siplah', 'luar'].includes(b.cara_pajak)" class="text-xs text-violet-600">Pajak: {{ labelAsal(asalDariCara(b.cara_pajak)) }} — tidak dipotong dari pembayaran</li>
               <li v-if="b.perantara?.ada" class="flex items-start gap-1.5 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><Ikon nama="HandCoins" :ukuran="14" class="mt-0.5 shrink-0" /><span>Dibayar melalui perantara <b>{{ b.perantara.nama }}</b><template v-if="b.perantara.jabatan"> ({{ b.perantara.jabatan }})</template><template v-if="b.perantara.no_rekening"> · transfer ke {{ b.perantara.bank }} {{ b.perantara.no_rekening }}</template> — perantara menandatangani kwitansi.</span></li>
+              <li v-if="b.ongkir?.ada && b.ongkir.nilai" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Biaya pengiriman{{ b.ongkir.ditanggung === 'sekolah' ? '' : ' (ditanggung toko)' }}</span><span class="angka">{{ b.ongkir.ditanggung === 'sekolah' ? '+ ' : '' }}{{ rupiah(Number(b.ongkir.nilai) || 0) }}</span></li>
               <li v-if="admin" class="flex justify-between gap-2 text-xs"><span class="text-slate-500">Biaya admin</span><span class="angka">+ {{ rupiah(admin) }}</span></li>
-              <li v-if="potong || admin" class="flex justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800"><span class="font-semibold">Terdebit dari rekening</span><b class="angka">{{ rupiah((b.total || 0) - potong + admin) }}</b></li>
+              <li v-if="potong || admin || ongkir" class="flex justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800"><span class="font-semibold">Terdebit dari rekening</span><b class="angka">{{ rupiah((b.total || 0) + ongkir - potong + admin) }}</b></li>
             </ul>
             <p v-if="b.cara_bayar !== 'tunai'" :class="['mt-2 flex items-center gap-1.5 text-xs font-semibold', (b.arsip?.bukti_transfer || []).length >= bayar.length ? 'text-emerald-600' : 'text-amber-600']">
               <Ikon :nama="(b.arsip?.bukti_transfer || []).length >= bayar.length ? 'CircleCheck' : 'CircleAlert'" :ukuran="14" /> Bukti transfer CMS {{ (b.arsip?.bukti_transfer || []).length }}/{{ bayar.length }} diunggah (bagian Arsip)</p>

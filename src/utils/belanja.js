@@ -113,16 +113,36 @@ export function penerimaKwitansi(b) {
 }
 export const CARA_BAYAR = { bank: { label: 'Non-tunai (bank)', ikon: 'Landmark' }, tunai: { label: 'Tunai', ikon: 'Banknote' } }
 export const biayaAdmin = (b) => (b.biaya_admin?.ada ? Math.round(Number(b.biaya_admin.nilai) || 0) : 0)
-/** Jumlah uang keluar transaksi = nilai belanja + biaya admin transfer (sesuai rekening koran) */
-export const jumlahKeluar = (b) => (b?.total || 0) + biayaAdmin(b || {})
+/** Biaya pengiriman: ditanggung sekolah → ikut dibayar (masuk nilai transaksi); ditanggung toko → hanya dicantumkan */
+export const biayaKirim = (b) => (b?.ongkir?.ada && b.ongkir.ditanggung === 'sekolah' ? Math.round(Number(b.ongkir.nilai) || 0) : 0)
+export const ongkirToko = (b) => (b?.ongkir?.ada && b.ongkir.ditanggung !== 'sekolah' ? Math.round(Number(b.ongkir.nilai) || 0) : 0)
+/** Jumlah uang keluar transaksi = nilai belanja + biaya pengiriman (sekolah) + biaya admin transfer (sesuai rekening koran) */
+export const jumlahKeluar = (b) => (b?.total || 0) + biayaKirim(b) + biayaAdmin(b || {})
+/** Syarat pembayaran sebelum transaksi boleh disimpan (belanja & honor) */
+export function galatPembiayaan(f, total) {
+  const g = []
+  if (!f.sumber_dana) g.push('Sumber dana pembayaran belum dipilih.')
+  if (f.pembayaran?.bertahap) {
+    const p = Number(f.pembayaran.panjar) || 0
+    if (!p) g.push('Panjar & Pelunasan: nilai panjar belum diisi.')
+    else if (total && p >= total) g.push('Panjar & Pelunasan: nilai panjar harus lebih kecil dari jumlah transaksi.')
+    if (!f.pembayaran.tgl_panjar) g.push('Panjar & Pelunasan: tanggal panjar belum diisi.')
+  }
+  if (f.biaya_admin?.ada && f.cara_bayar !== 'tunai' && !Number(f.biaya_admin.nilai)) g.push('Nilai biaya admin belum diisi.')
+  if (f.ongkir?.ada && !Number(f.ongkir.nilai)) g.push('Nilai biaya pengiriman belum diisi.')
+  if (f.perantara?.ada && !String(f.perantara.nama || '').trim()) g.push('Nama perantara belum diisi.')
+  return g
+}
 /** Pembayaran: satu kali (bawaan) atau dua kali (panjar + pelunasan). Hasil [{ ke, jenis, tanggal, nilai }] */
 export function daftarPembayaran(b) {
   const p = b.pembayaran
-  if (!p?.bertahap) return [{ ke: 1, jenis: 'lunas', judul: 'Pembayaran', tanggal: b.tgl_lunas || '', nilai: b.total || 0 }]
-  const panjar = Math.min(Math.round(Number(p.panjar) || 0), b.total || 0)
+  // Nilai yang dibayar ke penyedia = belanja + biaya pengiriman ditanggung sekolah
+  const bayar = (b.total || 0) + biayaKirim(b)
+  if (!p?.bertahap) return [{ ke: 1, jenis: 'lunas', judul: 'Pembayaran', tanggal: b.tgl_lunas || '', nilai: bayar }]
+  const panjar = Math.min(Math.round(Number(p.panjar) || 0), bayar)
   return [
     { ke: 1, jenis: 'panjar', judul: 'Panjar / Pembayaran I', tanggal: p.tgl_panjar || '', nilai: panjar },
-    { ke: 2, jenis: 'pelunasan', judul: 'Pelunasan / Pembayaran II', tanggal: b.tgl_lunas || '', nilai: (b.total || 0) - panjar },
+    { ke: 2, jenis: 'pelunasan', judul: 'Pelunasan / Pembayaran II', tanggal: b.tgl_lunas || '', nilai: bayar - panjar },
   ]
 }
 
