@@ -18,7 +18,8 @@ function urut(daftar) {
   const peta = new Map(props.pegawai.map((p) => [p.id, p]))
   const pg = daftar.filter((x) => x.id && peta.has(x.id))
   const luar = daftar.filter((x) => !x.id || !peta.has(x.id))
-  return [...urutFormal(pg.map((x) => ({ ...peta.get(x.id), _x: x }))).map((p) => p._x), ...luar]
+  const ksLuar = luar.filter((x) => /kepala\s*(sekolah|upt)/i.test(x.jabatan || ''))
+  return [...ksLuar, ...urutFormal(pg.map((x) => ({ ...peta.get(x.id), _x: x }))).map((p) => p._x), ...luar.filter((x) => !ksLuar.includes(x))]
 }
 const kirim = (d) => emit('update:modelValue', urut(d))
 function tambahPegawai(p) {
@@ -57,7 +58,7 @@ const ubahJabatan = (nama, v) => emit('update:modelValue', props.modelValue.map(
         <button type="button" class="text-slate-400 hover:text-rose-600" :aria-label="`Hapus ${x.nama}`" @click="hapus(x.nama)"><Ikon nama="X" :ukuran="15" /></button>
       </li>
     </ol>
-    <p class="flex items-center gap-2 text-xs text-slate-500"><span class="flex-1">{{ modelValue.length + tetap.filter((t) => !modelValue.some((y) => y.nama === t.nama)).length }} nama — dicetak sebanyak nama yang dipilih, diurutkan formal (Kepala Sekolah, Wakasek, kepala lain, PNS, PPPK, honorer).</span>
+    <p class="flex items-center gap-2 text-xs text-slate-500"><span class="flex-1">{{ modelValue.length + tetap.filter((t) => !modelValue.some((y) => y.nama === t.nama)).length }} nama — dicetak sebanyak nama yang dipilih, diurutkan otomatis (Kepala Sekolah, Wakasek, kepala/koordinator, PNS menurut pangkat & masa kerja, PPPK penuh waktu, PPPK paruh waktu, honorer). Semua nama tetap bisa dihapus.</span>
       <button v-if="modelValue.length" type="button" class="shrink-0 font-semibold text-rose-600 hover:underline" @click="kosongkan">Kosongkan</button></p>
   </div>
 </template>

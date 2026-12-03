@@ -2,7 +2,7 @@
 // Isi popup "Atur dokumen" — dipakai Belanja Baru/Ubah Belanja ("Dokumen yang dibuat") dan Honor & Transpor
 // ("Dokumen pendukung"). Satu komponen agar kedua formulir selalu sama.
 // kunci: dokumen yang sedang diatur · f: formulir (reaktif) · items: item belanja yang sudah dirapikan
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihBanyakOrang from '@/components/PilihBanyakOrang.vue'
@@ -27,7 +27,14 @@ f.lampiran ||= {}
 const L = f.lampiran
 const pegawai = computed(() => (props.bahan?.pegawai || []).filter((p) => p.aktif !== false))
 const tgl = computed(() => f.tgl_kegiatan || f.tgl_terima || f.tgl_pesanan || keIso())
-const ks = computed(() => { const p = pejabatPada(props.bahan?.pejabat || [], 'kepala_sekolah', tgl.value); return p ? { id: p.id_pegawai || null, nama: namaOrang(p), jabatan: 'Kepala Sekolah', tetap: true } : null })
+// Kepala Sekolah dimasukkan otomatis di urutan teratas saat memilih nama — tetap boleh dihapus bila tidak hadir
+const ks = computed(() => {
+  const p = pejabatPada(props.bahan?.pejabat || [], 'kepala_sekolah', tgl.value)
+  if (!p) return null
+  const nama = namaOrang(p)
+  const pg = (props.bahan?.pegawai || []).find((x) => namaOrang(x) === nama || (p.nip && x.nip === p.nip))
+  return { id: pg?.id || p.id_pegawai || null, nama, jabatan: 'Kepala Sekolah' }
+})
 
 /* ---------- Daftar hadir / penerima konsumsi ---------- */
 const HADIR = { daftar_hadir: ['hadir_mode', 'hadir_nama', 'baris_hadir', 'pj_hadir', 30], penerima_konsumsi: ['konsumsi_mode', 'konsumsi_nama', 'baris_konsumsi', 'pj_konsumsi', 50] }
@@ -35,8 +42,17 @@ const h = computed(() => HADIR[props.kunci])
 if (h.value) {
   if (!L[h.value[0]]) L[h.value[0]] = f.jenis === 'honor' && props.kunci === 'daftar_hadir' ? 'nama' : 'kosong'
   if (!Array.isArray(L[h.value[1]])) L[h.value[1]] = []
-  if (f.jenis === 'honor' && props.kunci === 'daftar_hadir' && !L[h.value[1]].length) L[h.value[1]] = props.penerima.map((p) => ({ id: p.id_pegawai || p.id || null, nama: p.nama, jabatan: p.jabatan || '' }))
+  
 }
+function isiKs() {
+  if (!h.value || L[h.value[0]] !== 'nama' || L[h.value[1]].length) return
+  const awal = ks.value ? [{ ...ks.value }] : []
+  // Honor: daftar hadir langsung berisi penerima honor di bawah Kepala Sekolah
+  const pen = f.jenis === 'honor' && props.kunci === 'daftar_hadir' ? props.penerima.filter((p) => p.nama !== ks.value?.nama).map((p) => ({ id: p.id_pegawai || p.id || null, nama: p.nama, jabatan: p.jabatan || '' })) : []
+  if (awal.length || pen.length) L[h.value[1]] = [...awal, ...pen]
+}
+isiKs()
+watch(() => h.value && L[h.value[0]], isiKs)
 const dariPenerima = () => { const ada = new Set(L[h.value[1]].map((x) => x.nama)); L[h.value[1]] = [...L[h.value[1]], ...props.penerima.filter((p) => !ada.has(p.nama)).map((p) => ({ id: p.id_pegawai || p.id || null, nama: p.nama, jabatan: p.jabatan || '' }))] }
 
 /* ---------- Notulen & berita acara rapat ---------- */
@@ -67,7 +83,7 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
       </div>
       <template v-if="L[h[0]] === 'nama'">
         <button v-if="penerima.length" type="button" class="tombol-garis self-start py-1.5 text-xs" @click="dariPenerima"><Ikon nama="UserPlus" :ukuran="14" /> Ambil dari penerima honor ({{ penerima.length }})</button>
-        <PilihBanyakOrang v-model="L[h[1]]" :pegawai="bahan?.pegawai || []" :tetap="kunci === 'daftar_hadir' && ks ? [ks] : []" penuh />
+        <PilihBanyakOrang v-model="L[h[1]]" :pegawai="bahan?.pegawai || []" penuh />
       </template>
       <div v-else class="flex flex-wrap items-center gap-2"><label class="text-sm" :for="`baris-${kunci}`">Jumlah baris</label><input :id="`baris-${kunci}`" v-model.number="L[h[2]]" type="number" min="1" max="200" class="masukan angka w-24 py-1.5" :placeholder="String(h[4])" />
         <span class="text-xs text-slate-500">baris kosong yang dicetak (diisi tangan)</span></div>

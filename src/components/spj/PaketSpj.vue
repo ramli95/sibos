@@ -117,23 +117,8 @@ function alihMuat() { muatHalaman.value = !muatHalaman.value; ukuranAsli.value =
 const skala = ref(null)
 async function denganUkuranAsli(fn) { const lama = ukuranAsli.value; ukuranAsli.value = true; await nextTick(); skala.value?.rapikan(); try { return await fn() } finally { ukuranAsli.value = lama } }
 
-// Cetak = PDF yang sama dengan "Unduh PDF" lalu dikirim ke printer, sehingga hasil printer, "Save as PDF" dan
-// unduhan PDF selalu sama (pemenggalan halaman, sampul/kwitansi satu lembar). HP/tablet: cetak peramban biasa.
-const cetakPeramban = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-async function cetakSekarang() {
-  if (cetakPeramban) return cetakLangsung()
-  if (sibuk.value) return
-  sibuk.value = 'cetak'
-  kemajuanSemua.value = 'Menyiapkan cetak (sama dengan PDF)…'
-  try {
-    const blob = await denganUkuranAsli(() => {
-      const el = [...wadah.value.querySelectorAll('.halaman')].map((s) => ({ el: s.querySelector('.isi-halaman'), orientasi: s.dataset.arah }))
-      return buatPdfPaket(el, cetak.value, { namaBerkas: namaBerkas.value, kembalikan: true })
-    })
-    await cetakPdf(blob)
-  } catch (e) { notif.kabari('Cetak gagal: ' + e.message, 'galat') } finally { sibuk.value = ''; kemajuanSemua.value = '' }
-}
-function cetakLangsung() {
+// Cetak langsung lewat peramban (teks asli/vektor, cepat). Sampul & kwitansi besar sudah diperkecil agar satu lembar.
+function cetakSekarang() {
   skala.value?.rapikan()
   gayaHalaman?.remove()
   gayaHalaman = document.createElement('style')
@@ -280,7 +265,7 @@ async function excel() {
         <button class="tb-ikon" :disabled="!!sibuk || !halaman.length" :title="sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF'" aria-label="Unduh PDF" @click="unduhPdf">
           <Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="18" :class="sibuk === 'pdf' && 'animate-spin'" />
         </button>
-        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length || !!sibuk" :title="sibuk === 'cetak' ? 'Menyiapkan cetak…' : 'Cetak (hasil sama dengan PDF)'" aria-label="Cetak" @click="cetakSekarang"><Ikon :nama="sibuk === 'cetak' ? 'RefreshCw' : 'Printer'" :ukuran="18" :class="sibuk === 'cetak' && 'animate-spin'" /></button>
+        <button class="tb-ikon bg-biru ring-biru shadow-lg shadow-biru/30 hover:bg-blue-700" :disabled="!halaman.length" title="Cetak" aria-label="Cetak" @click="cetakSekarang"><Ikon nama="Printer" :ukuran="18" /></button>
         <button v-if="adaUnggahan || props.massal" class="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold shadow-lg shadow-emerald-900/30 hover:bg-emerald-700 disabled:opacity-60" :disabled="!halaman.length || !!sibuk" title="Cetak dokumen SIBOS + semua PDF unggahan (SIPLah, lampiran, arsip) sekaligus" @click="cetakSemua">
           <Ikon :nama="sibuk === 'semua' ? 'RefreshCw' : 'PrinterCheck'" :ukuran="17" :class="sibuk === 'semua' && 'animate-spin'" /> <span class="hidden sm:inline">Cetak Semua</span>
         </button>

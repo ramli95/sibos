@@ -156,15 +156,14 @@ export function susunPaket(b, o) {
   const urutPeserta = (daftar) => {
     const peta = new Map((o.pegawai || []).map((p) => [p.id, p]))
     const pg = daftar.filter((x) => x.id && peta.has(x.id))
-    return [...urutFormal(pg.map((x) => ({ ...peta.get(x.id), _x: x }))).map((p) => p._x), ...daftar.filter((x) => !x.id || !peta.has(x.id))]
+    const luar = daftar.filter((x) => !x.id || !peta.has(x.id))
+    const ksLuar = luar.filter((x) => /kepala\s*(sekolah|upt)/i.test(x.jabatan || ''))
+    return [...ksLuar, ...urutFormal(pg.map((x) => ({ ...peta.get(x.id), _x: x }))).map((p) => p._x), ...luar.filter((x) => !ksLuar.includes(x))]
   }
   if (ada('daftar_hadir')) {
     // Pilih nama → baris sebanyak nama dipilih; tanpa nama → baris kosong sebanyak yang diminta
     const L = b.lampiran || {}
-    let peserta = L.hadir_mode === 'nama' ? urutPeserta(L.hadir_nama || []) : L.hadir_mode === 'kosong' ? [] : L.peserta_pegawai ? semuaPegawai() : b.jenis === 'honor' ? b.penerima : []
-    // Kepala Sekolah selalu tercantum paling atas pada daftar hadir bernama
-    const ks = o.k.ks(b.tgl_kegiatan || b.tgl_terima || b.tgl_pesanan)
-    if (peserta.length && ks.nama) peserta = [{ nama: ks.nama, jabatan: 'Kepala Sekolah' }, ...peserta.filter((x) => x.nama !== ks.nama && !/kepala\s*(sekolah|upt)/i.test(x.jabatan || ''))]
+    const peserta = L.hadir_mode === 'nama' ? urutPeserta(L.hadir_nama || []) : L.hadir_mode === 'kosong' ? [] : L.peserta_pegawai ? semuaPegawai() : b.jenis === 'honor' ? b.penerima : []
     h.push({ kunci: 'daftar_hadir', judul: 'Daftar Hadir', komponen: DokDaftarHadir, props: { ...dasar, peserta, baris: L.baris_hadir || 30 } })
   }
   if (ada('hadir_pekanan')) {
