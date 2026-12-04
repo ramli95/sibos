@@ -18,6 +18,7 @@ import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
 import TabRekonsiliasi from './TabRekonsiliasi.vue'
 import TabSimakdaGabung from './TabSimakdaGabung.vue'
+import TabMonev from './TabMonev.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -69,6 +70,7 @@ onMounted(() => muat())
     <TabSiplah v-else-if="aktif === 'siplah'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
     <TabRekonsiliasi v-else-if="aktif === 'rekonsiliasi'" />
+    <TabMonev v-else-if="aktif === 'monev'" />
     <TabRealisasi v-else />
   </div>
 </template>

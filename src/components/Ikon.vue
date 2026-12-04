@@ -16,6 +16,7 @@ import {
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
   ChevronUp, FileKey,
+  WandSparkles, FolderCheck,
 } from 'lucide-vue-next'
 
 const DAFTAR = {
@@ -34,6 +35,7 @@ const DAFTAR = {
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
   ChevronUp, FileKey,
+  WandSparkles, FolderCheck,
 }
 
 const props = defineProps({ nama: { type: String, required: true }, ukuran: { type: [Number, String], default: 18 } })

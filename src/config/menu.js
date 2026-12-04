@@ -60,6 +60,7 @@ export const MENU = [
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
       { judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', ke: '/laporan/rekonsiliasi', fase: 8 },
+      { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
     ],
   },
   {
