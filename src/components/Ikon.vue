@@ -15,6 +15,7 @@ import {
   Megaphone, Presentation, Send, MessageCircle, MessageSquareText, NotebookPen, LockKeyhole, Files, Timer, UserMinus, Sheet, CopyPlus, ListX, Square, SquareCheck, BookUser, CalendarSync,
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
+  ChevronUp, FileKey,
 } from 'lucide-vue-next'
 
 const DAFTAR = {
@@ -32,6 +33,7 @@ const DAFTAR = {
   Megaphone, Presentation, Send, MessageCircle, MessageSquareText, NotebookPen, LockKeyhole, Files, Timer, UserMinus, Sheet, CopyPlus, ListX, Square, SquareCheck, BookUser, CalendarSync,
   ShoppingBasket, ChevronsDown, Receipt, BadgeDollarSign, CircleDollarSign, Contact, ListTodo, Gift, HandHeart, Vault, WalletCards, NotebookTabs, CheckCheck, Inbox, HandHelping, FolderKanban, BookCheck, Hourglass, GlobeLock, ArrowLeftRight, PartyPopper, ClipboardPaste, FilePlus2, FolderPlus, GraduationCap, ListPlus, MailOpen, Mails, PenLine, StickyNote, Link2Off,
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
+  ChevronUp, FileKey,
 }
 
 const props = defineProps({ nama: { type: String, required: true }, ukuran: { type: [Number, String], default: 18 } })

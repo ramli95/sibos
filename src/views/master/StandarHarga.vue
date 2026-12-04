@@ -1,4 +1,5 @@
 <script setup>
+import { bersihSpesifikasi } from '@/utils/belanja'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Standar Harga Satuan: katalog harga tetap (satu harga per item per tahun). Hanya Bendahara yang mengubah.
 import { ref, computed, onMounted } from 'vue'
@@ -155,7 +156,7 @@ async function terapkanUsulan() {
       return {
         id: sebelum?.id || null, sebelum,
         data: {
-          ...(sebelum || {}), kode_item: kode, kelompok: sebelum?.kelompok || b.kelompok, nama_item: b.nama_item, spesifikasi: sebelum?.spesifikasi || (b.varian ? `Varian harga RKAS: ${b.kegiatan}` : ''),
+          ...(sebelum || {}), kode_item: kode, kelompok: sebelum?.kelompok || b.kelompok, nama_item: b.nama_item, spesifikasi: bersihSpesifikasi(sebelum?.spesifikasi), kegiatan_rkas: b.varian ? b.kegiatan : sebelum?.kegiatan_rkas || '',
           satuan: b.satuan, harga: b.harga, jenis: sebelum?.jenis || b.jenis, kode_rekening: b.kode_rekening, kategori: b.kategori, pajak_bawaan: sebelum?.pajak_bawaan ?? b.pajak_bawaan,
           tahun, aktif: true, sumber: `RKAS ${tahun} ${usulan.value.versi.nama}`,
         },

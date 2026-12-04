@@ -16,7 +16,7 @@ import { DOKUMEN_SIPLAH, ARSIP } from '@/config/belanja'
 import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak, idDrive } from '@/utils/berkasDrive'
 import { gabungPdf, cetakPdf, bersihkanCetakGabung } from '@/utils/gabungPdf'
 import { ambilBerkas } from '@/services/penghubung'
-import { bnuTransaksi } from '@/utils/belanja'
+import { bnuTransaksi, bersihSpesifikasi } from '@/utils/belanja'
 import Ikon from '@/components/Ikon.vue'
 import Halaman from './Halaman.vue'
 import './gaya-spj.css'
@@ -213,7 +213,7 @@ async function excel() {
     : [{ kunci: 'nama', judul: 'Uraian Barang/Jasa', lebar: 36 }, { kunci: 'spesifikasi', judul: 'Spesifikasi', lebar: 26 }, { kunci: 'volume', judul: 'Volume', lebar: 8, jenis: 'angka' },
         { kunci: 'satuan', judul: 'Satuan', lebar: 10 }, { kunci: 'harga', judul: 'Harga Satuan', lebar: 14, jenis: 'uang' }, { kunci: 'jumlah', judul: 'Jumlah', lebar: 14, jenis: 'uang' },
         { kunci: 'kode_kegiatan', judul: 'Kode Kegiatan', lebar: 12 }, { kunci: 'kode_rekening', judul: 'Kode Rekening', lebar: 20 }, { judul: 'BNU', lebar: 12, nilai: (i) => b.bnu?.[`${i.kode_kegiatan} ${i.kode_rekening}`] || '' }]
-  try { await eksporExcel({ judul: `${b.nama_pekerjaan} (${rupiah(b.total)})`, kolom, baris: honor ? b.penerima : b.item, namaBerkas: namaBerkas.value }) } catch (e) { notif.kabari(e.message, 'galat') }
+  try { await eksporExcel({ judul: `${b.nama_pekerjaan} (${rupiah(b.total)})`, kolom, baris: honor ? b.penerima : b.item.map((i) => ({ ...i, spesifikasi: bersihSpesifikasi(i.spesifikasi) })), namaBerkas: namaBerkas.value }) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
 

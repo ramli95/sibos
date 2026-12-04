@@ -11,10 +11,15 @@ const f = props.f
 if (!Array.isArray(f.lampiran.terima_barang)) f.lampiran.terima_barang = []
 const daftar = computed(() => f.lampiran.terima_barang)
 const barangAwal = computed(() => props.item[0] || {})
+// Satu penerima bisa menerima beberapa barang: barang_daftar [{ barang, jumlah, satuan }]
+const daftarDari = (x) => { if (!Array.isArray(x.barang_daftar)) x.barang_daftar = x.barang || x.jumlah ? [{ barang: x.barang || '', jumlah: x.jumlah ?? '', satuan: x.satuan || '' }] : []; return x.barang_daftar }
+daftar.value.forEach(daftarDari)
 function tambah() {
   const akhir = daftar.value[daftar.value.length - 1]
-  daftar.value.push({ nama: '', jabatan: akhir?.jabatan?.replace(/\s+\S+$/, ' ') || 'Wali Kelas ', barang: akhir?.barang || barangAwal.value.nama || '', jumlah: akhir?.jumlah ?? '', satuan: akhir?.satuan || barangAwal.value.satuan || '', ket: '' })
+  const salin = akhir?.barang_daftar?.length ? akhir.barang_daftar.map((y) => ({ ...y })) : [{ barang: barangAwal.value.nama || '', jumlah: '', satuan: barangAwal.value.satuan || '' }]
+  daftar.value.push({ nama: '', jabatan: akhir?.jabatan?.replace(/\s+\S+$/, ' ') || 'Wali Kelas ', barang_daftar: salin, ket: '' })
 }
+const tambahBarang = (x) => { const d = daftarDari(x); const sisa = props.item.find((it) => !d.some((y) => y.barang === it.nama)); d.push({ barang: sisa?.nama || '', jumlah: '', satuan: sisa?.satuan || '' }) }
 const aktif = computed(() => props.pegawai.filter((p) => p.aktif !== false))
 // Data lama memakai penyerah_barang ('' | 'pengurus_barang')
 const pj = computed({
@@ -22,7 +27,7 @@ const pj = computed({
   set: (v) => { f.lampiran.pj_terima_barang = v; f.lampiran.penyerah_barang = v.peran === 'pengurus_barang' ? 'pengurus_barang' : '' },
 })
 function pilihPegawai(x, p) { x.nip = p.nip || ''; x.jabatan = p.wali_kelas ? `Wali Kelas ${p.wali_kelas}` : p.jabatan || x.jabatan }
-function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) => i.nama === nama); if (it) x.satuan = it.satuan || x.satuan }
+function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) => i.nama === nama); if (it) y.satuan = it.satuan || y.satuan }
 </script>
 
 <template>
@@ -43,15 +48,19 @@ function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) 
         <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <PilihOrang :model-value="x.nama" :pegawai="aktif" :placeholder="`Nama penerima ${i + 1} (pegawai/orang luar)`" @update:model-value="x.nama = $event" @pilih="(p) => pilihPegawai(x, p)" />
           <input v-model="x.jabatan" class="masukan py-2" placeholder="Jabatan, mis. Wali Kelas VII A" :aria-label="`Jabatan ${i + 1}`" />
-          <!-- Nama barang dari rincian belanja; satuan ikut otomatis -->
-          <select :value="x.barang" class="masukan py-2" :aria-label="`Barang ${i + 1}`" @change="pilihBarang(x, $event.target.value)">
-            <option value="" disabled>Pilih barang dari rincian belanja</option>
-            <option v-for="it in item" :key="it.id" :value="it.nama">{{ it.nama }}</option>
-            <option v-if="x.barang && !item.some((it) => it.nama === x.barang)" :value="x.barang">{{ x.barang }}</option>
-          </select>
-          <div class="grid grid-cols-2 gap-2">
-            <input v-model="x.jumlah" type="number" min="0" step="any" class="masukan angka py-2" placeholder="Qty" :aria-label="`Jumlah ${i + 1}`" />
-            <input v-model="x.satuan" class="masukan py-2" placeholder="Satuan" :aria-label="`Satuan ${i + 1}`" />
+          <!-- Barang dari rincian belanja (bisa lebih dari satu per penerima); satuan ikut otomatis -->
+          <div class="space-y-1.5 rounded-lg bg-slate-50 p-2 sm:col-span-2 dark:bg-slate-800/60">
+            <div v-for="(y, j) in daftarDari(x)" :key="j" class="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_2rem] gap-1.5">
+              <select :value="y.barang" class="masukan py-1.5 text-sm" :aria-label="`Barang ${j + 1} penerima ${i + 1}`" @change="pilihBarang(y, $event.target.value)">
+                <option value="" disabled>Pilih barang dari rincian belanja</option>
+                <option v-for="it in item" :key="it.id" :value="it.nama">{{ it.nama }}</option>
+                <option v-if="y.barang && !item.some((it) => it.nama === y.barang)" :value="y.barang">{{ y.barang }}</option>
+              </select>
+              <input v-model="y.jumlah" type="number" min="0" step="any" class="masukan angka py-1.5" placeholder="Qty" :aria-label="`Jumlah barang ${j + 1} penerima ${i + 1}`" />
+              <input v-model="y.satuan" class="masukan py-1.5" placeholder="Satuan" :aria-label="`Satuan barang ${j + 1} penerima ${i + 1}`" />
+              <button type="button" class="grid h-8 w-8 place-items-center self-center rounded-lg text-rose-500 hover:bg-rose-50" :aria-label="`Hapus barang ${j + 1}`" @click="x.barang_daftar.splice(j, 1)"><Ikon nama="X" :ukuran="15" /></button>
+            </div>
+            <button type="button" class="flex items-center gap-1 text-xs font-semibold text-biru hover:underline" @click="tambahBarang(x)"><Ikon nama="Plus" :ukuran="13" /> Tambah barang untuk penerima ini</button>
           </div>
           <textarea v-model="x.ket" rows="2" class="masukan py-2 sm:col-span-2" placeholder="Keterangan (opsional), mis. untuk kelas VII A — 32 siswa" :aria-label="`Keterangan ${i + 1}`" />
         </div>
@@ -60,7 +69,7 @@ function pilihBarang(x, nama) { x.barang = nama; const it = props.item.find((i) 
       <p v-if="daftar.length" class="text-xs text-slate-500">{{ daftar.length }} penerima</p>
       <button type="button" class="tombol-garis w-full justify-center bg-white py-1.5 text-xs dark:bg-slate-900" @click="tambah"><Ikon nama="Plus" :ukuran="14" /> Penerima</button>
       <!-- Yang menyerahkan: Bendahara, Pengurus Barang, atau pegawai lain (pangkat & NIP otomatis) -->
-      <PilihPenanggungJawab v-model="pj" id="pj-tb" :pegawai="aktif" label="Diserahkan oleh" />
+      <PilihPenanggungJawab v-model="pj" id="pj-tb" :pegawai="aktif" label="Yang menyerahkan" />
     </div>
   </div>
 </template>

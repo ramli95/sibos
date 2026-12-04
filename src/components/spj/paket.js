@@ -8,6 +8,7 @@ import { urutFormal } from '@/utils/pegawai'
 import DokKwitansiBesar from './DokKwitansiBesar.vue'
 import DokSampul from './DokSampul.vue'
 import DokKwitansiKecil from './DokKwitansiKecil.vue'
+import DokSuratKuasa from './DokSuratKuasa.vue'
 import DokPerencanaan from './DokPerencanaan.vue'
 import DokPembandingan from './DokPembandingan.vue'
 import DokNegosiasi from './DokNegosiasi.vue'
@@ -102,6 +103,9 @@ export function pilihanPaket(b, foto = [], suratPaket = []) {
  * Halaman paket. opsi: { k (konteks), profil, foto, semua (belanja setahun), pegawai, namaKeg, namaRek, pilih: Set kunci }
  * Hasil: [{ kunci, judul, mendatar, komponen, props }]
  */
+// Tanggal kegiatan beberapa hari (daftar hadir & penerima konsumsi dibuat per hari). Kosong → satu lembar, tanggal bawaan.
+export const hariKegiatan = (b) => { const d = (b.lampiran?.hari_kegiatan || []).filter(Boolean); return d.length ? d : [''] }
+
 export function susunPaket(b, o) {
   const pilih = o.pilih
   const ada = (k) => pilih.has(k)
@@ -119,6 +123,7 @@ export function susunPaket(b, o) {
     if (b.pembayaran?.bertahap) daftarPembayaran(b).forEach((x) => h.push({ kunci: 'kwitansi_kecil', judul: `Kwitansi ${x.ke === 1 ? 'Panjar' : 'Pelunasan'}`, komponen: DokKwitansiKecil, props: { b, k: o.k, bayar: x }, id: `kk${x.ke}` }))
     else h.push({ kunci: 'kwitansi_kecil', judul: 'Kwitansi Kecil', komponen: DokKwitansiKecil, props: { b, k: o.k } })
   }
+  if (ada('surat_kuasa') && b.perantara?.ada && b.perantara.nama) h.push({ kunci: 'surat_kuasa', judul: 'Surat Kuasa Perantara', komponen: DokSuratKuasa, props: dasar })
   if (ada('lampiran_nota')) {
     const nota = fotoNota(o.foto)
     const per = b.lampiran?.nota_per_halaman || 2
@@ -163,19 +168,22 @@ export function susunPaket(b, o) {
   if (ada('daftar_hadir')) {
     // Pilih nama → baris sebanyak nama dipilih; tanpa nama → baris kosong sebanyak yang diminta
     const L = b.lampiran || {}
-    const peserta = L.hadir_mode === 'nama' ? urutPeserta(L.hadir_nama || []) : L.hadir_mode === 'kosong' ? [] : L.peserta_pegawai ? semuaPegawai() : b.jenis === 'honor' ? b.penerima : []
-    h.push({ kunci: 'daftar_hadir', judul: 'Daftar Hadir', komponen: DokDaftarHadir, props: { ...dasar, peserta, baris: L.baris_hadir || 30 } })
+    // Honor: bawaan mengikuti nama penerima (bukan semua pegawai)
+    const peserta = L.hadir_mode === 'nama' ? urutPeserta(L.hadir_nama || []) : L.hadir_mode === 'kosong' ? [] : b.jenis === 'honor' ? b.penerima : L.peserta_pegawai ? semuaPegawai() : []
+    // Kegiatan beberapa hari → satu lembar per hari
+    hariKegiatan(b).forEach((t, i, d) => h.push({ kunci: 'daftar_hadir', judul: `Daftar Hadir${d.length > 1 ? ' Hari ' + (i + 1) : ''}`, komponen: DokDaftarHadir, props: { ...dasar, peserta, baris: L.baris_hadir || 30, tanggal: t, hariKe: d.length > 1 ? i + 1 : 0 }, id: `dh${i}` }))
   }
   if (ada('hadir_pekanan')) {
     const n = Math.max(1, Number(b.lampiran?.jumlah_pekan) || 1)
     const pekerja = b.jenis === 'honor' ? (b.penerima || []) : (b.lampiran?.sopir || []).filter((x) => x.nama)
-    for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_pekanan', judul: `Daftar Hadir Pekan ${i}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja, baris: b.lampiran?.baris_tukang || 10 }, id: `hp${i}` })
+    // Baris sebanyak nama tukang/penerima; baris kosong hanya bila belum ada nama
+    for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_pekanan', judul: `Daftar Hadir Tukang${n > 1 ? ' Pekan ' + i : ''}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja, baris: pekerja.length ? 0 : b.lampiran?.baris_tukang || 10 }, id: `hp${i}` })
   }
   if (ada('penerima_konsumsi')) {
     // Nama otomatis dari data pegawai, atau baris kosong (diisi tangan)
     const L = b.lampiran || {}
     const peserta = L.konsumsi_mode === 'nama' ? urutPeserta(L.konsumsi_nama || []) : L.konsumsi_mode === 'kosong' ? [] : L.konsumsi_pegawai ? semuaPegawai() : []
-    h.push({ kunci: 'penerima_konsumsi', judul: 'Penerima Konsumsi', komponen: DokPenerimaKonsumsi, props: { ...dasar, peserta, baris: b.lampiran?.baris_konsumsi || 50 } })
+    hariKegiatan(b).forEach((t, i, d) => h.push({ kunci: 'penerima_konsumsi', judul: `Penerima Konsumsi${d.length > 1 ? ' Hari ' + (i + 1) : ''}`, komponen: DokPenerimaKonsumsi, props: { ...dasar, peserta, baris: b.lampiran?.baris_konsumsi || 50, tanggal: t, hariKe: d.length > 1 ? i + 1 : 0 }, id: `pk${i}` }))
   }
   if (ada('tanda_terima_orang')) {
     const orang = (b.lampiran?.sopir || []).filter((x) => x.nama)

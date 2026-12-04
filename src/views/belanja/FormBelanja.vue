@@ -107,7 +107,7 @@ function keLangkah(n) { langkah.value = n; window.scrollTo({ top: 0, behavior: '
 
 onMounted(async () => {
   try {
-    const [b] = await Promise.all([muatBahan(), rkas.muat(), belanja.muat()])
+    const [b] = await Promise.all([muatBahan({ rahasia: true }), rkas.muat(), belanja.muat()])
     bahan.value = b
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
@@ -325,8 +325,9 @@ function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.
 function ringkasDok(k) {
   if (!f.dokumen[k]) return ''
   const L = f.lampiran || {}
-  if (k === 'daftar_hadir') return L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : `${L.baris_hadir || 30} baris kosong`
-  if (k === 'penerima_konsumsi') return L.konsumsi_mode === 'nama' ? `${(L.konsumsi_nama || []).length} nama dipilih` : `${L.baris_konsumsi || 50} baris kosong`
+  const hariTeks = (L.hari_kegiatan || []).length > 1 ? ` · ${L.hari_kegiatan.length} hari` : ''
+  if (k === 'daftar_hadir') return (L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : `${L.baris_hadir || 30} baris kosong`) + hariTeks
+  if (k === 'penerima_konsumsi') return (L.konsumsi_mode === 'nama' ? `${(L.konsumsi_nama || []).length} nama dipilih` : `${L.baris_konsumsi || 50} baris kosong`) + hariTeks
   if (k === 'tanda_terima_orang') return `${(L.sopir || []).filter((x) => x.nama).length} penerima`
   if (k === 'tanda_terima_barang') return `${(L.terima_barang || []).filter((x) => x.nama).length} penerima`
   if (k === 'pembandingan') return `${(f.pembanding || []).filter((x) => x.nama).length} pembanding`
@@ -599,7 +600,6 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
                 <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
                 <input id="bnu" :value="bnuSatu" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="Angka saja, mis. 214" aria-label="Nomor Buku Kas (BNU)" @input="isiBnu($event.target.value); $event.target.value = bnuSatu; bnuOtomatis = false" />
               </div>
-              <p v-if="bnuOtomatis" class="mt-0.5 text-[11px] text-sky-600">Otomatis dari BNU terakhir — ubah bila berbeda dengan ARKAS.</p>
             </div>
           </div>
           <div v-if="kelompok.length > 1" class="flex flex-wrap gap-1.5">

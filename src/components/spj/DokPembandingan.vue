@@ -1,4 +1,5 @@
 <script setup>
+import { bersihSpesifikasi } from '@/utils/belanja'
 // Dokumen Hasil Pembandingan (Gambar 3)
 import { computed } from 'vue'
 import { rupiah, tanggalPanjang } from '@/utils/format'
@@ -7,7 +8,7 @@ import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
 const tgl = computed(() => props.b.tgl_pesanan)
 const kolom = computed(() => [
-  { nama: props.k.penyedia.usaha, produk: props.b.item.map((i) => i.nama).join('; '), harga: props.b.total, spek: props.b.item.map((i) => i.spesifikasi).filter(Boolean).join('; ') || '-', kirim: props.b.estimasi_kirim || props.b.waktu_serah || '-', alamat: props.k.penyedia.alamat, npwp: props.b.rekanan?.npwp || '-', pilih: true },
+  { nama: props.k.penyedia.usaha, produk: props.b.item.map((i) => i.nama).join('; '), harga: props.b.total, spek: props.b.item.map((i) => bersihSpesifikasi(i.spesifikasi)).filter(Boolean).join('; ') || '-', kirim: props.b.estimasi_kirim || props.b.waktu_serah || '-', alamat: props.k.penyedia.alamat, npwp: props.b.rekanan?.npwp || '-', pilih: true },
   ...(props.b.pembanding || []).filter((p) => p.nama).map((p) => ({ nama: p.nama, produk: props.b.item.map((i) => i.nama).join('; '), harga: p.harga, spek: p.keterangan || 'Sesuai kebutuhan', kirim: p.kirim || '-', alamat: p.alamat || '-', npwp: p.npwp || '-' })),
 ])
 // Kolom produk dibagi rata (tabel berlebar tetap) agar Produk I, II, … seimbang

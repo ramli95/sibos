@@ -13,7 +13,7 @@ const hari = computed(() => {
   return Array.from({ length: 7 }, (_, i) => { const d = new Date(d0); d.setDate(d.getDate() + (props.pekan - 1) * 7 + i); return d }).filter((d) => !libur.includes(d.getDay()))
 })
 const akhir = computed(() => hari.value.length ? keIso(hari.value[hari.value.length - 1]) : '')
-const isi = computed(() => { const n = Math.max(props.baris || 0, props.pekerja.length); return Array.from({ length: n }, (_, i) => props.pekerja[i] || null) })
+const isi = computed(() => { const n = props.pekerja.length || props.baris || 10; return Array.from({ length: n }, (_, i) => props.pekerja[i] || null) })
 </script>
 
 <template>
@@ -38,5 +38,5 @@ const isi = computed(() => { const n = Math.max(props.baris || 0, props.pekerja.
       </tr>
     </tbody>
   </table>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(akhir) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(akhir)}`, atas: 'Pengawas Pekerjaan,', jabatan: '', nama: b.lampiran?.pengawas || '' }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(akhir) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(akhir)}`, atas: 'Pengawas Pekerjaan,', jabatan: b.lampiran?.pengawas_jabatan || '', nama: b.lampiran?.pengawas || '', nip: b.lampiran?.pengawas_nip || '' }]" />
 </template>

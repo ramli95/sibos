@@ -4,8 +4,9 @@ import { computed } from 'vue'
 import { tanggalPanjang, NAMA_HARI, dariIso } from '@/utils/format'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
-const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { type: Array, default: () => [] }, baris: { type: Number, default: 30 } })
-const tgl = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan)
+// tanggal: hari ke-n untuk kegiatan beberapa hari (satu lembar per hari)
+const props = defineProps({ b: Object, k: Object, profil: Object, peserta: { type: Array, default: () => [] }, baris: { type: Number, default: 30 }, tanggal: String, hariKe: Number })
+const tgl = computed(() => props.tanggal || props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan)
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
 // Nama dipilih → baris sebanyak nama; tanpa nama → baris kosong sebanyak yang diminta
 // Penanggung jawab (opsional) ditunjuk di popup; Kepala Sekolah tetap menandatangani "Mengetahui"
@@ -19,7 +20,7 @@ const isi = computed(() => { const n = props.peserta.length || props.baris || 30
   <div class="nomor">&nbsp;</div>
   <table class="isian">
     <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
-    <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(tgl) }}</td></tr>
+    <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(tgl) }}<template v-if="hariKe"> (hari ke-{{ hariKe }})</template></td></tr>
     <tr><td class="lb">Tempat</td><td class="tt">:</td><td>{{ b.tempat || k.sekolah.nama }}</td></tr>
   </table>
   <table class="tabel zig">
@@ -31,5 +32,5 @@ const isi = computed(() => { const n = props.peserta.length || props.baris || 30
       </tr>
     </tbody>
   </table>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="pj ? [{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Penanggung Jawab,', ...pj }] : [{}, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Mengetahui,', ...k.ks(tgl) }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="k.kolomPj(tgl, pj)" />
 </template>

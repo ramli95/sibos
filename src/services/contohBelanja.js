@@ -11,7 +11,7 @@ export const PEGAWAI = [
   { id: 'p1', nama: 'Ramli', gelar: 'S.Pd., M.Pd., Gr.', nip: '199511152020121007', status_kepegawaian: 'PNS', golongan: 'III/b', pangkat: 'Penata Muda Tingkat I', jabatan: 'Guru BK', terima_tpg: true, aktif: true },
   { id: 'p2', nama: 'Soba', gelar: 'S.Pd.', nip: '197505052005011003', status_kepegawaian: 'PNS', golongan: 'IV/a', pangkat: 'Pembina', jabatan: 'Wakasek Sarana Prasarana', terima_tpg: true, aktif: true },
   { id: 'p3', nama: 'Contoh Guru Honorer', gelar: 'S.Pd.', nip: '', nuptk: '1234567890123456', status_kepegawaian: 'Honorer', status_dapodik: 'Terdaftar', jabatan: 'Guru Seni Budaya', terima_tpg: false, aktif: true },
-  { id: 'p4', nama: 'Contoh Operator', gelar: 'S.Kom.', nip: '', status_kepegawaian: 'Honorer', jabatan: 'Operator Sekolah', sk_penugasan: '800/12/SMPN19/VII/2026', aktif: true },
+  { id: 'p4', nama: 'Contoh Operator', gelar: 'S.Kom.', nip: '', status_kepegawaian: 'Honorer', jabatan: 'Operator Sekolah', sk_penugasan: '800/12/SMPN19/VII/2026', bank: 'Bank Sulselbar', no_rekening: '1503020000441', aktif: true },
   { id: 'p5', nama: 'Contoh Pengurus Barang', gelar: 'S.E.', nip: '198702142019022001', status_kepegawaian: 'PNS', golongan: 'III/a', pangkat: 'Penata Muda', jabatan: 'Pengurus Barang', aktif: true },
 ]
 

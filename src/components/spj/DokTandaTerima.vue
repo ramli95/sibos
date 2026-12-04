@@ -28,7 +28,8 @@ const pj = computed(() => props.k.penanggungJawab(L.value.pj_terima_orang, tgl.v
       <tr><td class="lb">Untuk</td><td class="tt">:</td><td>{{ x.uraian || `${x.peran || 'Jasa'} — ${b.nama_pekerjaan}` }}<template v-if="x.qty"> ({{ x.qty }} {{ x.satuan || '' }})</template></td></tr>
     </table>
     <TtdKolom style="margin-top: 0.8cm" :kolom="[
-      { atas: 'Mengetahui,', ...pj },
+      { atas: 'Mengetahui,', ...k.ks(tgl) },
+      ...(pj ? [{ atas: 'Penanggung Jawab,', ...pj }] : []),
       { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Yang menerima,', jabatan: x.peran || '', nama: x.nama },
     ]" />
   </template>
@@ -52,6 +53,6 @@ const pj = computed(() => props.k.penanggungJawab(L.value.pj_terima_orang, tgl.v
       </tbody>
     </table>
     <p class="miring">Terbilang: <b>{{ terbilang(total) }}</b></p>
-    <TtdKolom :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: L.pj_terima_orang?.peran ? 'Penanggung Jawab,' : 'Bendahara,', ...pj, jabatan: L.pj_terima_orang?.peran ? pj.jabatan : '' }]" />
+    <TtdKolom :kolom="pj ? k.kolomPj(tgl, { ...pj, jabatan: L.pj_terima_orang?.peran && L.pj_terima_orang.peran !== 'bendahara_bosp' ? pj.jabatan : '' }, L.pj_terima_orang?.peran && L.pj_terima_orang.peran !== 'bendahara_bosp' ? 'Penanggung Jawab,' : 'Bendahara,') : k.kolomPj(tgl, null)" />
   </template>
 </template>

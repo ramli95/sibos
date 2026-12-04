@@ -3,7 +3,7 @@
 import InputAngka from '@/components/InputAngka.vue'
 import { reactive, ref, computed } from 'vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
-import { usulanUraian, kunciUraian, rapikanNamaItem } from '@/utils/belanja'
+import { usulanUraian, kunciUraian, rapikanNamaItem, bersihSpesifikasi } from '@/utils/belanja'
 import { kategoriRekening, KATEGORI } from '@/utils/arkas'
 import { useBelanja } from '@/stores/belanja'
 import Ikon from '@/components/Ikon.vue'
@@ -79,7 +79,7 @@ const hasilHarga = computed(() => {
 })
 function pilihHarga(h) {
   Object.assign(f, {
-    id_harga: h.id, nama: rapikanNamaItem(h.nama_item, jenisDariHarga(h)), spesifikasi: h.spesifikasi || '', jenis: jenisDariHarga(h), satuan: h.satuan,
+    id_harga: h.id, nama: rapikanNamaItem(h.nama_item, jenisDariHarga(h)), spesifikasi: bersihSpesifikasi(h.spesifikasi), jenis: jenisDariHarga(h), satuan: h.satuan,
     harga: h.harga, harga_ssh: h.harga_ssh || 0,
   })
   // Uraian RKAS otomatis bila hanya satu yang cocok rekening & nama

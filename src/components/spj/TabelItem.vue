@@ -1,4 +1,5 @@
 <script setup>
+import { bersihSpesifikasi } from '@/utils/belanja'
 // Tabel rincian barang/jasa + jumlah + terbilang (surat pesanan, proforma, invoice)
 import { computed } from 'vue'
 import { rupiah, terbilang } from '@/utils/format'
@@ -17,7 +18,7 @@ const r = (n) => rupiah(n, { tanpaRp: true })
     </thead>
     <tbody>
       <tr v-for="(it, i) in item" :key="it.id || i">
-        <td class="tengah">{{ i + 1 }}</td><td>{{ it.nama }}</td><td v-if="spesifikasi">{{ it.spesifikasi || '-' }}</td>
+        <td class="tengah">{{ i + 1 }}</td><td>{{ it.nama }}</td><td v-if="spesifikasi">{{ bersihSpesifikasi(it.spesifikasi) || '-' }}</td>
         <td class="tengah">{{ it.volume }}</td><td class="tengah">{{ it.satuan }}</td><td class="kanan">{{ r(it.harga) }}</td><td class="kanan">{{ r(it.jumlah) }}</td>
       </tr>
       <tr v-if="pkp"><td :colspan="spesifikasi ? 6 : 5" class="kanan">Dasar Pengenaan Pajak</td><td class="kanan">{{ r(subtotal - ppn) }}</td></tr>

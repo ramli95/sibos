@@ -55,6 +55,7 @@ export const DOKUMEN = {
   sampul: { judul: 'Sampul Kwitansi (format sekolah)', ikon: 'BookMarked', urutan: 0, grup: 1 },
   kwitansi_besar: { judul: 'Kwitansi Besar (3 tanda tangan)', ikon: 'BookOpenText', urutan: 1, grup: 1 },
   kwitansi_kecil: { judul: 'Kwitansi Kecil', ikon: 'Banknote', urutan: 2, grup: 2 },
+  surat_kuasa: { judul: 'Surat Kuasa Perantara', ikon: 'FileKey', urutan: 2.2, grup: 2 },
   lampiran_nota: { judul: 'Lampiran Nota/Kuitansi Toko', ikon: 'ReceiptText', urutan: 2.5, grup: 2 },
   perencanaan: { judul: 'Dokumen Perencanaan', ikon: 'ClipboardList', urutan: 3, grup: 3 },
   pembandingan: { judul: 'Dokumen Hasil Pembandingan', ikon: 'Scale', urutan: 4, grup: 3 },
@@ -71,9 +72,9 @@ export const DOKUMEN = {
   biodata: { judul: 'Biodata Narasumber', ikon: 'IdCard', urutan: 13.5, grup: 7 },
   tanda_terima_transpor: { judul: 'Tanda Terima Transpor', ikon: 'Bus', urutan: 14, grup: 7, mendatar: true },
   daftar_hadir: { judul: 'Daftar Hadir Peserta', ikon: 'Users', urutan: 15, grup: 7 },
-  hadir_pekanan: { judul: 'Daftar Hadir Tukang per Pekan', ikon: 'CalendarRange', urutan: 15.5, grup: 7, mendatar: true },
+  hadir_pekanan: { judul: 'Daftar Hadir Tukang', ikon: 'CalendarRange', urutan: 15.5, grup: 7, mendatar: true },
   penerima_konsumsi: { judul: 'Daftar Penerima Konsumsi', ikon: 'UtensilsCrossed', urutan: 16, grup: 7 },
-  tanda_terima_orang: { judul: 'Tanda Terima Perorangan (sopir, dll.)', ikon: 'Car', urutan: 17, grup: 7 },
+  tanda_terima_orang: { judul: 'Tanda Terima Perorangan', ikon: 'Car', urutan: 17, grup: 7 },
   tanda_terima_barang: { judul: 'Tanda Terima Barang', ikon: 'HandHelping', urutan: 17.5, grup: 7 },
 }
 

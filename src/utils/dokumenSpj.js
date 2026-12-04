@@ -1,6 +1,6 @@
 // Bahan bersama dokumen SPJ: nama sekolah, pejabat penanda tangan per tanggal dokumen, penyedia.
 import { pejabatPada } from '@/services/pejabat'
-import { keIso } from './format'
+import { keIso, tanggalPanjang } from './format'
 
 const SINGKATAN = ['UPT', 'SPF', 'SMP', 'SD', 'SMA', 'SMK', 'SN', 'MTS', 'CV', 'PT', 'UD']
 /** "UPT SPF SMP NEGERI 19 MAKASSAR" → "UPT SPF SMP Negeri 19 Makassar" */
@@ -36,7 +36,7 @@ export function konteks(b, bahan) {
   }
   // Perantara (talangan/reimburse): orang yang menerima transfer BOSP lalu membayar rekanan — menandatangani kwitansi
   const pt = b.perantara?.ada && b.perantara.nama ? b.perantara : null
-  const perantara = pt ? { nama: pt.nama, nip: pt.nip || '', jabatan: pt.jabatan || '', rekanan: r.nama_usaha || '' } : null
+  const perantara = pt ? { nama: pt.nama, nip: pt.nip || '', jabatan: pt.jabatan || '', peran: pt.peran || '', bank: pt.bank || '', no_rekening: pt.no_rekening || '', rekanan: r.nama_usaha || '' } : null
   const pemeriksa = b.pemeriksa ? { jabatan: b.pemeriksa.jabatan || 'Pemeriksa Barang', nama: namaOrang(b.pemeriksa), nip: b.pemeriksa.nip || '' } : null
   return {
     sekolah, penyedia, perantara, pemeriksa, pakaiGambar, kodeSampul: bahan.cetak?.kode_sampul || 'rekening',
@@ -47,9 +47,16 @@ export function konteks(b, bahan) {
     pelaksana: (t) => pj(b.pelaksana || 'kepala_sekolah', t),
     pemeriksaPada: (t) => pemeriksa || { ...pj('pengurus_barang', t), jabatan: 'Pemeriksa Barang' },
     // Penanggung jawab dokumen yang ditunjuk di popup atur dokumen: { peran: 'bendahara_bosp' | 'pengurus_barang' |
-    // 'kepala_sekolah' | 'pegawai', nama, jabatan, nip, pangkat }. Kosong → bawaan (peran pejabat) atau null.
+    // 'kepala_sekolah' | 'pegawai' | 'tanpa', nama, jabatan, nip, pangkat }. Kosong → bawaan (peran pejabat) atau null.
+    // Kolom tanda tangan baku daftar/tanda terima: Kepala Sekolah selalu "Mengetahui"; penanggung jawab (bila ada) di kanan
+    kolomPj: (t, orang, atas = 'Penanggung Jawab,') => {
+      const ks = { atas: 'Mengetahui,', ...pj('kepala_sekolah', t) }
+      const tg = `${sekolah.kota}, ${tanggalPanjang(t)}`
+      return orang ? [ks, { tanggal: tg, atas, ...orang }] : [{}, { tanggal: tg, ...ks }]
+    },
     penanggungJawab: (x, t, bawaan = '') => {
       if (x?.peran === 'pegawai' && x.nama) return { jabatan: x.jabatan || '', nama: x.nama, nip: x.nip || '', pangkat: x.pangkat || '', ttd: null, ada: true }
+      if (x?.peran === 'tanpa') return null
       const peran = x?.peran && x.peran !== 'pegawai' ? x.peran : bawaan
       return peran ? pj(peran, t) : null
     },

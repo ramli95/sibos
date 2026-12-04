@@ -1,4 +1,5 @@
 <script setup>
+import { bersihSpesifikasi } from '@/utils/belanja'
 // Dokumen Perencanaan PBJ (Lampiran Permendikbudristek 18/2022, Gambar 2)
 import { computed } from 'vue'
 import { rupiah, tanggalPanjang } from '@/utils/format'
@@ -31,7 +32,7 @@ const kelompok = computed(() => {
     <thead><tr><th style="width: 0.9cm">No.</th><th style="width: 5.2cm">Jenis</th><th>Keterangan</th></tr></thead>
     <tbody>
       <tr><td class="tengah">1</td><td>Jumlah barang/jasa</td><td><div v-for="i in b.item" :key="i.id">{{ i.nama }}: {{ i.volume }} {{ i.satuan }}</div></td></tr>
-      <tr><td class="tengah">2</td><td>Spesifikasi/ruang lingkup barang/jasa</td><td><div v-for="i in b.item" :key="i.id">{{ i.nama }}{{ i.spesifikasi ? ' — ' + i.spesifikasi : '' }}</div></td></tr>
+      <tr><td class="tengah">2</td><td>Spesifikasi/ruang lingkup barang/jasa</td><td><div v-for="i in b.item" :key="i.id">{{ i.nama }}{{ bersihSpesifikasi(i.spesifikasi) ? ' — ' + bersihSpesifikasi(i.spesifikasi) : '' }}</div></td></tr>
       <tr><td class="tengah">3</td><td>Waktu serah terima</td><td>{{ b.waktu_serah || (b.tgl_terima ? tanggalPanjang(b.tgl_terima) : '-') }}</td></tr>
       <tr><td class="tengah">4</td><td>Lokasi serah terima</td><td>{{ b.lokasi_serah || k.sekolah.nama }}</td></tr>
       <tr><td class="tengah">5</td><td>Alokasi anggaran</td><td>

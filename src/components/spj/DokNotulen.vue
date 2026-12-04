@@ -11,6 +11,12 @@ const tgl = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b
 const hari = computed(() => { const d = dariIso(tgl.value); return d ? NAMA_HARI[d.getDay()] : '' })
 const isi = computed(() => htmlAman(props.b.notulen))
 const ba = computed(() => props.b.ba_rapat || {})
+// Pimpinan rapat ikut tercetak; kosong = Kepala Sekolah. Penanda tangan tetap notulis.
+const pimpinan = computed(() => {
+  if (ba.value.pimpinan) return ba.value.pimpinan + (ba.value.pimpinan_jabatan ? ` (${ba.value.pimpinan_jabatan})` : '')
+  const ks = props.k.ks(tgl.value)
+  return ks.nama ? `${ks.nama} (Kepala Sekolah)` : ''
+})
 </script>
 
 <template>
@@ -21,6 +27,7 @@ const ba = computed(() => props.b.ba_rapat || {})
     <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
     <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(tgl) }}</td></tr>
     <tr><td class="lb">Tempat</td><td class="tt">:</td><td>{{ b.tempat || k.sekolah.nama }}</td></tr>
+    <tr v-if="pimpinan"><td class="lb">Pimpinan Rapat</td><td class="tt">:</td><td>{{ pimpinan }}</td></tr>
     <tr v-if="ba.notulis"><td class="lb">Notulis</td><td class="tt">:</td><td>{{ ba.notulis }}</td></tr>
   </table>
   <div class="kotak teks-kaya" style="min-height: 12cm; margin-top: 0.3cm" v-html="isi" />

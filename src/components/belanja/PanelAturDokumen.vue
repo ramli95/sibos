@@ -11,6 +11,7 @@ import PilihOrang from '@/components/PilihOrang.vue'
 import EditorTeks from '@/components/EditorTeks.vue'
 import PanelLampiranTambahan from './PanelLampiranTambahan.vue'
 import PanelTerimaBarang from './PanelTerimaBarang.vue'
+import DaftarPenerima from './DaftarPenerima.vue'
 import { pejabatPada } from '@/services/pejabat'
 import { namaOrang } from '@/utils/dokumenSpj'
 import { rupiah, keIso } from '@/utils/format'
@@ -53,11 +54,25 @@ function isiKs() {
 }
 isiKs()
 watch(() => h.value && L[h.value[0]], isiKs)
+// Kegiatan beberapa hari: daftar hadir & penerima konsumsi dicetak per tanggal (dipakai bersama kedua dokumen)
+if (h.value && !Array.isArray(L.hari_kegiatan)) L.hari_kegiatan = []
+const jumlahHari = computed({
+  get: () => Math.max(1, L.hari_kegiatan?.length || 1),
+  set: (n) => {
+    n = Math.min(14, Math.max(1, Number(n) || 1))
+    const awal = L.hari_kegiatan[0] || tgl.value
+    const d = [...L.hari_kegiatan]
+    while (d.length < n) { const t = new Date(`${d[d.length - 1] || awal}T00:00:00`); if (d.length) t.setDate(t.getDate() + 1); d.push(keIso(t)) }
+    L.hari_kegiatan = n === 1 ? [] : d.slice(0, n)
+  },
+})
 const dariPenerima = () => { const ada = new Set(L[h.value[1]].map((x) => x.nama)); L[h.value[1]] = [...L[h.value[1]], ...props.penerima.filter((p) => !ada.has(p.nama)).map((p) => ({ id: p.id_pegawai || p.id || null, nama: p.nama, jabatan: p.jabatan || '' }))] }
 
 /* ---------- Notulen & berita acara rapat ---------- */
 if (props.kunci === 'notulen' || props.kunci === 'berita_acara_rapat') f.ba_rapat ||= { nomor: '', waktu: '', agenda: '', pimpinan: '', notulis: '', hasil: '' }
 const notulisDipilih = (p) => { f.ba_rapat.notulis_nip = p.nip || ''; f.ba_rapat.notulis_jabatan = p.jabatan || '' }
+// Pimpinan rapat: pegawai → jabatan & NIP otomatis; nama diketik (non pegawai) → jabatan diisi sendiri
+const pimpinanDipilih = (p) => { f.ba_rapat.pimpinan_jabatan = p.jabatan || ''; f.ba_rapat.pimpinan_nip = p.nip || '' }
 
 /* ---------- Negosiasi ---------- */
 const vol = (i) => Number(props.items[i]?.volume_pesan ?? props.items[i]?.volume) || 0
@@ -87,8 +102,15 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
       </template>
       <div v-else class="flex flex-wrap items-center gap-2"><label class="text-sm" :for="`baris-${kunci}`">Jumlah baris</label><input :id="`baris-${kunci}`" v-model.number="L[h[2]]" type="number" min="1" max="200" class="masukan angka w-24 py-1.5" :placeholder="String(h[4])" />
         <span class="text-xs text-slate-500">baris kosong yang dicetak (diisi tangan)</span></div>
-      <PilihPenanggungJawab v-model="L[h[3]]" :id="`pj-${kunci}`" :pegawai="pegawai" label="Penanggung jawab (Kepala Sekolah tetap bertanda tangan &quot;Mengetahui&quot;)"
-        :pilihan="kunci === 'daftar_hadir' ? [['', 'Tanpa penanggung jawab'], ['bendahara_bosp', 'Bendahara BOSP']] : [['', 'Bendahara BOSP'], ['pengurus_barang', 'Pengurus Barang']]" />
+      <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-900 dark:bg-amber-950/20">
+        <div class="flex flex-wrap items-center gap-2"><Ikon nama="CalendarDays" :ukuran="15" class="text-amber-600" /><label class="text-sm font-semibold" :for="`hari-${kunci}`">Lama kegiatan</label>
+          <input :id="`hari-${kunci}`" v-model.number="jumlahHari" type="number" min="1" max="14" class="masukan angka w-20 py-1" /><span class="text-sm">hari</span>
+          <span class="text-xs text-slate-500">— satu lembar per hari (daftar hadir &amp; penerima konsumsi)</span></div>
+        <div v-if="L.hari_kegiatan.length > 1" class="mt-2 flex flex-wrap gap-2">
+          <label v-for="(t, i) in L.hari_kegiatan" :key="i" class="flex items-center gap-1 text-xs"><span class="font-semibold">Hari {{ i + 1 }}</span><input v-model="L.hari_kegiatan[i]" type="date" class="masukan w-auto py-1 text-xs" :aria-label="`Tanggal hari ${i + 1}`" /></label>
+        </div>
+      </div>
+      <PilihPenanggungJawab v-model="L[h[3]]" :id="`pj-${kunci}`" :pegawai="pegawai" label="Penanggung jawab" :bawaan="kunci === 'daftar_hadir' ? 'tanpa' : 'bendahara_bosp'" />
     </template>
 
     <!-- Lampiran foto + contoh tata letak satu lembar -->
@@ -119,6 +141,8 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
       <div class="grid gap-2 sm:grid-cols-2">
         <div><label class="label text-xs" for="nt-tempat">Tempat</label><input id="nt-tempat" v-model="f.tempat" class="masukan py-2" placeholder="Kosong = nama sekolah" /></div>
         <div><label class="label text-xs" for="nt-notulis">Notulis</label><PilihOrang id="nt-notulis" v-model="f.ba_rapat.notulis" :pegawai="pegawai" placeholder="Pilih pegawai atau ketik nama" @pilih="notulisDipilih" /></div>
+        <div><label class="label text-xs" for="nt-pimpinan">Pimpinan rapat</label><PilihOrang id="nt-pimpinan" v-model="f.ba_rapat.pimpinan" :pegawai="pegawai" placeholder="Kosong = Kepala Sekolah" @pilih="pimpinanDipilih" /></div>
+        <div><label class="label text-xs" for="nt-pimpinan-jab">Jabatan pimpinan rapat</label><input id="nt-pimpinan-jab" v-model="f.ba_rapat.pimpinan_jabatan" class="masukan py-2" placeholder="Terisi otomatis bila pegawai" /></div>
       </div>
       <label class="label -mb-1 text-xs" for="nt-isi">Isi notulen / laporan singkat</label>
       <EditorTeks id="nt-isi" v-model="f.notulen" label="Isi notulen" placeholder="Tuliskan jalannya kegiatan, pembahasan dan hasilnya…" />
@@ -132,7 +156,8 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
         <div><label class="label text-xs" for="ba-notulis">Notulis</label><PilihOrang id="ba-notulis" v-model="f.ba_rapat.notulis" :pegawai="pegawai" placeholder="Pilih pegawai atau ketik nama" @pilih="notulisDipilih" /></div>
         <div><label class="label text-xs" for="ba-no">Nomor (opsional)</label><input id="ba-no" v-model="f.ba_rapat.nomor" class="masukan kode py-2" /></div>
         <div><label class="label text-xs" for="ba-w">Waktu</label><input id="ba-w" v-model="f.ba_rapat.waktu" class="masukan py-2" placeholder="09.00 – 12.00 WITA" /></div>
-        <div class="sm:col-span-2"><label class="label text-xs" for="ba-p">Pimpinan rapat</label><input id="ba-p" v-model="f.ba_rapat.pimpinan" class="masukan py-2" placeholder="Kosong = Kepala Sekolah" /></div>
+        <div><label class="label text-xs" for="ba-p">Pimpinan rapat</label><PilihOrang id="ba-p" v-model="f.ba_rapat.pimpinan" :pegawai="pegawai" placeholder="Kosong = Kepala Sekolah" @pilih="pimpinanDipilih" /></div>
+        <div><label class="label text-xs" for="ba-pj">Jabatan pimpinan rapat</label><input id="ba-pj" v-model="f.ba_rapat.pimpinan_jabatan" class="masukan py-2" placeholder="Terisi otomatis bila pegawai" /></div>
         <div class="sm:col-span-2"><label class="label text-xs" for="ba-ag">Agenda</label><input id="ba-ag" v-model="f.ba_rapat.agenda" class="masukan py-2" /></div>
       </div>
       <label class="label -mb-1 text-xs" for="ba-isi">Hasil rapat / kesepakatan <span class="font-normal text-slate-400">(kosong = memakai isi notulen)</span></label>
@@ -189,14 +214,20 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
           <input v-model="L.mode_terima" type="radio" :value="m[0]" class="sr-only" /><Ikon :nama="m[2]" :ukuran="15" /> {{ m[1] }}</label>
       </div>
       <p class="text-xs text-slate-500">Individu: setiap penerima mendapat lembar tanda terima sendiri, selain daftar kolektif.</p>
+      <DaftarPenerima :penerima="penerima" nilai />
     </template>
 
     <!-- Honor: daftar hadir pekanan -->
-    <div v-else-if="kunci === 'hadir_pekanan'" class="grid grid-cols-2 gap-3">
-      <div><label class="label text-xs" for="hp-m">Pekan mulai</label><input id="hp-m" v-model="L.pekan_mulai" type="date" class="masukan" /></div>
-      <div><label class="label text-xs" for="hp-n">Jumlah pekan</label><input id="hp-n" v-model.number="L.jumlah_pekan" type="number" min="1" class="masukan angka" /></div>
-      <div><label class="label text-xs" for="hp-h">Hari kerja</label><select id="hp-h" v-model.number="L.hari_kerja" class="masukan"><option :value="7">7 hari</option><option :value="6">6 hari (tanpa Minggu)</option></select></div>
-      <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><input id="hp-p" v-model="L.pengawas" class="masukan" /></div>
-    </div>
+    <template v-else-if="kunci === 'hadir_pekanan'">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label text-xs" for="hp-m">Pekan mulai</label><input id="hp-m" v-model="L.pekan_mulai" type="date" class="masukan" /></div>
+        <div><label class="label text-xs" for="hp-n">Jumlah pekan</label><input id="hp-n" v-model.number="L.jumlah_pekan" type="number" min="1" class="masukan angka" /></div>
+        <div><label class="label text-xs" for="hp-h">Hari kerja</label><select id="hp-h" v-model.number="L.hari_kerja" class="masukan"><option :value="7">7 hari</option><option :value="6">6 hari (tanpa Minggu)</option></select></div>
+        <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><PilihOrang id="hp-p" v-model="L.pengawas" :pegawai="pegawai" placeholder="Pilih pegawai atau ketik nama" @pilih="(p) => { L.pengawas_jabatan = p.jabatan || ''; L.pengawas_nip = p.nip || '' }" /></div>
+        <div class="col-span-2"><label class="label text-xs" for="hp-pj">Jabatan pengawas</label><input id="hp-pj" v-model="L.pengawas_jabatan" class="masukan" placeholder="Terisi otomatis bila pegawai, mis. Wakasek Sarana Prasarana" /></div>
+      </div>
+      <DaftarPenerima :penerima="penerima" judul="Nama tukang/pekerja yang dicetak" />
+      <p class="text-xs text-slate-500">Baris daftar hadir dicetak sebanyak {{ penerima.length || 'jumlah' }} nama penerima.</p>
+    </template>
   </div>
 </template>

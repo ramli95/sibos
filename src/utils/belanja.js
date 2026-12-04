@@ -42,6 +42,8 @@ export function rapikanNamaItem(nama, jenis) {
   return n
 }
 
+// Catatan impor lama "Varian harga RKAS: kegiatan A; kegiatan B" bukan spesifikasi barang — dibuang.
+export const bersihSpesifikasi = (v) => String(v || '').replace(/Varian harga RKAS:[^|]*/i, '').replace(/^[\s;—-]+|[\s;—-]+$/g, '').trim()
 export function rapikanItem(it) {
   const volume = Number(it.volume) || 0
   const harga = Math.round(Number(it.harga) || 0)
@@ -49,7 +51,7 @@ export function rapikanItem(it) {
     id: it.id || Math.random().toString(36).slice(2, 9),
     id_harga: it.id_harga || null,
     nama: rapikanNamaItem(it.nama, it.jenis),
-    spesifikasi: String(it.spesifikasi || '').trim(),
+    spesifikasi: bersihSpesifikasi(it.spesifikasi),
     jenis: it.jenis || 'barang',
     volume, satuan: String(it.satuan || '').trim(), harga, jumlah: Math.round(volume * harga),
     // Gelombang 3 (no. 25): jumlah dipesan bisa berbeda dari jumlah diterima (BAST). Pembayaran = jumlah BAST (volume).
@@ -260,12 +262,16 @@ export const uraianHonorBulanan = (u) => !!u && (u.komponen === '12' || String(u
 
 /** Daftar dokumen yang dibuat untuk satu transaksi (sesuai pilihan) */
 export function dokumenTransaksi(b) {
+  // Surat kuasa hanya berlaku bila dibayar melalui perantara
+  return dokumenTransaksiAsli(b).filter((k) => k !== 'surat_kuasa' || (b.perantara?.ada && b.perantara.nama))
+}
+function dokumenTransaksiAsli(b) {
   if (b.jenis === 'honor') {
     // Dokumen bawaan jenis honor hanya dipakai bila transaksi belum pernah memilih dokumen (mis. data pindahan)
     const d = Object.keys(b.dokumen || {}).length ? { ...b.dokumen } : Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true]))
     return ['sampul', 'kwitansi_besar', ...Object.keys(d).filter((k) => d[k] && !['sampul', 'kwitansi_besar'].includes(k))]
   }
-  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang'].filter((k) => b.dokumen?.[k])]
+  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'surat_kuasa', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang'].filter((k) => b.dokumen?.[k])]
   const pilih = Object.keys(b.dokumen || {}).filter((k) => b.dokumen[k])
   return [...new Set([...DOKUMEN_WAJIB, ...pilih])]
 }

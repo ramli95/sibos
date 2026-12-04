@@ -217,7 +217,8 @@ function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.
 function ringkasDok(k) {
   if (!f.dokumen[k]) return ''
   const L = f.lampiran || {}
-  if (k === 'daftar_hadir') return L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : L.hadir_mode === 'kosong' ? `${L.baris_hadir || 30} baris kosong` : 'Nama penerima honor'
+  const hariTeks = (L.hari_kegiatan || []).length > 1 ? ` · ${L.hari_kegiatan.length} hari` : ''
+  if (k === 'daftar_hadir') return (L.hadir_mode === 'nama' ? `${(L.hadir_nama || []).length} nama dipilih` : L.hadir_mode === 'kosong' ? `${L.baris_hadir || 30} baris kosong` : 'Nama penerima honor') + hariTeks
   if (k === 'penerimaan_honor' || k === 'tanda_terima_transpor') return L.mode_terima === 'individu' ? 'Individu (satu lembar per orang)' : 'Kolektif (satu daftar)'
   if (k === 'hadir_pekanan') return `${L.jumlah_pekan || 1} pekan`
   if (k === 'foto') return `${L.foto_per_halaman || 4} foto per halaman`
@@ -276,7 +277,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
               <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
               <input id="bnu" :value="bnuSatu" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="Angka saja, mis. 188" @input="isiBnu($event.target.value); $event.target.value = bnuSatu; bnuOtomatis = false" />
             </div>
-            <p v-if="bnuOtomatis" class="mt-0.5 text-[11px] text-sky-600">Otomatis dari BNU terakhir — ubah bila berbeda dengan ARKAS.</p></div>
+            </div>
         </div>
         <PanelPembiayaan :f="f" :total="jumlahBruto" bagian="bayar" :ada-pajak="jumlahPph > 0" />
           <PanelPerantara :f="f" :pegawai="bahan?.pegawai || []" honor />
@@ -325,7 +326,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <button type="button" class="tombol-utama py-2" @click="luarBaru = {}"><Ikon nama="UserRound" :ukuran="16" /> Orang luar</button>
         </div>
         <div v-if="!f.penerima.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada penerima.</div>
-        <div v-for="(p, i) in f.penerima" :key="i" class="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <div v-for="(p, i) in f.penerima" :key="i" class="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/25">
           <div class="flex items-start gap-3">
             <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-lg', p.sumber === 'luar' ? 'ikon-chip-peringatan' : 'ikon-chip']"><Ikon :nama="p.sumber === 'luar' ? 'UserRound' : 'IdCard'" :ukuran="17" /></span>
             <div class="min-w-0 flex-1">
