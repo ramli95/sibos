@@ -1,7 +1,7 @@
 <script setup>
 // Tanda Terima Barang: barang hasil belanja diserahkan ke pemakai (mis. foto siswa / map rapor ke wali kelas).
 // Kolektif dalam satu daftar atau satu lembar per penerima. Ikut Paket SPJ bila dicentang.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
 import PilihPenanggungJawab from '@/components/PilihPenanggungJawab.vue'
@@ -18,6 +18,7 @@ function tambah() {
   const akhir = daftar.value[daftar.value.length - 1]
   const salin = akhir?.barang_daftar?.length ? akhir.barang_daftar.map((y) => ({ ...y })) : [{ barang: barangAwal.value.nama || '', jumlah: '', satuan: barangAwal.value.satuan || '' }]
   daftar.value.push({ nama: '', jabatan: akhir?.jabatan?.replace(/\s+\S+$/, ' ') || 'Wali Kelas ', barang_daftar: salin, ket: '' })
+  buka.value = daftar.value.length - 1
 }
 const tambahBarang = (x) => { const d = daftarDari(x); const sisa = props.item.find((it) => !d.some((y) => y.barang === it.nama)); d.push({ barang: sisa?.nama || '', jumlah: '', satuan: sisa?.satuan || '' }) }
 const aktif = computed(() => props.pegawai.filter((p) => p.aktif !== false))
@@ -27,6 +28,10 @@ const pj = computed({
   set: (v) => { f.lampiran.pj_terima_barang = v; f.lampiran.penyerah_barang = v.peran === 'pengurus_barang' ? 'pengurus_barang' : '' },
 })
 function pilihPegawai(x, p) { x.nip = p.nip || ''; x.jabatan = p.wali_kelas ? `Wali Kelas ${p.wali_kelas}` : p.jabatan || x.jabatan }
+// Kartu penerima buka-tutup; penerima baru langsung terbuka
+const buka = ref(daftar.value.length ? -1 : null)
+const alih = (i) => { buka.value = buka.value === i ? -1 : i }
+const ringkasBarang = (x) => (x.barang_daftar || []).filter((y) => y.barang).map((y) => `${y.barang}${y.jumlah ? ` (${y.jumlah} ${y.satuan || ''})` : ''}`).join(', ')
 function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) => i.nama === nama); if (it) y.satuan = it.satuan || y.satuan }
 </script>
 
@@ -43,9 +48,17 @@ function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) 
         <div><label class="label text-xs" for="tgl-tb">Tanggal diterima</label><input id="tgl-tb" v-model="f.lampiran.tgl_terima_barang" type="date" class="masukan py-2" /></div>
         <p class="self-end pb-2 text-xs text-slate-500">Kosong = tanggal serah terima/BAST transaksi.</p>
       </div>
-      <div v-for="(x, i) in daftar" :key="i" class="flex gap-2 rounded-lg bg-white p-2 dark:bg-slate-900">
-        <span class="grid h-9 w-7 shrink-0 place-items-center rounded-lg bg-biru/10 text-xs font-bold text-biru">{{ i + 1 }}</span>
-        <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div v-for="(x, i) in daftar" :key="i" :class="['overflow-hidden rounded-lg bg-white ring-1 dark:bg-slate-900', buka === i ? 'ring-biru/40' : 'ring-slate-200 dark:ring-slate-700']">
+        <div class="flex items-center gap-2 p-2">
+          <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-left" :aria-expanded="buka === i" :aria-label="`${buka === i ? 'Tutup' : 'Buka'} penerima ${i + 1}`" @click="alih(i)">
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-biru/10 text-xs font-bold text-biru">{{ i + 1 }}</span>
+            <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ x.nama || 'Penerima belum diisi' }}<span v-if="x.jabatan" class="font-normal text-slate-500"> · {{ x.jabatan }}</span></b>
+              <span class="block truncate text-xs text-slate-500">{{ ringkasBarang(x) || 'Ketuk untuk mengisi barang' }}</span></span>
+            <Ikon :nama="buka === i ? 'ChevronUp' : 'ChevronDown'" :ukuran="16" class="shrink-0 text-slate-400" />
+          </button>
+          <button type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus ${x.nama || 'baris'}`" @click="daftar.splice(i, 1); buka = -1"><Ikon nama="Trash2" :ukuran="15" /></button>
+        </div>
+        <div v-if="buka === i" class="grid gap-2 border-t border-slate-100 p-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] dark:border-slate-800">
           <PilihOrang :model-value="x.nama" :pegawai="aktif" :placeholder="`Nama penerima ${i + 1} (pegawai/orang luar)`" @update:model-value="x.nama = $event" @pilih="(p) => pilihPegawai(x, p)" />
           <input v-model="x.jabatan" class="masukan py-2" placeholder="Jabatan, mis. Wali Kelas VII A" :aria-label="`Jabatan ${i + 1}`" />
           <!-- Barang dari rincian belanja (bisa lebih dari satu per penerima); satuan ikut otomatis -->
@@ -64,7 +77,6 @@ function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) 
           </div>
           <textarea v-model="x.ket" rows="2" class="masukan py-2 sm:col-span-2" placeholder="Keterangan (opsional), mis. untuk kelas VII A — 32 siswa" :aria-label="`Keterangan ${i + 1}`" />
         </div>
-        <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus ${x.nama || 'baris'}`" @click="daftar.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
       </div>
       <p v-if="daftar.length" class="text-xs text-slate-500">{{ daftar.length }} penerima</p>
       <button type="button" class="tombol-garis w-full justify-center bg-white py-1.5 text-xs dark:bg-slate-900" @click="tambah"><Ikon nama="Plus" :ukuran="14" /> Penerima</button>

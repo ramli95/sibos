@@ -24,7 +24,7 @@ const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) 
 </script>
 
 <template>
-  <!-- Rincian Tanda Terima Perorangan (dicentang di "Dokumen yang dibuat") -->
+  <!-- Rincian Tanda Terima Perorangan (dicentang di "Dokumen Pendukung") -->
   <div v-if="f.dokumen.tanda_terima_orang" class="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
     <p class="flex items-center gap-1.5 text-sm font-bold"><Ikon nama="Car" :ukuran="15" class="text-biru" /> Tanda Terima Perorangan</p>
     <div class="flex flex-wrap items-center gap-2">

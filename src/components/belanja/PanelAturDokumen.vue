@@ -1,5 +1,5 @@
 <script setup>
-// Isi popup "Atur dokumen" — dipakai Belanja Baru/Ubah Belanja ("Dokumen yang dibuat") dan Honor & Transpor
+// Isi popup "Atur dokumen" — dipakai Belanja Baru/Ubah Belanja ("Dokumen Pendukung") dan Honor & Transpor
 // ("Dokumen pendukung"). Satu komponen agar kedua formulir selalu sama.
 // kunci: dokumen yang sedang diatur · f: formulir (reaktif) · items: item belanja yang sudah dirapikan
 import { computed, watch } from 'vue'
@@ -74,6 +74,19 @@ const notulisDipilih = (p) => { f.ba_rapat.notulis_nip = p.nip || ''; f.ba_rapat
 // Pimpinan rapat: pegawai → jabatan & NIP otomatis; nama diketik (non pegawai) → jabatan diisi sendiri
 const pimpinanDipilih = (p) => { f.ba_rapat.pimpinan_jabatan = p.jabatan || ''; f.ba_rapat.pimpinan_nip = p.nip || '' }
 
+/* ---------- Surat kuasa: pemberi = Bendahara (otomatis), penerima = perantara (otomatis); keduanya bisa diubah ---------- */
+if (props.kunci === 'surat_kuasa') {
+  const b = pejabatPada(props.bahan?.pejabat || [], 'bendahara_bosp', tgl.value)
+  const pt = f.perantara || {}
+  f.surat_kuasa ||= { nomor: '', pemberi: {}, penerima: {} }
+  const P = f.surat_kuasa
+  P.pemberi ||= {}; P.penerima ||= {}
+  if (!P.pemberi.nama && b) Object.assign(P.pemberi, { nama: namaOrang(b), nip: b.nip || '', jabatan: 'Bendahara BOSP' })
+  if (!P.penerima.nama && pt.nama) Object.assign(P.penerima, { nama: pt.nama, nip: pt.nip || '', jabatan: pt.jabatan || '', peran: pt.peran || '', bank: pt.bank || '', no_rekening: pt.no_rekening || '' })
+}
+const ambilPerantara = () => { const pt = f.perantara || {}; Object.assign(f.surat_kuasa.penerima, { nama: pt.nama || '', nip: pt.nip || '', jabatan: pt.jabatan || '', peran: pt.peran || '', bank: pt.bank || '', no_rekening: pt.no_rekening || '' }) }
+const pilihPenerimaKuasa = (p) => Object.assign(f.surat_kuasa.penerima, { nip: p.nip || '', jabatan: p.jabatan || '', bank: p.bank || f.surat_kuasa.penerima.bank, no_rekening: p.no_rekening || f.surat_kuasa.penerima.no_rekening })
+
 /* ---------- Negosiasi ---------- */
 const vol = (i) => Number(props.items[i]?.volume_pesan ?? props.items[i]?.volume) || 0
 const totalTawar = computed(() => f.item.reduce((s, it, i) => s + Math.round(vol(i) * (Number(it.harga_penawaran) || props.items[i]?.harga || 0)), 0))
@@ -89,7 +102,7 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-3 p-5">
+  <div class="flex flex-1 flex-col gap-3 p-5">
     <!-- Daftar hadir & penerima konsumsi -->
     <template v-if="h">
       <div class="grid grid-cols-2 gap-1.5">
@@ -165,6 +178,33 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
     </template>
 
     <!-- Negosiasi -->
+    <!-- Surat kuasa perantara -->
+    <template v-else-if="kunci === 'surat_kuasa'">
+      <p v-if="!f.perantara?.ada" class="flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><Ikon nama="TriangleAlert" :ukuran="14" class="mt-0.5 shrink-0" /> Surat kuasa hanya dicetak bila transaksi "Dibayar melalui perantara" (bagian Pembayaran).</p>
+      <div><label class="label text-xs" for="sk-no">Nomor surat</label><input id="sk-no" v-model="f.surat_kuasa.nomor" class="masukan kode py-2" placeholder="mis. 900/045/SMPN19/XII/2026" /></div>
+      <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3 dark:border-sky-900 dark:bg-sky-950/20">
+        <p class="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Ikon nama="UserCheck" :ukuran="15" class="text-sky-600" /> Yang memberi kuasa <span class="text-xs font-normal text-slate-500">(otomatis Bendahara BOSP)</span></p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <input v-model="f.surat_kuasa.pemberi.nama" class="masukan py-2 sm:col-span-2" placeholder="Nama" aria-label="Nama pemberi kuasa" />
+          <input v-model="f.surat_kuasa.pemberi.nip" class="masukan kode py-2" placeholder="NIP" aria-label="NIP pemberi kuasa" />
+          <input v-model="f.surat_kuasa.pemberi.jabatan" class="masukan py-2" placeholder="Jabatan" aria-label="Jabatan pemberi kuasa" />
+        </div>
+      </div>
+      <div class="rounded-xl border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900 dark:bg-violet-950/20">
+        <p class="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Ikon nama="UserRound" :ukuran="15" class="text-violet-600" /> Yang diberi kuasa <span class="text-xs font-normal text-slate-500">(otomatis data perantara)</span>
+          <button v-if="f.perantara?.nama" type="button" class="ml-auto text-xs font-semibold text-violet-700 hover:underline dark:text-violet-300" @click="ambilPerantara">Ambil ulang dari perantara</button></p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <PilihOrang id="sk-pn" v-model="f.surat_kuasa.penerima.nama" :pegawai="pegawai" placeholder="Nama" class="sm:col-span-2" @pilih="pilihPenerimaKuasa" />
+          <input v-model="f.surat_kuasa.penerima.nip" class="masukan kode py-2" placeholder="NIP (bila ada)" aria-label="NIP penerima kuasa" />
+          <input v-model="f.surat_kuasa.penerima.jabatan" class="masukan py-2" placeholder="Jabatan" aria-label="Jabatan penerima kuasa" />
+          <input v-model="f.surat_kuasa.penerima.peran" class="masukan py-2 sm:col-span-2" placeholder="Selaku, mis. Penanggung jawab kegiatan" aria-label="Penerima kuasa selaku" />
+          <input v-model="f.surat_kuasa.penerima.bank" class="masukan py-2" placeholder="Bank" aria-label="Bank penerima kuasa" />
+          <input v-model="f.surat_kuasa.penerima.no_rekening" class="masukan kode py-2" placeholder="Nomor rekening" aria-label="Nomor rekening penerima kuasa" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Surat kuasa diketahui Kepala Sekolah dan bermeterai pada tanda tangan pemberi kuasa.</p>
+    </template>
+
     <template v-else-if="kunci === 'negosiasi'">
       <p class="flex items-center gap-2 text-sm font-semibold"><Ikon nama="Handshake" :ukuran="16" class="text-biru" /> Harga penawaran (sebelum negosiasi)</p>
       <div class="hidden grid-cols-[1fr_10rem_9rem] gap-2 px-1 text-xs font-semibold text-slate-500 sm:grid"><span>Item</span><span class="text-right">Penawaran / satuan</span><span class="text-right">Hasil nego / satuan</span></div>

@@ -209,7 +209,7 @@ h3 { font-size: 11pt; font-weight: bold; margin: 0.35cm 0 0.1cm; break-after: av
 .ttd-tb td { width: 50%; vertical-align: top; text-align: center; padding: 0 0.2cm; }
 .ruang { height: 1.6cm; }
 .u { text-decoration: underline; }
-.tim { text-align: left; margin: 0.3cm 0 0 0.6cm; padding: 0; }
+.tim { list-style: decimal; text-align: left; margin: 0.3cm 0 0 0.6cm; padding: 0; }
 .tim li { margin-bottom: 0.55cm; }
 .tim .garis { margin-left: 0.3cm; }
 </style>

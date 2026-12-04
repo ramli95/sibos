@@ -209,9 +209,9 @@ watch(() => langkah.value === 3 && kunciBnuSemua.value.join(), (v) => {
   if (n) { isiBnu(n); bnuOtomatis.value = true }
 })
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
-const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'biodata']
+const DOK_HONOR = ['penerimaan_honor', 'tanda_terima_transpor', 'surat_kuasa', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'biodata']
 // Dokumen dengan isian tambahan → popup saat dicentang / lewat ikon atur (sama dengan Belanja)
-const ADA_ATUR = new Set(['penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat'])
+const ADA_ATUR = new Set(['surat_kuasa', 'penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat'])
 const aturDok = ref('')
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
 function ringkasDok(k) {
@@ -222,6 +222,7 @@ function ringkasDok(k) {
   if (k === 'penerimaan_honor' || k === 'tanda_terima_transpor') return L.mode_terima === 'individu' ? 'Individu (satu lembar per orang)' : 'Kolektif (satu daftar)'
   if (k === 'hadir_pekanan') return `${L.jumlah_pekan || 1} pekan`
   if (k === 'foto') return `${L.foto_per_halaman || 4} foto per halaman`
+  if (k === 'surat_kuasa') return !f.perantara?.ada ? 'Belum dibayar melalui perantara' : [f.surat_kuasa?.nomor && 'No. ' + f.surat_kuasa.nomor, 'kepada ' + (f.surat_kuasa?.penerima?.nama || f.perantara?.nama || '…')].filter(Boolean).join(' · ')
   if (k === 'notulen') return teksPolos(f.notulen) ? `${teksPolos(f.notulen).split(/\s+/).length} kata` : 'Isi notulen belum diisi'
   if (k === 'berita_acara_rapat') return [f.tempat, f.ba_rapat?.notulis && 'notulis ' + f.ba_rapat.notulis].filter(Boolean).join(' · ')
   return ''
@@ -388,8 +389,8 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       </section>
 
       <section v-show="langkah === 4" class="kartu space-y-3 p-4 sm:p-5">
-        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen pendukung</h2>
-        <!-- Sama dengan "Dokumen yang dibuat" di belanja: ceklis, isian tambahan lewat popup -->
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen Pendukung</h2>
+        <!-- Sama dengan "Dokumen Pendukung" di belanja: ceklis, isian tambahan lewat popup -->
         <div class="grid gap-2 sm:grid-cols-2">
           <span class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><Ikon nama="BookOpenText" :ukuran="16" /> Sampul &amp; Kwitansi Besar (selalu)</span>
           <div v-for="k in DOK_HONOR" :key="k" :class="['flex items-start gap-3 rounded-xl border p-3 transition', f.dokumen[k] ? 'border-biru/50 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-700']">

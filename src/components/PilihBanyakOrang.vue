@@ -50,7 +50,7 @@ const ubahJabatan = (nama, v) => emit('update:modelValue', props.modelValue.map(
 </script>
 
 <template>
-  <div :class="penuh ? 'flex min-h-0 flex-1 flex-col gap-2' : 'space-y-2'">
+  <div :class="penuh ? 'flex flex-1 flex-col gap-2' : 'space-y-2'">
     <div class="flex gap-2">
       <PilihOrang v-model="ketik" :pegawai="pegawai.filter((p) => !ada(namaOrang(p)))" class="flex-1" placeholder="Cari pegawai, atau ketik nama orang luar" @pilih="tambahPegawai" @keydown.enter.prevent="tambahLuar" />
       <button type="button" class="tombol-garis px-2.5 text-xs" :disabled="!ketik.trim()" title="Tambah nama yang diketik (orang luar)" @click="tambahLuar"><Ikon nama="UserPlus" :ukuran="15" /> Tambah</button>

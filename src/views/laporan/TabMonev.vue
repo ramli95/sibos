@@ -17,6 +17,7 @@ import Ikon from '@/components/Ikon.vue'
 import InputAngka from '@/components/InputAngka.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokMonev from '@/components/cetak/DokMonev.vue'
+import DokBapMonev from '@/components/cetak/DokBapMonev.vue'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -30,8 +31,8 @@ const f = reactive(kosong())
 const memuat = ref(false)
 const menyimpan = ref(false)
 const berubah = ref(false)
-const cetak = ref(false)
-const buka = reactive({ profil: false, data: false, uang: false, lengkap: true, catatan: false, ...Object.fromEntries(PERIKSA.map((g) => [g.kunci, true])) })
+const cetak = ref('') // '' | 'instrumen' | 'bap'
+const buka = reactive({ profil: false, data: false, uang: false, lengkap: true, catatan: false, bap: false, ...Object.fromEntries(PERIKSA.map((g) => [g.kunci, true])) })
 
 function kosong() {
   return {
@@ -39,7 +40,7 @@ function kosong() {
     bank: '', no_rekening: '', saldo_koran: '', ket_selisih: '', utang_lalu: 0,
     profil: { ks_status: 'PNS', ks_hp: '', ks_tmt: '', ks_tmt_sekolah: '', sertifikat_tanah: '', luas_tanah: '', luas_bangunan: '', lantai: '', status_tanah: 'Milik Pemda', akreditasi: '', rehab: 'Tidak ada', tahun_rehab: '', izin_nomor: '', izin_berlaku: '', kurikulum: 'Kurikulum Merdeka (Kelas VII, VIII, IX)', regrouping: 'tidak' },
     rombel: { vii: 0, viii: 0, ix: 0 }, siswa: { vii: { l: 0, p: 0 }, viii: { l: 0, p: 0 }, ix: { l: 0, p: 0 } },
-    sarpras_ubah: {}, jawab: {}, catatan: {}, tim: [{ nama: '', peran: 'Koordinator' }, { nama: '', peran: 'Ketua Tim' }, { nama: '', peran: 'Anggota' }, { nama: '', peran: 'Anggota' }],
+    sarpras_ubah: {}, jawab: {}, catatan: {}, bap: { tgl_surat_tugas: '', admin: '', fisik: '', dokumen: '', rekomendasi: '', batas: '' }, tim: [{ nama: '', peran: 'Koordinator' }, { nama: '', peran: 'Ketua Tim' }, { nama: '', peran: 'Anggota' }, { nama: '', peran: 'Anggota' }],
   }
 }
 const idDok = () => `${kas.tahun}-T${tahap.value}`
@@ -60,6 +61,7 @@ async function muat() {
     const dasar = kosong()
     Object.keys(f).forEach((k) => delete f[k])
     Object.assign(f, dasar, d || {}, lain && !d ? { profil: { ...dasar.profil, ...lain.profil }, rombel: lain.rombel, siswa: lain.siswa, bank: lain.bank, no_rekening: lain.no_rekening, tim: lain.tim, sarpras_ubah: lain.sarpras_ubah || {} } : {}, { tahun: kas.tahun, tahap: tahap.value })
+    f.bap = { ...dasar.bap, ...(f.bap || {}) }
     if (!d) isiOtomatis(false)
     await nextTick()
     berubah.value = !d
@@ -87,6 +89,22 @@ async function simpan() {
 const jumlahRombel = computed(() => ['vii', 'viii', 'ix'].reduce((s, k) => s + (Number(f.rombel[k]) || 0), 0))
 const jumlahSiswa = computed(() => ['vii', 'viii', 'ix'].reduce((s, k) => s + (Number(f.siswa[k].l) || 0) + (Number(f.siswa[k].p) || 0), 0))
 const WARNA = { violet: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-200', amber: 'ikon-chip-peringatan', sky: 'ikon-chip', emerald: 'ikon-chip-sukses', rose: 'ikon-chip-bahaya', teal: 'ikon-chip-tosca' }
+// Berita Acara Pemeriksaan: temuan disusun dari jawaban "Tidak" / "Tidak Ada", batas = 7 hari kerja setelah pemeriksaan
+function tambahHariKerja(iso, n) { const d = new Date(`${iso || keIso()}T00:00:00`); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n-- } return keIso(d) }
+function susunTemuan() {
+  f.bap ||= {}
+  const tidak = (b) => f.jawab[b.kode]?.jawab === 'tidak'
+  const teks = (b) => `${b.teks}${f.jawab[b.kode]?.ket ? ' — ' + f.jawab[b.kode].ket : ''}`
+  const adm = PERIKSA.filter((g) => g.kunci !== 'fisik').flatMap((g) => g.butir.filter(tidak))
+  const fis = PERIKSA.find((g) => g.kunci === 'fisik').butir.filter(tidak)
+  const dok = KELENGKAPAN.filter(tidak)
+  f.bap.admin = adm.length ? adm.map(teks).join('\n') : 'Administrasi keuangan dan SPJ telah sesuai ketentuan Juknis BOSP.'
+  f.bap.fisik = fis.length ? fis.map(teks).join('\n') : 'Barang/aset dan hasil pemeliharaan ada secara fisik dan sesuai SPJ.'
+  f.bap.dokumen = dok.length ? dok.map((b) => `Belum tersedia: ${teks(b)}`).join('\n') : ''
+  f.bap.rekomendasi = [...dok.map((b) => `Melengkapi ${b.teks.charAt(0).toLowerCase() + b.teks.slice(1)}`), ...adm.slice(0, 4).map((b) => `Memperbaiki/menindaklanjuti: ${b.teks.charAt(0).toLowerCase() + b.teks.slice(1)}`)].join('\n')
+  if (!f.bap.batas) f.bap.batas = tambahHariKerja(f.tanggal, 7)
+  notif.kabari('Temuan & rekomendasi disusun dari jawaban "Tidak". Periksa kembali sebelum dicetak.')
+}
 const tahapIni = computed(() => PILIHAN_TAHAP.find((x) => x.nilai === tahap.value))
 </script>
 
@@ -103,7 +121,8 @@ const tahapIni = computed(() => PILIHAN_TAHAP.find((x) => x.nilai === tahap.valu
         <div class="flex flex-wrap gap-2">
           <button class="tombol-garis" :disabled="memuat" title="Isi otomatis butir yang belum dijawab" @click="isiOtomatis(false)"><Ikon nama="WandSparkles" :ukuran="16" class="text-violet-600" /> Isi otomatis</button>
           <button class="tombol-garis" :disabled="menyimpan || memuat" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="16" :class="['text-biru', menyimpan && 'animate-spin']" /> Simpan<span v-if="berubah" class="h-2 w-2 rounded-full bg-amber-500" /></button>
-          <button class="tombol-utama" :disabled="memuat" @click="cetak = true"><Ikon nama="Printer" :ukuran="16" /> Cetak / Unduh</button>
+          <button class="tombol-garis" :disabled="memuat" title="Berita Acara Pemeriksaan Lapangan" @click="cetak = 'bap'"><Ikon nama="FileSignature" :ukuran="16" class="text-emerald-600" /> Cetak BAP</button>
+          <button class="tombol-utama" :disabled="memuat" @click="cetak = 'instrumen'"><Ikon nama="Printer" :ukuran="16" /> Cetak Instrumen</button>
         </div>
       </div>
       <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -277,8 +296,32 @@ const tahapIni = computed(() => PILIHAN_TAHAP.find((x) => x.nilai === tahap.valu
       </div>
     </section>
 
-    <CetakSurat v-if="cetak" :judul="`Instrumen Monev BOSP Tahap ${tahap === 1 ? 'I' : 'II'} ${kas.tahun}`" @tutup="cetak = false">
-      <template #default="{ profil, pejabat }"><DokMonev :f="f" :h="h" :profil="profil" :pejabat="pejabat" /></template>
+    <!-- Berita Acara Pemeriksaan Lapangan -->
+    <section class="kartu overflow-hidden">
+      <button class="flex w-full items-center gap-3 p-4 text-left" :aria-expanded="buka.bap" @click="buka.bap = !buka.bap">
+        <span class="grid h-9 w-9 place-items-center rounded-xl ikon-chip-sukses"><Ikon nama="FileSignature" :ukuran="18" /></span>
+        <span class="flex-1"><b>XII. Berita Acara Pemeriksaan (BAP) Lapangan</b><span class="block text-xs text-slate-500">Temuan &amp; rekomendasi bisa disusun otomatis dari jawaban "Tidak"; tim pemeriksa diambil dari bagian XI</span></span>
+        <Ikon :nama="buka.bap ? 'ChevronUp' : 'ChevronDown'" :ukuran="18" class="text-slate-400" />
+      </button>
+      <div v-if="buka.bap" class="grid gap-3 border-t border-slate-100 p-4 lg:grid-cols-2 dark:border-slate-800">
+        <div class="flex flex-wrap items-end gap-3 lg:col-span-2">
+          <div><label class="label text-xs" for="bap-tst">Tanggal surat tugas</label><input id="bap-tst" v-model="f.bap.tgl_surat_tugas" type="date" class="masukan" /></div>
+          <div><label class="label text-xs" for="bap-bts">Batas tindak lanjut</label><input id="bap-bts" v-model="f.bap.batas" type="date" class="masukan" /></div>
+          <button type="button" class="tombol-garis" @click="f.bap.batas = tambahHariKerja(f.tanggal, 7)"><Ikon nama="CalendarClock" :ukuran="16" /> 7 hari kerja</button>
+          <button type="button" class="tombol-garis ml-auto" @click="susunTemuan"><Ikon nama="WandSparkles" :ukuran="16" class="text-violet-600" /> Susun temuan otomatis</button>
+        </div>
+        <div><label class="label text-xs" for="bap-adm">1. Kesesuaian administrasi &amp; keuangan <span class="font-normal text-slate-400">(satu butir per baris)</span></label><textarea id="bap-adm" v-model="f.bap.admin" rows="5" class="masukan text-sm" /></div>
+        <div><label class="label text-xs" for="bap-fis">2. Kesesuaian fisik barang &amp; pemeliharaan</label><textarea id="bap-fis" v-model="f.bap.fisik" rows="5" class="masukan text-sm" /></div>
+        <div><label class="label text-xs" for="bap-dok">3. Temuan / kekurangan dokumen</label><textarea id="bap-dok" v-model="f.bap.dokumen" rows="5" class="masukan text-sm" /></div>
+        <div><label class="label text-xs" for="bap-rek">Rekomendasi perbaikan</label><textarea id="bap-rek" v-model="f.bap.rekomendasi" rows="5" class="masukan text-sm" /></div>
+      </div>
+    </section>
+
+    <CetakSurat v-if="cetak" :judul="`${cetak === 'bap' ? 'BAP Lapangan' : 'Instrumen Monev'} BOSP Tahap ${tahap === 1 ? 'I' : 'II'} ${kas.tahun}`" @tutup="cetak = ''">
+      <template #default="{ profil, pejabat }">
+        <DokBapMonev v-if="cetak === 'bap'" :f="f" :profil="profil" :pejabat="pejabat" />
+        <DokMonev v-else :f="f" :h="h" :profil="profil" :pejabat="pejabat" />
+      </template>
     </CetakSurat>
   </div>
 </template>

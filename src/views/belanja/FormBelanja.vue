@@ -318,7 +318,7 @@ const lewatPagu = computed(() => items.value.map((it, i) => {
 /* ---------- Tanggal, nomor, dokumen ---------- */
 const siplah = computed(() => f.cara === 'siplah')
 // Dokumen yang punya isian tambahan → dibuka di popup saat dicentang / ikon atur
-const ADA_ATUR = new Set(['daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
+const ADA_ATUR = new Set(['surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
 const aturDok = ref('')
 const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl' }
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
@@ -332,15 +332,17 @@ function ringkasDok(k) {
   if (k === 'tanda_terima_barang') return `${(L.terima_barang || []).filter((x) => x.nama).length} penerima`
   if (k === 'pembandingan') return `${(f.pembanding || []).filter((x) => x.nama).length} pembanding`
   if (k === 'foto') return `${L.foto_per_halaman || 4} foto per halaman`
+  if (k === 'surat_kuasa') return !f.perantara?.ada ? 'Belum dibayar melalui perantara' : [f.surat_kuasa?.nomor && 'No. ' + f.surat_kuasa.nomor, 'kepada ' + (f.surat_kuasa?.penerima?.nama || f.perantara?.nama || '…')].filter(Boolean).join(' · ')
   if (k === 'notulen') return teksPolos(f.notulen) ? `${teksPolos(f.notulen).split(/\s+/).length} kata${f.ba_rapat?.notulis ? ' · notulis ' + f.ba_rapat.notulis : ''}` : 'Isi notulen belum diisi'
   if (k === 'berita_acara_rapat') return [f.tempat, f.ba_rapat?.notulis && 'notulis ' + f.ba_rapat.notulis].filter(Boolean).join(' · ')
   if (k === 'negosiasi') return (f.item || []).some((i) => i.harga_penawaran) ? 'Harga penawaran terisi' : 'Harga penawaran belum diisi'
   return ''
 }
-// Daftar ceklis "Dokumen yang dibuat" (termasuk lampiran tambahan)
+// Daftar ceklis "Dokumen Pendukung" (termasuk lampiran tambahan)
 const dokumenCeklis = computed(() => [
   ...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto'),
   { kunci: 'lampiran_nota', ket: 'Foto nota/struk toko disusun otomatis (unggah fotonya di halaman rincian)' },
+  { kunci: 'surat_kuasa', ket: f.perantara?.ada ? 'Bendahara memberi kuasa kepada perantara, diketahui Kepala Sekolah' : 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' },
   { kunci: 'daftar_hadir', ket: adaKonsumsi.value ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' },
   { kunci: 'penerima_konsumsi', ket: adaKonsumsi.value ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' },
   { kunci: 'notulen', ket: 'Laporan singkat kegiatan (opsional)' },
@@ -634,7 +636,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- 6. Dokumen -->
       <section v-show="langkah === 4" class="kartu space-y-4 p-4 sm:p-5">
-        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen yang dibuat</h2>
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="FileStack" :ukuran="17" /></span> Dokumen Pendukung</h2>
         <div v-if="!siplah" class="flex flex-wrap gap-1.5">
           <span v-for="k in ['sampul', 'kwitansi_besar', 'surat_pesanan', 'shp', 'bast']" :key="k" class="lencana bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Ikon :nama="DOKUMEN[k].ikon" :ukuran="12" /> {{ k === 'surat_pesanan' && spk ? 'Surat Perintah Kerja' : DOKUMEN[k].judul }}</span>
         </div>

@@ -9,8 +9,11 @@ import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
 const tgl = computed(() => props.b.tgl_lunas || props.b.tgl_kwitansi || props.b.tgl_terima || props.b.tgl_pesanan)
-const bdh = computed(() => props.k.bendahara(tgl.value))
-const pt = computed(() => props.k.perantara || {})
+// Isian popup "Atur Surat Kuasa" (b.surat_kuasa) menimpa data otomatis: pemberi = Bendahara, penerima = perantara
+const sk = computed(() => props.b.surat_kuasa || {})
+const isi = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== '' && v != null))
+const bdh = computed(() => ({ ...props.k.bendahara(tgl.value), ...isi(sk.value.pemberi) }))
+const pt = computed(() => ({ ...(props.k.perantara || {}), ...isi(sk.value.penerima) }))
 const honor = computed(() => props.b.jenis === 'honor')
 // Nilai yang ditransfer ke perantara: honor = jumlah diterima (setelah pajak); belanja = nilai transaksi + ongkir sekolah
 const nilai = computed(() => honor.value ? (props.b.penerima || []).reduce((s, p) => s + (Number(p.diterima ?? p.bruto) || 0), 0) : (props.b.total || 0) + biayaKirim(props.b))
@@ -20,7 +23,7 @@ const kepada = computed(() => honor.value ? `para penerima sebagaimana tercantum
 <template>
   <KopSurat :profil="profil" />
   <div class="judul">Surat Kuasa</div>
-  <div class="nomor">Nomor: {{ b.nomor?.surat_kuasa || '……………' }}</div>
+  <div class="nomor">Nomor: {{ sk.nomor || b.nomor?.surat_kuasa || '……………' }}</div>
   <p style="margin-top: 0.3cm">Yang bertanda tangan di bawah ini:</p>
   <table class="isian" style="margin-left: 0.5cm">
     <tr><td class="lb" style="width: 3.4cm">Nama</td><td class="tt">:</td><td><b>{{ bdh.nama }}</b></td></tr>
