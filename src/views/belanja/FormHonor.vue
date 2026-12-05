@@ -222,6 +222,9 @@ const grupCeklis = computed(() => [
   ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.filter((k) => !TANPA_HONOR.includes(k)).map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : KET_PENDUKUNG[k] || '' })) })),
 ])
 function ringkasDok(k) {
+  const P = f.pendukung?.[k]
+  if (f.dokumen[k] && P && k === 'hadir_honor') return `${P.jumlah_pekan || 1} pekan · ${(f.penerima || []).filter((x) => x.nama).length} nama`
+  if (f.dokumen[k] && P?.lain?.length) return `${P.lain.length + 1} surat`
   if (KUNCI_PENDUKUNG.includes(k)) return f.dokumen[k] ? (f.pendukung?.[k] ? ((f.pendukung[k].nomor || f.pendukung[k].nomor_st) ? 'No. ' + (f.pendukung[k].nomor || f.pendukung[k].nomor_st) : 'Sudah diatur') : 'Klik ikon atur untuk mengisi') : ''
   if (!f.dokumen[k]) return ''
   const L = f.lampiran || {}

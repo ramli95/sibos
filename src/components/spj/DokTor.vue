@@ -1,5 +1,6 @@
 <script setup>
-// Proposal / Kerangka Acuan Kegiatan (TOR) & jadwal — anggaran diambil otomatis dari rincian transaksi
+// Jadwal Kegiatan / Kerangka Acuan Kegiatan (TOR) — latar belakang berformat, tujuan berpoin bernomor,
+// jadwal dengan penanggung jawab; anggaran diambil otomatis dari rincian transaksi
 import { computed } from 'vue'
 import { htmlAman } from '@/utils/teksKaya'
 import { hariTanggal } from '@/utils/suratDinas'
@@ -14,7 +15,10 @@ const rincian = computed(() => honor.value
   : (props.b.item || []).map((i) => ({ nama: i.nama, vol: `${i.volume ?? i.volume_pesan ?? ''} ${i.satuan || ''}`, harga: i.harga, jumlah: i.jumlah ?? (Number(i.volume) || 0) * (Number(i.harga) || 0) })))
 const total = computed(() => rincian.value.reduce((t, x) => t + (Number(x.jumlah) || 0), 0))
 const tgl = computed(() => props.b.tgl_pesanan || s.value.tanggal_mulai)
-const bagian = computed(() => [['Latar Belakang', s.value.latar], ['Tujuan', s.value.tujuan], ['Sasaran / Peserta', s.value.sasaran]].filter((x) => x[1]))
+// Tujuan: daftar poin (data lama berupa teks tetap didukung)
+const tujuan = computed(() => (s.value.tujuan_poin || []).filter((x) => String(x).trim()))
+const tujuanHtml = computed(() => tujuan.value.length ? `<ol>${tujuan.value.map((x) => `<li>${String(x).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])}</li>`).join('')}</ol>` : s.value.tujuan)
+const bagian = computed(() => [['Latar Belakang', s.value.latar], ['Tujuan', tujuanHtml.value], ['Sasaran / Peserta', s.value.sasaran]].filter((x) => x[1]))
 </script>
 
 <template>
@@ -23,7 +27,7 @@ const bagian = computed(() => [['Latar Belakang', s.value.latar], ['Tujuan', s.v
   <div class="nomor tebal">{{ b.nama_pekerjaan }}</div>
   <template v-for="(x, i) in bagian" :key="x[0]">
     <p class="tebal" style="margin-top: 0.2cm">{{ 'ABCDEFG'[i] }}. {{ x[0] }}</p>
-    <div class="teks-kaya" style="margin-left: 0.6cm" v-html="htmlAman(x[1])" />
+    <div class="teks-kaya" style="margin-left: 0.6cm; text-align: justify" v-html="htmlAman(x[1])" />
   </template>
   <p class="tebal" style="margin-top: 0.2cm">{{ 'ABCDEFG'[bagian.length] }}. Waktu dan Tempat</p>
   <table class="isian" style="margin-left: 0.6cm">
@@ -46,5 +50,5 @@ const bagian = computed(() => [['Latar Belakang', s.value.latar], ['Tujuan', s.v
     </tbody>
   </table>
   <p style="text-align: justify; text-indent: 1cm; margin-top: 0.2cm">{{ s.penutup }}</p>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Penanggung Jawab Kegiatan,', jabatan: '', nama: s.pj || '' }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Penanggung Jawab Kegiatan,', jabatan: s.pj_jabatan || '', nama: s.pj || '', nip: s.pj_nip || '' }]" />
 </template>

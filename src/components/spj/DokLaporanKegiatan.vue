@@ -30,7 +30,7 @@ const pelapor = computed(() => s.value.pelapor || {})
     <p class="tebal" style="margin-top: 0.2cm">A. Dasar</p>
     <p style="margin-left: 0.6cm; text-align: justify">{{ s.dasar || `Surat Tugas Kepala ${k.sekolah.nama}` }}</p>
     <p class="tebal" style="margin-top: 0.15cm">B. Maksud dan Tujuan</p>
-    <p style="margin-left: 0.6cm; text-align: justify">{{ s.tujuan || '-' }}</p>
+    <div class="teks-kaya" style="margin-left: 0.6cm; text-align: justify" v-html="htmlAman(s.tujuan) || '-'" />
     <p class="tebal" style="margin-top: 0.15cm">C. Waktu dan Tempat</p>
     <table class="isian" style="margin-left: 0.6cm"><tr><td class="lb" style="width: 3cm">Hari/Tanggal</td><td class="tt">:</td><td>{{ hariTanggal(s.tanggal_mulai, s.tanggal_selesai) }}</td></tr><tr><td class="lb">Tempat</td><td class="tt">:</td><td>{{ s.tempat || '-' }}</td></tr></table>
   </template>
@@ -38,7 +38,7 @@ const pelapor = computed(() => s.value.pelapor || {})
   <div class="teks-kaya" style="margin-left: 0.6cm; min-height: 4cm" v-html="htmlAman(s.hasil)" />
   <template v-if="s.saran">
     <p class="tebal" style="margin-top: 0.15cm">{{ homeVisit ? 'Tindak lanjut' : 'E. Kesimpulan dan Saran' }}</p>
-    <p style="margin-left: 0.6cm; text-align: justify; white-space: pre-line">{{ s.saran }}</p>
+    <div class="teks-kaya" style="margin-left: 0.6cm; text-align: justify" v-html="htmlAman(s.saran)" />
   </template>
   <p style="text-align: justify; margin-top: 0.2cm">Demikian {{ (s.jenis || 'laporan').toLowerCase() }} ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
   <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: homeVisit ? 'Guru yang berkunjung,' : 'Pelapor,', jabatan: pelapor.jabatan || '', nama: pelapor.nama || '', nip: pelapor.nip || '' }]" />

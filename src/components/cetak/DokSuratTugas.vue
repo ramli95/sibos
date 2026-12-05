@@ -25,9 +25,9 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
         <td v-if="props.st.dasar?.jenis === 'surat'">
           {{ props.st.dasar.asal ? `Surat dari ${props.st.dasar.asal}` : 'Surat' }}
           <table class="sub">
-            <tr v-if="props.st.dasar.nomor"><td>Nomor</td><td>: {{ props.st.dasar.nomor }}</td></tr>
-            <tr v-if="props.st.dasar.perihal"><td>Perihal</td><td>: {{ props.st.dasar.perihal }}</td></tr>
-            <tr v-if="props.st.dasar.tanggal"><td>Tanggal</td><td>: {{ tanggalPanjang(props.st.dasar.tanggal) }}</td></tr>
+            <tr v-if="props.st.dasar.nomor"><td class="sk">Nomor</td><td class="st2">:</td><td>{{ props.st.dasar.nomor }}</td></tr>
+            <tr v-if="props.st.dasar.perihal"><td class="sk">Perihal</td><td class="st2">:</td><td>{{ props.st.dasar.perihal }}</td></tr>
+            <tr v-if="props.st.dasar.tanggal"><td class="sk">Tanggal</td><td class="st2">:</td><td>{{ tanggalPanjang(props.st.dasar.tanggal) }}</td></tr>
           </table>
         </td>
         <td v-else>{{ props.st.dasar?.teks || 'Instruksi Kepala Sekolah' }}</td></tr>
@@ -75,11 +75,12 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
 .isi { border-collapse: collapse; } .isi td { vertical-align: top; padding: 2px 3px; }
 .isi .k { width: 2.8cm; } .isi .t { width: 0.4cm; }
 .orang { margin-left: 1.4cm; } .orang .k2 { width: 3cm; }
-.sub { border-collapse: collapse; margin-top: 1px; } .sub td { padding: 0 6px 0 0; vertical-align: top; } .sub td:first-child { width: 2cm; }
+.sub { border-collapse: collapse; margin-top: 1px; table-layout: fixed; width: 100%; } .sub td { padding: 0; vertical-align: top; }
+.sub .sk { width: 1.9cm; white-space: nowrap; } .sub .st2 { width: 0.45cm; }
 .tbl-surat { width: calc(100% - 1.4cm); margin-left: 1.4cm; border-collapse: collapse; }
 .tbl-surat th, .tbl-surat td { border: 1px solid #000; padding: 5px 6px; }
 .tbl-surat th { font-weight: normal; }
 .ttd { width: 100%; margin-top: 0.6cm; border-collapse: collapse; page-break-inside: avoid; }
-.ttd td { vertical-align: top; } .ttd td:first-child { width: 55%; }
+.ttd td { vertical-align: top; } .ttd td:first-child { width: 50%; } .ttd .u { white-space: nowrap; }
 .ruang { height: 2.3cm; }
 </style>

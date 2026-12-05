@@ -1,13 +1,13 @@
 <script setup>
-// Surat Permohonan Narasumber/Fasilitator dari Kepala Sekolah
+// Surat Permohonan Narasumber dari Kepala Sekolah — bisa beberapa surat (satu per narasumber, prop s)
 import { computed } from 'vue'
 import { htmlAman } from '@/utils/teksKaya'
 import { hariTanggal } from '@/utils/suratDinas'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import KepalaSuratDinas from './KepalaSuratDinas.vue'
 import TtdKolom from './TtdKolom.vue'
-const props = defineProps({ b: Object, k: Object, profil: Object })
-const s = computed(() => props.b.pendukung?.permohonan_narasumber || {})
+const props = defineProps({ b: Object, k: Object, profil: Object, s: Object })
+const s = computed(() => props.s || props.b.pendukung?.permohonan_narasumber || {})
 const surat = computed(() => ({ ...s.value, perihal: `Permohonan sebagai ${s.value.peran || 'Narasumber'}`, kepada: [s.value.narasumber || 'Bapak/Ibu ……………', s.value.instansi, 'di-', 'Tempat'] }))
 </script>
 
@@ -21,7 +21,7 @@ const surat = computed(() => ({ ...s.value, perihal: `Permohonan sebagai ${s.val
     <tr><td class="lb">Waktu</td><td class="tt">:</td><td>{{ s.waktu || '-' }}</td></tr>
     <tr><td class="lb">Tempat</td><td class="tt">:</td><td>{{ s.tempat || k.sekolah.nama }}</td></tr>
   </table>
-  <div v-if="s.isi" class="teks-kaya" style="margin: 0.2cm 0" v-html="htmlAman(s.isi)" />
-  <p style="text-align: justify; text-indent: 1cm">Demikian permohonan ini kami sampaikan. Atas perhatian dan kesediaan Bapak/Ibu, kami ucapkan terima kasih.</p>
+  <div v-if="s.isi" class="teks-kaya" style="margin: 0.2cm 0; text-align: justify" v-html="htmlAman(s.isi)" />
+  <div class="teks-kaya" style="text-align: justify; text-indent: 1cm" v-html="htmlAman(s.penutup || 'Demikian permohonan ini kami sampaikan. Atas perhatian dan kesediaan Bapak/Ibu, kami ucapkan terima kasih.')" />
   <TtdKolom :gambar="k.pakaiGambar" :kolom="[{}, { atas: '', ...k.ks(s.tanggal) }]" />
 </template>

@@ -3,6 +3,8 @@
 import KopSurat from './KopSurat.vue'
 import TtdKepsek from './TtdKepsek.vue'
 import { hariTanggal } from '@/utils/suratDinas'
+import { htmlAman } from '@/utils/teksKaya'
+import { SALAM_UNDANGAN as SU } from '@/utils/dokPendukung'
 
 const props = defineProps({ profil: { type: Object, required: true }, s: { type: Object, required: true }, kepsek: Object })
 </script>
@@ -21,9 +23,9 @@ const props = defineProps({ profil: { type: Object, required: true }, s: { type:
       <div>Di-</div>
       <div class="tempat">Tempat</div>
     </div>
-    <p v-if="props.s.salam" class="salam">Assalamualaikum Warahmatullahi Wabarakatuh</p>
+    <p v-if="props.s.salam && (props.s.salam_pembuka ?? SU.salam_pembuka)" class="salam">{{ props.s.salam_pembuka ?? SU.salam_pembuka }}</p>
     <p class="rata menjorok">
-      <template v-if="props.s.salam">Segala puji bagi Allah Subhanahu Wata'ala, shalawat dan salam semoga tercurah kepada Rasulullah Shallallahu 'Alaihi Wasallam. </template>
+      <template v-if="props.s.salam && (props.s.kalimat_pembuka ?? SU.kalimat_pembuka)">{{ (props.s.kalimat_pembuka ?? SU.kalimat_pembuka) + ' ' }}</template>
       <template v-if="props.s.rangka">Dalam rangka {{ props.s.rangka }}, k</template><template v-else>K</template>ami mengundang Bapak/Ibu untuk menghadiri <b>{{ props.s.acara }}</b>, yang Insya Allah akan dilaksanakan pada:
     </p>
     <table class="rinci">
@@ -34,8 +36,9 @@ const props = defineProps({ profil: { type: Object, required: true }, s: { type:
         <td><template v-if="props.s.agenda.filter(Boolean).length === 1">{{ props.s.agenda.filter(Boolean)[0] }}</template>
           <ol v-else class="daftar"><li v-for="(a, i) in props.s.agenda.filter(Boolean)" :key="i">{{ a }}</li></ol></td></tr>
     </table>
-    <p class="rata menjorok">Demikian surat undangan ini kami sampaikan. Atas perhatian dan kehadiran Bapak/Ibu, kami ucapkan banyak terima kasih.</p>
-    <p v-if="props.s.salam" class="salam">Wassalamualaikum Warahmatullahi Wabarakatuh</p>
+    <div v-if="props.s.catatan" class="catatan"><b>Catatan:</b><div class="teks-kaya" v-html="htmlAman(props.s.catatan)" /></div>
+    <p class="rata menjorok">{{ props.s.kalimat_penutup ?? SU.kalimat_penutup }}</p>
+    <p v-if="props.s.salam && (props.s.salam_penutup ?? SU.salam_penutup)" class="salam">{{ props.s.salam_penutup ?? SU.salam_penutup }}</p>
     <TtdKepsek :profil="props.profil" :kepsek="props.kepsek" :tanggal="props.s.tanggal" :kota="props.s.kota || 'Makassar'" jabatan="Kepala Sekolah" />
   </div>
 </template>
@@ -49,4 +52,5 @@ const props = defineProps({ profil: { type: Object, required: true }, s: { type:
 .salam { text-align: center; font-style: italic; margin: 0.3cm 0; }
 .rinci { margin-left: 1.25cm; border-collapse: collapse; } .rinci .k { width: 3.4cm; }
 .daftar { margin: 0; padding-left: 1.1em; list-style: decimal; }
+.catatan { margin: 0.25cm 0 0 1.25cm; font-size: 11pt; }
 </style>

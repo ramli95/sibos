@@ -322,9 +322,12 @@ const siplah = computed(() => f.cara === 'siplah')
 // Dokumen yang punya isian tambahan → dibuka di popup saat dicentang / ikon atur
 const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
 const aturDok = ref('')
-const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl', surat_tugas: 'max-w-3xl', tor: 'max-w-3xl', laporan_kegiatan: 'max-w-3xl', ba_kegiatan: 'max-w-3xl', surat_permohonan: 'max-w-3xl', rekomendasi: 'max-w-3xl', izin_siswa: 'max-w-3xl' }
+const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl', surat_tugas: 'max-w-3xl', tor: 'max-w-3xl', laporan_kegiatan: 'max-w-3xl', ba_kegiatan: 'max-w-3xl', surat_permohonan: 'max-w-3xl', rekomendasi: 'max-w-3xl', izin_siswa: 'max-w-3xl', undangan: 'max-w-3xl', permohonan_narasumber: 'max-w-3xl', rab: 'max-w-3xl', perjanjian_sewa: 'max-w-2xl' }
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
 function ringkasDok(k) {
+  const P = f.pendukung?.[k]
+  if (f.dokumen[k] && P && k === 'hadir_honor') return `${P.jumlah_pekan || 1} pekan · ${(f.penerima || []).filter((x) => x.nama).length} nama`
+  if (f.dokumen[k] && P?.lain?.length) return `${P.lain.length + 1} surat`
   if (KUNCI_PENDUKUNG.includes(k)) return f.dokumen[k] ? (f.pendukung?.[k] ? ((f.pendukung[k].nomor || f.pendukung[k].nomor_st) ? 'No. ' + (f.pendukung[k].nomor || f.pendukung[k].nomor_st) : 'Sudah diatur') : 'Klik ikon atur untuk mengisi') : ''
   if (!f.dokumen[k]) return ''
   const L = f.lampiran || {}
@@ -350,7 +353,7 @@ const KET_LAMPIRAN = {
 }
 const grupCeklis = computed(() => [
   { judul: 'Dokumen transaksi', ikon: 'FileStack', butir: [...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto').filter((x) => x.kunci !== 'foto'), { kunci: 'lampiran_nota', ket: KET_LAMPIRAN.lampiran_nota }] },
-  ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.filter((k) => k !== 'rekap_absensi').map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : k === 'foto' ? 'Dokumentasi BAST/kegiatan' : KET_PENDUKUNG[k] || (adaKonsumsi.value && ['daftar_hadir', 'penerima_konsumsi'].includes(k) ? 'Disarankan untuk belanja konsumsi' : KET_LAMPIRAN[k]) })) })),
+  ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.filter((k) => !['rekap_absensi', 'hadir_honor'].includes(k)).map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : k === 'foto' ? 'Dokumentasi BAST/kegiatan' : KET_PENDUKUNG[k] || (adaKonsumsi.value && ['daftar_hadir', 'penerima_konsumsi'].includes(k) ? 'Disarankan untuk belanja konsumsi' : KET_LAMPIRAN[k]) })) })),
 ])
 const pdfSiplah = computed(() => DOKUMEN_SIPLAH.filter((d) => f.siplah?.berkas?.[d.kunci]).map((d) => ({ ...d, berkas: f.siplah.berkas[d.kunci] })))
 const tanggalTampil = computed(() => URUTAN_TANGGAL.filter(([k]) => !siplah.value || ['tgl_pesanan', 'tgl_terima', 'tgl_lunas'].includes(k)))

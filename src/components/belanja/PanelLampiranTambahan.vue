@@ -12,10 +12,14 @@ const props = defineProps({ f: { type: Object, required: true }, pegawai: { type
 const f = props.f
 if (!Array.isArray(f.lampiran.sopir)) f.lampiran.sopir = []
 const daftar = computed(() => f.lampiran.sopir)
+// Jumlah = Qty × harga satuan. Data lama (tanpa harga satuan) dilengkapi dari jumlah ÷ qty.
+const angka = (v) => Number(String(v ?? '').replace(',', '.')) || 0
+daftar.value.forEach((x) => { if (!x.harga && angka(x.qty) && angka(x.nilai)) x.harga = Math.round(angka(x.nilai) / angka(x.qty)) })
+function hitung(x) { if (angka(x.qty) && angka(x.harga)) x.nilai = Math.round(angka(x.qty) * angka(x.harga)) }
 const buka = ref(daftar.value.length ? -1 : null)
 function tambah() {
   const akhir = daftar.value[daftar.value.length - 1]
-  daftar.value.push({ nama: '', peran: akhir?.peran || '', qty: akhir?.qty || '', satuan: akhir?.satuan || '', nilai: akhir?.nilai || 0, uraian: akhir?.uraian || '' })
+  daftar.value.push({ nama: '', peran: akhir?.peran || '', qty: akhir?.qty || '', satuan: akhir?.satuan || '', harga: akhir?.harga || 0, nilai: akhir?.nilai || 0, uraian: akhir?.uraian || '' })
   buka.value = daftar.value.length - 1
 }
 const alih = (i) => { buka.value = buka.value === i ? -1 : i }
@@ -53,10 +57,12 @@ const total = computed(() => daftar.value.reduce((s, x) => s + (Number(x.nilai) 
         <PilihOrang :model-value="x.nama" :pegawai="pegawai" :placeholder="`Nama penerima ${i + 1} (pegawai/orang luar)`" @update:model-value="x.nama = $event" @pilih="(p) => { x.peran = p.jabatan || x.peran }" />
         <input v-model="x.peran" class="masukan py-2" placeholder="Sebagai, mis. Sopir / Juri" :aria-label="`Sebagai ${i + 1}`" />
         <input v-model="x.uraian" class="masukan py-2 sm:col-span-2" placeholder="Uraian, mis. Jasa sopir sewa mobil O2SN" :aria-label="`Uraian ${i + 1}`" />
-        <div class="grid grid-cols-[5rem_6rem_1fr] gap-2 sm:col-span-2">
-          <input v-model="x.qty" type="number" min="0" step="any" class="masukan angka py-2" placeholder="Qty" :aria-label="`Qty ${i + 1}`" />
-          <input v-model="x.satuan" class="masukan py-2" placeholder="Satuan" :aria-label="`Satuan ${i + 1}`" />
-          <InputAngka v-model="x.nilai" class="masukan angka py-2" placeholder="Jumlah (Rp)" :aria-label="`Jumlah ${i + 1}`" />
+        <div class="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-[5rem_6rem_1fr_1fr]">
+          <div><label class="label text-[11px]" :for="`tt-q${i}`">Qty</label><input :id="`tt-q${i}`" v-model="x.qty" type="number" min="0" step="any" class="masukan angka py-2" placeholder="1" @input="hitung(x)" /></div>
+          <div><label class="label text-[11px]" :for="`tt-s${i}`">Satuan</label><input :id="`tt-s${i}`" v-model="x.satuan" class="masukan py-2" placeholder="hari/OK" /></div>
+          <div><label class="label text-[11px]" :for="`tt-h${i}`">Harga satuan (Rp)</label><InputAngka :id="`tt-h${i}`" v-model="x.harga" class="masukan angka py-2" placeholder="0" @update:model-value="$nextTick(() => hitung(x))" /></div>
+          <div><label class="label text-[11px]" :for="`tt-j${i}`">Jumlah (Rp) <span v-if="angka(x.qty) && angka(x.harga)" class="font-normal text-emerald-600">= Qty × harga</span></label>
+            <InputAngka :id="`tt-j${i}`" v-model="x.nilai" :class="['masukan angka py-2', angka(x.qty) && angka(x.harga) && 'bg-emerald-50 dark:bg-emerald-950/30']" :readonly="!!(angka(x.qty) && angka(x.harga))" placeholder="0" /></div>
         </div>
       </div>
     </div>

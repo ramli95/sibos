@@ -28,7 +28,7 @@ const item = computed(() => props.b.item || [])
   </table>
   <p style="text-align: justify; margin-top: 0.2cm">Hasil pemeriksaan: {{ s.hasil }} Selanjutnya Pihak Penyedia menyerahkan hasil pekerjaan/barang tersebut kepada {{ k.sekolah.nama }} dan diterima dengan baik.</p>
   <p style="text-align: justify">Demikian berita acara ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Yang menyerahkan,', jabatan: k.penyedia.jabatan, nama: k.penyedia.nama }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Tim/Petugas Pemeriksa,', ...pemeriksa[0] }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Yang menyerahkan,', jabatan: k.penyedia.jabatan, nama: k.penyedia.nama }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Petugas Pemeriksa,', ...pemeriksa[0] }]" />
   <TtdKolom v-if="pemeriksa.length > 1" :gambar="k.pakaiGambar" :kolom="pemeriksa.slice(1).map((p) => ({ atas: '', ...p }))" />
   <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }]" />
 </template>

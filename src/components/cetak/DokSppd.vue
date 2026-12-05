@@ -1,5 +1,6 @@
 <script setup>
-// SPPD (Surat Perintah Perjalanan Dinas) — satu lembar per pegawai: halaman depan (tabel 10 butir)
+// SPPD (Surat Perintah Perjalanan Dinas) — mode per orang (satu lembar per pegawai) atau mode pengikut (satu SPPD atas
+// nama orang pertama, berikutnya tercantum sebagai pengikut). Halaman depan (tabel 10 butir)
 // dan halaman belakang (berangkat/tiba, pengesahan penyelenggara, pemeriksaan) + catatan "Perhatian".
 import { computed } from 'vue'
 import KopSurat from './KopSurat.vue'
@@ -16,10 +17,13 @@ const lama = computed(() => lamaHari(props.st.tanggal_mulai, props.st.tanggal_se
 const kembali = computed(() => props.st.tanggal_selesai || props.st.tanggal_mulai)
 const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-'
 const tujuan = computed(() => s.value.tujuan || props.st.tempat)
+const modePengikut = computed(() => s.value.mode === 'pengikut')
+const daftar = computed(() => (props.st.peserta || []).filter((x) => x.nama).slice(0, modePengikut.value ? 1 : undefined))
+const pengikut = computed(() => modePengikut.value ? (props.st.peserta || []).filter((x) => x.nama).slice(1) : [])
 </script>
 
 <template>
-  <template v-for="(x, i) in props.st.peserta" :key="i">
+  <template v-for="(x, i) in daftar" :key="i">
     <div v-if="props.sisi !== 'belakang'" :class="['sppd', i && 'baru']">
       <KopSurat :profil="props.profil" />
       <div class="judul-sppd">SURAT PERINTAH PERJALANAN DINAS (SPPD)</div>
@@ -33,7 +37,9 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
         <tr><td>5</td><td>Alat angkutan yang dipergunakan</td><td>{{ s.angkutan }}</td></tr>
         <tr><td>6</td><td>a. Tempat berangkat<br />b. Tempat Tujuan</td><td>a. {{ s.berangkat }}<br />b. {{ tujuan }}</td></tr>
         <tr><td>7</td><td>a. Lamanya perjalanan<br />b. Tanggal berangkat<br />c. Tanggal harus kembali</td><td>{{ lama }} Hari<br />{{ tanggalPanjang(props.st.tanggal_mulai) }}<br />{{ tanggalPanjang(kembali) }}</td></tr>
-        <tr><td>8</td><td>Pengikut</td><td>{{ s.pengikut || '-' }}</td></tr>
+        <tr><td>8</td><td>Pengikut :<template v-if="pengikut.length"><br /><span class="kecil">Nama / NIP / Jabatan</span></template></td>
+          <td><template v-if="pengikut.length"><div v-for="(y, j) in pengikut" :key="j" class="pengikut"><span>{{ j + 1 }}.</span><span>{{ y.nama }}<template v-if="y.nip"> / {{ formatNip(y.nip) }}</template><template v-if="y.jabatan"> / {{ y.jabatan }}</template></span></div></template>
+            <template v-else>{{ s.pengikut || '-' }}</template></td></tr>
         <tr><td>9</td><td>Pembebanan anggaran :<br />a. Instansi<br />b. Fungsi/Subfungsi/Program/Kegiatan</td><td>{{ s.anggaran }}<br />{{ s.instansi_anggaran }}<br />{{ s.mak }}</td></tr>
         <tr><td>10</td><td>Keterangan lain-lain</td><td>{{ s.keterangan }}</td></tr>
       </table>
@@ -53,34 +59,42 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
         <colgroup><col style="width: 50%" /><col /></colgroup>
         <tr>
           <td />
-          <td>
-            <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.berangkat }}</td></tr><tr><td>Ke</td><td>: {{ tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
-            <i>Pihak yang bersangkutan</i><div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
-          </td>
+          <td><div class="sel">
+            <div class="atas a3">
+              <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.berangkat }}</td></tr><tr><td>Ke</td><td>: {{ tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
+              <i>Pihak yang bersangkutan</i></div>
+            <div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
+          </div></td>
         </tr>
         <tr>
-          <td>
-            <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
-            <i>Pihak Penyelenggara</i><div class="ruang-k" /><div class="garis" /><div>NIP.</div>
-          </td>
-          <td>
-            <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
-            <i>Pihak Penyelenggara</i><div class="ruang-k" /><div class="garis" /><div>NIP.</div>
-          </td>
+          <td><div class="sel">
+            <div class="atas a2">
+              <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
+              <i>Pihak Penyelenggara</i></div>
+            <div class="ruang-k" /><div class="garis" /><div>NIP.</div>
+          </div></td>
+          <td><div class="sel">
+            <div class="atas a2">
+              <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
+              <i>Pihak Penyelenggara</i></div>
+            <div class="ruang-k" /><div class="garis" /><div>NIP.</div>
+          </div></td>
         </tr>
         <tr>
-          <td>
-            <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.berangkat }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
-            <i>Pihak yang bersangkutan</i><div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
-          </td>
-          <td>
-            <p class="rata">Telah diperiksa dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</p>
-            <div>{{ jabKs }}</div>
+          <td><div class="sel">
+            <div class="atas a4">
+              <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.berangkat }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
+              <i>Pihak yang bersangkutan</i></div>
+            <div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
+          </div></td>
+          <td><div class="sel">
+            <div class="atas a4">
+              <p class="rata">Telah diperiksa dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</p>
+              <div>{{ jabKs }}</div></div>
             <div class="ruang-k" />
             <div class="tebal u">{{ besarNama(namaGelar(props.kepsek)) || '……………………………' }}</div>
-            <div v-if="props.kepsek?.pangkat">Pangkat : {{ props.kepsek.pangkat }}</div>
             <div>NIP {{ props.kepsek?.nip ? formatNip(props.kepsek.nip) : '……………………' }}</div>
-          </td>
+          </div></td>
         </tr>
       </table>
       <p class="rata perhatian">Perhatian : {{ PERHATIAN_SPPD }}</p>
@@ -96,7 +110,11 @@ const tujuan = computed(() => s.value.tujuan || props.st.tempat)
 .tbl-surat { width: 100%; border-collapse: collapse; margin-top: 0.3cm; }
 .tbl-surat td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; line-height: 1.35; }
 .tbl-surat td:first-child { text-align: left; }
-.bel td { height: 4.6cm; }
+.bel > tr > td, .bel > tbody > tr > td { height: 4.6cm; }
+/* Nama & NIP tanda tangan sejajar dalam satu baris: bagian atas tiap sel dibuat sama tinggi */
+.sel { display: flex; flex-direction: column; } .atas.a2 { min-height: 1.75cm; } .atas.a3 { min-height: 2.25cm; } .atas.a4 { min-height: 3.3cm; }
+.atas .rata { margin: 0 0 0.1cm; }
+.pengikut { display: flex; gap: 0.2cm; } .pengikut span:first-child { width: 0.5cm; flex-shrink: 0; }
 .tetap { border-collapse: collapse; } .tetap td { border: none !important; padding: 0 4px 0 0; height: auto !important; }
 .ttd { width: 100%; margin-top: 0.4cm; border-collapse: collapse; page-break-inside: avoid; }
 .ttd > tr > td, .ttd > tbody > tr > td { vertical-align: top; } .ttd td:first-child { width: 52%; }

@@ -6,20 +6,24 @@ import { ref, onMounted, onUpdated } from 'vue'
 const props = defineProps({ mendatar: Boolean, judul: String, no: Number, dari: Number, tinggiMaks: { type: Number, default: 0 } })
 const isi = ref(null)
 const skala = ref(1)
+const tinggi = ref(0) // tinggi tata letak isi (px) pada skala saat ini
 const PX_CM = 96 / 2.54
-// Diukur tanpa mengembalikan zoom ke 1 (yang dulu memicu render ulang berulang tanpa henti → layar macet).
-// Zoom hanya diubah bila berbeda, sehingga tidak ada render berulang.
+// Diperkecil dengan transform: scale (bukan CSS zoom). CSS zoom membuat posisi kata & ukuran huruf tidak cocok
+// saat "Unduh PDF" (html2canvas) → kata-kata menempel tanpa spasi. Lebar isi diperlebar 1/skala agar
+// tata letaknya sama seperti zoom. Nilai hanya diubah bila berbeda (tanpa render berulang tanpa henti).
 let menunggu = false
+let putaran = 0
 function muatkan() {
   if (!props.tinggiMaks || !isi.value || menunggu) return
   menunggu = true
   requestAnimationFrame(() => {
     menunggu = false
     if (!isi.value) return
-    const asli = isi.value.scrollHeight // tinggi asli (zoom CSS tidak mengubah scrollHeight elemen itu sendiri)
+    const h = isi.value.offsetHeight
+    if (Math.abs(h - tinggi.value) >= 1) tinggi.value = h
     const maks = props.tinggiMaks * PX_CM
-    const baru = asli > maks ? Math.max(0.6, Math.floor((maks / asli) * 100) / 100) : 1
-    if (Math.abs(baru - skala.value) >= 0.01) skala.value = baru
+    const baru = h * skala.value > maks || skala.value < 1 ? Math.min(1, Math.max(0.6, Math.floor((maks / h) * 100) / 100)) : 1
+    if (Math.abs(baru - skala.value) >= 0.01 && putaran < 8) { putaran++; skala.value = baru } else putaran = 0
   })
 }
 onMounted(muatkan)
@@ -30,7 +34,9 @@ onUpdated(muatkan)
   <section :class="['halaman', mendatar && 'mendatar']" :data-arah="mendatar ? 'landscape' : 'portrait'" :data-judul="judul">
     <div class="isi-halaman spj" style="position: relative">
       <div v-if="no" class="no-halaman">{{ no }}/{{ dari }}</div>
-      <div v-if="tinggiMaks" ref="isi" class="satu-lembar" :style="skala < 1 ? { zoom: skala } : null"><slot /></div>
+      <div v-if="tinggiMaks" class="satu-lembar" :style="skala < 1 && tinggi ? { height: `${Math.ceil(tinggi * skala)}px`, overflow: 'hidden' } : null">
+        <div ref="isi" :style="skala < 1 ? { transform: `scale(${skala})`, transformOrigin: '0 0', width: `${100 / skala}%` } : null"><slot /></div>
+      </div>
       <slot v-else />
     </div>
   </section>
