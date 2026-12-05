@@ -11,7 +11,6 @@ import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import { daftarPengingat } from '@/utils/pengingat'
 import { kirimPengingatHarian } from '@/services/catatan'
-import { muatPaket } from '@/services/paketKegiatan'
 
 const auth = useAuth()
 const namaDepan = computed(() => (auth.pengguna?.nama || '').split(',')[0])
@@ -22,16 +21,14 @@ const belanja = useBelanja()
 const kas = useKas()
 const gaji = useGaji()
 const siapPengingat = ref(false)
-const paket = ref([])
 onMounted(async () => {
   if (auth.isAdmin) gaji.muat().catch(() => {})
   await Promise.all([rkas.muat().catch(() => {}), kas.muat().catch(() => {})])
-  if (auth.isAdmin) paket.value = await muatPaket(kas.tahun || new Date().getFullYear()).catch(() => [])
   siapPengingat.value = true
   if (auth.isAdmin) kirimPengingatHarian(pengingat.value).catch(() => {})
 })
 // Pusat pengingat (Fase 8): pajak, tenggat, tutup buku, input ARKAS/SIMAKDA, pagu uraian, SPJ, rencana bulan ini
-const pengingat = computed(() => (siapPengingat.value ? daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun, paket: paket.value }) : []))
+const pengingat = computed(() => (siapPengingat.value ? daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun }) : []))
 const semuaPengingat = ref(false)
 const NADA_P = {
   bahaya: { chip: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300', garis: 'border-l-rose-500' },

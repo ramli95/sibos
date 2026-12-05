@@ -17,6 +17,7 @@ import {
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
   ChevronUp, FileKey,
   WandSparkles, FolderCheck,
+  Mic, Ticket, Fingerprint,
 } from 'lucide-vue-next'
 
 const DAFTAR = {
@@ -36,6 +37,7 @@ const DAFTAR = {
   UserSearch, Underline, IndentDecrease, IndentIncrease, AlignLeft, AlignCenter, AlignJustify, Redo2, RemoveFormatting, Omega, Images, FileUser, Fullscreen, StretchHorizontal,
   ChevronUp, FileKey,
   WandSparkles, FolderCheck,
+  Mic, Ticket, Fingerprint,
 }
 
 const props = defineProps({ nama: { type: String, required: true }, ukuran: { type: [Number, String], default: 18 } })

@@ -49,7 +49,7 @@ const kepada = computed(() => honor.value ? `para penerima sebagaimana tercantum
     { atas: 'Penerima Kuasa,', jabatan: '', nama: pt.nama, nip: pt.nip },
     { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: 'Pemberi Kuasa,', ...bdh, jabatan: '', meterai: true },
   ]" />
-  <TtdKolom :gambar="k.pakaiGambar" style="margin-top: 0.3cm" :kolom="[{}, { atas: 'Mengetahui,', ...k.ks(tgl) }, {}]" />
+  <TtdKolom :gambar="k.pakaiGambar" style="margin-top: 0.3cm" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }]" />
 </template>
 
 <style scoped>

@@ -21,15 +21,12 @@ import Laci from '@/components/Laci.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import TabSkTim from '@/views/administrasi/TabSkTim.vue'
 import TabUsulan from '@/views/administrasi/TabUsulan.vue'
-import TabSuratTugas from '@/views/administrasi/TabSuratTugas.vue'
-import TabTandaTerima from '@/views/administrasi/TabTandaTerima.vue'
-import TabPaket from '@/views/administrasi/TabPaket.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const notif = useNotifikasi()
-const aktif = computed(() => route.params.tab || 'paket')
+const aktif = computed(() => route.params.tab || 'daftar')
 
 const ta = useTahun()
 const tahun = ref(ta.aktif)
@@ -144,9 +141,6 @@ async function simpanPola() {
 
     <TabSkTim v-if="aktif === 'sk-tim'" :tahun="Number(tahun)" />
     <TabUsulan v-if="aktif === 'usulan'" :tahun="Number(tahun)" />
-    <TabSuratTugas v-if="aktif === 'surat-tugas'" :tahun="Number(tahun)" />
-    <TabTandaTerima v-if="aktif === 'tanda-terima'" :tahun="Number(tahun)" />
-    <TabPaket v-if="aktif === 'paket'" :tahun="Number(tahun)" />
 
     <template v-if="aktif === 'daftar'">
       <GridStat :daftar="statistik" :memuat="memuat" :bisa-klik="false" />

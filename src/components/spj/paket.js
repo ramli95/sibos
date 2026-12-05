@@ -5,6 +5,7 @@ import { DOKUMEN } from '@/config/belanja'
 import { dokumenTransaksi, kelompokRekening, itemPesanan, daftarPembayaran, biayaAdmin, biayaKirim } from '@/utils/belanja'
 import { namaOrang } from '@/utils/dokumenSpj'
 import { urutFormal } from '@/utils/pegawai'
+import { KUNCI_PENDUKUNG } from '@/utils/dokPendukung'
 import DokKwitansiBesar from './DokKwitansiBesar.vue'
 import DokSampul from './DokSampul.vue'
 import DokKwitansiKecil from './DokKwitansiKecil.vue'
@@ -31,6 +32,16 @@ import DokSppd from '@/components/cetak/DokSppd.vue'
 import DokUndangan from '@/components/cetak/DokUndangan.vue'
 import DokRekomendasi from '@/components/cetak/DokRekomendasi.vue'
 import DokIzinSiswa from '@/components/cetak/DokIzinSiswa.vue'
+import DokSuratTandaTerima from '@/components/cetak/DokSuratTandaTerima.vue'
+import DokSuratPermohonan from './DokSuratPermohonan.vue'
+import DokPermohonanNarasumber from './DokPermohonanNarasumber.vue'
+import DokTor from './DokTor.vue'
+import DokRab from './DokRab.vue'
+import DokPerjanjianKerja from './DokPerjanjianKerja.vue'
+import DokBaPemeriksaan from './DokBaPemeriksaan.vue'
+import DokRekapAbsensi from './DokRekapAbsensi.vue'
+import DokBaKegiatan from './DokBaKegiatan.vue'
+import DokLaporanKegiatan from './DokLaporanKegiatan.vue'
 
 const fotoNota = (foto = []) => foto.filter((f) => f.kelompok === 'nota')
 const fotoDok = (foto = []) => foto.filter((f) => f.kelompok !== 'nota')
@@ -75,26 +86,31 @@ export function grupKwitansiBesar(b, semua = []) {
   return [...grup.values()]
 }
 
-const SURAT_LAIN = { undangan: [DokUndangan, 'Surat Undangan'], rekomendasi: [DokRekomendasi, 'Surat Rekomendasi'], izin_siswa: [DokIzinSiswa, 'Surat Izin Siswa'] }
-function halamanSuratPaket(surat, o) {
+// Surat dasar kegiatan yang diatur di Dokumen Pendukung (b.pendukung): Surat Tugas + SPPD per orang, Undangan,
+// Rekomendasi, Izin Siswa — memakai format surat dinas sekolah
+function halamanSuratDinas(b, o, ada) {
   const h = []
-  const urut = { undangan: 0, surat_tugas: 1, rekomendasi: 2, izin_siswa: 3 }
-  ;[...surat].sort((a, c) => (urut[a.jenis] ?? 9) - (urut[c.jenis] ?? 9)).forEach((s) => {
-    const kepsek = o.k?.ks ? o.k.ks(s.tanggal) : null
-    const dasar = { profil: o.profil, kepsek }
-    if (s.jenis === 'surat_tugas') {
-      h.push({ kunci: 'surat_paket', judul: 'Surat Tugas', komponen: DokSuratTugas, props: { ...dasar, st: s }, id: `st-${s.id}` })
-      if (s.sppd?.buat) (s.peserta || []).forEach((x, i) => ['depan', 'belakang'].forEach((sisi) =>
-        h.push({ kunci: 'surat_paket', judul: `SPPD ${x.nama.split(',')[0]} (${sisi})`, komponen: DokSppd, props: { ...dasar, st: { ...s, peserta: [x] }, sisi }, id: `sp-${s.id}-${i}-${sisi}` })))
-    } else if (SURAT_LAIN[s.jenis]) h.push({ kunci: 'surat_paket', judul: SURAT_LAIN[s.jenis][1], komponen: SURAT_LAIN[s.jenis][0], props: { ...dasar, s }, id: `${s.jenis}-${s.id}` })
-  })
+  const P = b.pendukung || {}
+  const dasar = (s) => ({ profil: o.profil, kepsek: o.k?.ks ? o.k.ks(s.tanggal) : null })
+  if (ada('undangan') && P.undangan) h.push({ kunci: 'undangan', judul: 'Surat Undangan', komponen: DokUndangan, props: { ...dasar(P.undangan), s: P.undangan } })
+  if (ada('surat_permohonan') && P.surat_permohonan) h.push({ kunci: 'surat_permohonan', judul: 'Surat Permohonan', komponen: DokSuratPermohonan, props: { b, k: o.k, profil: o.profil } })
+  if (ada('permohonan_narasumber') && P.permohonan_narasumber) h.push({ kunci: 'permohonan_narasumber', judul: 'Permohonan Narasumber', komponen: DokPermohonanNarasumber, props: { b, k: o.k, profil: o.profil } })
+  if (ada('tor') && P.tor) h.push({ kunci: 'tor', judul: 'Proposal / TOR', komponen: DokTor, props: { b, k: o.k, profil: o.profil } })
+  if (ada('rekomendasi') && P.rekomendasi) h.push({ kunci: 'rekomendasi', judul: 'Surat Rekomendasi', komponen: DokRekomendasi, props: { ...dasar(P.rekomendasi), s: P.rekomendasi } })
+  const st = P.surat_tugas
+  if (ada('surat_tugas') && st) {
+    h.push({ kunci: 'surat_tugas', judul: 'Surat Tugas', komponen: DokSuratTugas, props: { ...dasar(st), st } })
+    if (st.sppd?.buat) (st.peserta || []).filter((x) => x.nama).forEach((x, i) => ['depan', 'belakang'].forEach((sisi) =>
+      h.push({ kunci: 'surat_tugas', judul: `SPPD ${x.nama.split(',')[0]} (${sisi})`, komponen: DokSppd, props: { ...dasar(st), st: { ...st, peserta: [x] }, sisi }, id: `sp-${i}-${sisi}` })))
+  }
+  if (ada('izin_siswa') && P.izin_siswa) h.push({ kunci: 'izin_siswa', judul: 'Surat Izin Siswa', komponen: DokIzinSiswa, props: { ...dasar(P.izin_siswa), s: P.izin_siswa } })
+  if (ada('rab') && P.rab) h.push({ kunci: 'rab', judul: 'RAB Pekerjaan', komponen: DokRab, props: { b, k: o.k, profil: o.profil } })
   return h
 }
 
 /** Daftar dokumen yang bisa dipilih di jendela paket (kunci + judul + ikon) */
-export function pilihanPaket(b, foto = [], suratPaket = []) {
-  const tambahan = suratPaket.length ? [{ kunci: 'surat_paket', judul: 'Surat Paket Kegiatan (ST/SPPD/Undangan)', ikon: 'FolderKanban' }] : []
-  return [...tambahan, ...dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (k !== 'foto' || fotoDok(foto).length) && (k !== 'lampiran_nota' || fotoNota(foto).length) && (k !== 'tanda_terima_orang' || (b.lampiran?.sopir || []).some((x) => x.nama)) && (k !== 'tanda_terima_barang' || (b.lampiran?.terima_barang || []).some((x) => x.nama)))
+export function pilihanPaket(b, foto = []) {
+  return [...dokumenTransaksi(b).filter((k) => DOKUMEN[k] && (!KUNCI_PENDUKUNG.includes(k) || b.pendukung?.[k]) && (k !== 'foto' || fotoDok(foto).length) && (k !== 'lampiran_nota' || fotoNota(foto).length) && (k !== 'tanda_terima_orang' || (b.lampiran?.sopir || []).some((x) => x.nama)) && (k !== 'tanda_terima_barang' || (b.lampiran?.terima_barang || []).some((x) => x.nama)))
     .sort((a, c) => DOKUMEN[a].urutan - DOKUMEN[c].urutan)
     .map((k) => ({ kunci: k, judul: k === 'tanda_terima_transpor' && b.jenis_honor === 'transpor' ? 'Tanda Terima Transpor' : DOKUMEN[k].judul, ikon: DOKUMEN[k].ikon }))]
 }
@@ -130,16 +146,18 @@ export function susunPaket(b, o) {
     const n = Math.ceil(nota.length / per)
     for (let i = 0; i < n; i++) h.push({ kunci: 'lampiran_nota', judul: `Lampiran Nota ${n > 1 ? i + 1 : ''}`.trim(), komponen: DokFoto, props: { b, k: o.k, foto: nota.slice(i * per, (i + 1) * per), perHalaman: per, ke: i + 1, dari: n, judul: 'Lampiran Nota/Kuitansi Pembelian' }, id: `n${i}` })
   }
-  // Surat dari Paket Kegiatan yang ditautkan (Surat Tugas, SPPD per orang, Undangan, Rekomendasi, Izin Siswa)
-  if (ada('surat_paket')) halamanSuratPaket(o.suratPaket || [], o).forEach((x) => h.push(x))
+  // Surat dasar kegiatan (Dokumen Pendukung): undangan, permohonan, TOR, rekomendasi, surat tugas & SPPD, izin, RAB
+  halamanSuratDinas(b, o, ada).forEach((x) => h.push(x))
   if (ada('perencanaan')) h.push({ kunci: 'perencanaan', judul: 'Dokumen Perencanaan', komponen: DokPerencanaan, props: { ...pesan, namaRek: o.namaRek } })
   if (ada('pembandingan')) h.push({ kunci: 'pembandingan', judul: 'Hasil Pembandingan', komponen: DokPembandingan, props: pesan })
   if (ada('negosiasi')) h.push({ kunci: 'negosiasi', judul: 'Hasil Negosiasi', komponen: DokNegosiasi, props: pesan })
   if (ada('surat_pesanan')) h.push({ kunci: 'surat_pesanan', judul: 'Surat Pesanan', komponen: DokSuratPesanan, props: pesan })
+  if (ada('perjanjian_kerja') && b.pendukung?.perjanjian_kerja) h.push({ kunci: 'perjanjian_kerja', judul: 'Surat Perjanjian Kerja', komponen: DokPerjanjianKerja, props: dasar })
   if (ada('proforma')) h.push({ kunci: 'proforma', judul: 'Proforma Invoice', komponen: DokTagihan, props: { b, k: o.k, jenis: 'proforma' } })
   if (ada('invoice')) h.push({ kunci: 'invoice', judul: 'Invoice', komponen: DokTagihan, props: { b, k: o.k, jenis: 'invoice' } })
   if (ada('shp')) h.push({ kunci: 'shp', judul: 'Surat Hasil Pemeriksaan', komponen: DokShp, props: dasar })
   if (ada('bast')) h.push({ kunci: 'bast', judul: 'Berita Acara Serah Terima', komponen: DokBast, props: dasar })
+  if (ada('ba_pemeriksaan') && b.pendukung?.ba_pemeriksaan) h.push({ kunci: 'ba_pemeriksaan', judul: 'BA Pemeriksaan & Serah Terima Pekerjaan', komponen: DokBaPemeriksaan, props: dasar })
   const dok = fotoDok(o.foto)
   if (ada('foto') && dok.length) {
     const per = b.lampiran?.foto_per_halaman || 4
@@ -195,5 +213,10 @@ export function susunPaket(b, o) {
     if (b.lampiran?.mode_terima_barang === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_barang', judul: `Tanda Terima Barang ${x.nama}`, komponen: DokTandaTerimaBarang, props: { ...dasar, orang: [x], individu: true }, id: `tb${i}` }))
     else if (orang.length) h.push({ kunci: 'tanda_terima_barang', judul: 'Tanda Terima Barang', komponen: DokTandaTerimaBarang, props: { ...dasar, orang } })
   }
+  const P = b.pendukung || {}
+  if (ada('rekap_absensi') && P.rekap_absensi) h.push({ kunci: 'rekap_absensi', judul: 'Rekap Absensi Bulanan', komponen: DokRekapAbsensi, props: dasar })
+  if (ada('ba_kegiatan') && P.ba_kegiatan) h.push({ kunci: 'ba_kegiatan', judul: `BA ${P.ba_kegiatan.jenis || 'Kegiatan'}`, komponen: DokBaKegiatan, props: dasar })
+  if (ada('laporan_kegiatan') && P.laporan_kegiatan) h.push({ kunci: 'laporan_kegiatan', judul: P.laporan_kegiatan.jenis || 'Laporan Kegiatan', komponen: DokLaporanKegiatan, props: dasar })
+  if (ada('tanda_terima_berkas') && P.tanda_terima_berkas) h.push({ kunci: 'tanda_terima_berkas', judul: 'Tanda Terima Berkas', komponen: DokSuratTandaTerima, props: { profil: o.profil, tt: P.tanda_terima_berkas } })
   return h
 }

@@ -3,6 +3,8 @@ import InputAngka from '@/components/InputAngka.vue'
 import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelAturDokumen from '@/components/belanja/PanelAturDokumen.vue'
+import CeklisDokumen from '@/components/belanja/CeklisDokumen.vue'
+import { KUNCI_PENDUKUNG, KELOMPOK_PENDUKUNG, KET_PENDUKUNG } from '@/utils/dokPendukung'
 import Laci from '@/components/Laci.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
 import { simpanRekanan } from '@/services/master'
@@ -318,11 +320,12 @@ const lewatPagu = computed(() => items.value.map((it, i) => {
 /* ---------- Tanggal, nomor, dokumen ---------- */
 const siplah = computed(() => f.cara === 'siplah')
 // Dokumen yang punya isian tambahan → dibuka di popup saat dicentang / ikon atur
-const ADA_ATUR = new Set(['surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
+const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan'])
 const aturDok = ref('')
-const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl' }
+const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl', surat_tugas: 'max-w-3xl', tor: 'max-w-3xl', laporan_kegiatan: 'max-w-3xl', ba_kegiatan: 'max-w-3xl', surat_permohonan: 'max-w-3xl', rekomendasi: 'max-w-3xl', izin_siswa: 'max-w-3xl' }
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
 function ringkasDok(k) {
+  if (KUNCI_PENDUKUNG.includes(k)) return f.dokumen[k] ? (f.pendukung?.[k] ? ((f.pendukung[k].nomor || f.pendukung[k].nomor_st) ? 'No. ' + (f.pendukung[k].nomor || f.pendukung[k].nomor_st) : 'Sudah diatur') : 'Klik ikon atur untuk mengisi') : ''
   if (!f.dokumen[k]) return ''
   const L = f.lampiran || {}
   const hariTeks = (L.hari_kegiatan || []).length > 1 ? ` · ${L.hari_kegiatan.length} hari` : ''
@@ -338,17 +341,16 @@ function ringkasDok(k) {
   if (k === 'negosiasi') return (f.item || []).some((i) => i.harga_penawaran) ? 'Harga penawaran terisi' : 'Harga penawaran belum diisi'
   return ''
 }
-// Daftar ceklis "Dokumen Pendukung" (termasuk lampiran tambahan)
-const dokumenCeklis = computed(() => [
-  ...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto'),
-  { kunci: 'lampiran_nota', ket: 'Foto nota/struk toko disusun otomatis (unggah fotonya di halaman rincian)' },
-  { kunci: 'surat_kuasa', ket: f.perantara?.ada ? 'Bendahara memberi kuasa kepada perantara, diketahui Kepala Sekolah' : 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' },
-  { kunci: 'daftar_hadir', ket: adaKonsumsi.value ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' },
-  { kunci: 'penerima_konsumsi', ket: adaKonsumsi.value ? 'Disarankan untuk belanja konsumsi' : 'Lampiran kegiatan' },
-  { kunci: 'notulen', ket: 'Laporan singkat kegiatan (opsional)' },
-  { kunci: 'berita_acara_rapat', ket: 'Untuk konsumsi/kegiatan rapat' },
-  { kunci: 'tanda_terima_orang', ket: 'Sewa mobil/transpor: besaran yang diterima sopir atau pihak lain' },
-  { kunci: 'tanda_terima_barang', ket: 'Penyerahan barang ke pemakai, mis. foto/map rapor ke wali kelas' },
+// Daftar ceklis "Dokumen Pendukung": dokumen transaksi + kelompok surat/pekerjaan/kehadiran/laporan
+const KET_LAMPIRAN = {
+  lampiran_nota: 'Foto nota/struk toko disusun otomatis (unggah fotonya di halaman rincian)',
+  daftar_hadir: 'Lampiran kegiatan', penerima_konsumsi: 'Lampiran kegiatan konsumsi', notulen: 'Laporan singkat kegiatan (opsional)',
+  berita_acara_rapat: 'Untuk konsumsi/kegiatan rapat', tanda_terima_orang: 'Sewa mobil/transpor: besaran yang diterima sopir atau pihak lain',
+  tanda_terima_barang: 'Penyerahan barang ke pemakai, mis. map rapor ke wali kelas',
+}
+const grupCeklis = computed(() => [
+  { judul: 'Dokumen transaksi', ikon: 'FileStack', butir: [...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto').filter((x) => x.kunci !== 'foto'), { kunci: 'lampiran_nota', ket: KET_LAMPIRAN.lampiran_nota }] },
+  ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.filter((k) => k !== 'rekap_absensi').map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : k === 'foto' ? 'Dokumentasi BAST/kegiatan' : KET_PENDUKUNG[k] || (adaKonsumsi.value && ['daftar_hadir', 'penerima_konsumsi'].includes(k) ? 'Disarankan untuk belanja konsumsi' : KET_LAMPIRAN[k]) })) })),
 ])
 const pdfSiplah = computed(() => DOKUMEN_SIPLAH.filter((d) => f.siplah?.berkas?.[d.kunci]).map((d) => ({ ...d, berkas: f.siplah.berkas[d.kunci] })))
 const tanggalTampil = computed(() => URUTAN_TANGGAL.filter(([k]) => !siplah.value || ['tgl_pesanan', 'tgl_terima', 'tgl_lunas'].includes(k)))
@@ -651,14 +653,8 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
             <p class="mt-2 text-xs text-slate-500">Unggah lewat <b>Baca PDF SIPLah</b> di langkah 1, atau di halaman rincian setelah disimpan.</p>
           </div>
         </template>
-        <!-- Semua dokumen pilihan & lampiran dalam satu daftar ceklis; isian tambahan dibuka lewat popup -->
-        <div class="grid gap-2 sm:grid-cols-2">
-          <div v-for="d in dokumenCeklis" :key="d.kunci" :class="['flex items-start gap-3 rounded-xl border p-3 transition', f.dokumen[d.kunci] ? 'border-biru/50 bg-blue-50/50 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-700']">
-            <input :id="`dok-${d.kunci}`" :checked="!!f.dokumen[d.kunci]" type="checkbox" class="mt-0.5 h-5 w-5 cursor-pointer accent-biru" @change="centangDok(d.kunci, $event.target.checked)" />
-            <label :for="`dok-${d.kunci}`" class="min-w-0 flex-1 cursor-pointer"><b class="flex items-center gap-1.5 text-sm"><Ikon :nama="DOKUMEN[d.kunci].ikon" :ukuran="15" class="text-biru" /> {{ DOKUMEN[d.kunci].judul }}</b><span class="text-xs text-slate-500">{{ ringkasDok(d.kunci) || d.ket }}</span></label>
-            <button v-if="f.dokumen[d.kunci] && ADA_ATUR.has(d.kunci)" type="button" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-biru hover:bg-biru/10" :title="`Atur ${DOKUMEN[d.kunci].judul}`" :aria-label="`Atur ${DOKUMEN[d.kunci].judul}`" @click="aturDok = d.kunci"><Ikon nama="SlidersHorizontal" :ukuran="16" /></button>
-          </div>
-        </div>
+        <!-- Semua dokumen pendukung dalam ceklis berkelompok; isian tambahan dibuka lewat popup -->
+        <CeklisDokumen :f="f" :profil="bahan?.profil || {}" :grup="grupCeklis" :ada-atur="ADA_ATUR" :ringkas="ringkasDok" @centang="centangDok" @atur="aturDok = $event" />
       </section>
 
       <!-- 7. Pajak (dipilih dengan centang) -->

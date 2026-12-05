@@ -12,6 +12,8 @@ import EditorTeks from '@/components/EditorTeks.vue'
 import PanelLampiranTambahan from './PanelLampiranTambahan.vue'
 import PanelTerimaBarang from './PanelTerimaBarang.vue'
 import DaftarPenerima from './DaftarPenerima.vue'
+import PanelDokPendukung from './PanelDokPendukung.vue'
+import { KUNCI_PENDUKUNG } from '@/utils/dokPendukung'
 import { pejabatPada } from '@/services/pejabat'
 import { namaOrang } from '@/utils/dokumenSpj'
 import { rupiah, keIso } from '@/utils/format'
@@ -103,8 +105,11 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
 
 <template>
   <div class="flex flex-1 flex-col gap-3 p-5">
+    <!-- Surat dasar kegiatan, TOR, RAB, SPK, berita acara & laporan -->
+    <PanelDokPendukung v-if="KUNCI_PENDUKUNG.includes(kunci)" :kunci="kunci" :f="f" :bahan="bahan" />
+
     <!-- Daftar hadir & penerima konsumsi -->
-    <template v-if="h">
+    <template v-else-if="h">
       <div class="grid grid-cols-2 gap-1.5">
         <label v-for="m in [['nama', 'Pilih nama', 'Users'], ['kosong', 'Tanpa nama / kosong', 'PenLine']]" :key="m[0]" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-semibold', L[h[0]] === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']">
           <input v-model="L[h[0]]" type="radio" :value="m[0]" class="sr-only" /><Ikon :nama="m[2]" :ukuran="15" /> {{ m[1] }}</label>

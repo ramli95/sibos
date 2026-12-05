@@ -31,7 +31,6 @@ import PaketSpj from '@/components/spj/PaketSpj.vue'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import { simpanSatu as simpanSatuCatatan } from '@/services/catatan'
-import PaketKegiatanBelanja from '@/components/belanja/PaketKegiatanBelanja.vue'
 import { cocokPegawai } from '@/utils/pegawai'
 import { useKas } from '@/stores/kas'
 import { tahapTransaksi, namaSumberDana, CARA_BAYAR, biayaAdmin, daftarPembayaran, kodeKegiatanTransaksi, jumlahKeluar } from '@/utils/belanja'
@@ -84,7 +83,6 @@ const bukaWa = ref(false)
 const memuat = ref(true)
 const paket = ref(null) // null | { hanya: [kunci] | null }
 const sibuk = ref('')
-const suratPaket = ref([]) // surat Paket Kegiatan tertaut (ikut Paket SPJ)
 
 async function muat() {
   const id = route.params.id
@@ -119,7 +117,7 @@ const siplah = computed(() => b.value?.cara === 'siplah')
 const st = computed(() => STATUS[b.value?.status] || STATUS.draf)
 const cek = computed(() => (b.value ? kelengkapan(b.value, { foto: fotoDok.value.length }) : []))
 const persen = computed(() => persenLengkap(cek.value))
-const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value, suratPaket.value) : []))
+const dokumen = computed(() => (b.value ? pilihanPaket(b.value, foto.value) : []))
 const nomorDok = (k) => b.value?.nomor?.[k] || (['kwitansi_besar', 'sampul'].includes(k) ? bnuTransaksi.value : '')
 const gabung = computed(() => (b.value ? grupKwitansiBesar(b.value, belanja.daftar).filter((g) => g.dari.size > 1) : []))
 const namaRek = (k) => rkas.nama.rekening(k) || NAMA_REKENING[k] || ''
@@ -461,8 +459,6 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </div>
           </section>
 
-          <PaketKegiatanBelanja v-if="honor" :b="b" @ubah="b = { ...b, id_paket: $event }; belanja.ganti(b)" @surat="suratPaket = $event" @lihat="pratinjauArsip($event.berkas, $event.judul)" />
-
           <!-- Dokumen -->
           <section class="kartu p-4 sm:p-5">
             <div class="mb-3 flex items-center gap-2">
@@ -472,7 +468,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <div class="grid gap-2 sm:grid-cols-2">
               <button v-for="d in dokumen" :key="d.kunci" type="button" class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru dark:border-slate-700" @click="paket = { hanya: [d.kunci] }">
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="d.ikon" :ukuran="17" /></span>
-                <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (d.kunci === 'surat_paket' ? 'Dari Paket Kegiatan' : DOKUMEN[d.kunci]?.mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
+                <span class="min-w-0 flex-1"><b class="block truncate text-sm">{{ d.judul }}</b><span class="kode block truncate text-[11px] text-slate-500">{{ nomorDok(d.kunci) || (DOKUMEN[d.kunci]?.mendatar ? 'Kertas mendatar' : 'F4 tegak') }}</span></span>
                 <Ikon nama="ScanEye" :ukuran="16" class="text-slate-400" />
               </button>
               <!-- SK Honor penerima (berkas Drive dari Data Pegawai) -->
@@ -663,7 +659,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       <PilihItem v-if="kaitItem" :item="kaitItem.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="pakaiKait" :bulan="bulanKait"
                  :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="kaitItem = null" @simpan="simpanKaitan" />
       <PratinjauDrive v-if="lihatDrive" :berkas="lihatDrive.berkas" :judul="lihatDrive.judul" :daftar="lihatDrive.daftar || []" @tutup="lihatDrive = null" />
-      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :surat-paket="suratPaket" :lampiran-drive="daftarSk" :cetak-semua-otomatis="!!paket.semua" @tutup="paket = null" />
+      <PaketSpj v-if="paket && bahan" :b="b" :bahan="bahan" :foto="foto" :semua="belanja.daftar" :nama-keg="namaKeg" :nama-rek="namaRek" :hanya="paket.hanya" :lampiran-drive="daftarSk" :cetak-semua-otomatis="!!paket.semua" @tutup="paket = null" />
     </template>
   </div>
 </template>

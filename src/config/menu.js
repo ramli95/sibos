@@ -114,7 +114,7 @@ export const MENU = [
       { judul: 'Standar Harga', ikon: 'Tags', ke: '/standar-harga', fase: 2 },
     ],
   },
-  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/paket', nada: 'tosca', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
+  { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/daftar', nada: 'tosca', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
   { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', nada: 'hijau', fase: 7, peran: ['bendahara'] },
   { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', nada: 'kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
   { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', nada: 'langit', fase: 1, peran: ['bendahara'] },
@@ -158,13 +158,10 @@ export const TAB_BELANJA = [
 
 // Tab halaman Agenda Surat (rute /agenda-surat/:tab)
 export const TAB_AGENDA = [
-  { kunci: 'paket', judul: 'Paket Kegiatan', ikon: 'FolderKanban' },
   { kunci: 'daftar', judul: 'Buku Agenda', ikon: 'Mailbox' },
   { kunci: 'pola', judul: 'Penomoran', ikon: 'Hash' },
   { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },
   { kunci: 'usulan', judul: 'Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
-  { kunci: 'surat-tugas', judul: 'Surat Tugas', ikon: 'Bus' },
-  { kunci: 'tanda-terima', judul: 'Tanda Terima', ikon: 'PackageCheck' },
 ]
 
 // Tab Papan Informasi (rute /informasi/:tab) — Fase 7

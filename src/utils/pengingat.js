@@ -12,7 +12,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
  * Hasil: [{ kunci, nada: 'bahaya'|'peringatan'|'info', ikon, judul, isi, ke }] urut dari yang paling mendesak.
  * opsi: { belanja, kewajiban, tutup (tutup_buku), uraian (RKAS berlaku), pemakaian (Map kunciUraian → { komitmen, bulan[] }), tahun, hariIni }
  */
-export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], uraian = [], pemakaian = new Map(), tahun, hariIni = new Date(), paket = [] }) {
+export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], uraian = [], pemakaian = new Map(), tahun, hariIni = new Date() }) {
   const kini = iso(hariIni)
   const out = []
 
@@ -58,14 +58,6 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
     const rencana = uraian.filter((u) => (u.bulan?.[m] || 0) > 0)
     const belum = rencana.filter((u) => !(pemakaian.get(kunciUraian(u))?.bulanKomitmen?.[m] > 0))
     if (belum.length) out.push({ kunci: `rencana-${m}`, nada: 'info', ikon: 'CalendarDays', judul: `${belum.length} rencana belanja ${NAMA_BULAN[m]} belum dilaksanakan`, isi: `Senilai ${rupiah(belum.reduce((s, u) => s + (u.bulan[m] || 0), 0))} menurut RKAS per bulan.`, ke: '/rkas/per-bulan' })
-  }
-
-  // Paket kegiatan dari Tata Usaha yang butuh dana BOSP tetapi belum ada transaksi
-  const kegiatan = paket.filter((p) => p.biaya_bos && !(p.belanja || []).length)
-  if (kegiatan.length) {
-    const dekat = [...kegiatan].sort((a, b) => String(a.tanggal_mulai).localeCompare(String(b.tanggal_mulai)))[0]
-    out.push({ kunci: 'paket-kegiatan', nada: dekat.tanggal_mulai && dekat.tanggal_mulai <= kini ? 'peringatan' : 'info', ikon: 'FolderKanban',
-      judul: `${kegiatan.length} kegiatan butuh pembiayaan BOSP`, isi: `Belum ada transaksi tertaut · ${dekat.nama}${kegiatan.length > 1 ? ` dan ${kegiatan.length - 1} lainnya` : ''}.`, ke: kegiatan.length === 1 ? `/agenda-surat/paket?paket=${dekat.id}` : '/agenda-surat/paket' })
   }
 
   const urut = { bahaya: 0, peringatan: 1, info: 2 }
