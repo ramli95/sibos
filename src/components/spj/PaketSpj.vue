@@ -124,9 +124,37 @@ function cetakSekarang() {
   gayaHalaman.textContent = `@page { size: 215mm 330mm; margin: ${m('portrait')}; } @page mendatar { size: 330mm 215mm; margin: ${m('landscape')}; }`
   document.head.appendChild(gayaHalaman)
   document.body.classList.add('sedang-cetak-paket')
-  const selesai = () => { document.body.classList.remove('sedang-cetak-paket'); removeEventListener('afterprint', selesai) }
+  const pulih = putarMendatar()
+  const selesai = () => { document.body.classList.remove('sedang-cetak-paket'); pulih(); removeEventListener('afterprint', selesai) }
   addEventListener('afterprint', selesai)
   window.print()
+}
+
+// Chrome menata semua lembar dengan lebar lembar pertama, sehingga halaman mendatar (landscape) yang bercampur dengan
+// halaman tegak terpotong di kanan saat dicetak ke printer. Solusi: bila bercampur, semua lembar dicetak tegak (F4) dan
+// isi halaman mendatar diputar 90° (atas dokumen di sisi kiri kertas), diperkecil bila terlalu panjang. Dikembalikan setelah cetak.
+function putarMendatar() {
+  const ada = (x) => halaman.value.some((h) => !!h.mendatar === x)
+  if (!(ada(true) && ada(false))) return () => {}
+  const cm = 96 / 2.54
+  const P = cetak.value.portrait
+  const lebar = (21.5 - P.kiri - P.kanan) * cm // lebar area isi lembar tegak
+  const tinggi = (33 - P.atas - P.bawah) * cm - 2 // tinggi area isi lembar tegak
+  const wadah = document.querySelector('.jendela-paket')
+  const daftar = [...document.querySelectorAll('.jendela-paket .halaman.mendatar')]
+  daftar.forEach((sec) => {
+    const isi = sec.querySelector('.isi-halaman')
+    isi.style.width = `${tinggi}px`
+    const s = Math.min(1, (lebar - 2) / Math.max(1, isi.scrollHeight))
+    isi.style.setProperty('--putar', `translateY(${tinggi * s}px) rotate(-90deg) scale(${s})`)
+    sec.style.setProperty('--lebar-putar', `${lebar}px`)
+    sec.style.setProperty('--tinggi-putar', `${tinggi}px`)
+  })
+  wadah?.classList.add('putar-mendatar')
+  return () => {
+    wadah?.classList.remove('putar-mendatar')
+    daftar.forEach((sec) => { const isi = sec.querySelector('.isi-halaman'); isi.style.width = ''; isi.style.removeProperty('--putar'); sec.style.removeProperty('--lebar-putar'); sec.style.removeProperty('--tinggi-putar') })
+  }
 }
 
 /* ---------- Cetak Semua: dokumen SIBOS + PDF SIPLah + lampiran + arsip Drive dalam satu kali cetak ---------- */
@@ -302,5 +330,8 @@ async function excel() {
   .jendela-paket .halaman { box-shadow: none !important; padding: 0 !important; width: auto !important; min-height: 0 !important; margin: 0 !important; break-after: page; page-break-after: always; }
   .jendela-paket .halaman:last-child { break-after: auto; page-break-after: auto; }
   .jendela-paket .halaman.mendatar { page: mendatar; }
+  /* Paket bercampur tegak & mendatar: halaman mendatar diputar di dalam lembar tegak (lihat putarMendatar) */
+  .jendela-paket.putar-mendatar .halaman.mendatar { page: auto; position: relative; overflow: clip; contain: strict; width: var(--lebar-putar) !important; height: var(--tinggi-putar) !important; break-inside: avoid; }
+  .jendela-paket.putar-mendatar .halaman.mendatar > .isi-halaman { position: absolute !important; top: 0; left: 0; transform-origin: 0 0; transform: var(--putar); }
 }
 </style>
