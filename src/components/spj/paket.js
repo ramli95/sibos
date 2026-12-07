@@ -223,7 +223,9 @@ export function susunPaket(b, o) {
   const P = b.pendukung || {}
   if (ada('hadir_honor') && P.hadir_honor) {
     const n = Math.max(1, Number(P.hadir_honor.jumlah_pekan) || 1)
-    for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_honor', judul: `Daftar Hadir Penerima Honor${n > 1 ? ' Pekan ' + i : ''}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja: (b.penerima || []).filter((x) => x.nama), baris: 10, honor: P.hadir_honor }, id: `hh${i}` })
+    const orang = (P.hadir_honor.orang || []).filter((x) => x.nama)
+    const pekerja = orang.length ? orang : (b.penerima || []).filter((x) => x.nama)
+    for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_honor', judul: `${P.hadir_honor.judul || 'Daftar Hadir Penerima Honor'}${n > 1 ? ' Pekan ' + i : ''}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja, baris: pekerja.length ? 0 : 10, honor: P.hadir_honor }, id: `hh${i}` })
   }
   if (ada('rekap_absensi') && P.rekap_absensi) h.push({ kunci: 'rekap_absensi', judul: 'Rekap Absensi Bulanan', komponen: DokRekapAbsensi, props: dasar })
   if (ada('ba_kegiatan') && P.ba_kegiatan) h.push({ kunci: 'ba_kegiatan', judul: 'Berita Acara Kegiatan', komponen: DokBaKegiatan, props: dasar })

@@ -387,6 +387,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
       </div>
       <div class="flex items-center gap-2"><p class="flex-1 text-xs text-slate-500">Isi sakit/izin/alpa; hadir dihitung otomatis dari hari kerja (isi bila ingin diubah).</p>
         <button v-if="penerima.length" type="button" class="tombol-garis py-1.5 text-xs" @click="isiRekap"><Ikon nama="RefreshCw" :ukuran="14" /> Ambil dari penerima</button></div>
+      <select class="masukan py-2" aria-label="Tambah nama rekap dari data pegawai" @change="(() => { const p = pegawai.find((x) => x.id === $event.target.value); if (p && !S.data.some((x) => x.nama === namaGelar(p))) S.data.push({ nama: namaGelar(p), jabatan: p.jabatan || '', h: '', s: 0, i: 0, a: 0 }) })(); $event.target.value = ''"><option value="">+ Tambah nama dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
       <div class="hidden grid-cols-[1fr_4rem_4rem_4rem_4rem_2rem] gap-1.5 px-1 text-[11px] font-semibold text-slate-500 sm:grid"><span>Nama</span><span>Hadir</span><span>Sakit</span><span>Izin</span><span>Alpa</span><span /></div>
       <div v-for="(x, i) in S.data" :key="i" class="grid grid-cols-[1fr_4rem_4rem_4rem_4rem_2rem] gap-1.5">
         <input v-model="x.nama" class="masukan py-1.5 text-sm" :aria-label="`Nama ${i + 1}`" />
@@ -407,8 +408,21 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
         <div><label class="label text-xs" for="hh-h">Hari kerja</label><select id="hh-h" v-model.number="S.hari_kerja" class="masukan py-2"><option :value="5">5 hari (Senin–Jumat)</option><option :value="6">6 hari (tanpa Minggu)</option><option :value="7">7 hari</option></select></div>
         <div><label class="label text-xs" for="hh-k">Judul kolom keterangan</label><input id="hh-k" v-model="S.kolom" class="masukan py-2" list="dl-hh-k" /><datalist id="dl-hh-k"><option>Jabatan</option><option>Tugas</option><option>Mata Pelajaran</option><option>Keterangan</option></datalist></div>
       </div>
+      <div><label class="label text-xs" for="hh-j">Judul daftar hadir</label><input id="hh-j" v-model="S.judul" class="masukan py-2" placeholder="Daftar Hadir Penerima Honor" /></div>
+      <section class="kotak-isi border-sky-200 bg-sky-50/40 dark:border-sky-900 dark:bg-sky-950/20">
+        <div class="bagian text-sky-800 dark:text-sky-200"><Ikon nama="Users" :ukuran="16" /> Nama yang dicetak <span class="text-xs font-normal text-slate-500">({{ (S.orang || []).length ? S.orang.length + ' nama' : penerima.length ? 'otomatis ' + penerima.length + ' penerima' : 'belum ada' }})</span></div>
+        <div class="flex flex-wrap gap-2">
+          <select class="masukan min-w-[12rem] flex-1 py-2" aria-label="Tambah nama dari data pegawai" @change="tambahPegawai(S.orang ||= [], $event.target.value); $event.target.value = ''"><option value="">+ Dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
+          <button type="button" class="tombol-garis bg-white py-1.5 text-xs dark:bg-slate-900" @click="(S.orang ||= []).push({ nama: '', jabatan: '' })"><Ikon nama="UserPen" :ukuran="14" /> Nama lain</button>
+          <button v-if="(f.lampiran?.sopir || []).some((x) => x.nama)" type="button" class="tombol-garis bg-white py-1.5 text-xs dark:bg-slate-900" @click="(S.orang ||= []) && f.lampiran.sopir.filter((x) => x.nama && !S.orang.some((y) => y.nama === x.nama)).forEach((x) => S.orang.push({ nama: x.nama, jabatan: x.sebagai || '' }))"><Ikon nama="ReceiptText" :ukuran="14" /> Dari tanda terima</button>
+        </div>
+        <div v-for="(x, i) in S.orang || []" :key="i" class="grid grid-cols-[1fr_10rem_2rem] gap-1.5">
+          <input v-model="x.nama" class="masukan py-1.5 text-sm" placeholder="Nama" :aria-label="`Nama hadir ${i + 1}`" /><input v-model="x.jabatan" class="masukan py-1.5 text-sm" :placeholder="S.kolom || 'Jabatan'" :aria-label="`Keterangan hadir ${i + 1}`" />
+          <button type="button" class="grid place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus nama ${i + 1}`" @click="S.orang.splice(i, 1)"><Ikon nama="X" :ukuran="15" /></button>
+        </div>
+        <p class="text-[11px] text-slate-500">{{ penerima.length ? 'Kosongkan daftar ini agar nama diambil otomatis dari penerima honor.' : 'Tambahkan nama yang hadir.' }} Satu lembar F4 mendatar per pekan, kolom tanda tangan tiap hari.</p>
+      </section>
       <PilihPenanggungJawab v-model="S.pj" id="pj-hh" :pegawai="pegawai" label="Penanggung jawab (selain Kepala Sekolah)" bawaan="tanpa" />
-      <p class="rounded-lg bg-sky-50 p-2 text-xs text-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Nama dicetak dari daftar penerima ({{ penerima.length }} orang); satu lembar F4 mendatar per pekan, kolom tanda tangan tiap hari.</p>
     </template>
 
     <!-- Berita acara kegiatan -->

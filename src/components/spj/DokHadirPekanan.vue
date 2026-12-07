@@ -21,7 +21,7 @@ const isi = computed(() => { const n = props.pekerja.length || props.baris || 10
 
 <template>
   <KopSurat :profil="profil" />
-  <div class="judul">{{ honor ? 'Daftar Hadir Penerima Honor' : 'Daftar Hadir Tukang / Pekerja' }}</div>
+  <div class="judul">{{ honor ? honor.judul || 'Daftar Hadir Penerima Honor' : 'Daftar Hadir Tukang / Pekerja' }}</div>
   <table class="isian">
     <tr><td class="lb">{{ honor ? 'Kegiatan' : 'Pekerjaan' }}</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
     <tr><td class="lb">Pekan ke-</td><td class="tt">:</td><td>{{ pekan }}<template v-if="dari > 1"> dari {{ dari }}</template> ({{ tanggalPanjang(keIso(hari[0] || new Date())) }} s.d. {{ tanggalPanjang(akhir) }})</td></tr>

@@ -212,18 +212,17 @@ watch(() => langkah.value === 3 && kunciBnuSemua.value.join(), (v) => {
 })
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
 // Dokumen dengan isian tambahan → popup saat dicentang / lewat ikon atur (sama dengan Belanja)
-const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'surat_kuasa', 'penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat'])
+const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'surat_kuasa', 'penerimaan_honor', 'tanda_terima_transpor', 'daftar_hadir', 'hadir_pekanan', 'foto', 'notulen', 'berita_acara_rapat', 'penerima_konsumsi', 'tanda_terima_orang', 'tanda_terima_barang'])
 const aturDok = ref('')
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
 // Ceklis berkelompok sama dengan Belanja (dokumen honor + kelompok dokumen pendukung)
-const TANPA_HONOR = ['penerima_konsumsi', 'tanda_terima_orang', 'tanda_terima_barang']
 const grupCeklis = computed(() => [
-  { judul: 'Dokumen honor & transpor', ikon: 'Wallet', butir: ['penerimaan_honor', 'tanda_terima_transpor', 'biodata', 'hadir_pekanan'].map((k) => ({ kunci: k, ket: '' })) },
-  ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.filter((k) => !TANPA_HONOR.includes(k)).map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : KET_PENDUKUNG[k] || '' })) })),
+  { judul: 'Dokumen honor & transpor', ikon: 'Wallet', butir: ['penerimaan_honor', 'tanda_terima_transpor', 'biodata'].map((k) => ({ kunci: k, ket: '' })) },
+  ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : KET_PENDUKUNG[k] || '' })) })),
 ])
 function ringkasDok(k) {
   const P = f.pendukung?.[k]
-  if (f.dokumen[k] && P && k === 'hadir_honor') return `${P.jumlah_pekan || 1} pekan · ${(f.penerima || []).filter((x) => x.nama).length} nama`
+  if (f.dokumen[k] && P && k === 'hadir_honor') return `${P.jumlah_pekan || 1} pekan · ${((P.orang || []).filter((x) => x.nama).length || (f.penerima || []).filter((x) => x.nama).length)} nama`
   if (f.dokumen[k] && P?.lain?.length) return `${P.lain.length + 1} surat`
   if (KUNCI_PENDUKUNG.includes(k)) return f.dokumen[k] ? (f.pendukung?.[k] ? ((f.pendukung[k].nomor || f.pendukung[k].nomor_st) ? 'No. ' + (f.pendukung[k].nomor || f.pendukung[k].nomor_st) : 'Sudah diatur') : 'Klik ikon atur untuk mengisi') : ''
   if (!f.dokumen[k]) return ''

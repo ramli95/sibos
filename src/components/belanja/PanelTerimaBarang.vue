@@ -64,7 +64,8 @@ function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) 
           <!-- Barang dari rincian belanja (bisa lebih dari satu per penerima); satuan ikut otomatis -->
           <div class="space-y-1.5 rounded-lg bg-slate-50 p-2 sm:col-span-2 dark:bg-slate-800/60">
             <div v-for="(y, j) in daftarDari(x)" :key="j" class="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_2rem] gap-1.5">
-              <select :value="y.barang" class="masukan py-1.5 text-sm" :aria-label="`Barang ${j + 1} penerima ${i + 1}`" @change="pilihBarang(y, $event.target.value)">
+              <input v-if="!item.length" v-model="y.barang" class="masukan py-1.5 text-sm" placeholder="Nama barang" :aria-label="`Barang ${j + 1} penerima ${i + 1}`" />
+              <select v-else :value="y.barang" class="masukan py-1.5 text-sm" :aria-label="`Barang ${j + 1} penerima ${i + 1}`" @change="pilihBarang(y, $event.target.value)">
                 <option value="" disabled>Pilih barang dari rincian belanja</option>
                 <option v-for="it in item" :key="it.id" :value="it.nama">{{ it.nama }}</option>
                 <option v-if="y.barang && !item.some((it) => it.nama === y.barang)" :value="y.barang">{{ y.barang }}</option>

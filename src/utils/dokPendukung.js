@@ -22,7 +22,7 @@ export function salinSurat(s, kunci) {
 export const KELOMPOK_PENDUKUNG = [
   { judul: 'Dasar kegiatan & surat', ikon: 'Mails', kunci: ['undangan', 'surat_permohonan', 'permohonan_narasumber', 'tor', 'rekomendasi', 'surat_tugas', 'izin_siswa', 'surat_kuasa'] },
   { judul: 'Pekerjaan & pengadaan', ikon: 'Hammer', kunci: ['rab', 'perjanjian_kerja', 'perjanjian_sewa', 'ba_pemeriksaan'] },
-  { judul: 'Kehadiran & penerimaan', ikon: 'Users', kunci: ['daftar_hadir', 'penerima_konsumsi', 'rekap_absensi', 'hadir_honor', 'tanda_terima_orang', 'tanda_terima_barang'] },
+  { judul: 'Kehadiran & penerimaan', ikon: 'Users', kunci: ['daftar_hadir', 'penerima_konsumsi', 'hadir_pekanan', 'rekap_absensi', 'hadir_honor', 'tanda_terima_orang', 'tanda_terima_barang'] },
   { judul: 'Pelaksanaan & laporan', ikon: 'NotebookPen', kunci: ['foto', 'notulen', 'berita_acara_rapat', 'ba_kegiatan', 'laporan_kegiatan', 'tanda_terima_berkas'] },
 ]
 
@@ -101,6 +101,7 @@ export const KET_PENDUKUNG = {
   rab: 'Estimasi biaya pekerjaan dari rekanan/tukang',
   perjanjian_sewa: 'Sewa baju/kostum, mobil, sound system, tenda, dll.',
   hadir_honor: 'Absensi harian penerima honor, dicetak per pekan',
+  hadir_pekanan: 'Absensi harian tukang/pekerja, dicetak per pekan',
   perjanjian_kerja: 'Borongan tukang / jasa',
   ba_pemeriksaan: 'Pemeriksaan & serah terima pekerjaan/barang (non-SIPLah)',
   rekap_absensi: 'Rekap kehadiran bulanan GTT/PTT',

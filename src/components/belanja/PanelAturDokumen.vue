@@ -271,8 +271,14 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
         <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><PilihOrang id="hp-p" v-model="L.pengawas" :pegawai="pegawai" placeholder="Pilih pegawai atau ketik nama" @pilih="(p) => { L.pengawas_jabatan = p.jabatan || ''; L.pengawas_nip = p.nip || '' }" /></div>
         <div class="col-span-2"><label class="label text-xs" for="hp-pj">Jabatan pengawas</label><input id="hp-pj" v-model="L.pengawas_jabatan" class="masukan" placeholder="Terisi otomatis bila pegawai, mis. Wakasek Sarana Prasarana" /></div>
       </div>
-      <DaftarPenerima :penerima="penerima" judul="Nama tukang/pekerja yang dicetak" />
-      <p class="text-xs text-slate-500">Baris daftar hadir dicetak sebanyak {{ penerima.length || 'jumlah' }} nama penerima.</p>
+      <template v-if="penerima.length">
+        <DaftarPenerima :penerima="penerima" judul="Nama tukang/pekerja yang dicetak" />
+        <p class="text-xs text-slate-500">Baris daftar hadir dicetak sebanyak {{ penerima.length }} nama penerima.</p>
+      </template>
+      <div v-else class="space-y-2 rounded-lg bg-sky-50 p-3 text-xs text-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+        <p><Ikon nama="Info" :ukuran="13" class="inline" /> Nama diambil dari <b>Tanda Terima Perorangan</b> ({{ (f.lampiran?.sopir || []).filter((x) => x.nama).length }} nama). Bila kosong, dicetak baris kosong untuk diisi tangan.</p>
+        <div class="flex items-center gap-2"><label for="hp-b" class="shrink-0">Jumlah baris kosong</label><input id="hp-b" v-model.number="L.baris_tukang" type="number" min="1" class="masukan angka w-24 py-1.5" placeholder="10" /></div>
+      </div>
     </template>
   </div>
 </template>

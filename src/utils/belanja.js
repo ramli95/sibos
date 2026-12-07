@@ -1,3 +1,4 @@
+import { KUNCI_PENDUKUNG } from '@/utils/dokPendukung'
 // Perhitungan belanja: kaitan ke uraian RKAS, status, urutan tanggal, perkiraan pajak, PPh 21 honor,
 // pengelompokan kode rekening (kwitansi besar) dan kelengkapan dokumen.
 import { DOKUMEN_WAJIB, DOKUMEN_SIPLAH, JENIS_HONOR } from '@/config/belanja'
@@ -271,7 +272,7 @@ function dokumenTransaksiAsli(b) {
     const d = Object.keys(b.dokumen || {}).length ? { ...b.dokumen } : Object.fromEntries((JENIS_HONOR[b.jenis_honor]?.dokumen || []).map((k) => [k, true]))
     return ['sampul', 'kwitansi_besar', ...Object.keys(d).filter((k) => d[k] && !['sampul', 'kwitansi_besar'].includes(k))]
   }
-  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...['lampiran_nota', 'surat_kuasa', 'undangan', 'surat_permohonan', 'permohonan_narasumber', 'tor', 'rekomendasi', 'surat_tugas', 'izin_siswa', 'rab', 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat', 'ba_kegiatan', 'laporan_kegiatan', 'tanda_terima_berkas', 'tanda_terima_orang', 'tanda_terima_barang'].filter((k) => b.dokumen?.[k])]
+  if (b.cara === 'siplah') return ['sampul', 'kwitansi_besar', ...[...new Set(['lampiran_nota', 'surat_kuasa', ...KUNCI_PENDUKUNG, 'foto', 'daftar_hadir', 'penerima_konsumsi', 'notulen', 'berita_acara_rapat', 'hadir_pekanan', 'tanda_terima_orang', 'tanda_terima_barang'])].filter((k) => b.dokumen?.[k])]
   const pilih = Object.keys(b.dokumen || {}).filter((k) => b.dokumen[k])
   return [...new Set([...DOKUMEN_WAJIB, ...pilih])]
 }
