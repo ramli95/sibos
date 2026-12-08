@@ -13,6 +13,7 @@ import PanelLampiranTambahan from './PanelLampiranTambahan.vue'
 import PanelTerimaBarang from './PanelTerimaBarang.vue'
 import DaftarPenerima from './DaftarPenerima.vue'
 import PanelDokPendukung from './PanelDokPendukung.vue'
+import PanelPenerimaHonor from './PanelPenerimaHonor.vue'
 import { KUNCI_PENDUKUNG } from '@/utils/dokPendukung'
 import { pejabatPada } from '@/services/pejabat'
 import { namaOrang } from '@/utils/dokumenSpj'
@@ -252,14 +253,19 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
     </template>
 
     <!-- Honor & transpor: bentuk tanda terima -->
+    <template v-else-if="kunci === 'biodata'">
+      <PanelPenerimaHonor v-if="f.jenis !== 'honor'" :f="f" :bahan="bahan" :total="items.reduce((t, x) => t + (Number(x.jumlah) || 0), 0)" />
+      <p class="text-xs text-slate-500">Biodata dibuat untuk setiap penerima dari luar sekolah (tanpa NIP), satu lembar per orang.</p>
+    </template>
     <template v-else-if="kunci === 'penerimaan_honor' || kunci === 'tanda_terima_transpor'">
+      <PanelPenerimaHonor v-if="f.jenis !== 'honor'" :f="f" :bahan="bahan" :total="items.reduce((t, x) => t + (Number(x.jumlah) || 0), 0)" />
       <p class="text-sm font-semibold">Bentuk tanda terima</p>
       <div class="grid gap-1.5 sm:grid-cols-2">
         <label v-for="m in [['kolektif', 'Kolektif (satu daftar)', 'ListChecks'], ['individu', 'Individu (satu lembar per orang)', 'FileUser']]" :key="m[0]" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-semibold', (L.mode_terima || 'kolektif') === m[0] ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']">
           <input v-model="L.mode_terima" type="radio" :value="m[0]" class="sr-only" /><Ikon :nama="m[2]" :ukuran="15" /> {{ m[1] }}</label>
       </div>
       <p class="text-xs text-slate-500">Individu: setiap penerima mendapat lembar tanda terima sendiri, selain daftar kolektif.</p>
-      <DaftarPenerima :penerima="penerima" nilai />
+      <DaftarPenerima v-if="f.jenis === 'honor'" :penerima="penerima" nilai />
     </template>
 
     <!-- Honor: daftar hadir pekanan -->

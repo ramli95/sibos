@@ -34,11 +34,11 @@ const tab = ref('identitas')
 // 4 tab: Identitas (+kontak) · Kepegawaian · Keluarga & Pajak · Gaji & Rekening
 const bolehGaji = computed(() => !!props.dasar && ['PNS', 'PPPK'].includes(f.status_kepegawaian) && gajiDiSekolah(f))
 const tabs = computed(() => [
-  { kunci: 'identitas', judul: 'Identitas & Kontak', ikon: 'UserRound', warna: 'text-sky-500' },
+  { kunci: 'identitas', judul: 'Profil', ikon: 'UserRound', warna: 'text-sky-500' },
   { kunci: 'kepegawaian', judul: 'Kepegawaian', ikon: 'Briefcase', warna: 'text-amber-500' },
   ...(props.lihatRahasia ? [
-    { kunci: 'keluarga', judul: 'Keluarga & Pajak', ikon: 'HeartHandshake', warna: 'text-rose-500' },
-    { kunci: 'gaji', judul: bolehGaji.value ? 'Gaji & Rekening' : 'Rekening', ikon: bolehGaji.value ? 'Calculator' : 'Landmark', warna: 'text-emerald-500' },
+    { kunci: 'keluarga', judul: 'Keluarga', ikon: 'HeartHandshake', warna: 'text-rose-500' },
+    { kunci: 'gaji', judul: bolehGaji.value ? 'Skema Gaji' : 'Rekening', ikon: bolehGaji.value ? 'Calculator' : 'Landmark', warna: 'text-emerald-500' },
   ] : []),
 ])
 
@@ -153,9 +153,9 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
   <Laci :judul="judul" :subjudul="props.pegawai?.nama" ikon="IdCard" warna="from-blue-500 to-indigo-600" @tutup="emit('tutup')">
     <div class="sticky top-0 z-10 grid gap-1 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-[#161D2B]" :style="{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }" role="tablist">
       <button v-for="t in tabs" :key="t.kunci" role="tab" :aria-selected="tab === t.kunci" @click="tab = t.kunci"
-              :class="['flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-center text-xs font-semibold leading-tight transition sm:flex-row sm:gap-1.5 sm:text-sm',
+              :class="['flex h-full min-h-[2.75rem] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-center text-xs font-semibold leading-tight transition sm:flex-row sm:gap-1.5 sm:text-sm',
                        tab === t.kunci ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-rose-400/15 dark:text-rose-200 dark:ring-rose-400/30' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800']">
-        <Ikon :nama="t.ikon" :ukuran="16" :class="['shrink-0', tab === t.kunci ? '' : t.warna]" /> <span class="min-w-0">{{ t.judul }}</span>
+        <Ikon :nama="t.ikon" :ukuran="16" :class="['shrink-0', tab === t.kunci ? '' : t.warna]" /> <span class="min-w-0 truncate">{{ t.judul }}</span>
       </button>
     </div>
 

@@ -89,7 +89,9 @@ const URUT_JENIS = ['negosiasi', 'surat_pesanan', 'shp', 'bast', 'proforma', 'in
 /** Rapikan data formulir menjadi dokumen belanja */
 export function rapikanBelanja(f) {
   const honor = f.jenis === 'honor'
-  const penerima = honor ? (f.penerima || []).map((p) => rapikanPenerima(p, f.jenis_honor)).filter((p) => p.nama) : []
+  // Belanja biasa juga boleh memuat penerima honor/transpor (dokumen Daftar Penerimaan Honor, Tanda Terima Transpor, Biodata)
+  const pakaiPenerima = honor || ['penerimaan_honor', 'tanda_terima_transpor', 'biodata'].some((k) => f.dokumen?.[k])
+  const penerima = pakaiPenerima ? (f.penerima || []).map((p) => rapikanPenerima(p, f.jenis_honor || 'honor')).filter((p) => p.nama) : []
   let item = (f.item || []).map(rapikanItem).filter((i) => i.nama)
   if (honor && f.uraian_honor) {
     // Item honor = satu baris per uraian RKAS: volume total × besaran (dipakai realisasi & kwitansi besar).

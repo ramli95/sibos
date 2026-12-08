@@ -29,6 +29,9 @@ const kodeSatu = (x) => {
   }
 }
 const kode = computed(() => [...new Set(props.grup.baris.map(kodeSatu).filter(Boolean))])
+// Daftar dijadikan kalimat agar sampul tetap satu halaman: "A, B, dan C"
+const kalimat = (d) => (d.length < 2 ? d.join('') : d.length === 2 ? d.join(' dan ') : `${d.slice(0, -1).join(', ')}, dan ${d[d.length - 1]}`)
+const kodeTeks = computed(() => kalimat(kode.value))
 const tglLunas = computed(() => props.b.tgl_lunas || props.b.tgl_kwitansi)
 const tglNota = computed(() => props.b.tgl_invoice || props.b.tgl_terima || props.b.tgl_kegiatan || props.b.tgl_kwitansi || props.b.tgl_lunas)
 const snp = computed(() => {
@@ -41,6 +44,12 @@ const sumberTeks = computed(() => teksSumberDana(props.b))
 const sk = computed(() => snpKomponen(props.b, kodeKeg.value.length ? kodeKeg.value : null))
 const snpTeks = computed(() => sk.value.snp.split('; ').filter(Boolean))
 const komponenTeks = computed(() => sk.value.komponen.split('; ').filter(Boolean))
+const pembayaranTeks = computed(() => {
+  const d = pembayaran.value
+  const isi = d.length > 1 ? d.map((t, i) => `${i + 1}) ${t}`).join('; ') : d[0] || ''
+  const tambah = [ongkir.value && `biaya pengiriman Rp ${rupiah(ongkir.value, { tanpaRp: true })},-`, admin.value && `biaya admin transfer bank Rp ${rupiah(admin.value, { tanpaRp: true })},-`].filter(Boolean)
+  return `${snp.value ? `${snp.value}, yaitu: ` : ''}${isi}${tambah.length ? `, termasuk ${tambah.join(' dan ')}` : ''}`
+})
 const pembayaran = computed(() => {
   // Satu transaksi (meski beberapa rekening) = satu nama pekerjaan; BNU gabungan beberapa transaksi = daftar nama
   const nama = [...new Set(props.grup.baris.map((x) => x.uraian).filter(Boolean))]
@@ -49,6 +58,7 @@ const pembayaran = computed(() => {
 // "Dua juta tujuh ratus ribu rupiah" → "Dua Juta Tujuh Ratus Ribu Rupiah"
 const uang = computed(() => terbilang(total.value).replace(/\b\w/g, (h) => h.toUpperCase()))
 const sekolahPendek = computed(() => props.k.sekolah.nama.replace(/^UPT\s+SPF\s+/i, ''))
+// Nama huruf kapital, gelar tetap sesuai pedoman penulisan (mis. S.Pd., M.Pd.) — bukan S.PD.
 const besar = (p) => {
   const n = String(p?.nama || '')
   const i = n.indexOf(',')
@@ -74,7 +84,7 @@ const penerima = computed(() => {
       <td class="isi">
         <div class="judul-sampul">SPJ BOSP TAHUN {{ b.tahun || String(tglLunas || '').slice(0, 4) }}</div>
         <table class="isian lebar">
-          <tr><td class="lb">Nomor Kode Rekening</td><td class="tt">:</td><td><template v-for="(x, i) in kode" :key="x">{{ x }}<br v-if="i < kode.length - 1" /></template></td></tr>
+          <tr><td class="lb">Nomor Kode Rekening</td><td class="tt">:</td><td>{{ kodeTeks }}</td></tr>
           <tr><td class="lb">Lunas Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tglLunas) }}</td></tr>
           <tr><td class="lb">Nomor Buku Kas</td><td class="tt">:</td><td>{{ grup.bnu }}</td></tr>
           <tr><td class="lb">Standar (SNP)</td><td class="tt">:</td><td><template v-for="(x, i) in snpTeks" :key="x">{{ x }}<br v-if="i < snpTeks.length - 1" /></template><template v-if="!snpTeks.length">—</template></td></tr>
@@ -83,12 +93,7 @@ const penerima = computed(() => {
           <tr><td class="lb">Sudah Terima Dari</td><td class="tt">:</td><td>Bendahara BOSP {{ k.sekolah.nama }}</td></tr>
           <tr class="jarak"><td class="lb" style="vertical-align: middle">Banyaknya Uang</td><td class="tt" style="vertical-align: middle">:</td><td><div class="kotak-uang miring">{{ uang }}</div></td></tr>
           <tr class="jarak"><td class="lb">Untuk Pembayaran</td><td class="tt">:</td>
-            <td>
-              <template v-if="snp">{{ snp }}, yaitu:<br /></template>
-              <template v-for="(t, i) in pembayaran" :key="i">{{ pembayaran.length > 1 ? `${i + 1}. ` : '' }}{{ t }}<br /></template>
-              <template v-if="ongkir">Termasuk biaya pengiriman Rp {{ rupiah(ongkir, { tanpaRp: true }) }},-<br /></template>
-              <template v-if="admin">Termasuk biaya admin transfer bank Rp {{ rupiah(admin, { tanpaRp: true }) }},-</template>
-            </td>
+            <td style="text-align: justify">{{ pembayaranTeks }}</td>
           </tr>
         </table>
 
@@ -117,7 +122,7 @@ const penerima = computed(() => {
               <div>Yang Menerima,</div>
               <div>&nbsp;</div>
               <div class="ruang-ttd"><span v-if="b.jenis !== 'honor' && total > 5000000" class="meterai" style="position: absolute; left: 0; top: 0.3cm">Meterai<br />Rp 10.000</span></div>
-              <div class="tebal nama-ttd">{{ penerima.nama.toUpperCase() }}</div>
+              <div class="tebal nama-ttd">{{ besar(penerima) }}</div>
               <div v-if="penerima.sub">{{ penerima.sub }}</div>
             </td>
           </tr>

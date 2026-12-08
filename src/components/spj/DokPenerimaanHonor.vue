@@ -7,8 +7,10 @@ import { formatNip } from '@/utils/validasi'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object, transpor: Boolean })
-const tgl = computed(() => props.b.tgl_lunas || props.b.tgl_kegiatan)
-const hari = computed(() => { const d = dariIso(props.b.tgl_kegiatan); return d ? NAMA_HARI[d.getDay()] : '' })
+// Belanja biasa tidak punya tgl_kegiatan → tanggal terima/pesanan
+const tglKeg = computed(() => props.b.tgl_kegiatan || props.b.tgl_terima || props.b.tgl_pesanan || props.b.tgl_lunas)
+const tgl = computed(() => props.b.tgl_lunas || tglKeg.value)
+const hari = computed(() => { const d = dariIso(tglKeg.value); return d ? NAMA_HARI[d.getDay()] : '' })
 const p = computed(() => props.b.penerima || [])
 const adaPph = computed(() => p.value.some((x) => x.pph21))
 const j = (f) => p.value.reduce((s, x) => s + (x[f] || 0), 0)
@@ -23,7 +25,7 @@ const kode = computed(() => props.b.item?.[0] || props.b.uraian_honor || {})
   <div class="nomor">&nbsp;</div>
   <table class="isian">
     <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
-    <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(b.tgl_kegiatan) }}</td></tr>
+    <tr><td class="lb">Hari/Tanggal</td><td class="tt">:</td><td>{{ hari }}, {{ tanggalPanjang(tglKeg) }}</td></tr>
     <tr><td class="lb">Kode Kegiatan/Rekening</td><td class="tt">:</td><td>{{ kode.kode_kegiatan }} / {{ kode.kode_rekening }}</td></tr>
   </table>
   <table class="tabel zig">

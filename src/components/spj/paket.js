@@ -177,7 +177,7 @@ export function susunPaket(b, o) {
   if (ada('biodata')) (b.penerima || []).filter((x) => x.sumber === 'luar' || !x.nip).forEach((x, i) => h.push({ kunci: 'biodata', judul: `Biodata ${x.nama}`, komponen: DokBiodata, props: { ...dasar, p: x }, id: `bio${i}` }))
   if (ada('tanda_terima_transpor')) h.push({ kunci: 'tanda_terima_transpor', judul: 'Tanda Terima Transpor', mendatar: true, komponen: DokPenerimaanHonor, props: { ...dasar, transpor: true } })
   // Gelombang 3 (no. 41): tanda terima individu untuk tiap penerima honor/transpor
-  if (b.jenis === 'honor' && b.lampiran?.mode_terima === 'individu' && (ada('tanda_terima_transpor') || ada('penerimaan_honor'))) {
+  if ((b.penerima || []).length && b.lampiran?.mode_terima === 'individu' && (ada('tanda_terima_transpor') || ada('penerimaan_honor'))) {
     ;(b.penerima || []).forEach((x, i) => h.push({ kunci: ada('tanda_terima_transpor') ? 'tanda_terima_transpor' : 'penerimaan_honor', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima,
       props: { ...dasar, individu: true, orang: [{ nama: x.nama, peran: x.jabatan || '', nilai: x.diterima ?? x.bruto, uraian: `${b.jenis_honor === 'transpor' ? 'Uang transpor' : 'Honorarium'} ${b.nama_pekerjaan}` }] }, id: `ti${i}` }))
   }
@@ -200,7 +200,7 @@ export function susunPaket(b, o) {
   }
   if (ada('hadir_pekanan')) {
     const n = Math.max(1, Number(b.lampiran?.jumlah_pekan) || 1)
-    const pekerja = b.jenis === 'honor' ? (b.penerima || []) : (b.lampiran?.sopir || []).filter((x) => x.nama)
+    const pekerja = (b.penerima || []).length ? b.penerima : (b.lampiran?.sopir || []).filter((x) => x.nama)
     // Baris sebanyak nama tukang/penerima; baris kosong hanya bila belum ada nama
     for (let i = 1; i <= n; i++) h.push({ kunci: 'hadir_pekanan', judul: `Daftar Hadir Tukang${n > 1 ? ' Pekan ' + i : ''}`, mendatar: true, komponen: DokHadirPekanan, props: { ...dasar, pekan: i, dari: n, pekerja, baris: pekerja.length ? 0 : b.lampiran?.baris_tukang || 10 }, id: `hp${i}` })
   }

@@ -30,7 +30,7 @@ import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
   rapikanItem, totalItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
-  salin, galatPembiayaan, biayaKirim,
+  salin, galatPembiayaan, biayaKirim, rapikanPenerima,
 } from '@/utils/belanja'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
@@ -320,7 +320,7 @@ const lewatPagu = computed(() => items.value.map((it, i) => {
 /* ---------- Tanggal, nomor, dokumen ---------- */
 const siplah = computed(() => f.cara === 'siplah')
 // Dokumen yang punya isian tambahan → dibuka di popup saat dicentang / ikon atur
-const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan', 'hadir_pekanan'])
+const ADA_ATUR = new Set([...KUNCI_PENDUKUNG, 'penerimaan_honor', 'tanda_terima_transpor', 'biodata', 'surat_kuasa', 'daftar_hadir', 'penerima_konsumsi', 'foto', 'notulen', 'berita_acara_rapat', 'tanda_terima_orang', 'tanda_terima_barang', 'negosiasi', 'pembandingan', 'hadir_pekanan'])
 const aturDok = ref('')
 const LEBAR_ATUR = { notulen: 'max-w-4xl', berita_acara_rapat: 'max-w-4xl', pembandingan: 'max-w-3xl', surat_tugas: 'max-w-3xl', tor: 'max-w-3xl', laporan_kegiatan: 'max-w-3xl', ba_kegiatan: 'max-w-3xl', surat_permohonan: 'max-w-3xl', rekomendasi: 'max-w-3xl', izin_siswa: 'max-w-3xl', undangan: 'max-w-3xl', permohonan_narasumber: 'max-w-3xl', rab: 'max-w-3xl', perjanjian_sewa: 'max-w-2xl' }
 function centangDok(k, v) { f.dokumen[k] = v; if (v && ADA_ATUR.has(k)) aturDok.value = k }
@@ -353,6 +353,7 @@ const KET_LAMPIRAN = {
 }
 const grupCeklis = computed(() => [
   { judul: 'Dokumen transaksi', ikon: 'FileStack', butir: [...DOKUMEN_PILIHAN.filter((x) => !siplah.value || x.kunci === 'foto').filter((x) => x.kunci !== 'foto'), { kunci: 'lampiran_nota', ket: KET_LAMPIRAN.lampiran_nota }] },
+  { judul: 'Dokumen honor & transpor', ikon: 'Wallet', butir: [['penerimaan_honor', 'Honor/upah/uang saku perorangan + PPh 21 otomatis'], ['tanda_terima_transpor', 'Uang transpor peserta/pendamping'], ['biodata', 'Untuk narasumber/penerima dari luar sekolah']].map(([kunci, ket]) => ({ kunci, ket })) },
   ...KELOMPOK_PENDUKUNG.map((g) => ({ ...g, butir: g.kunci.map((k) => ({ kunci: k, ket: k === 'surat_kuasa' && !f.perantara?.ada ? 'Aktifkan "Dibayar melalui perantara" di bagian Pembayaran' : k === 'foto' ? 'Dokumentasi BAST/kegiatan' : KET_PENDUKUNG[k] || (adaKonsumsi.value && ['daftar_hadir', 'penerima_konsumsi'].includes(k) ? 'Disarankan untuk belanja konsumsi' : KET_LAMPIRAN[k]) })) })),
 ])
 const pdfSiplah = computed(() => DOKUMEN_SIPLAH.filter((d) => f.siplah?.berkas?.[d.kunci]).map((d) => ({ ...d, berkas: f.siplah.berkas[d.kunci] })))
@@ -374,8 +375,10 @@ function ketikNomor(k, v) { f.nomor[k] = v; f.nomor_manual[k] = !!v.trim() }
 const ganda = computed(() => nomorGanda(belanja.daftar, { ...f, id: idUbah.value }))
 const spk = computed(() => total.value > BATAS.spk)
 
-const pajak = computed(() => perkiraanPajak({ ...f, item: items.value }))
-const kandidat = computed(() => kandidatPajak({ ...f, item: items.value }))
+// Penerima honor/transpor (dokumen honor di belanja) → PPh 21 ikut dihitung di pajak transaksi
+const penerimaRapi = computed(() => ['penerimaan_honor', 'tanda_terima_transpor', 'biodata'].some((k) => f.dokumen[k]) ? (f.penerima || []).map((p) => rapikanPenerima(p, f.jenis_honor || 'honor')).filter((p) => p.nama) : [])
+const pajak = computed(() => perkiraanPajak({ ...f, item: items.value, penerima: penerimaRapi.value }))
+const kandidat = computed(() => kandidatPajak({ ...f, item: items.value, penerima: penerimaRapi.value }))
 function alihPajak(p) { f.pajak_pilih = { ...f.pajak_pilih, [p.kunci]: !p.aktif } }
 // Pembeda jenis pajak yang sama (mis. dua PPh 23: jasa dan sewa harta)
 const SUB_PAJAK = { pph23_jasa: 'jasa', pph23_sewa: 'sewa harta', pph42_sewa: 'sewa tanah/bangunan', pph42_konstruksi: 'konstruksi', ppn_siplah: 'SIPLah', pph22_siplah: 'SIPLah', pph21_bukan_pegawai: 'bukan pegawai' }
@@ -703,7 +706,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
     <!-- Popup isian dokumen yang dicentang -->
     <Laci v-if="aturDok" :judul="DOKUMEN[aturDok].judul" subjudul="Atur isian dokumen" :ikon="DOKUMEN[aturDok].ikon" :lebar="LEBAR_ATUR[aturDok] || 'max-w-2xl'" @tutup="aturDok = ''">
-      <PanelAturDokumen :key="aturDok" :kunci="aturDok" :f="f" :bahan="bahan" :items="items" />
+      <PanelAturDokumen :key="aturDok" :kunci="aturDok" :f="f" :bahan="bahan" :items="items" :penerima="penerimaRapi" />
       <template #kaki><button class="tombol-utama w-full justify-center" @click="aturDok = ''"><Ikon nama="Check" :ukuran="17" /> Selesai</button></template>
     </Laci>
     <FormRekanan v-if="rekananBaru" :rekanan="rekananBaru" :boleh-ubah="true" :menyimpan="menyimpanRekanan" :pegawai="bahan?.pegawai || []" :semua-rekanan="bahan?.rekanan || []" @tutup="rekananBaru = null" @simpan="simpanRekananBaru" />

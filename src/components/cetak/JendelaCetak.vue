@@ -139,6 +139,6 @@ async function unduhPdf() {
   .jendela-cetak { position: static !important; background: #fff !important; backdrop-filter: none !important; display: block !important; }
   .jendela-cetak .bilah { display: none !important; }
   .jendela-cetak .area { overflow: visible !important; padding: 0 !important; }
-  .jendela-cetak .lembar { box-shadow: none !important; padding: 0 !important; width: auto !important; min-height: 0 !important; margin: 0 !important; }
+  .jendela-cetak .lembar { box-shadow: none !important; padding: 0 1.5pt 0 1pt !important; width: auto !important; min-height: 0 !important; margin: 0 !important; }
 }
 </style>

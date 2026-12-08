@@ -329,6 +329,9 @@ async function excel() {
   .jendela-paket .area { overflow: visible !important; padding: 0 !important; }
   .jendela-paket .halaman { box-shadow: none !important; padding: 0 !important; width: auto !important; min-height: 0 !important; margin: 0 !important; break-after: page; page-break-after: always; }
   .jendela-paket .halaman:last-child { break-after: auto; page-break-after: auto; }
+  /* Chrome memotong isi tepat di batas margin kertas → garis tepi kanan tabel (border-collapse, separuh di luar kotak) hilang.
+     Isi diberi jarak 1pt di kiri-kanan agar garis tepi tabel tetap tercetak. */
+  .jendela-paket .halaman > .isi-halaman { padding-left: 1pt; padding-right: 1.5pt; }
   .jendela-paket .halaman.mendatar { page: mendatar; }
   /* Paket bercampur tegak & mendatar: halaman mendatar diputar di dalam lembar tegak (lihat putarMendatar) */
   .jendela-paket.putar-mendatar .halaman.mendatar { page: auto; position: relative; overflow: clip; contain: strict; width: var(--lebar-putar) !important; height: var(--tinggi-putar) !important; break-inside: avoid; }

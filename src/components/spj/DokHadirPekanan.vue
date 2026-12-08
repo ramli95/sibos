@@ -35,7 +35,7 @@ const isi = computed(() => { const n = props.pekerja.length || props.baris || 10
     </thead>
     <tbody>
       <tr v-for="(p, i) in isi" :key="i" style="height: 0.95cm">
-        <td class="tengah">{{ i + 1 }}</td><td>{{ p?.nama || '' }}</td><td>{{ p?.jabatan || '' }}</td>
+        <td class="tengah">{{ i + 1 }}</td><td>{{ p?.nama || '' }}</td><td>{{ p?.jabatan || p?.keahlian || p?.peran || '' }}</td>
         <td v-for="(d, j) in hari" :key="j" />
         <td />
       </tr>

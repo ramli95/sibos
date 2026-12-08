@@ -207,17 +207,21 @@ function pphSekolah(item, r, A, dpp, { siplah = false } = {}) {
  * Harga dari penyedia PKP dianggap sudah termasuk PPN (DPP = harga × 100/111).
  * Item.jenis: barang | jasa | konsumsi | honor. Rekanan: bentuk_usaha, status_pkp, npwp, suket_umkm, jenis_usaha.
  */
+/** PPh 21 dari daftar penerima honor/transpor (b.penerima) — dipakai transaksi Honor & juga Belanja yang memuat
+ *  Daftar Penerimaan Honor / Tanda Terima Transpor, sehingga pajak di transaksi selalu sama dengan dokumennya. */
+export function pph21PenerimaHonor(b) {
+  const nilai = jumlah(b.penerima || [], (p) => p.pph21)
+  if (!nilai) return []
+  // dikelompokkan per perlakuan: final PNS (KJS 402) vs lainnya (KJS 100)
+  const final = jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final'), (p) => p.pph21)
+  const hasil = []
+  if (final) hasil.push({ kunci: 'pph21_final', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: final, kap: '411121', kjs: '402', ket: 'PPh 21 final PNS (PP 80/2010)', dasar_hukum: 'PP 80/2010' })
+  if (nilai - final) hasil.push({ kunci: 'pph21', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil !== 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: nilai - final, kap: '411121', kjs: '100', ket: 'PPh 21 dipotong dari penerima', dasar_hukum: 'PMK 168/2023' })
+  return hasil
+}
+
 export function hitungPajak(b, A = aktif) {
-  if (b.jenis === 'honor') {
-    const nilai = jumlah(b.penerima || [], (p) => p.pph21)
-    if (!nilai) return []
-    // dikelompokkan per perlakuan: final PNS (KJS 402) vs lainnya (KJS 100)
-    const final = jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final'), (p) => p.pph21)
-    const hasil = []
-    if (final) hasil.push({ kunci: 'pph21_final', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil === 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: final, kap: '411121', kjs: '402', ket: 'PPh 21 final PNS (PP 80/2010)', dasar_hukum: 'PP 80/2010' })
-    if (nilai - final) hasil.push({ kunci: 'pph21', jenis: 'PPh 21', cara: 'potong', dasar: jumlah((b.penerima || []).filter((p) => p.kategori_pph21_hasil !== 'pns_final' && p.pph21), (p) => p.bruto), tarif: null, nilai: nilai - final, kap: '411121', kjs: '100', ket: 'PPh 21 dipotong dari penerima', dasar_hukum: 'PMK 168/2023' })
-    return hasil
-  }
+  if (b.jenis === 'honor') return pph21PenerimaHonor(b)
   const item = b.item || []
   const r = b.rekanan || {}
   const pkp = !!r.status_pkp
@@ -249,6 +253,7 @@ export function hitungPajak(b, A = aktif) {
     const dppJasa = (n) => (ppnSiplah && kena ? Math.round((n * 100) / (100 + tarifPpn)) : n)
     pphSekolah(item.filter((i) => i.jenis !== 'barang' || cocok(i.nama, baris('pph23_sewa', A)) || cocok(i.nama, baris('pph42_sewa', A))), r, A, dppJasa, { siplah: true })
       .forEach((h) => hasil.push({ ...h, ket: `${h.ket} — di luar SIPLah, disetor bendahara` }))
+    pph21PenerimaHonor(b).forEach((h) => hasil.push({ ...h, ket: `${h.ket} (Daftar Penerimaan Honor)` }))
     return hasil.filter((h) => h.nilai > 0)
   }
 
@@ -260,6 +265,8 @@ export function hitungPajak(b, A = aktif) {
     if (dppKena > A.batas.ppn_instansi) hasil.push(butir(tPpn, dppKena, nilaiKena - dppKena, `PKP, pembayaran > ${rp(A.batas.ppn_instansi)} (PMK 81/2024)`, { tarif: tarifPpn }))
   }
   pphSekolah(item, r, A, dpp).forEach((h) => hasil.push(h))
+  // Belanja yang memuat Daftar Penerimaan Honor / Tanda Terima Transpor: PPh 21 per penerima ikut dihitung
+  pph21PenerimaHonor(b).forEach((h) => hasil.push({ ...h, ket: `${h.ket} (Daftar Penerimaan Honor)` }))
   return hasil.filter((h) => h.nilai > 0)
 }
 

@@ -1,6 +1,6 @@
 <script setup>
 // Proforma Invoice & Invoice — diterbitkan atas nama penyedia
-import { computed } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { tanggalPanjang } from '@/utils/format'
 import KepalaPenyedia from './KepalaPenyedia.vue'
 import TabelItem from './TabelItem.vue'
@@ -10,11 +10,31 @@ const proforma = computed(() => props.jenis === 'proforma')
 const tgl = computed(() => (proforma.value ? props.b.tgl_proforma || props.b.tgl_terima : props.b.tgl_invoice || props.b.tgl_lunas))
 const nomor = computed(() => props.b.nomor?.[props.jenis] || '……………')
 const r = computed(() => props.b.rekanan || {})
+// Cap LUNAS di setiap lembar invoice: tinggi isi dibagi tinggi area isi satu lembar F4 → satu cap per lembar
+const akar = ref(null)
+const lembar = ref(1)
+const tinggiLembar = ref(0)
+let pengamat = null
+function ukur() {
+  const el = akar.value
+  if (!el) return
+  const kertas = el.closest('.halaman, .lembar')
+  const isi = el.closest('.isi-halaman') || el.parentElement
+  const cs = kertas ? getComputedStyle(kertas) : null
+  const H = (330 * 96) / 25.4 - (cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : (5 * 96) / 2.54)
+  tinggiLembar.value = H
+  lembar.value = Math.max(1, Math.ceil((isi.scrollHeight - 2) / H))
+}
+onMounted(() => { ukur(); const isi = akar.value?.closest('.isi-halaman') || akar.value?.parentElement; if (isi && window.ResizeObserver) { pengamat = new ResizeObserver(ukur); pengamat.observe(isi) } })
+onBeforeUnmount(() => pengamat?.disconnect())
 </script>
 
 <template>
   <!-- Gelombang 3 (no. 35): cap LUNAS merah lembut di tengah invoice yang sudah dibayar -->
-  <div v-if="!proforma && b.tgl_lunas" class="cap-lunas" aria-hidden="true">LUNAS</div>
+  <span ref="akar" style="display: block; height: 0" />
+  <template v-if="!proforma && b.tgl_lunas">
+    <div v-for="i in lembar" :key="i" class="cap-lunas" aria-hidden="true" :style="{ top: tinggiLembar ? `${(i - 1) * tinggiLembar + tinggiLembar * 0.42}px` : '42%' }">LUNAS</div>
+  </template>
   <KepalaPenyedia :k="k" />
   <div class="judul polos" style="font-size: 1.4em">{{ proforma ? 'Proforma Invoice' : 'Invoice' }}</div>
   <table style="width: 100%; border-collapse: collapse; margin: 0.25cm 0">
