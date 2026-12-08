@@ -85,6 +85,7 @@ function pilihHarga(h) {
   // Uraian RKAS otomatis bila hanya satu yang cocok rekening & nama
   const u = usulanUraian(h.nama_item, h.kode_rekening, props.uraian)
   if (u[0] && !f.kode_rekening) pilihUraian(u[0])
+  buka.value = 2 // lanjut ke Rincian item
 }
 const terpilihHarga = computed(() => props.harga.find((h) => h.id === f.id_harga))
 
@@ -111,6 +112,11 @@ const kelompokUraian = computed(() => {
   return [...peta.values()]
 })
 const WARNA_KEG = ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200']
+// Tiga bagian buka-tutup: hanya satu terbuka; mulai dari Standar Harga
+const buka = ref(1)
+const ringkas1 = computed(() => f.id_harga ? `Dipilih: ${f.nama}` : 'Belum dipilih (boleh diisi manual)')
+const ringkas2 = computed(() => f.nama ? `${f.nama} · ${f.volume || 0} ${f.satuan || ''} × ${rupiah(f.harga)} = ${rupiah(jumlah.value)}` : 'Belum diisi')
+const ringkas3 = computed(() => f.luar_rkas ? `Diluar ARKAS · ${f.kode_kegiatan || 'kegiatan belum dipilih'}` : f.kode_rekening ? `${f.kode_kegiatan} · ${f.kode_rekening} · ${f.uraian_rkas}` : 'Belum dikaitkan')
 const uraianTerpilih = computed(() => props.uraian.find((u) => kunciUraian(u) === kunciUraian(f) && u.harga === f.harga_rkas) || props.uraian.find((u) => kunciUraian(u) === kunciUraian(f)))
 
 const jumlah = computed(() => Math.round((Number(f.volume) || 0) * (Number(f.harga) || 0)))
@@ -148,12 +154,17 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
     <div class="space-y-6 p-5">
       <!-- 1. Standar harga -->
       <section class="space-y-3">
-        <h3 class="flex items-center gap-2 text-sm font-bold"><span class="grid h-6 w-6 place-items-center rounded-full bg-biru text-xs text-white">1</span> Pilih dari Standar Harga</h3>
+        <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-bold" :aria-expanded="buka === 1" @click="buka = buka === 1 ? 0 : 1">
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500 text-xs text-white">1</span><span class="shrink-0">Pilih dari Standar Harga</span>
+          <span v-if="buka !== 1" class="min-w-0 flex-1 truncate text-xs font-normal text-slate-500">{{ ringkas1 }}</span><span v-else class="flex-1" />
+          <Ikon :nama="buka === 1 ? 'ChevronUp' : 'ChevronDown'" :ukuran="17" class="shrink-0 text-slate-400" />
+        </button>
+        <div v-show="buka === 1" class="space-y-3">
         <div class="relative">
           <Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input v-model="cariHarga" class="masukan pl-9" placeholder="Cari item: service AC, kertas, konsumsi…" />
         </div>
-        <div class="gulir-halus max-h-56 space-y-1.5 overflow-y-auto pr-1">
+        <div class="gulir-halus max-h-[26rem] space-y-1.5 overflow-y-auto overscroll-contain pr-1">
           <button v-for="h in hasilHarga" :key="h.id" type="button" @click="pilihHarga(h)"
                   :class="['flex w-full items-center gap-3 rounded-xl border p-2.5 text-left text-sm transition', f.id_harga === h.id ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="h.jenis === 'jasa' ? 'Wrench' : h.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
@@ -162,11 +173,17 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           </button>
           <p v-if="!hasilHarga.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan. Isi item secara manual di bawah, atau tambahkan dulu ke Standar Harga.</p>
         </div>
+        </div>
       </section>
 
       <!-- 2. Rincian item -->
-      <section class="space-y-3 border-t border-slate-200 pt-5 dark:border-slate-700">
-        <h3 class="flex items-center gap-2 text-sm font-bold"><span class="grid h-6 w-6 place-items-center rounded-full bg-biru text-xs text-white">2</span> Rincian item</h3>
+      <section class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-bold" :aria-expanded="buka === 2" @click="buka = buka === 2 ? 0 : 2">
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-violet-500 text-xs text-white">2</span><span class="shrink-0">Rincian item</span>
+          <span v-if="buka !== 2" class="min-w-0 flex-1 truncate text-xs font-normal text-slate-500">{{ ringkas2 }}</span><span v-else class="flex-1" />
+          <Ikon :nama="buka === 2 ? 'ChevronUp' : 'ChevronDown'" :ukuran="17" class="shrink-0 text-slate-400" />
+        </button>
+        <div v-show="buka === 2" class="space-y-3">
         <div class="grid grid-cols-3 gap-2">
           <label v-for="[v, l, ik] in JENIS" :key="v" :class="['flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-semibold', f.jenis === v ? 'border-biru bg-biru/5 text-biru dark:bg-blue-950/30 dark:text-blue-300' : 'border-slate-300 dark:border-slate-600']">
             <input v-model="f.jenis" type="radio" :value="v" class="sr-only" /><Ikon :nama="ik" :ukuran="15" /> {{ l }}
@@ -184,7 +201,6 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
               <span v-else class="mt-1 block text-[11px] text-amber-600">Belum ada pagu di RKAS</span>
             </button>
           </div>
-          <p class="mt-1 text-xs text-slate-500">Menyaring uraian/rekening di langkah 3. Terisi otomatis bila uraian RKAS dipilih; penting untuk belanja yang belum ada di ARKAS.</p>
         </div>
         <div><label class="label" for="it-nama">Nama barang/jasa <span class="text-merah">*</span></label><input id="it-nama" v-model="f.nama" class="masukan" @blur="f.nama = rapikanNamaItem(f.nama, f.jenis)" />
           <p v-if="f.jenis === 'jasa'" class="mt-1 text-xs text-slate-500">Item jasa otomatis diawali kata “Jasa”.</p></div>
@@ -195,14 +211,20 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <div class="col-span-2"><label class="label" for="it-hrg">Harga satuan (Rp) <span class="text-merah">*</span></label><InputAngka id="it-hrg" v-model="f.harga" class="masukan angka" /></div>
         </div>
         <p class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/50"><span class="text-slate-500">Jumlah</span><b class="angka">{{ rupiah(jumlah) }}</b></p>
+        </div>
       </section>
 
       <!-- 3. Uraian RKAS -->
-      <section class="space-y-3 border-t border-slate-200 pt-5 dark:border-slate-700">
-        <h3 class="flex items-center gap-2 text-sm font-bold"><span class="grid h-6 w-6 place-items-center rounded-full bg-biru text-xs text-white">3</span> Kaitkan ke uraian RKAS <span class="text-merah">*</span></h3>
+      <section class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-bold" :aria-expanded="buka === 3" @click="buka = buka === 3 ? 0 : 3">
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs text-white">3</span><span class="shrink-0">Kaitkan ARKAS <span class="text-merah">*</span></span>
+          <span v-if="buka !== 3" class="min-w-0 flex-1 truncate text-xs font-normal text-slate-500">{{ ringkas3 }}</span><span v-else class="flex-1" />
+          <Ikon :nama="buka === 3 ? 'ChevronUp' : 'ChevronDown'" :ukuran="17" class="shrink-0 text-slate-400" />
+        </button>
+        <div v-show="buka === 3" class="space-y-3">
         <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/60 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/30">
           <input type="checkbox" :checked="f.luar_rkas" class="mt-0.5 h-4 w-4 accent-[#E3A414]" @change="alihLuar" />
-          <span><b class="block">Belum ada di RKAS (di luar RKAS)</b><span class="text-xs text-slate-600 dark:text-slate-300">Belanja dulu; item ini masuk daftar "perlu ditambahkan di ARKAS" di RKAS → Pergeseran dan bisa sekali klik dimasukkan ke draf.</span></span>
+          <span><b class="block">Diluar ARKAS</b><span class="text-xs text-slate-600 dark:text-slate-300">Item akan ditambahkan di ARKAS saat pergeseran/perubahan.</span></span>
         </label>
         <div v-if="f.luar_rkas" class="grid gap-3 sm:grid-cols-2">
           <div><label class="label" for="it-keg">Kegiatan ARKAS <span class="text-merah">*</span></label>
@@ -243,6 +265,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <div v-if="info.rencanaBulan != null" class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50"><p class="text-[11px] text-slate-500">Sisa rencana {{ NAMA_BULAN[props.bulan] }}</p><p :class="['angka font-bold', info.lewatBulan ? 'text-amber-600' : '']">{{ rupiah(info.sisaBulan) }}</p></div>
         </div>
         </template>
+        </div>
       </section>
 
       <div v-for="(w, i) in peringatan" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon :nama="w.nada === 'info' ? 'Info' : 'TriangleAlert'" :ukuran="17" class="mt-0.5" /> {{ w.teks }}</div>

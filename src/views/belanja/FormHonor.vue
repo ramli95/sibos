@@ -296,8 +296,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
           <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" /></div>
-          <div><label class="label" for="tkw">Tanggal kwitansi</label><input id="tkw" v-model="f.tgl_kwitansi" type="date" class="masukan" :min="f.tgl_lunas || undefined" />
-            <p class="mt-0.5 text-[11px] text-slate-500">Otomatis mengikuti tanggal lunas; boleh diubah (tidak sebelum lunas).</p></div>
+          <div><label class="label" for="tkw">Tanggal kwitansi</label><input id="tkw" v-model="f.tgl_kwitansi" type="date" class="masukan" :min="f.tgl_lunas || undefined" /></div>
           <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label>
             <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
               <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
