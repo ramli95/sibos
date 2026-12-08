@@ -213,7 +213,7 @@ export function susunPaket(b, o) {
   if (ada('tanda_terima_orang')) {
     const orang = (b.lampiran?.sopir || []).filter((x) => x.nama)
     if (b.lampiran?.mode_terima === 'individu') orang.forEach((x, i) => h.push({ kunci: 'tanda_terima_orang', judul: `Tanda Terima ${x.nama}`, komponen: DokTandaTerima, props: { ...dasar, orang: [x], individu: true }, id: `tt${i}` }))
-    else if (orang.length) h.push({ kunci: 'tanda_terima_orang', judul: 'Tanda Terima', komponen: DokTandaTerima, props: { ...dasar, orang } })
+    else if (orang.length) h.push({ kunci: 'tanda_terima_orang', judul: 'Daftar Tanda Terima', mendatar: true, komponen: DokTandaTerima, props: { ...dasar, orang } })
   }
   if (ada('tanda_terima_barang')) {
     const orang = (b.lampiran?.terima_barang || []).filter((x) => x.nama)

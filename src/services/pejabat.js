@@ -1,3 +1,4 @@
+import { pangkatLengkap } from '@/utils/validasi'
 // Pejabat penanda tangan per periode. Dokumen memakai pejabat yang menjabat pada tanggal dokumen.
 import { collection, doc, getDocs, writeBatch, serverTimestamp } from '@/services/basisdata'
 import { db, auth } from './supabase'
@@ -11,9 +12,11 @@ export async function muatPejabat() {
 
 /** Pejabat yang menjabat pada tanggal 'yyyy-mm-dd' (mulai/sampai kosong = tanpa batas) */
 export function pejabatPada(daftar, jabatan, tanggal) {
-  return daftar
+  const p = daftar
     .filter((p) => p.jabatan === jabatan && (!p.mulai || p.mulai <= tanggal) && (!p.sampai || p.sampai >= tanggal))
     .sort((a, b) => String(b.mulai || '').localeCompare(String(a.mulai || '')))[0] || null
+  // Pangkat pejabat selalu lengkap dengan golongan (mis. "Pembina Tingkat I, IV.b") di semua dokumen
+  return p && p.pangkat ? { ...p, pangkat: pangkatLengkap(p.pangkat, p.golongan) } : p
 }
 
 /** Periode yang tumpang tindih dengan data p pada jabatan yang sama */

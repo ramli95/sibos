@@ -141,12 +141,19 @@ function putarMendatar() {
   const lebar = (21.5 - P.kiri - P.kanan) * cm // lebar area isi lembar tegak
   const tinggi = (33 - P.atas - P.bawah) * cm - 2 // tinggi area isi lembar tegak
   const wadah = document.querySelector('.jendela-paket')
+  const L = cetak.value.landscape || P
+  const lebarDatar = Math.min(tinggi, (33 - L.kiri - L.kanan) * cm) // lebar isi halaman mendatar sesuai margin mendatar
   const daftar = [...document.querySelectorAll('.jendela-paket .halaman.mendatar')]
   daftar.forEach((sec) => {
     const isi = sec.querySelector('.isi-halaman')
-    isi.style.width = `${tinggi}px`
-    const s = Math.min(1, (lebar - 2) / Math.max(1, isi.scrollHeight))
-    isi.style.setProperty('--putar', `translateY(${tinggi * s}px) rotate(-90deg) scale(${s})`)
+    isi.style.width = `${lebarDatar}px`
+    const h = Math.max(1, isi.scrollHeight, isi.getBoundingClientRect().height / ((skala.value?.skala ?? 1) || 1))
+    // cadangan 4% agar tanda tangan/NIP di bagian bawah tidak terpotong bila hasil cetak sedikit lebih tinggi
+    const s = Math.min(1, (lebar * 0.96) / h)
+    // isi diletakkan di tengah lembar (margin kiri-kanan & atas-bawah seimbang)
+    const dx = Math.max(0, (lebar - h * s) / 2)
+    const dy = Math.max(0, (tinggi - lebarDatar * s) / 2)
+    isi.style.setProperty('--putar', `translate(${dx}px, ${dy + lebarDatar * s}px) rotate(-90deg) scale(${s})`)
     sec.style.setProperty('--lebar-putar', `${lebar}px`)
     sec.style.setProperty('--tinggi-putar', `${tinggi}px`)
   })

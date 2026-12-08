@@ -65,7 +65,23 @@ async function tambahKePdf(pdf, el, { orientasi, margin, pertama }) {
   const gaya = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join('\n') } catch { return '' } }).join('\n')
   const kanvas = await html2canvas(el, {
     scale: skala, useCORS: true, backgroundColor: '#ffffff', logging: false,
-    onclone: (d) => { const st = d.createElement('style'); st.textContent = gaya; d.head.appendChild(st); d.documentElement.classList.remove('dark') },
+    onclone: (d) => {
+      const st = d.createElement('style'); st.textContent = gaya; d.head.appendChild(st); d.documentElement.classList.remove('dark')
+      // html2canvas menggambar nomor/bullet daftar (ol/ul) tidak sejajar dengan teksnya → nomor diganti teks biasa
+      // yang diletakkan absolut di kiri tiap butir (tata letak tidak berubah, baris lanjutan tetap rata dengan teks).
+      d.querySelectorAll('ol, ul').forEach((daftar) => {
+        if (getComputedStyle(daftar).listStyleType === 'none') return
+        const bernomor = daftar.tagName === 'OL'
+        let n = Number(daftar.getAttribute('start')) || 1
+        ;[...daftar.children].filter((li) => li.tagName === 'LI').forEach((li) => {
+          const tanda = d.createElement('span')
+          tanda.textContent = bernomor ? `${n++}.` : '•'
+          tanda.setAttribute('style', 'position:absolute;left:-2em;width:1.6em;text-align:right;top:0')
+          li.style.listStyle = 'none'; li.style.position = 'relative'
+          li.insertBefore(tanda, li.firstChild)
+        })
+      })
+    },
   })
   const pxPerMm = el.offsetWidth / lebarIsi
   const tinggiHalamanPx = tinggiIsi * pxPerMm

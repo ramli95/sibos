@@ -75,8 +75,8 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
 .isi { border-collapse: collapse; } .isi td { vertical-align: top; padding: 2px 3px; }
 .isi .k { width: 2.8cm; } .isi .t { width: 0.4cm; }
 .orang { margin-left: 1.4cm; } .orang .k2 { width: 3cm; }
-.sub { border-collapse: collapse; margin-top: 1px; table-layout: fixed; width: 100%; } .sub td { padding: 0; vertical-align: top; }
-.sub .sk { width: 1.9cm; white-space: nowrap; } .sub .st2 { width: 0.45cm; }
+.sub { border-collapse: collapse; margin-top: 1px; } .isi .sub td { padding: 0; vertical-align: top; text-align: left; }
+.isi .sub .sk { width: 1.9cm; white-space: nowrap; } .isi .sub .st2 { width: 0.3cm; padding-right: 0.1cm; }
 .tbl-surat { width: calc(100% - 1.4cm); margin-left: 1.4cm; border-collapse: collapse; }
 .tbl-surat th, .tbl-surat td { border: 1px solid #000; padding: 5px 6px; }
 .tbl-surat th { font-weight: normal; }

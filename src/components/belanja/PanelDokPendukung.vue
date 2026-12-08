@@ -41,7 +41,7 @@ if (props.kunci === 'tor') {
 }
 if (props.kunci === 'rekomendasi') { (S.peserta ||= []).forEach((x) => { x.jenis ||= S.subjek || 'pegawai' }); S.dasar ||= { ada: false, asal: '', nomor: '', tanggal: '', perihal: '' } }
 if (props.kunci === 'izin_siswa') (S.siswa ||= []).forEach((x) => { x.jenis ||= 'siswa' })
-if (props.kunci === 'surat_tugas') S.sppd.mode ||= 'per_orang'
+if (props.kunci === 'surat_tugas') { S.sppd.mode ||= 'per_orang'; S.sppd.penyelenggara ||= {}; S.sppd.penyelenggara2 ||= {} }
 
 const pegawai = computed(() => (props.bahan?.pegawai || []).filter((p) => p.aktif !== false))
 const penerima = computed(() => (f.penerima || []).filter((p) => p.nama))
@@ -313,6 +313,21 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
           <div><label class="label text-xs" for="sp-an">Pembebanan anggaran</label><input id="sp-an" v-model="S.sppd.anggaran" class="masukan py-2" /></div>
           <div><label class="label text-xs" for="sp-mak">Kode kegiatan (opsional)</label><input id="sp-mak" v-model="S.sppd.mak" class="masukan py-2" /></div>
         </div>
+        <div class="space-y-2 rounded-lg bg-white p-2.5 dark:bg-slate-900">
+          <p class="flex items-center gap-1.5 text-sm font-bold text-teal-800 dark:text-teal-200"><Ikon nama="Stamp" :ukuran="15" /> Pihak penyelenggara <span class="text-xs font-normal text-slate-500">(lampiran SPPD · kosong = garis untuk ttd di tempat)</span></p>
+          <p class="text-xs font-semibold text-slate-600">Tiba di tempat tujuan</p>
+          <div class="grid gap-1.5 sm:grid-cols-3">
+            <input v-model="S.sppd.penyelenggara.nama" class="masukan py-1.5 text-sm" placeholder="Nama" aria-label="Nama penyelenggara (tiba)" />
+            <input v-model="S.sppd.penyelenggara.nip" class="masukan kode py-1.5 text-sm" placeholder="NIP (bila ada)" aria-label="NIP penyelenggara (tiba)" />
+            <input v-model="S.sppd.penyelenggara.jabatan" class="masukan py-1.5 text-sm" placeholder="Jabatan (opsional)" aria-label="Jabatan penyelenggara (tiba)" />
+          </div>
+          <p class="text-xs font-semibold text-slate-600">Berangkat kembali <span class="font-normal text-slate-500">(kosong = sama dengan di atas)</span></p>
+          <div class="grid gap-1.5 sm:grid-cols-3">
+            <input v-model="S.sppd.penyelenggara2.nama" class="masukan py-1.5 text-sm" placeholder="Nama" aria-label="Nama penyelenggara (berangkat)" />
+            <input v-model="S.sppd.penyelenggara2.nip" class="masukan kode py-1.5 text-sm" placeholder="NIP (bila ada)" aria-label="NIP penyelenggara (berangkat)" />
+            <input v-model="S.sppd.penyelenggara2.jabatan" class="masukan py-1.5 text-sm" placeholder="Jabatan (opsional)" aria-label="Jabatan penyelenggara (berangkat)" />
+          </div>
+        </div>
       </template>
     </section>
 
@@ -464,8 +479,8 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
         <EditorTeks id="lk-s" v-model="S.saran" label="Tindak lanjut" />
       </section>
       <div class="grid gap-2 sm:grid-cols-3">
-        <div class="sm:col-span-3"><label class="label text-xs" for="lk-p">{{ /home visit/i.test(S.jenis) ? 'Guru yang berkunjung' : 'Pelapor' }}</label><PilihOrang id="lk-p" v-model="S.pelapor.nama" :pegawai="pegawai" placeholder="Pilih pegawai" @pilih="(x) => { S.pelapor.nip = x?.nip || ''; S.pelapor.jabatan = x?.jabatan || '' }" /></div>
-        <input v-model="S.pelapor.nip" class="masukan kode py-2" placeholder="NIP" aria-label="NIP pelapor" /><input v-model="S.pelapor.jabatan" class="masukan py-2 sm:col-span-2" placeholder="Jabatan" aria-label="Jabatan pelapor" />
+        <div class="sm:col-span-3"><label class="label text-xs" for="lk-p">{{ /home visit/i.test(S.jenis) ? 'Guru yang berkunjung' : 'Penyusun laporan' }}</label><PilihOrang id="lk-p" v-model="S.pelapor.nama" :pegawai="pegawai" placeholder="Pilih pegawai" @pilih="(x) => { S.pelapor.nip = x?.nip || ''; S.pelapor.jabatan = x?.jabatan || '' }" /></div>
+        <input v-model="S.pelapor.nip" class="masukan kode py-2" placeholder="NIP" aria-label="NIP penyusun laporan" /><input v-model="S.pelapor.jabatan" class="masukan py-2 sm:col-span-2" placeholder="Jabatan" aria-label="Jabatan penyusun laporan" />
       </div>
     </template>
 

@@ -10,7 +10,8 @@ const tgl = computed(() => props.b.tgl_lunas || props.b.tgl_terima || props.b.tg
 // Jumlah = Qty × harga satuan bila keduanya terisi; selain itu jumlah yang diketik
 const angka = (v) => Number(String(v ?? '').replace(',', '.')) || 0
 const nilai = (o) => (angka(o.qty) && angka(o.harga) ? Math.round(angka(o.qty) * angka(o.harga)) : angka(o.nilai))
-const adaHarga = computed(() => props.orang.some((o) => angka(o.harga)))
+// Harga satuan: isian harga, atau jumlah ÷ qty untuk data lama
+const hargaSatuan = (o) => angka(o.harga) || (angka(o.qty) ? Math.round(angka(o.nilai) / angka(o.qty)) : 0)
 const total = computed(() => props.orang.reduce((s, x) => s + nilai(x), 0))
 const r = (n) => rupiah(n, { tanpaRp: true })
 const x = computed(() => props.orang[0] || {})
@@ -44,17 +45,18 @@ const pj = computed(() => props.k.penanggungJawab(L.value.pj_terima_orang, tgl.v
       <tr><td class="lb">Kegiatan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
       <tr><td class="lb">Tanggal</td><td class="tt">:</td><td>{{ tanggalPanjang(tgl) }}</td></tr>
     </table>
+    <!-- Kertas mendatar: Qty × Harga satuan = Jumlah -->
     <table class="tabel zig" style="margin-top: 0.2cm; table-layout: fixed">
-      <colgroup v-if="adaHarga"><col style="width: 5%" /><col style="width: 18%" /><col style="width: 11%" /><col style="width: 19%" /><col style="width: 9%" /><col style="width: 11%" /><col style="width: 12%" /><col style="width: 15%" /></colgroup>
-      <colgroup v-else><col style="width: 5%" /><col style="width: 20%" /><col style="width: 12%" /><col style="width: 26%" /><col style="width: 9%" /><col style="width: 13%" /><col style="width: 15%" /></colgroup>
-      <thead><tr><th>No</th><th>Nama</th><th>Sebagai</th><th>Uraian</th><th>Qty</th><th v-if="adaHarga">Harga Satuan (Rp)</th><th>Jumlah (Rp)</th><th>Tanda Tangan</th></tr></thead>
+      <colgroup><col style="width: 4%" /><col style="width: 17%" /><col style="width: 11%" /><col style="width: 19%" /><col style="width: 6%" /><col style="width: 7%" /><col style="width: 10%" /><col style="width: 11%" /><col style="width: 15%" /></colgroup>
+      <thead><tr><th>No</th><th>Nama</th><th>Sebagai</th><th>Uraian</th><th>Qty</th><th>Satuan</th><th>Harga Satuan (Rp)</th><th>Jumlah (Rp)</th><th>Tanda Tangan</th></tr></thead>
       <tbody>
         <!-- Tanda tangan zig-zag kiri-kanan seperti daftar hadir -->
         <tr v-for="(o, i) in orang" :key="i">
-          <td class="tengah">{{ i + 1 }}</td><td>{{ o.nama }}</td><td>{{ o.peran }}</td><td>{{ o.uraian || '-' }}</td><td class="tengah">{{ [o.qty, o.satuan].filter(Boolean).join(' ') || '-' }}</td><td v-if="adaHarga" class="kanan">{{ angka(o.harga) ? r(o.harga) : '-' }}</td><td class="kanan">{{ r(nilai(o)) }}</td>
+          <td class="tengah">{{ i + 1 }}</td><td>{{ o.nama }}</td><td>{{ o.peran }}</td><td>{{ o.uraian || '-' }}</td>
+          <td class="tengah">{{ o.qty || '-' }}</td><td class="tengah">{{ o.satuan || '-' }}</td><td class="kanan">{{ hargaSatuan(o) ? r(hargaSatuan(o)) : '-' }}</td><td class="kanan">{{ r(nilai(o)) }}</td>
           <td class="ttd-sel"><span :class="i % 2 ? 'ttd-kanan' : 'ttd-kiri'">{{ i + 1 }}.</span></td>
         </tr>
-        <tr class="tebal"><td :colspan="adaHarga ? 6 : 5" class="kanan">JUMLAH</td><td class="kanan">{{ r(total) }}</td><td /></tr>
+        <tr class="tebal"><td colspan="7" class="kanan">JUMLAH</td><td class="kanan">{{ r(total) }}</td><td /></tr>
       </tbody>
     </table>
     <p class="miring">Terbilang: <b>{{ terbilang(total) }}</b></p>

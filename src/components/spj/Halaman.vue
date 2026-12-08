@@ -2,7 +2,7 @@
 // Satu lembar dalam paket cetak. mendatar = kertas F4 landscape.
 // no/dari (Gelombang 3 no. 36): nomor urut halaman paket SPJ, dari sampul sampai lampiran terakhir
 // tinggiMaks (cm): dokumen yang wajib satu lembar (sampul, kwitansi) diperkecil otomatis bila isinya lebih panjang
-import { ref, onMounted, onUpdated } from 'vue'
+import { ref, onMounted, onUpdated, onBeforeUnmount } from 'vue'
 const props = defineProps({ mendatar: Boolean, judul: String, no: Number, dari: Number, tinggiMaks: { type: Number, default: 0 } })
 const isi = ref(null)
 const skala = ref(1)
@@ -28,10 +28,37 @@ function muatkan() {
 }
 onMounted(muatkan)
 onUpdated(muatkan)
+
+// Pratinjau sesuai kertas: isi yang lebih panjang dari satu lembar ditampilkan sebagai beberapa lembar F4 bertumpuk,
+// dengan garis batas "Lembar 2, 3, …" di perkiraan titik potong cetak (hanya di layar; tidak ikut dicetak/PDF).
+const kertas = ref(null)
+const batas = ref([]) // posisi garis (px dari atas lembar)
+const jumlahLembar = ref(1)
+let pengamat = null
+function ukurLembar() {
+  const el = kertas.value
+  const isiEl = el?.querySelector('.isi-halaman')
+  if (!el || !isiEl) return
+  const cs = getComputedStyle(el)
+  const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0
+  const tinggiKertas = ((props.mendatar ? 215 : 330) * 96) / 25.4
+  const area = tinggiKertas - pt - pb
+  if (area <= 0) return
+  const n = Math.max(1, Math.ceil((isiEl.offsetHeight - 2) / area))
+  const posisi = Array.from({ length: n - 1 }, (_, i) => Math.round(pt + (i + 1) * area))
+  if (n !== jumlahLembar.value || posisi.join() !== batas.value.join()) {
+    jumlahLembar.value = n
+    batas.value = posisi
+  }
+}
+onMounted(() => { ukurLembar(); const isiEl = kertas.value?.querySelector('.isi-halaman'); if (isiEl && window.ResizeObserver) { pengamat = new ResizeObserver(() => ukurLembar()); pengamat.observe(isiEl) } })
+onBeforeUnmount(() => pengamat?.disconnect())
 </script>
 
 <template>
-  <section :class="['halaman', mendatar && 'mendatar']" :data-arah="mendatar ? 'landscape' : 'portrait'" :data-judul="judul">
+  <section ref="kertas" :class="['halaman', mendatar && 'mendatar']" :data-arah="mendatar ? 'landscape' : 'portrait'" :data-judul="judul"
+           :style="jumlahLembar > 1 ? { minHeight: `${jumlahLembar * (mendatar ? 215 : 330)}mm`, position: 'relative' } : { position: 'relative' }">
+    <div v-for="(y, i) in batas" :key="i" class="batas-lembar" data-html2canvas-ignore aria-hidden="true" :style="{ top: `${y}px` }"><span>Lembar {{ i + 2 }}</span></div>
     <div class="isi-halaman spj" style="position: relative">
       <div v-if="no" class="no-halaman">{{ no }}/{{ dari }}</div>
       <div v-if="tinggiMaks" class="satu-lembar" :style="skala < 1 && tinggi ? { height: `${Math.ceil(tinggi * skala)}px`, overflow: 'hidden' } : null">

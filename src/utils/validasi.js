@@ -10,6 +10,21 @@ export const PANGKAT_PNS = {
   'III/a': 'Penata Muda', 'III/b': 'Penata Muda Tingkat I', 'III/c': 'Penata', 'III/d': 'Penata Tingkat I',
   'IV/a': 'Pembina', 'IV/b': 'Pembina Tingkat I', 'IV/c': 'Pembina Utama Muda', 'IV/d': 'Pembina Utama Madya', 'IV/e': 'Pembina Utama',
 }
+/**
+ * Pangkat lengkap dengan golongan, mis. "Pembina Tk. I/IV.b" atau "Pembina Tingkat I" → "Pembina Tingkat I, IV.b".
+ * Golongan diambil dari isian golongan, dari teks pangkat, atau dari daftar pangkat PNS.
+ */
+export function pangkatLengkap(pangkat, golongan) {
+  let t = String(pangkat || '').trim()
+  let g = String(golongan || '').trim()
+  const m = t.match(/^(.*?)[\s,/]+((?:IV|III|II|I)\s*[./]?\s*[a-e])$/i)
+  if (m) { t = m[1].trim(); g ||= m[2] }
+  t = t.replace(/\bTk\.?\s*/i, 'Tingkat ').replace(/\s+/g, ' ').replace(/[,/\s]+$/, '')
+  if (!g && t) g = Object.entries(PANGKAT_PNS).find(([, v]) => v.toLowerCase() === t.toLowerCase())?.[0] || ''
+  g = g.replace(/\s+/g, '').replace(/^(IV|III|II|I)[./]?([a-e])$/i, (_, a, b) => `${a.toUpperCase()}.${b.toLowerCase()}`)
+  return [t, g].filter(Boolean).join(', ')
+}
+
 export const GOLONGAN_PPPK = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII']
 
 export const hanyaAngka = (v) => String(v ?? '').replace(/\D/g, '')

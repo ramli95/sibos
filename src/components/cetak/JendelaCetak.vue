@@ -50,9 +50,29 @@ const infoKertas = computed(() => {
   const sama = x.atas === x.bawah && x.atas === x.kiri && x.atas === x.kanan
   return `Kertas F4 215 × 330 mm ${arah.value === 'portrait' ? 'tegak' : 'mendatar'}, margin ${sama ? x.atas + ' cm' : `kiri ${x.kiri} cm, lainnya ${x.atas} cm`}`
 })
+// Pratinjau sesuai kertas: isi lebih dari satu lembar → beberapa lembar bertumpuk + garis batas (hanya di layar)
+const lembarEl = ref(null)
+const batas = ref([])
+const jumlahLembar = ref(1)
+let pengamatLembar = null
+function ukurLembar() {
+  const el = lembarEl.value, isiEl = isi.value
+  if (!el || !isiEl) return
+  const cs = getComputedStyle(el)
+  const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0
+  const area = ((arah.value === 'landscape' ? 215 : 330) * 96) / 25.4 - pt - pb
+  if (area <= 0) return
+  const n = Math.max(1, Math.ceil((isiEl.offsetHeight - 2) / area))
+  const posisi = Array.from({ length: n - 1 }, (_, i) => Math.round(pt + (i + 1) * area))
+  if (n !== jumlahLembar.value || posisi.join() !== batas.value.join()) { jumlahLembar.value = n; batas.value = posisi }
+}
+onMounted(() => { nextTick(ukurLembar); if (window.ResizeObserver) { pengamatLembar = new ResizeObserver(() => ukurLembar()); if (isi.value) pengamatLembar.observe(isi.value) } })
+onBeforeUnmount(() => pengamatLembar?.disconnect())
+watch(() => arah.value, () => nextTick(ukurLembar))
 const gayaLembar = computed(() => ({
+  position: 'relative',
   width: arah.value === 'landscape' ? '330mm' : '215mm',
-  minHeight: arah.value === 'landscape' ? '215mm' : '330mm',
+  minHeight: `${jumlahLembar.value * (arah.value === 'landscape' ? 215 : 330)}mm`,
   padding: `${m.value.atas}cm ${m.value.kanan}cm ${m.value.bawah}cm ${m.value.kiri}cm`,
   fontSize: `${cetak.value.ukuran_huruf}pt`,
   lineHeight: cetak.value.spasi,
@@ -119,7 +139,8 @@ async function unduhPdf() {
       <!-- Lembar -->
       <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8">
         <SkalaPratinjau ref="skala" :asli="ukuranAsli">
-          <article class="lembar bg-white text-black shadow-2xl" :style="gayaLembar">
+          <article ref="lembarEl" class="lembar bg-white text-black shadow-2xl" :style="gayaLembar">
+            <div v-for="(y, i) in batas" :key="i" class="batas-lembar" data-html2canvas-ignore aria-hidden="true" :style="{ top: `${y}px` }"><span>Lembar {{ i + 2 }}</span></div>
             <div ref="isi" class="isi-dokumen"><slot :cetak="cetak" :orientasi="arah" /></div>
           </article>
         </SkalaPratinjau>

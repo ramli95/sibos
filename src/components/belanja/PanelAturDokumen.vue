@@ -72,7 +72,12 @@ const jumlahHari = computed({
 const dariPenerima = () => { const ada = new Set(L[h.value[1]].map((x) => x.nama)); L[h.value[1]] = [...L[h.value[1]], ...props.penerima.filter((p) => !ada.has(p.nama)).map((p) => ({ id: p.id_pegawai || p.id || null, nama: p.nama, jabatan: p.jabatan || '' }))] }
 
 /* ---------- Notulen & berita acara rapat ---------- */
-if (props.kunci === 'notulen' || props.kunci === 'berita_acara_rapat') f.ba_rapat ||= { nomor: '', waktu: '', agenda: '', pimpinan: '', notulis: '', hasil: '' }
+if (props.kunci === 'notulen' || props.kunci === 'berita_acara_rapat') {
+  f.ba_rapat ||= { nomor: '', waktu: '', agenda: '', pimpinan: '', notulis: '', hasil: '' }
+  // Agenda bisa lebih dari satu (dicetak bernomor); data lama berupa teks dipecah per baris
+  if (!Array.isArray(f.ba_rapat.agenda_daftar)) f.ba_rapat.agenda_daftar = String(f.ba_rapat.agenda || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
+  if (!f.ba_rapat.agenda_daftar.length) f.ba_rapat.agenda_daftar.push('')
+}
 const notulisDipilih = (p) => { f.ba_rapat.notulis_nip = p.nip || ''; f.ba_rapat.notulis_jabatan = p.jabatan || '' }
 // Pimpinan rapat: pegawai → jabatan & NIP otomatis; nama diketik (non pegawai) → jabatan diisi sendiri
 const pimpinanDipilih = (p) => { f.ba_rapat.pimpinan_jabatan = p.jabatan || ''; f.ba_rapat.pimpinan_nip = p.nip || '' }
@@ -177,8 +182,17 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
         <div><label class="label text-xs" for="ba-w">Waktu</label><input id="ba-w" v-model="f.ba_rapat.waktu" class="masukan py-2" placeholder="09.00 – 12.00 WITA" /></div>
         <div><label class="label text-xs" for="ba-p">Pimpinan rapat</label><PilihOrang id="ba-p" v-model="f.ba_rapat.pimpinan" :pegawai="pegawai" placeholder="Kosong = Kepala Sekolah" @pilih="pimpinanDipilih" /></div>
         <div><label class="label text-xs" for="ba-pj">Jabatan pimpinan rapat</label><input id="ba-pj" v-model="f.ba_rapat.pimpinan_jabatan" class="masukan py-2" placeholder="Terisi otomatis bila pegawai" /></div>
-        <div class="sm:col-span-2"><label class="label text-xs" for="ba-ag">Agenda</label><input id="ba-ag" v-model="f.ba_rapat.agenda" class="masukan py-2" /></div>
       </div>
+      <div class="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-900 dark:bg-indigo-950/20">
+        <p class="flex items-center gap-1.5 text-sm font-bold text-indigo-800 dark:text-indigo-200"><Ikon nama="ListOrdered" :ukuran="16" /> Agenda rapat <span class="text-xs font-normal text-slate-500">(lebih dari satu = otomatis bernomor)</span></p>
+        <div v-for="(a, i) in f.ba_rapat.agenda_daftar" :key="i" class="flex items-center gap-2">
+          <span class="w-5 text-right text-sm font-bold text-indigo-700">{{ f.ba_rapat.agenda_daftar.length > 1 ? `${i + 1}.` : '' }}</span>
+          <input v-model="f.ba_rapat.agenda_daftar[i]" class="masukan flex-1 py-1.5" :aria-label="`Agenda ${i + 1}`" placeholder="mis. Pembahasan RKAS perubahan" @keydown.enter.prevent="f.ba_rapat.agenda_daftar.splice(i + 1, 0, '')" />
+          <button v-if="f.ba_rapat.agenda_daftar.length > 1" type="button" class="grid h-8 w-8 place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus agenda ${i + 1}`" @click="f.ba_rapat.agenda_daftar.splice(i, 1)"><Ikon nama="X" :ukuran="15" /></button>
+        </div>
+        <button type="button" class="tombol-garis bg-white px-3 py-1 text-xs dark:bg-slate-900" @click="f.ba_rapat.agenda_daftar.push('')"><Ikon nama="ListPlus" :ukuran="14" /> Agenda</button>
+      </div>
+      <p class="text-xs text-slate-500">Tanda tangan: Mengetahui Kepala Sekolah · Pimpinan Rapat · Notulis (bila pimpinan kosong, Kepala Sekolah sebagai pimpinan).</p>
       <label class="label -mb-1 text-xs" for="ba-isi">Hasil rapat / kesepakatan <span class="font-normal text-slate-400">(kosong = memakai isi notulen)</span></label>
       <EditorTeks id="ba-isi" v-model="f.ba_rapat.hasil" label="Hasil rapat" placeholder="Tuliskan hasil rapat / kesepakatan…" />
     </template>

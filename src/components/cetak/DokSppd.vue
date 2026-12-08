@@ -19,6 +19,9 @@ const pangkat = (x) => [x.pangkat, x.golongan].filter(Boolean).join(' / ') || '-
 const tujuan = computed(() => s.value.tujuan || props.st.tempat)
 const modePengikut = computed(() => s.value.mode === 'pengikut')
 const daftar = computed(() => (props.st.peserta || []).filter((x) => x.nama).slice(0, modePengikut.value ? 1 : undefined))
+// Pihak penyelenggara (tiba & berangkat kembali) — bisa diisi nama/NIP; kosong = garis untuk ditandatangani di tempat
+const py1 = computed(() => s.value.penyelenggara || {})
+const py2 = computed(() => (s.value.penyelenggara2?.nama ? s.value.penyelenggara2 : py1.value))
 const pengikut = computed(() => modePengikut.value ? (props.st.peserta || []).filter((x) => x.nama).slice(1) : [])
 </script>
 
@@ -55,47 +58,38 @@ const pengikut = computed(() => modePengikut.value ? (props.st.peserta || []).fi
     </div>
 
     <div v-if="props.sisi !== 'depan'" :class="['sppd', props.sisi !== 'belakang' && 'baru']">
+      <!-- Keterangan lampiran: menyatukan halaman belakang dengan SPPD-nya -->
+      <table class="tetap lamp">
+        <tr><td>Lampiran SPPD Nomor</td><td>: {{ s.nomor || props.st.nomor_st || '……………………………………' }}</td></tr>
+        <tr><td>Nama/NIP</td><td>: {{ x.nama }}{{ x.nip ? ` / ${formatNip(x.nip)}` : '' }}<template v-if="pengikut.length"> (dan {{ pengikut.length }} pengikut)</template></td></tr>
+        <tr><td>Maksud perjalanan dinas</td><td>: {{ props.st.untuk }}</td></tr>
+      </table>
+      <!-- Setiap kotak dibagi baris "keterangan" dan baris "tanda tangan" agar nama & NIP kiri-kanan selalu sejajar -->
       <table class="tbl-surat bel">
         <colgroup><col style="width: 50%" /><col /></colgroup>
-        <tr>
-          <td />
-          <td><div class="sel">
-            <div class="atas a3">
-              <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.berangkat }}</td></tr><tr><td>Ke</td><td>: {{ tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
-              <i>Pihak yang bersangkutan</i></div>
-            <div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
-          </div></td>
-        </tr>
-        <tr>
-          <td><div class="sel">
-            <div class="atas a2">
-              <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
-              <i>Pihak Penyelenggara</i></div>
-            <div class="ruang-k" /><div class="garis" /><div>NIP.</div>
-          </div></td>
-          <td><div class="sel">
-            <div class="atas a2">
-              <table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
-              <i>Pihak Penyelenggara</i></div>
-            <div class="ruang-k" /><div class="garis" /><div>NIP.</div>
-          </div></td>
-        </tr>
-        <tr>
-          <td><div class="sel">
-            <div class="atas a4">
-              <table class="tetap"><tr><td>Tiba di</td><td>: {{ s.berangkat }}</td></tr><tr><td>Pada Tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
-              <i>Pihak yang bersangkutan</i></div>
-            <div class="ruang-k" /><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div>
-          </div></td>
-          <td><div class="sel">
-            <div class="atas a4">
-              <p class="rata">Telah diperiksa dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</p>
-              <div>{{ jabKs }}</div></div>
-            <div class="ruang-k" />
-            <div class="tebal u">{{ besarNama(namaGelar(props.kepsek)) || '……………………………' }}</div>
-            <div>NIP {{ props.kepsek?.nip ? formatNip(props.kepsek.nip) : '……………………' }}</div>
-          </div></td>
-        </tr>
+        <tr class="ket"><td />
+          <td><table class="tetap"><tr><td>I. Berangkat dari</td><td>: {{ s.berangkat }}</td></tr><tr><td>Ke</td><td>: {{ tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
+            <i>Pihak yang bersangkutan</i></td></tr>
+        <tr class="tt"><td />
+          <td><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div></td></tr>
+
+        <tr class="ket">
+          <td><table class="tetap"><tr><td>II. Tiba di</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(props.st.tanggal_mulai) }}</td></tr></table>
+            <i>Pihak Penyelenggara</i><div v-if="py1.jabatan">{{ py1.jabatan }}</div></td>
+          <td><table class="tetap"><tr><td>Berangkat dari</td><td>: {{ s.tiba_di || tujuan }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
+            <i>Pihak Penyelenggara</i><div v-if="py2.jabatan">{{ py2.jabatan }}</div></td></tr>
+        <tr class="tt">
+          <td><div v-if="py1.nama" class="tebal u">{{ py1.nama }}</div><div v-else class="garis" /><div>NIP {{ py1.nip ? formatNip(py1.nip) : '' }}</div></td>
+          <td><div v-if="py2.nama" class="tebal u">{{ py2.nama }}</div><div v-else class="garis" /><div>NIP {{ py2.nip ? formatNip(py2.nip) : '' }}</div></td></tr>
+
+        <tr class="ket">
+          <td><table class="tetap"><tr><td>III. Tiba di</td><td>: {{ s.berangkat }}</td></tr><tr><td>Pada tanggal</td><td>: {{ tanggalPanjang(kembali) }}</td></tr></table>
+            <i>Pihak yang bersangkutan</i></td>
+          <td><p class="rata">Telah diperiksa dengan keterangan bahwa perjalanan tersebut diatas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</p>
+            <div>{{ jabKs }}</div></td></tr>
+        <tr class="tt">
+          <td><div class="tebal u">{{ x.nama }}</div><div>NIP {{ x.nip ? formatNip(x.nip) : '-' }}</div></td>
+          <td><div class="tebal u">{{ besarNama(namaGelar(props.kepsek)) || '……………………………' }}</div><div>NIP {{ props.kepsek?.nip ? formatNip(props.kepsek.nip) : '……………………' }}</div></td></tr>
       </table>
       <p class="rata perhatian">Perhatian : {{ PERHATIAN_SPPD }}</p>
     </div>
@@ -110,16 +104,17 @@ const pengikut = computed(() => modePengikut.value ? (props.st.peserta || []).fi
 .tbl-surat { width: 100%; border-collapse: collapse; margin-top: 0.3cm; }
 .tbl-surat td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; line-height: 1.35; }
 .tbl-surat td:first-child { text-align: left; }
-.bel > tr > td, .bel > tbody > tr > td { height: 4.6cm; }
-/* Nama & NIP tanda tangan sejajar dalam satu baris: bagian atas tiap sel dibuat sama tinggi */
-.sel { display: flex; flex-direction: column; } .atas.a2 { min-height: 1.75cm; } .atas.a3 { min-height: 2.25cm; } .atas.a4 { min-height: 3.3cm; }
-.atas .rata { margin: 0 0 0.1cm; }
+.bel tr.ket > td { border-bottom: none; padding-bottom: 0; height: 2.1cm; }
+.bel tr.tt > td { border-top: none; padding-top: 1.6cm; vertical-align: bottom; }
+.bel .rata { margin: 0 0 0.1cm; }
+.lamp { margin-bottom: 0.15cm; } .lamp td:first-child { width: 4.4cm; }
 .pengikut { display: flex; gap: 0.2cm; } .pengikut span:first-child { width: 0.5cm; flex-shrink: 0; }
-.tetap { border-collapse: collapse; } .tetap td { border: none !important; padding: 0 4px 0 0; height: auto !important; }
+.tetap { border-collapse: collapse; } .tetap td { border: none !important; padding: 0 4px 0 0; height: auto !important; vertical-align: top; }
+.bel .tetap td:first-child { width: 3.1cm; white-space: nowrap; }
 .ttd { width: 100%; margin-top: 0.4cm; border-collapse: collapse; page-break-inside: avoid; }
 .ttd > tr > td, .ttd > tbody > tr > td { vertical-align: top; } .ttd td:first-child { width: 52%; }
 .ruang { height: 2.2cm; } .ruang-k { height: 1.5cm; }
-.garis { width: 5cm; border-bottom: 1px solid #000; }
+.garis { width: 5cm; height: 1.3em; border-bottom: 1px solid #000; }
 .rata { text-align: justify; }
 .perhatian { margin-top: 0.3cm; }
 </style>

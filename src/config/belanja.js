@@ -86,7 +86,7 @@ export const DOKUMEN = {
   daftar_hadir: { judul: 'Daftar Hadir Peserta', ikon: 'Users', urutan: 15, grup: 7 },
   hadir_pekanan: { judul: 'Daftar Hadir Tukang', ikon: 'CalendarRange', urutan: 15.5, grup: 7, mendatar: true },
   penerima_konsumsi: { judul: 'Daftar Penerima Konsumsi', ikon: 'UtensilsCrossed', urutan: 16, grup: 7 },
-  tanda_terima_orang: { judul: 'Tanda Terima Perorangan', ikon: 'Car', urutan: 17, grup: 7 },
+  tanda_terima_orang: { judul: 'Tanda Terima Perorangan', ikon: 'Car', urutan: 17, grup: 7, mendatar: true },
   tanda_terima_barang: { judul: 'Tanda Terima Barang', ikon: 'HandHelping', urutan: 17.5, grup: 7 },
   hadir_honor: { judul: 'Daftar Hadir Penerima Honor', ikon: 'CalendarDays', urutan: 16.4, grup: 7, mendatar: true },
   rekap_absensi: { judul: 'Rekapitulasi Absensi Bulanan', ikon: 'CalendarCheck', urutan: 16.5, grup: 7 },

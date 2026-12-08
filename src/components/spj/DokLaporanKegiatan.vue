@@ -41,5 +41,5 @@ const pelapor = computed(() => s.value.pelapor || {})
     <div class="teks-kaya" style="margin-left: 0.6cm; text-align: justify" v-html="htmlAman(s.saran)" />
   </template>
   <p style="text-align: justify; margin-top: 0.2cm">Demikian {{ (s.jenis || 'laporan').toLowerCase() }} ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
-  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: homeVisit ? 'Guru yang berkunjung,' : 'Pelapor,', jabatan: pelapor.jabatan || '', nama: pelapor.nama || '', nip: pelapor.nip || '' }]" />
+  <TtdKolom :gambar="k.pakaiGambar" :kolom="[{ atas: 'Mengetahui,', ...k.ks(tgl) }, { tanggal: `${k.sekolah.kota}, ${tanggalPanjang(tgl)}`, atas: homeVisit ? 'Guru yang berkunjung,' : 'Penyusun Laporan,', jabatan: pelapor.jabatan || '', nama: pelapor.nama || '', nip: pelapor.nip || '' }]" />
 </template>

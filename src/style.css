@@ -242,3 +242,9 @@
 /* Nama penanda tangan selalu satu baris (nama + gelar tidak turun/terpotong); bila terlalu panjang,
    huruf nama itu dikecilkan otomatis oleh utils/pasNama.js */
 .nama-ttd, .ttd .nama, .ttd-kolom .nama, .kw-ttd .nm, .ttd .nm, .ttd b.u { white-space: nowrap; }
+
+/* Garis batas lembar di pratinjau: celah abu-abu seperti jeda antar kertas */
+.batas-lembar { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #94a3b8; z-index: 3; pointer-events: none; }
+.batas-lembar::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 12px; background: linear-gradient(#e2e8f0aa, #e2e8f000); }
+.batas-lembar span { position: absolute; right: 6px; top: 2px; font: 600 10px/1.4 system-ui, sans-serif; color: #475569; background: #f1f5f9; border-radius: 4px; padding: 0 5px; }
+@media print { .batas-lembar { display: none !important; } }
