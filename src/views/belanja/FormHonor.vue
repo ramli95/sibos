@@ -32,6 +32,8 @@ const rkas = useRkas()
 const belanja = useBelanja()
 const notif = useNotifikasi()
 const idUbah = computed(() => route.params.id || null)
+// Batal: tutup form tanpa menyimpan → kembali ke rincian transaksi (ubah) atau daftar (baru)
+const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/honor')
 const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
@@ -161,6 +163,17 @@ const sisa = computed(() => {
   const p = belanja.hitungPemakaian(idUbah.value).get(kunciUraian(u))
   return u.jumlah - (p?.komitmen || 0)
 })
+// Tanggal kwitansi mengikuti tanggal lunas: dulu hanya terisi sekali sehingga bila tanggal lunas diubah ke tanggal
+// yang lebih akhir, muncul galat "Tanggal kwitansi tidak boleh sebelum tanggal lunas bayar" dan transaksi tak bisa disimpan.
+watch(() => f.tgl_lunas, (baru, lama) => {
+  if (!baru) return
+  if (!f.tgl_kwitansi || f.tgl_kwitansi < baru || f.tgl_kwitansi === lama) f.tgl_kwitansi = baru
+})
+// Penerima: kartu buka-tutup (penerima baru otomatis terbuka)
+const bukaP = ref([])
+const alihP = (i) => { bukaP.value = bukaP.value.includes(i) ? bukaP.value.filter((x) => x !== i) : [...bukaP.value, i] }
+const hapusP = (i) => { f.penerima.splice(i, 1); bukaP.value = bukaP.value.filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)) }
+watch(() => f.penerima.length, (n, lama) => { if (lama != null && n === lama + 1) bukaP.value = [...bukaP.value, lama] })
 const galat = computed(() => {
   const g = []
   if (!f.nama_pekerjaan.trim()) g.push('Nama kegiatan belum diisi.')
@@ -282,7 +295,9 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal, BNU &amp; pembayaran</h2>
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
-          <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" @change="f.tgl_kwitansi ||= f.tgl_lunas" /></div>
+          <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" /></div>
+          <div><label class="label" for="tkw">Tanggal kwitansi</label><input id="tkw" v-model="f.tgl_kwitansi" type="date" class="masukan" :min="f.tgl_lunas || undefined" />
+            <p class="mt-0.5 text-[11px] text-slate-500">Otomatis mengikuti tanggal lunas; boleh diubah (tidak sebelum lunas).</p></div>
           <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label>
             <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
               <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
@@ -337,16 +352,23 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <button type="button" class="tombol-utama py-2" @click="luarBaru = {}"><Ikon nama="UserRound" :ukuran="16" /> Orang luar</button>
         </div>
         <div v-if="!f.penerima.length" class="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada penerima.</div>
-        <div v-for="(p, i) in f.penerima" :key="i" class="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/25">
-          <div class="flex items-start gap-3">
-            <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-lg', p.sumber === 'luar' ? 'ikon-chip-peringatan' : 'ikon-chip']"><Ikon :nama="p.sumber === 'luar' ? 'UserRound' : 'IdCard'" :ukuran="17" /></span>
-            <div class="min-w-0 flex-1">
-              <input v-if="p.sumber === 'luar'" v-model="p.nama" class="masukan py-1.5 font-semibold" placeholder="Nama lengkap & gelar" :aria-label="`Nama penerima ${i + 1}`" />
-              <p v-else class="font-semibold">{{ p.nama }}</p>
-              <p class="text-xs text-slate-500">{{ [p.status_kepegawaian, p.golongan, p.jabatan, p.instansi].filter(Boolean).join(' · ') || 'Lengkapi data' }}</p>
-            </div>
-            <button type="button" class="tombol px-2 text-rose-600" :aria-label="`Hapus ${p.nama}`" @click="f.penerima.splice(i, 1)"><Ikon nama="Trash2" :ukuran="16" /></button>
+        <div v-if="f.penerima.length > 1" class="flex justify-end gap-2 text-xs"><button type="button" class="font-semibold text-biru hover:underline" @click="bukaP = f.penerima.map((_, j) => j)">Buka semua</button><button type="button" class="font-semibold text-slate-500 hover:underline" @click="bukaP = []">Tutup semua</button></div>
+        <!-- Kartu buka-tutup per penerima: ringkas saat penerima banyak -->
+        <div v-for="(p, i) in f.penerima" :key="i" :class="['rounded-xl border p-3 transition', bukaP.includes(i) ? 'space-y-2 border-sky-300 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/25' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900']">
+          <div class="flex items-center gap-3">
+            <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" :aria-expanded="bukaP.includes(i)" :aria-label="`${bukaP.includes(i) ? 'Tutup' : 'Buka'} ${p.nama || 'penerima ' + (i + 1)}`" @click="alihP(i)">
+              <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-lg', p.sumber === 'luar' ? 'ikon-chip-peringatan' : 'ikon-chip']"><Ikon :nama="p.sumber === 'luar' ? 'UserRound' : 'IdCard'" :ukuran="17" /></span>
+              <span class="min-w-0 flex-1">
+                <b class="block truncate">{{ i + 1 }}. {{ p.nama || 'Nama belum diisi' }}</b>
+                <span class="block truncate text-xs text-slate-500">{{ [p.jabatan || p.instansi, `${rupiah(penerima[i]?.bruto || 0)}`, `PPh ${rupiah(penerima[i]?.pph21 || 0)}`].filter(Boolean).join(' · ') }}</span>
+              </span>
+              <Ikon :nama="bukaP.includes(i) ? 'ChevronUp' : 'ChevronDown'" :ukuran="17" class="shrink-0 text-slate-400" />
+            </button>
+            <button type="button" class="tombol px-2 text-rose-600" :aria-label="`Hapus ${p.nama}`" @click="hapusP(i)"><Ikon nama="Trash2" :ukuran="16" /></button>
           </div>
+          <template v-if="bukaP.includes(i)">
+          <input v-if="p.sumber === 'luar'" v-model="p.nama" class="masukan py-1.5 font-semibold" placeholder="Nama lengkap & gelar" :aria-label="`Nama penerima ${i + 1}`" />
+          <p class="text-xs text-slate-500">{{ [p.status_kepegawaian, p.golongan, p.jabatan, p.instansi].filter(Boolean).join(' · ') || 'Lengkapi data' }}</p>
           <div v-if="p.sumber === 'luar'" class="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <input v-model="p.nip" class="masukan kode py-1.5 text-xs" placeholder="NIP/NIK" />
             <select v-model="p.status_kepegawaian" class="masukan py-1.5 text-xs"><option value="">Status…</option><option>PNS</option><option>PPPK</option><option>Non-ASN</option></select>
@@ -388,6 +410,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
             <span v-for="s in cekSyarat[i]" :key="s.syarat" :class="['lencana', s.ok ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300']">
               <Ikon :nama="s.ok ? 'CircleCheck' : 'CircleX'" :ukuran="12" /> {{ s.syarat }}</span>
           </div>
+          </template>
         </div>
         <div v-if="penerima.length" class="grid grid-cols-3 gap-2 rounded-xl bg-navy p-3 text-white">
           <div><p class="text-[11px] text-blue-200">Bruto</p><p class="angka font-bold">{{ rupiah(jumlahBruto) }}</p></div>
@@ -414,8 +437,8 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1"><p class="text-xs text-slate-500">{{ penerima.length }} penerima</p><p class="angka text-lg font-extrabold">{{ rupiah(jumlahBruto) }}</p></div>
         <p v-if="galat.length" class="hidden max-w-xs text-xs text-rose-600 sm:block">{{ galat[0] }}</p>
+        <button class="tombol bg-rose-600 text-white hover:bg-rose-700" title="Batal — tutup tanpa menyimpan" @click="batal"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Batal</span></button>
         <button v-if="langkah > 1" class="tombol-garis bg-white dark:bg-slate-900" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
-        <button v-else class="tombol-garis bg-white dark:bg-slate-900" @click="router.back()">Batal</button>
         <button v-if="langkah < 4" class="tombol bg-[#22A08D] text-white hover:bg-[#1c8a79]" @click="keLangkah(langkah + 1)">Berikutnya <Ikon nama="ChevronRight" :ukuran="17" /></button>
         <button class="tombol-simpan" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
       </div>

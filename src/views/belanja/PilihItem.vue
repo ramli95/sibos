@@ -92,7 +92,7 @@ const usulan = computed(() => usulanUraian(f.nama, terpilihHarga.value?.kode_rek
 const daftarUraian = computed(() => {
   const q = cariUraian.value.trim().toLowerCase()
   if (!q && !lihatSemuaUraian.value) return usulan.value.filter((u) => cocokKat(u.kode_rekening))
-  return props.uraian.filter((u) => cocokKat(u.kode_rekening)).filter((u) => !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 60)
+  return props.uraian.filter((u) => cocokKat(u.kode_rekening)).filter((u) => !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 300)
 })
 function pilihUraian(u) {
   Object.assign(f, { kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian_rkas: u.uraian, harga_rkas: u.harga, kategori: u.kategori || kategoriRekening(u.kode_rekening) })
@@ -101,6 +101,16 @@ function pilihUraian(u) {
   if (!f.harga) f.harga = u.harga
   if (!f.nama) f.nama = u.uraian
 }
+// Uraian dikelompokkan per kegiatan ARKAS (SNP.Komponen.Kegiatan, mis. 03.01.01) agar item yang sama di beberapa
+// kegiatan (mis. konsumsi snack/nasi) tidak salah pilih — kegiatan menentukan isi kwitansi & sampul.
+const kodeKeg3 = (k) => String(k || '').split('.').slice(0, 3).join('.')
+const namaKeg3 = (k) => props.namaKegiatan(kodeKeg3(k)) || props.namaKegiatan(k) || ''
+const kelompokUraian = computed(() => {
+  const peta = new Map()
+  daftarUraian.value.forEach((u) => { const k = kodeKeg3(u.kode_kegiatan); if (!peta.has(k)) peta.set(k, { kode: k, nama: namaKeg3(u.kode_kegiatan), isi: [] }); peta.get(k).isi.push(u) })
+  return [...peta.values()]
+})
+const WARNA_KEG = ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200']
 const uraianTerpilih = computed(() => props.uraian.find((u) => kunciUraian(u) === kunciUraian(f) && u.harga === f.harga_rkas) || props.uraian.find((u) => kunciUraian(u) === kunciUraian(f)))
 
 const jumlah = computed(() => Math.round((Number(f.volume) || 0) * (Number(f.harga) || 0)))
@@ -210,15 +220,23 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
         </div>
         <template v-if="!f.luar_rkas">
         <p v-if="!cariUraian && !lihatSemuaUraian" class="text-xs text-slate-500">Usulan berdasarkan nama item & kode rekening Standar Harga.</p>
-        <div class="gulir-halus max-h-64 space-y-1.5 overflow-y-auto pr-1">
-          <button v-for="u in daftarUraian" :key="u.id" type="button" @click="pilihUraian(u)"
-                  :class="['w-full rounded-xl border p-2.5 text-left text-sm transition', uraianTerpilih?.id === u.id ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
-            <span class="flex items-start justify-between gap-2"><b class="min-w-0 flex-1">{{ u.uraian }}</b><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
-            <span class="kode mt-0.5 block truncate text-[11px] text-slate-500">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ props.namaKegiatan(u.kode_kegiatan) }}</span>
-            <span class="mt-0.5 block text-[11px] text-slate-500">Pagu {{ rupiah(u.jumlah) }} · sisa <b :class="u.jumlah - props.pakai(kunciUraian(u)).komitmen <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'">{{ rupiah(u.jumlah - props.pakai(kunciUraian(u)).komitmen) }}</b></span>
-          </button>
+        <p v-if="kelompokUraian.length > 1" class="text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="13" class="inline" /> Uraian ini ada di {{ kelompokUraian.length }} kegiatan — pastikan memilih kegiatan yang benar (menentukan kwitansi & sampul).</p>
+        <div class="gulir-halus max-h-[26rem] space-y-2 overflow-y-auto overscroll-contain rounded-xl pr-1">
+          <div v-for="(g, gi) in kelompokUraian" :key="g.kode" class="space-y-1.5">
+            <div :class="['sticky top-0 z-[1] flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-sm', WARNA_KEG[gi % WARNA_KEG.length]]">
+              <Ikon nama="FolderKanban" :ukuran="14" class="shrink-0" /><span class="kode shrink-0">{{ g.kode || '—' }}</span><span class="min-w-0 flex-1">{{ g.nama || 'Kegiatan' }}</span><span class="shrink-0 font-normal opacity-75">{{ g.isi.length }} uraian</span>
+            </div>
+            <button v-for="u in g.isi" :key="u.id" type="button" @click="pilihUraian(u)"
+                    :class="['w-full rounded-xl border p-2.5 text-left text-sm transition', uraianTerpilih?.id === u.id ? 'border-biru bg-biru/5 ring-1 ring-biru/40 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
+              <span class="flex items-start justify-between gap-2"><b class="min-w-0 flex-1">{{ u.uraian }}</b><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
+              <span class="kode mt-0.5 block text-[11px] text-slate-500">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ props.namaRekening(u.kode_rekening) }}</span>
+              <span class="mt-0.5 block text-[11px] text-slate-500">Pagu {{ rupiah(u.jumlah) }} · sisa <b :class="u.jumlah - props.pakai(kunciUraian(u)).komitmen <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'">{{ rupiah(u.jumlah - props.pakai(kunciUraian(u)).komitmen) }}</b></span>
+            </button>
+          </div>
           <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ada usulan. Tekan “Semua” atau cari uraian RKAS.</p>
         </div>
+        <div v-if="f.kode_kegiatan" class="flex items-start gap-2 rounded-xl border border-biru/30 bg-biru/5 p-2.5 text-sm dark:bg-blue-950/30"><Ikon nama="FolderKanban" :ukuran="16" class="mt-0.5 shrink-0 text-biru" />
+          <span class="min-w-0"><span class="block text-[11px] text-slate-500">Kegiatan terpilih</span><b class="kode">{{ kodeKeg3(f.kode_kegiatan) }}</b> · <b>{{ namaKeg3(f.kode_kegiatan) || 'Kegiatan' }}</b></span></div>
         <div v-if="info" class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
           <div class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50"><p class="text-[11px] text-slate-500">Rekening</p><p class="kode truncate text-xs font-semibold">{{ f.kode_rekening }}</p><p class="truncate text-[11px] text-slate-500">{{ props.namaRekening(f.kode_rekening) }}</p></div>
           <div class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50"><p class="text-[11px] text-slate-500">Sisa pagu uraian</p><p :class="['angka font-bold', info.lewat ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(info.sisa) }}</p></div>

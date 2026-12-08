@@ -11,10 +11,10 @@ const props = defineProps({ profil: { type: Object, required: true }, s: { type:
 const jenis = (x) => x.jenis || 'siswa'
 const p = computed(() => (props.s.siswa || []).filter((x) => x.nama))
 const semuaSiswa = computed(() => p.value.every((x) => jenis(x) === 'siswa'))
-const semuaPegawai = computed(() => p.value.length > 0 && p.value.every((x) => jenis(x) === 'pegawai'))
-const sebutan = computed(() => semuaSiswa.value ? 'siswa' : semuaPegawai.value ? 'pegawai' : 'pegawai/siswa')
-const idNo = (x) => jenis(x) === 'pegawai' ? (x.nip ? formatNip(x.nip) : '-') : x.nisn || '-'
-const ket = (x) => jenis(x) === 'pegawai' ? x.jabatan || '-' : x.kelas ? (semuaSiswa.value ? x.kelas : `Siswa Kelas ${x.kelas}`) : '-'
+const semuaPegawai = computed(() => p.value.length > 0 && p.value.every((x) => jenis(x) !== 'siswa'))
+const sebutan = computed(() => semuaSiswa.value ? 'siswa' : semuaPegawai.value ? (p.value.some((x) => jenis(x) === 'lain') ? '' : 'pegawai') : 'pegawai/siswa')
+const idNo = (x) => jenis(x) !== 'siswa' ? (x.nip ? (String(x.nip).replace(/\s/g, '').length === 18 ? formatNip(x.nip) : x.nip) : '-') : x.nisn || '-'
+const ket = (x) => jenis(x) !== 'siswa' ? [x.jabatan, x.instansi].filter(Boolean).join(', ') || '-' : x.kelas ? (semuaSiswa.value ? x.kelas : `Siswa Kelas ${x.kelas}`) : '-'
 </script>
 
 <template>
@@ -23,7 +23,7 @@ const ket = (x) => jenis(x) === 'pegawai' ? x.jabatan || '-' : x.kelas ? (semuaS
     <div class="judul-surat">{{ props.s.judul || 'SURAT IZIN' }}</div>
     <div class="tengah">Nomor : {{ props.s.nomor || '……………………………………' }}</div>
     <p style="margin-top: 0.6cm">Kepada Yth.<br />{{ props.s.kepada }}<br />di-<br /><span style="margin-left: 1cm">Tempat</span></p>
-    <p class="rata" style="margin-top: 0.4cm">Dengan hormat, Kepala {{ (props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar').replace(/^UPT /, 'UPTD ') }} memberikan izin kepada {{ sebutan }} yang namanya tersebut di bawah ini:</p>
+    <p class="rata" style="margin-top: 0.4cm">Dengan hormat, Kepala {{ (props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar').replace(/^UPT /, 'UPTD ') }} memberikan izin kepada {{ sebutan ? sebutan + ' ' : '' }}yang namanya tersebut di bawah ini:</p>
     <table class="tbl-surat">
       <thead><tr><th style="width: 1.1cm">NO</th><th>{{ semuaSiswa ? 'NAMA SISWA' : 'NAMA' }}</th><th class="nw">{{ semuaSiswa ? 'NISN' : semuaPegawai ? 'NIP' : 'NIP / NISN' }}</th><th style="width: 3.4cm">{{ semuaSiswa ? 'KELAS' : semuaPegawai ? 'JABATAN' : 'KETERANGAN' }}</th></tr></thead>
       <tbody><tr v-for="(x, i) in p" :key="i"><td class="tengah">{{ i + 1 }}</td><td>{{ x.nama }}</td><td class="tengah nw">{{ idNo(x) }}</td><td class="tengah">{{ ket(x) }}</td></tr></tbody>

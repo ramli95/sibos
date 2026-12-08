@@ -46,6 +46,8 @@ const belanja = useBelanja()
 const notif = useNotifikasi()
 
 const idUbah = computed(() => route.params.id || null)
+// Batal: tutup form tanpa menyimpan → kembali ke rincian transaksi (ubah) atau daftar (baru)
+const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/daftar')
 const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
@@ -697,8 +699,8 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <p class="angka text-lg font-extrabold">{{ rupiah(total) }}</p>
         </div>
         <p v-if="galat.length" class="hidden max-w-xs text-xs text-rose-600 sm:block">{{ galat[0] }}</p>
+        <button class="tombol bg-rose-600 text-white hover:bg-rose-700" title="Batal — tutup tanpa menyimpan" @click="batal"><Ikon nama="X" :ukuran="17" /> <span class="hidden sm:inline">Batal</span></button>
         <button v-if="langkah > 1" class="tombol-garis bg-white dark:bg-slate-900" @click="keLangkah(langkah - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /> <span class="hidden sm:inline">Sebelumnya</span></button>
-        <button v-else class="tombol-garis bg-white dark:bg-slate-900" @click="router.back()">Batal</button>
         <button v-if="langkah < 4" class="tombol bg-[#22A08D] text-white hover:bg-[#1c8a79]" @click="keLangkah(langkah + 1)"><span>Berikutnya</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
         <button class="tombol-simpan" :disabled="menyimpan" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan</button>
       </div>

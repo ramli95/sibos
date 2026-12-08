@@ -27,6 +27,8 @@ export const KELOMPOK_PENDUKUNG = [
 ]
 
 const tglKeg = (f) => f.tgl_kegiatan || f.tgl_pesanan || f.tgl_terima || keIso()
+// Penerima honor/transpor → baris surat izin: pegawai sekolah (sumber pegawai) atau orang lain
+export const izinDariPenerima = (p) => (p.sumber === 'luar' || (!p.nip && !p.id) ? { jenis: 'lain', nama: p.nama || '', nip: p.nip || '', jabatan: p.jabatan || '', instansi: p.instansi || '' } : { jenis: 'pegawai', nama: p.nama || '', nip: p.nip || '', jabatan: p.jabatan || '' })
 const orangDari = (p) => ({ nama: p.nama || '', nip: p.nip || '', pangkat: p.pangkat || '', golongan: p.golongan || '', jabatan: p.jabatan || '' })
 
 /** Isi awal dokumen pendukung dari data transaksi (f = formulir belanja/honor) */
@@ -41,7 +43,7 @@ export function isiAwalPendukung(kunci, f, { profil = {}, kepsek = null } = {}) 
     }
     case 'undangan': return { ...undanganBaru(tg), acara: nama || 'Rapat', perihal: `Undangan ${nama || 'Rapat'}`.slice(0, 120), tempat: f.tempat || profil.nama_dokumen || '', ...SALAM_UNDANGAN, catatan: '' }
     case 'rekomendasi': return { ...rekomendasiBaru(tg), untuk: nama ? `mengikuti ${nama}` : '', tempat: f.tempat || '', peserta: penerima.map((p) => ({ ...orangDari(p), jenis: 'pegawai' })), dasar: { ada: false, asal: '', nomor: '', tanggal: '', perihal: '' } }
-    case 'izin_siswa': return { ...izinSiswaBaru(tg), untuk: nama ? `mengikuti ${nama}` : '', tempat: f.tempat || '' }
+    case 'izin_siswa': return { ...izinSiswaBaru(tg), untuk: nama ? `mengikuti ${nama}` : '', tempat: f.tempat || '', siswa: penerima.map(izinDariPenerima) }
     case 'hadir_honor': return { mulai: tg, jumlah_pekan: 1, hari_kerja: 6, kolom: 'Jabatan', pj: { peran: 'tanpa' } }
     case 'perjanjian_sewa': return { nomor: '', tanggal: f.tgl_pesanan || tg, objek: nama, mulai: f.tgl_pesanan || tg, selesai: f.tgl_terima || f.tgl_pesanan || tg, lama: '', satuan_lama: 'hari', penggunaan: '', kondisi: 'Barang/kendaraan yang disewa diserahkan dalam keadaan baik dan layak pakai.', cara_bayar: 'Pembayaran dilakukan setelah masa sewa berakhir dan barang dikembalikan, melalui transfer ke rekening Pihak Kedua.', tambahan: '' }
     case 'tanda_terima_berkas': return tandaTerimaBaru(tg, profil.nama_dokumen || profil.nama_arkas || '')

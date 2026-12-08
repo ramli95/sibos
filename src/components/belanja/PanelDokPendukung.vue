@@ -7,7 +7,7 @@ import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
 import PilihPenanggungJawab from '@/components/PilihPenanggungJawab.vue'
 import EditorTeks from '@/components/EditorTeks.vue'
-import { isiAwalPendukung, JENIS_LAPORAN, JENIS_BA_KEGIATAN, SURAT_GANDA, daftarSurat, salinSurat, SALAM_UNDANGAN } from '@/utils/dokPendukung'
+import { izinDariPenerima, isiAwalPendukung, JENIS_LAPORAN, JENIS_BA_KEGIATAN, SURAT_GANDA, daftarSurat, salinSurat, SALAM_UNDANGAN } from '@/utils/dokPendukung'
 import { ANGKUTAN, DOKUMEN_TANDA_TERIMA } from '@/config/suratDinas'
 import { hariTanggal, namaGelar } from '@/utils/suratDinas'
 import { namaOrang } from '@/utils/dokumenSpj'
@@ -40,7 +40,12 @@ if (props.kunci === 'tor') {
   S.jadwal ||= []
 }
 if (props.kunci === 'rekomendasi') { (S.peserta ||= []).forEach((x) => { x.jenis ||= S.subjek || 'pegawai' }); S.dasar ||= { ada: false, asal: '', nomor: '', tanggal: '', perihal: '' } }
-if (props.kunci === 'izin_siswa') (S.siswa ||= []).forEach((x) => { x.jenis ||= 'siswa' })
+const izinDariPenerimaSemua = () => (f.penerima || []).filter((p) => p.nama && !S.siswa.some((x) => x.nama === p.nama)).forEach((p) => S.siswa.push(izinDariPenerima(p)))
+if (props.kunci === 'izin_siswa') {
+  (S.siswa ||= []).forEach((x) => { x.jenis ||= 'siswa' })
+  // Daftar nama otomatis dari penerima (tetap bisa dihapus/ditambah)
+  if (!S.siswa.length) izinDariPenerimaSemua()
+}
 if (props.kunci === 'surat_tugas') { S.sppd.mode ||= 'per_orang'; S.sppd.penyelenggara ||= {}; S.sppd.penyelenggara2 ||= {} }
 
 const pegawai = computed(() => (props.bahan?.pegawai || []).filter((p) => p.aktif !== false))
@@ -247,12 +252,14 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
       <div class="flex flex-wrap gap-2">
         <select class="masukan min-w-[12rem] flex-1 py-2" aria-label="Tambah pegawai" @change="tambahPegawai(S.siswa, $event.target.value, { jenis: 'pegawai' }); $event.target.value = ''"><option value="">+ Pegawai dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
         <button type="button" class="tombol-garis py-1.5 text-xs" @click="S.siswa.push({ jenis: 'siswa', nama: '', nisn: '', kelas: '' })"><Ikon nama="GraduationCap" :ukuran="14" /> Siswa</button>
+        <button type="button" class="tombol-garis py-1.5 text-xs" @click="S.siswa.push({ jenis: 'lain', nama: '', nip: '', jabatan: '', instansi: '' })"><Ikon nama="UserPen" :ukuran="14" /> Orang lain</button>
+        <button v-if="penerima.length" type="button" class="tombol-garis py-1.5 text-xs" @click="izinDariPenerimaSemua"><Ikon nama="UsersRound" :ukuran="14" /> Dari penerima</button>
       </div>
-      <div v-for="(x, i) in S.siswa" :key="i" class="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[6.5rem_1fr_9.5rem_7rem_2rem] dark:bg-slate-800/50">
-        <select v-model="x.jenis" class="masukan py-1.5 text-sm" :aria-label="`Jenis ${i + 1}`"><option value="siswa">Siswa</option><option value="pegawai">Pegawai</option></select>
+      <div v-for="(x, i) in S.siswa" :key="i" class="grid gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[7.5rem_1fr_9.5rem_7rem_2rem] dark:bg-slate-800/50">
+        <select v-model="x.jenis" class="masukan py-1.5 text-sm" :aria-label="`Jenis ${i + 1}`"><option value="siswa">Siswa</option><option value="pegawai">Pegawai</option><option value="lain">Orang lain</option></select>
         <input v-model="x.nama" class="masukan py-1.5 text-sm" placeholder="Nama" :aria-label="`Nama ${i + 1}`" />
-        <input v-if="x.jenis === 'pegawai'" v-model="x.nip" class="masukan kode py-1.5 text-sm" placeholder="NIP" :aria-label="`NIP ${i + 1}`" /><input v-else v-model="x.nisn" class="masukan kode py-1.5 text-sm" placeholder="NISN" :aria-label="`NISN ${i + 1}`" />
-        <input v-if="x.jenis === 'pegawai'" v-model="x.jabatan" class="masukan py-1.5 text-sm" placeholder="Jabatan" :aria-label="`Jabatan ${i + 1}`" /><input v-else v-model="x.kelas" class="masukan py-1.5 text-sm" placeholder="Kelas" :aria-label="`Kelas ${i + 1}`" />
+        <input v-if="x.jenis !== 'siswa'" v-model="x.nip" class="masukan kode py-1.5 text-sm" :placeholder="x.jenis === 'lain' ? 'NIP/NIK (bila ada)' : 'NIP'" :aria-label="`NIP ${i + 1}`" /><input v-else v-model="x.nisn" class="masukan kode py-1.5 text-sm" placeholder="NISN" :aria-label="`NISN ${i + 1}`" />
+        <input v-if="x.jenis !== 'siswa'" v-model="x.jabatan" class="masukan py-1.5 text-sm" :placeholder="x.jenis === 'lain' ? 'Jabatan/instansi' : 'Jabatan'" :aria-label="`Jabatan ${i + 1}`" /><input v-else v-model="x.kelas" class="masukan py-1.5 text-sm" placeholder="Kelas" :aria-label="`Kelas ${i + 1}`" />
         <button type="button" class="grid place-items-center rounded-lg text-rose-600 hover:bg-rose-50" :aria-label="`Hapus ${i + 1}`" @click="S.siswa.splice(i, 1)"><Ikon nama="Trash2" :ukuran="15" /></button>
       </div>
       <details class="rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-800/50"><summary class="cursor-pointer text-xs font-semibold text-slate-600">Tempel banyak siswa dari Excel/Dapodik</summary>

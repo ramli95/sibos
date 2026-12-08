@@ -41,7 +41,7 @@ const pengikut = computed(() => modePengikut.value ? (props.st.peserta || []).fi
         <tr><td>6</td><td>a. Tempat berangkat<br />b. Tempat Tujuan</td><td>a. {{ s.berangkat }}<br />b. {{ tujuan }}</td></tr>
         <tr><td>7</td><td>a. Lamanya perjalanan<br />b. Tanggal berangkat<br />c. Tanggal harus kembali</td><td>{{ lama }} Hari<br />{{ tanggalPanjang(props.st.tanggal_mulai) }}<br />{{ tanggalPanjang(kembali) }}</td></tr>
         <tr><td>8</td><td>Pengikut :<template v-if="pengikut.length"><br /><span class="kecil">Nama / NIP / Jabatan</span></template></td>
-          <td><template v-if="pengikut.length"><div v-for="(y, j) in pengikut" :key="j" class="pengikut"><span>{{ j + 1 }}.</span><span>{{ y.nama }}<template v-if="y.nip"> / {{ formatNip(y.nip) }}</template><template v-if="y.jabatan"> / {{ y.jabatan }}</template></span></div></template>
+          <td><template v-if="pengikut.length"><div v-for="(y, j) in pengikut" :key="j" class="pengikut"><span v-if="pengikut.length > 1">{{ j + 1 }}.</span><span>{{ y.nama }}<template v-if="y.nip"> / {{ formatNip(y.nip) }}</template><template v-if="y.jabatan"> / {{ y.jabatan }}</template></span></div></template>
             <template v-else>{{ s.pengikut || '-' }}</template></td></tr>
         <tr><td>9</td><td>Pembebanan anggaran :<br />a. Instansi<br />b. Fungsi/Subfungsi/Program/Kegiatan</td><td>{{ s.anggaran }}<br />{{ s.instansi_anggaran }}<br />{{ s.mak }}</td></tr>
         <tr><td>10</td><td>Keterangan lain-lain</td><td>{{ s.keterangan }}</td></tr>
