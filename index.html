@@ -24,6 +24,48 @@
     </script>
   </head>
   <body>
+    <!-- Layar pembuka: logo SIBOS beranimasi (batang tumbuh bergantian, titik memantul) sampai aplikasi siap -->
+    <div id="pembuka" aria-label="Memuat SIBOS" role="status">
+      <style>
+        #pembuka { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 20%, #2748A8 0%, #1E3A8A 45%, #0F1F4D 100%); color: #fff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; transition: opacity .5s ease, visibility .5s; }
+        #pembuka.hilang { opacity: 0; visibility: hidden; }
+        #pembuka .isi { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+        #pembuka .kotak { position: relative; width: 112px; height: 112px; filter: drop-shadow(0 18px 40px rgba(0,0,0,.35)); animation: pb-muncul .6s cubic-bezier(.2,1.4,.4,1) both; }
+        #pembuka .kotak::after { content: ''; position: absolute; inset: -14px; border-radius: 34px; border: 2px solid rgba(255,255,255,.18); animation: pb-denyut 1.8s ease-out .6s infinite; }
+        #pembuka svg { width: 112px; height: 112px; overflow: visible; }
+        #pembuka .bt { transform-box: fill-box; transform-origin: 50% 100%; animation: pb-tumbuh 1.6s cubic-bezier(.3,1.5,.5,1) infinite; }
+        #pembuka .bt:nth-of-type(3) { animation-delay: .12s } #pembuka .bt:nth-of-type(4) { animation-delay: .24s } #pembuka .bt:nth-of-type(5) { animation-delay: .36s }
+        #pembuka .titik { transform-box: fill-box; transform-origin: 50% 50%; animation: pb-pantul 1.6s ease-in-out infinite; }
+        #pembuka .nama { font-size: 30px; font-weight: 800; letter-spacing: .32em; padding-left: .32em; animation: pb-naik .7s ease .35s both; }
+        #pembuka .nama b { background: linear-gradient(90deg, #F5B21B, #E8455A, #2BB5A0, #4F8BFF, #F5B21B); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pb-kilau 2.4s linear infinite; }
+        #pembuka .sub { margin-top: -10px; font-size: 12.5px; color: #BFD3FF; letter-spacing: .04em; animation: pb-naik .7s ease .5s both; }
+        #pembuka .muat { width: 140px; height: 4px; border-radius: 9px; background: rgba(255,255,255,.15); overflow: hidden; animation: pb-naik .7s ease .6s both; }
+        #pembuka .muat i { display: block; width: 40%; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #F5B21B, #E8455A, #2BB5A0, #4F8BFF); animation: pb-geser 1.2s ease-in-out infinite; }
+        @keyframes pb-muncul { from { opacity: 0; transform: scale(.6) rotate(-8deg) } to { opacity: 1; transform: none } }
+        @keyframes pb-tumbuh { 0% { transform: scaleY(.25) } 35% { transform: scaleY(1.06) } 50%, 100% { transform: scaleY(1) } }
+        @keyframes pb-pantul { 0%, 100% { transform: translateY(0) } 30% { transform: translateY(-9px) scale(1.15) } 55% { transform: translateY(0) scale(.95, 1.05) } }
+        @keyframes pb-denyut { 0% { opacity: .9; transform: scale(.92) } 100% { opacity: 0; transform: scale(1.25) } }
+        @keyframes pb-naik { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+        @keyframes pb-kilau { to { background-position: -200% 0 } }
+        @keyframes pb-geser { 0% { transform: translateX(-110%) } 100% { transform: translateX(260%) } }
+        @media (prefers-reduced-motion: reduce) { #pembuka *, #pembuka *::after { animation: none !important } }
+      </style>
+      <div class="isi">
+        <div class="kotak">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".25" />
+            <rect class="bt" x="11" y="37" width="8" height="15" rx="4" fill="#F5B21B" />
+            <rect class="bt" x="22.5" y="30" width="8" height="22" rx="4" fill="#E8455A" />
+            <rect class="bt" x="34" y="22" width="8" height="30" rx="4" fill="#2BB5A0" />
+            <rect class="bt" x="45.5" y="13" width="8" height="39" rx="4" fill="#4F8BFF" />
+            <circle class="titik" cx="15" cy="28" r="4" fill="#FFFFFF" />
+          </svg>
+        </div>
+        <div class="nama"><b>SIBOS</b></div>
+        <div class="sub">Sistem Informasi Bantuan Operasional Sekolah</div>
+        <div class="muat"><i></i></div>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -31,6 +31,7 @@ const penawaran = computed(() => props.b.item.reduce((s, i) => s + Math.round(i.
     <tbody>
       <tr v-for="(i, n) in b.item" :key="i.id"><td class="tengah">{{ n + 1 }}</td><td>{{ i.nama }}</td><td class="tengah">{{ i.volume }} {{ i.satuan }}</td><td class="kanan">{{ r(i.harga_penawaran || i.harga) }}</td><td class="kanan">{{ r(i.harga) }}</td><td>{{ (i.harga_penawaran || i.harga) > i.harga ? 'Turun ' + r((i.harga_penawaran || i.harga) - i.harga) : 'Sesuai penawaran' }}</td></tr>
       <tr><td></td><td>Biaya Pengiriman</td><td class="tengah">-</td><td class="kanan">{{ r(kirimSekolah) }}</td><td class="kanan">{{ r(kirimSekolah) }}</td><td>{{ kirim && !kirimSekolah ? `Ditanggung penyedia (Rp ${r(kirim)})` : kirimSekolah ? 'Ditanggung sekolah' : 'Ditanggung penyedia' }}</td></tr>
+      <tr v-if="b.diskon?.ada && (b.item || []).some((i) => i.diskon)"><td colspan="3" class="kanan">Diskon dari penyedia{{ b.diskon.jenis === 'persen' ? ` (${String(b.diskon.nilai).replace('.', ',')}%)` : '' }}</td><td class="kanan">-</td><td class="kanan">({{ r((b.item || []).reduce((s, i) => s + (Number(i.diskon) || 0), 0)) }})</td><td>Potongan harga dari penyedia</td></tr>
       <tr class="tebal"><td colspan="3" class="kanan">Jumlah</td><td class="kanan">{{ r(penawaran) }}</td><td class="kanan">{{ r((b.total || 0) + kirimSekolah) }}</td><td>Pembayaran setelah serah terima</td></tr>
     </tbody>
   </table>

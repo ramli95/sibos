@@ -42,7 +42,7 @@ const fitur = [
           <Ikon :nama="ikonTema" :ukuran="18" />
         </button>
         <div class="hidden items-center gap-3 lg:flex">
-          <LogoSibos :ukuran="52" transparan />
+          <LogoSibos :ukuran="52" transparan animasi />
           <div>
             <div class="text-2xl font-extrabold tracking-wider">SIBOS</div>
             <div class="text-sm text-blue-200">Sistem Informasi Bantuan Operasional Sekolah</div>
@@ -52,7 +52,7 @@ const fitur = [
 
       <!-- Identitas di HP -->
       <div class="relative mt-5 flex flex-col items-center text-center lg:hidden">
-        <span class="rounded-[1.6rem] bg-white p-2.5 shadow-2xl shadow-black/30 ring-4 ring-white/20"><LogoSibos :ukuran="68" /></span>
+        <span class="rounded-[1.6rem] bg-white p-2.5 shadow-2xl shadow-black/30 ring-4 ring-white/20"><LogoSibos :ukuran="68" animasi /></span>
         <h1 class="mt-4 text-[1.9rem] font-extrabold tracking-[0.18em]">SIBOS</h1>
         <p class="mt-1 text-sm text-blue-100">Sistem Informasi Bantuan Operasional Sekolah</p>
         <p class="mt-0.5 text-xs font-semibold text-blue-200/90">UPT SPF SMP Negeri 19 Makassar</p>

@@ -69,8 +69,38 @@ export function rapikanItem(it) {
 
 export const totalItem = (item = []) => jumlah(item, (i) => i.jumlah)
 
+/**
+ * Diskon dari rekanan (persen atau nominal) atas seluruh item. Diskon dibagi ke tiap item sebanding nilainya,
+ * sehingga jumlah item = nilai bersih setelah diskon → total, pajak (DPP) dan realisasi per uraian RKAS ikut benar.
+ * Item menyimpan jumlah_kotor (volume × harga) dan diskon agar dokumen bisa menampilkan Subtotal − Diskon = Total.
+ * diskon = { ada, jenis: 'persen' | 'nominal', nilai }
+ */
+export function nilaiDiskon(diskon, kotor) {
+  if (!diskon?.ada || !kotor) return 0
+  const v = Number(String(diskon.nilai ?? '').replace(',', '.')) || 0
+  const n = diskon.jenis === 'persen' ? Math.round((kotor * Math.min(100, Math.max(0, v))) / 100) : Math.round(v)
+  return Math.min(kotor, Math.max(0, n))
+}
+export function terapkanDiskon(item = [], diskon) {
+  const kotor = item.reduce((s, i) => s + i.jumlah, 0)
+  const d = nilaiDiskon(diskon, kotor)
+  if (!d) return item.map(({ jumlah_kotor, diskon: _x, ...i }) => ({ ...i, jumlah: jumlah_kotor ?? i.jumlah }))
+  let sisa = d
+  return item.map((i, n) => {
+    const potong = n === item.length - 1 ? sisa : Math.min(sisa, Math.round((d * i.jumlah) / kotor))
+    sisa -= potong
+    return { ...i, jumlah_kotor: i.jumlah, diskon: potong, jumlah: i.jumlah - potong }
+  })
+}
+/** Jumlah diskon pada item (0 bila tidak ada) */
+export const diskonItem = (item = []) => item.reduce((s, i) => s + (Number(i.diskon) || 0), 0)
+/** Item dengan jumlah sebelum diskon (untuk baris tabel dokumen) */
+export const itemKotor = (item = []) => item.map((i) => (i.jumlah_kotor != null ? { ...i, jumlah: i.jumlah_kotor } : i))
+/** Label diskon untuk dokumen, mis. "Diskon (10%)" */
+export const labelDiskon = (d) => (d?.ada && d.jenis === 'persen' ? `Diskon (${String(d.nilai).replace('.', ',')}%)` : 'Diskon')
+
 /** Item menurut pesanan (surat pesanan, perencanaan, negosiasi): volume_pesan bila berbeda dari BAST */
-export const itemPesanan = (item = []) => item.map((i) => (i.volume_pesan == null ? i : { ...i, volume: i.volume_pesan, jumlah: Math.round(i.volume_pesan * i.harga) }))
+export const itemPesanan = (item = []) => item.map((i) => (i.volume_pesan == null ? i : { ...i, volume: i.volume_pesan, jumlah: Math.round(i.volume_pesan * i.harga) - (Number(i.diskon) || 0), jumlah_kotor: Math.round(i.volume_pesan * i.harga) }))
 export const adaBedaPesanan = (item = []) => item.some((i) => i.volume_pesan != null)
 
 /* ---------------- Gelombang 3: sumber dana, tahap, cara bayar, biaya admin, pembayaran bertahap ---------------- */

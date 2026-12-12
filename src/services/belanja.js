@@ -15,7 +15,7 @@ import { db, auth, modePratinjau } from './supabase'
 import { unggahBerkas } from './penghubung'
 import { idTergantikan } from '@/utils/gabungSiplah'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
-import { salin, rapikanItem, totalItem, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
+import { salin, rapikanItem, totalItem, terapkanDiskon, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
 import { kecilkanGambar, dataUrlKeBerkas } from '@/utils/gambar'
 import { NAMA_BULAN, dariIso } from '@/utils/format'
 
@@ -106,8 +106,11 @@ export function rapikanBelanja(f) {
     if (!grup.size) grup.set(kunciUraian(f.uraian_honor), { u: f.uraian_honor, bruto: 0, vol: 0 })
     item = [...grup.values()].map((g, i) => rapikanItem({ ...g.u, id: i ? `honor${i + 1}` : 'honor', nama: f.nama_pekerjaan || g.u.uraian_rkas, volume: 1, harga: g.bruto, jenis: 'honor', volume_asli: g.vol }))
   }
+  // Diskon rekanan: dibagi ke item (jumlah bersih) — tidak untuk honor
+  if (!honor) item = terapkanDiskon(item, f.diskon)
   const b = {
     ...f,
+    diskon: !honor && f.diskon?.ada ? { ada: true, jenis: f.diskon.jenis === 'persen' ? 'persen' : 'nominal', nilai: Number(f.diskon.nilai) || 0 } : null,
     tahun: Number(f.tahun) || dariIso(f.tgl_pesanan || f.tgl_kegiatan || f.tgl_lunas)?.getFullYear() || new Date().getFullYear(),
     nama_pekerjaan: String(f.nama_pekerjaan || '').trim(),
     item, penerima,

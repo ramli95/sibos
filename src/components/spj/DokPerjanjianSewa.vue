@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang, tanggalKata } from '@/utils/format'
 import { formatNip } from '@/utils/validasi'
 import { lamaHari } from '@/utils/suratDinas'
+import { diskonItem, labelDiskon } from '@/utils/belanja'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
@@ -13,6 +14,7 @@ const tgl = computed(() => s.value.tanggal || props.b.tgl_pesanan)
 const ks = computed(() => props.k.ks(tgl.value))
 const nilai = computed(() => props.b.total || 0)
 const item = computed(() => (props.b.item || []).filter((x) => x.nama))
+const potongan = computed(() => diskonItem(props.b.item || []))
 const lama = computed(() => s.value.lama || `${lamaHari(s.value.mulai, s.value.selesai)} (${terbilang(lamaHari(s.value.mulai, s.value.selesai)).replace(/\s*rupiah/i, '').toLowerCase()}) ${s.value.satuan_lama || 'hari'}`)
 const pasal = computed(() => [
   ['Objek Sewa', `Pihak Kedua menyewakan kepada Pihak Pertama dan Pihak Pertama menyewa dari Pihak Kedua: ${s.value.objek || props.b.nama_pekerjaan}${item.value.length ? ', dengan rincian sebagaimana tabel di bawah' : ''}${s.value.penggunaan ? `, untuk keperluan ${s.value.penggunaan}` : ''}.`],
@@ -48,7 +50,9 @@ const pasal = computed(() => [
     <table v-if="i === 0 && item.length" class="tabel" style="margin: 0.15cm 0">
       <thead><tr><th style="width: 0.9cm">No</th><th>Barang/Kendaraan yang Disewa</th><th style="width: 2.6cm">Volume</th><th style="width: 3cm">Harga (Rp)</th><th style="width: 3.2cm">Jumlah (Rp)</th></tr></thead>
       <tbody>
-        <tr v-for="(x, j) in item" :key="j"><td class="tengah">{{ j + 1 }}</td><td>{{ x.nama }}</td><td class="tengah">{{ x.volume }} {{ x.satuan }}</td><td class="kanan">{{ rupiah(x.harga, { tanpaRp: true }) }}</td><td class="kanan">{{ rupiah(x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga) || 0), { tanpaRp: true }) }}</td></tr>
+        <tr v-for="(x, j) in item" :key="j"><td class="tengah">{{ j + 1 }}</td><td>{{ x.nama }}</td><td class="tengah">{{ x.volume }} {{ x.satuan }}</td><td class="kanan">{{ rupiah(x.harga, { tanpaRp: true }) }}</td><td class="kanan">{{ rupiah(x.jumlah_kotor ?? x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga) || 0), { tanpaRp: true }) }}</td></tr>
+        <tr v-if="potongan"><td colspan="4" class="kanan">{{ labelDiskon(b.diskon) }}</td><td class="kanan">({{ rupiah(potongan, { tanpaRp: true }) }})</td></tr>
+        <tr class="tebal"><td colspan="4" class="kanan">Jumlah</td><td class="kanan">{{ rupiah(nilai, { tanpaRp: true }) }}</td></tr>
       </tbody>
     </table>
   </div>

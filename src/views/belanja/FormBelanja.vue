@@ -17,7 +17,7 @@ import { bandingkanSiplah, teksBeda, kunciItem, idTergantikan } from '@/utils/ga
 import { WARNA_PAJAK } from '@/config/pajak'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
-import { reactive, ref, shallowRef, computed, onMounted, watch } from 'vue'
+import { reactive, ref, shallowRef, computed, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
@@ -29,7 +29,7 @@ import { pejabatPada } from '@/services/pejabat'
 import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
-  rapikanItem, totalItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
+  rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
 } from '@/utils/belanja'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
@@ -302,8 +302,14 @@ function simpanItem(it) {
   itemDiubah.value = null
 }
 const hapusItem = (i) => f.item.splice(i, 1)
-const items = computed(() => f.item.map(rapikanItem))
+// Diskon rekanan (persen/nominal) dibagi ke item → total, pajak & realisasi memakai nilai bersih
+const itemsKotor = computed(() => f.item.map(rapikanItem))
+const items = computed(() => terapkanDiskon(itemsKotor.value, f.diskon))
+const subtotal = computed(() => totalItem(itemsKotor.value))
+const diskonRp = computed(() => diskonItem(items.value))
 const total = computed(() => totalItem(items.value))
+// Data lama/tersimpan tanpa diskon (null) → objek kosong agar isian diskon selalu siap
+watchEffect(() => { if (!f.diskon) f.diskon = { ada: false, jenis: 'persen', nilai: '' } })
 const kelompok = computed(() => kelompokRekening(items.value))
 const adaKonsumsi = computed(() => items.value.some((i) => i.jenis === 'konsumsi'))
 watch(adaKonsumsi, (v) => { if (v) { f.dokumen.daftar_hadir ??= true; f.dokumen.penerima_konsumsi ??= true } })
@@ -570,11 +576,30 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               </span>
               <span class="angka sm:text-center" title="Jumlah diterima (BAST)">{{ it.volume }} {{ it.satuan }}</span>
               <span class="angka text-right">{{ rupiah(it.harga) }}</span>
-              <b class="angka text-right">{{ rupiah(it.jumlah) }}</b>
+              <b class="angka text-right">{{ rupiah(it.jumlah_kotor ?? it.jumlah) }}<span v-if="it.diskon" class="block text-[10px] font-normal text-rose-600">− {{ rupiah(it.diskon) }}</span></b>
             </span>
           </div>
         </div>
         <p v-if="items.some((it) => it.volume_pesan != null && it.volume < it.volume_pesan)" class="text-xs text-amber-700">Ada item yang diterima kurang dari dipesan — dibayar sesuai jumlah diterima (BAST).</p>
+        <!-- Diskon dari rekanan -->
+        <div v-if="items.length && !siplah && f.diskon" :class="['space-y-2 rounded-xl border p-3', f.diskon.ada ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-700']">
+          <label class="flex cursor-pointer items-center gap-2 text-sm font-bold"><input v-model="f.diskon.ada" type="checkbox" class="h-4 w-4 accent-rose-600" /><Ikon nama="BadgePercent" :ukuran="17" class="text-rose-600" /> Diskon dari rekanan</label>
+          <div v-if="f.diskon.ada" class="grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end">
+            <div class="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 ring-1 ring-rose-200 dark:bg-slate-900 dark:ring-rose-900" role="radiogroup" aria-label="Jenis diskon">
+              <label v-for="[k, l, ik] in [['persen', 'Persen', 'Percent'], ['nominal', 'Nominal', 'Banknote']]" :key="k" :class="['flex cursor-pointer items-center justify-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold', f.diskon.jenis === k ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-300']">
+                <input v-model="f.diskon.jenis" type="radio" :value="k" class="sr-only" /><Ikon :nama="ik" :ukuran="14" /> {{ l }}</label>
+            </div>
+            <div>
+              <label class="label text-xs" for="dsk-n">{{ f.diskon.jenis === 'persen' ? 'Besar diskon (%)' : 'Besar diskon (Rp)' }}</label>
+              <input v-if="f.diskon.jenis === 'persen'" id="dsk-n" v-model="f.diskon.nilai" type="number" min="0" max="100" step="any" class="masukan angka py-2" placeholder="mis. 10" />
+              <InputAngka v-else id="dsk-n" v-model="f.diskon.nilai" class="masukan angka py-2" placeholder="mis. 50.000" />
+            </div>
+            <p class="text-right text-sm sm:pb-2">Potongan <b class="angka text-rose-600">− {{ rupiah(diskonRp) }}</b></p>
+          </div>
+          <p v-if="f.diskon.ada" class="text-[11px] text-slate-600 dark:text-slate-300">Diskon dibagi ke setiap item sebanding nilainya. Total, pajak, kwitansi, dan realisasi RKAS memakai nilai setelah diskon; faktur/invoice menampilkan Subtotal − Diskon = Total.</p>
+        </div>
+        <div v-if="items.length && diskonRp" class="flex items-center justify-between px-4 text-sm"><span class="text-slate-500">Subtotal</span><span class="angka">{{ rupiah(subtotal) }}</span></div>
+        <div v-if="items.length && diskonRp" class="flex items-center justify-between px-4 text-sm"><span class="text-rose-600">Diskon</span><span class="angka text-rose-600">− {{ rupiah(diskonRp) }}</span></div>
         <div v-if="items.length" class="flex items-center justify-between rounded-xl bg-navy px-4 py-3 text-white">
           <span class="text-sm">Total <span class="text-blue-200">· {{ KATEGORI_LABEL[pratinjau.kategori] }}</span></span><b class="angka text-lg">{{ rupiah(total) }}</b>
         </div>

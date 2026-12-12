@@ -18,9 +18,11 @@ import {
   ChevronUp, FileKey,
   WandSparkles, FolderCheck,
   Mic, Ticket, Fingerprint,
+  BadgePercent,
 } from 'lucide-vue-next'
 
 const DAFTAR = {
+  BadgePercent,
   LayoutDashboard, ClipboardList, ShoppingCart, ReceiptText, BookOpenText, FileBarChart, ArrowRightLeft, Boxes,
   IdCard, Users, Wallet, FileSignature, TrendingUp, Database, Store, BookMarked, Tags, Mailbox, FileUp, History,
   Settings, School, Image, UserCheck, UsersRound, Printer, PrinterCheck, SlidersHorizontal, HardDrive, ShieldCheck, Stamp, Handshake, PackageCheck,

@@ -53,7 +53,7 @@ watch(() => route.path, () => setTimeout(pulihkanGulir, 50))
 <template>
   <nav class="flex h-full flex-col bg-gradient-to-b from-navy to-navy-tua text-blue-50 dark:from-[#12235A] dark:to-[#0C1840]" aria-label="Menu utama">
     <div :class="['flex items-center gap-3 pb-4 pt-5', props.ringkas ? 'justify-center px-2' : 'px-5']">
-      <LogoSibos :ukuran="props.ringkas ? 40 : 42" transparan />
+      <LogoSibos :ukuran="props.ringkas ? 40 : 42" transparan animasi />
       <div v-if="!props.ringkas" class="min-w-0 flex-1 leading-tight">
         <div class="text-lg font-extrabold tracking-wider">SIBOS</div>
         <div class="truncate text-[11px] text-blue-200/80">UPT SPF SMP Negeri 19 Makassar</div>
