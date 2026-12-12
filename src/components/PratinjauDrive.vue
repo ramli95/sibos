@@ -34,8 +34,7 @@ async function cetak() {
       <header class="flex flex-wrap items-center gap-2 bg-[#2B2B2B] px-3 py-2.5 text-white shadow-lg sm:px-5">
         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10"><Ikon nama="FileText" :ukuran="18" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="truncate text-sm font-bold sm:text-base">Pratinjau: {{ kini.judul || 'Berkas' }}</h2>
-          <p class="truncate text-xs text-white/70">{{ kini.berkas.nama || 'Google Drive' }}</p>
+          <h2 class="truncate text-sm font-bold sm:text-base">{{ kini.judul || kini.berkas.nama || 'Berkas' }}</h2>
         </div>
         <div v-if="daftar.length > 1" class="flex items-center gap-1 rounded-xl bg-white/10 p-1">
           <button class="tb-ikon h-8 w-8" :disabled="posisi <= 0" title="Sebelumnya (←)" aria-label="Berkas sebelumnya" @click="geser(-1)"><Ikon nama="ChevronLeft" :ukuran="17" /></button>

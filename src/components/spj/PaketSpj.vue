@@ -64,7 +64,6 @@ const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.l
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
 // Tinggi isi satu lembar F4 tegak (cm) — sampul & kwitansi besar dipaksa muat satu lembar
 const tinggiSatuHalaman = computed(() => 33 - (Number(cetak.value?.portrait?.atas) || 1.5) - (Number(cetak.value?.portrait?.bawah) || 1.5) - 0.8)
-const jumlahTegak = computed(() => halaman.value.filter((h) => !h.mendatar).length)
 
 /* ---------- PDF yang diunggah (dokumen mitra SIPLah & arsip): telusuri dengan Sebelumnya/Berikutnya ---------- */
 // Daftar PDF unggahan satu transaksi: dokumen mitra SIPLah, lampiran (mis. SK Honor), lalu arsip Drive
@@ -257,8 +256,7 @@ async function excel() {
       <div v-if="kemajuanSemua" class="pointer-events-none fixed inset-x-0 top-20 z-[70] flex justify-center px-4"><div class="flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl"><Ikon nama="RefreshCw" :ukuran="16" class="animate-spin" /> {{ kemajuanSemua }}</div></div>
       <header class="bilah flex flex-wrap items-center gap-2 bg-[#2B2B2B] px-4 py-3 text-white shadow-lg sm:gap-3 sm:px-6">
         <div class="min-w-0 flex-1">
-          <h2 class="truncate text-base font-bold sm:text-lg">Pratinjau: {{ judul }}</h2>
-          <p class="truncate text-xs text-white/70 sm:text-sm">Kertas F4 215 × 330 mm · {{ halaman.length }} dokumen ({{ jumlahTegak }} tegak, {{ halaman.length - jumlahTegak }} mendatar) · Times New Roman</p>
+          <h2 class="truncate text-base font-bold sm:text-lg">{{ judul }}</h2>
         </div>
         <!-- Telusuri Paket SIBOS ↔ PDF unggahan transaksi ini -->
         <div v-if="berkasUnggah.length && !props.hanya" class="order-last flex w-full items-center gap-1.5 rounded-xl bg-white/10 p-1 sm:order-none sm:w-auto">

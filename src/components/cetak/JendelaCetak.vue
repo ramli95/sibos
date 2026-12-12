@@ -45,11 +45,6 @@ watch(arah, (v) => emit('update:orientasi', v))
 const esc = (e) => { if (e.key === 'Escape') emit('tutup') }
 
 const m = computed(() => cetak.value[arah.value])
-const infoKertas = computed(() => {
-  const x = m.value
-  const sama = x.atas === x.bawah && x.atas === x.kiri && x.atas === x.kanan
-  return `Kertas F4 215 × 330 mm ${arah.value === 'portrait' ? 'tegak' : 'mendatar'}, margin ${sama ? x.atas + ' cm' : `kiri ${x.kiri} cm, lainnya ${x.atas} cm`}`
-})
 // Pratinjau sesuai kertas: isi lebih dari satu lembar → beberapa lembar bertumpuk + garis batas (hanya di layar)
 const lembarEl = ref(null)
 const batas = ref([])
@@ -112,8 +107,7 @@ async function unduhPdf() {
       <!-- Bilah atas -->
       <header class="bilah flex flex-wrap items-center gap-3 bg-[#2B2B2B] px-4 py-3 text-white shadow-lg sm:px-6">
         <div class="min-w-0 flex-1">
-          <h2 class="truncate text-base font-bold sm:text-lg">Pratinjau: {{ props.judul }}</h2>
-          <p class="truncate text-xs text-white/70 sm:text-sm">{{ infoKertas }}</p>
+          <h2 class="truncate text-base font-bold sm:text-lg">{{ props.judul }}</h2>
         </div>
         <slot name="alat" />
         <button class="tb-ikon lg:hidden" :title="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" :aria-label="ukuranAsli ? 'Muat selebar layar' : 'Ukuran asli 100%'" @click="ukuranAsli = !ukuranAsli">
