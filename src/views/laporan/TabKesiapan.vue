@@ -9,7 +9,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { BOBOT_SKOR, ASPEK_SKOR, NADA_SKOR, AMBANG_SKOR } from '@/config/laporan'
 import { skorSemua, rataSkor } from '@/utils/skorSpj'
 import { bulanBelanja } from '@/utils/laporan'
-import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
+import { rupiah, tanggalPendek, NAMA_BULAN, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
@@ -142,7 +142,7 @@ async function excel() {
       <p v-if="!daftar.length" class="kartu p-8 text-center text-sm text-slate-500">Tidak ada transaksi pada saringan ini.</p>
     </div>
 
-    <CetakBuku v-if="cetak" judul="Daftar Periksa Kesiapan SPJ" :subjudul="periode" :kolom="kolomCetak" :baris="daftar" :tanggal="new Date().toISOString().slice(0, 10)" excel kecil
+    <CetakBuku v-if="cetak" judul="Daftar Periksa Kesiapan SPJ" :subjudul="periode" :kolom="kolomCetak" :baris="daftar" :tanggal="keIso()" excel kecil
                :ringkasan="[['Skor rata-rata', String(total.nilai)], ['Transaksi siap (≥ 90)', `${total.siap} dari ${total.jumlah}`]]" @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

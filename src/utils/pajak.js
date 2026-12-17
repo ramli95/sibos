@@ -56,7 +56,6 @@ export function tarifTer(bruto, ptkp = 'TK/0', A = aktif) {
   return b ? b.tarif : null
 }
 
-const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII']
 export function golonganPns(gol) {
   const g = String(gol || '').toUpperCase().replace(/[^IVX/]/g, ' ').trim()
   if (/^IV/.test(g)) return 4

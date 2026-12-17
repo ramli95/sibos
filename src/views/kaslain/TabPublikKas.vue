@@ -8,14 +8,14 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { konfirmasi } from '@/utils/konfirmasi'
 import { muatSatu, simpanSatu, hapusSatu } from '@/services/catatan'
-import { WARNA_POS, labelPeriode, jumlah } from '@/utils/kasLain'
-import { rupiah, tanggalPanjang, formatWaktuRelatif } from '@/utils/format'
+import { WARNA_POS, jumlah } from '@/utils/kasLain'
+import { rupiah, formatWaktuRelatif } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
 const auth = useAuth()
 const notif = useNotifikasi()
 const kl = pakaiKasLain()
-const { posUrut, transaksi, tagihan, namaPos, saldo } = kl
+const { posUrut, transaksi, tagihan, saldo } = kl
 const url = `${location.origin}${location.pathname}#/info-kas`
 const qr = ref('')
 watchEffect(async () => { qr.value = await QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: 'M' }) })

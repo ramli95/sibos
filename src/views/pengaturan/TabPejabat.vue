@@ -6,7 +6,7 @@ import { muatPejabat, simpanPejabat, hapusPejabat, pejabatPada, tumpangTindih, n
 import { muatPegawai } from '@/services/master'
 import { PEJABAT_AWAL, JABATAN } from '@/config/sekolahAwal'
 import { formatNip, hanyaAngka, periksaNip } from '@/utils/validasi'
-import { tanggalPanjang } from '@/utils/format'
+import { tanggalPanjang, keIso } from '@/utils/format'
 import { kecilkanGambar } from '@/utils/gambar'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '@/components/Ikon.vue'
@@ -16,7 +16,7 @@ const notif = useNotifikasi()
 const daftar = ref([])
 const pegawai = ref([])
 const memuat = ref(true)
-const hariIni = new Date().toISOString().slice(0, 10)
+const hariIni = keIso()
 const tanggalCek = ref(hariIni)
 const form = ref(null) // data yang sedang diubah
 const menyimpan = ref(false)

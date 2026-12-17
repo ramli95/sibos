@@ -1,33 +1,24 @@
 <script setup>
 // Laporan lain (Fase 7): daftar transaksi Non-SIPLah, rekap per kategori belanja dipisah SIPLah/Non-SIPLah,
 // matriks SNP × 12 komponen (anggaran atau realisasi), dan SK Tim BOS (Permendikdasmen 8/2026 Pasal 65).
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
 import { useRkas } from '@/stores/rkas'
-import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { PERIODE_BUKU } from '@/config/laporan'
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
-import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
-import { modePratinjau } from '@/services/supabase'
-import { muatPegawai } from '@/services/master'
-import { muatPejabat, pejabatPada } from '@/services/pejabat'
-import { muatSatu, simpanSatu } from '@/services/catatan'
 import { tanggalRealisasi, bnuTransaksi, urutBarisTglBnu } from '@/utils/belanja'
 import { itemLunas, akhirBulanIso } from '@/utils/laporan'
 import { kolomExcel } from '@/utils/bku'
-import { rupiah, rupiahRingkas, tanggalPendek, keIso } from '@/utils/format'
+import { rupiahRingkas, tanggalPendek } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
-import CetakSurat from '@/components/cetak/CetakSurat.vue'
-import DokSkTimBos from '@/components/cetak/DokSkTimBos.vue'
 
 const kas = useKas()
 const belanja = useBelanja()
 const rkas = useRkas()
-const auth = useAuth()
 const notif = useNotifikasi()
 
 const kunciP = ref('tahun')
@@ -100,35 +91,7 @@ const totMatriks = computed(() => matriks.value.reduce((s, r) => s + r.total, 0)
 const sel = (n, maks) => (n ? `rgba(26, 98, 232, ${0.08 + 0.5 * (n / (maks || 1))})` : 'transparent')
 const maksSel = computed(() => Math.max(1, ...matriks.value.flatMap((r) => KOMP.map((k) => r[k]))))
 
-/* ---------- 4. SK Tim BOS ---------- */
-const pegawai = ref([])
-const pejabat = ref([])
-const sk = reactive({ nomor: '', tanggal: `${kas.tahun}-01-02`, tahun: kas.tahun, kota: 'Makassar', anggota: [], tembusan: ['Kepala Dinas Pendidikan Kota Makassar', 'Komite Sekolah', 'Yang bersangkutan untuk dilaksanakan'] })
-const kepsekSk = computed(() => pejabatPada(pejabat.value, 'kepala_sekolah', sk.tanggal))
-function susunAwal() {
-  const nm = (p) => (p ? p.nama + (p.gelar ? ', ' + p.gelar : '') : '')
-  const bend = pejabatPada(pejabat.value, 'bendahara_bosp', sk.tanggal)
-  sk.anggota = [
-    { peran: 'Penanggung Jawab', nama: nm(kepsekSk.value), nip: kepsekSk.value?.nip || '', unsur: 'Kepala Sekolah' },
-    { peran: 'Bendahara', nama: nm(bend), nip: bend?.nip || '', unsur: 'Bendahara Dana BOSP' },
-    { peran: 'Anggota', nama: '', nip: '', unsur: 'Unsur guru' },
-    { peran: 'Anggota', nama: '', nip: '', unsur: 'Unsur Komite Sekolah' },
-    { peran: 'Anggota', nama: '', nip: '', unsur: 'Unsur orang tua/wali murid (selain Komite)' },
-  ]
-}
-onMounted(async () => {
-  const [pg, pj, simpan] = await Promise.all([
-    modePratinjau ? import('@/services/contohBelanja').then((m) => m.PEGAWAI) : muatPegawai({ denganRahasia: false }).catch(() => []),
-    modePratinjau ? PEJABAT_CONTOH : muatPejabat().catch(() => []),
-    muatSatu('sekolah', `sk_tim_bos_${kas.tahun}`).catch(() => null),
-  ])
-  pegawai.value = pg.filter((p) => p.aktif !== false); pejabat.value = pj
-  if (simpan) Object.assign(sk, simpan); else susunAwal()
-})
-function pilihPegawai(a, id) { const p = pegawai.value.find((x) => x.id === id); if (p) Object.assign(a, { nama: [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? ', ' + p.gelar : ''), nip: p.nip || '' }) }
-async function simpanSk() {
-  try { const { id, ...isi } = { ...sk }; await simpanSatu('sekolah', `sk_tim_bos_${sk.tahun}`, JSON.parse(JSON.stringify(isi)), `Menyimpan SK Tim BOS TA ${sk.tahun}`); notif.kabari('SK Tim BOS disimpan.') } catch (e) { notif.kabari(e.message, 'galat') }
-}
+/* ---------- 4. SK Tim BOS: dikelola di Administrasi → SK Tim (tautan di bawah) ---------- */
 
 async function excel(jenis) {
   try {

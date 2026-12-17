@@ -6,7 +6,7 @@ import { daftarPengguna } from '@/services/pengguna'
 import { serahTerimaBendahara } from '@/services/sistem'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { tanggalPanjang } from '@/utils/format'
+import { tanggalPanjang, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
 const auth = useAuth()
@@ -17,7 +17,7 @@ const pengguna = ref([])
 const memproses = ref(false)
 const selesai = ref(false)
 
-const hariIni = new Date().toISOString().slice(0, 10)
+const hariIni = keIso()
 const f = reactive({
   uidBaru: '', tanggal: hariIni, jabatan: ['bendahara_bosp', 'bendahara_gaji'], aksesLama: 'tim_bos', catatan: '',
   nama: '', gelar: '', pangkat: '', nip: '',

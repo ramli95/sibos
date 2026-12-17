@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import InputAngka from '@/components/InputAngka.vue'
 // Aturan Tarif: tabel tarif & batas pajak yang bisa diubah Bendahara (bukan konstanta di kode),
 // lengkap dengan dasar hukum per baris, kategori PPh 21, tabel TER dan tarif Pasal 17.

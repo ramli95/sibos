@@ -280,11 +280,11 @@ export function uraikanSiplah(dok) {
     || bawahJudul(tagihan, /^Dari:?$/i) || bawahJudul(sp, /^Penyedia:?$/i),
   ).replace(/\s*\((CV|PT|UD|PD|Perorangan)\)\s*$/i, ''))
   // NPWP penyedia — lewati NPWP platform SIPLah di kepala halaman ("NPWP Mitra …", "NPWP: 01.000.013.1-093.000")
-  const platform = new Set(dok.flatMap((d) => d.halaman.flatMap((h) => h.slice(0, 6))).filter((b) => /NPWP/i.test(b) && !/Penyedia|Satdik/i.test(b)).map((b) => rapiNpwp((b.match(/NPWP[^\d]*([\d.\-]{15,})/i) || [])[1])).filter(Boolean))
+  const platform = new Set(dok.flatMap((d) => d.halaman.flatMap((h) => h.slice(0, 6))).filter((b) => /NPWP/i.test(b) && !/Penyedia|Satdik/i.test(b)).map((b) => rapiNpwp((b.match(/NPWP[^\d]*([\d.-]{15,})/i) || [])[1])).filter(Boolean))
   const adaDigit = (v) => rapiNpwp(v).length >= 15 && !platform.has(rapiNpwp(v))
   const npwpTeks = [
     nilaiLabel(semua, /^NPWP\s+Penyedia:?/i, adaDigit), bawahJudul(semua, /^NPWP Penyedia:?$/i),
-    ...semua.map((x) => sel(x)[0] || '').filter((c) => /^NPWP\s*:\s*[\d.\-]{15,}$/i.test(c)),
+    ...semua.map((x) => sel(x)[0] || '').filter((c) => /^NPWP\s*:\s*[\d.-]{15,}$/i.test(c)),
     nilaiLabel(bast.slice(0, 25), /^NPWP\b/i, adaDigit),
   ].find(adaDigit) || ''
   const alamat = rapiNama(nilaiLabel(bast, /^Alamat\s+Perusahaan/i) || nilaiLabel(semua, /^Alamat\s+Penyedia:?/i))

@@ -15,7 +15,7 @@ const props = defineProps({ orangAwal: { type: Object, default: null }, tagihanA
 const emit = defineEmits(['tutup', 'selesai'])
 const notif = useNotifikasi()
 const kl = pakaiKasLain()
-const { tagihan, orang, namaPos, dompetAktif, dompetBawaan, hariIni } = kl
+const { tagihan, namaPos, dompetAktif, dompetBawaan, hariIni } = kl
 
 const kunciOrang = (t) => t.orang?.id || `nama:${t.orang?.nama}`
 const penunggak = computed(() => {

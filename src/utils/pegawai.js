@@ -1,4 +1,5 @@
 // Status keaktifan, instansi induk, dan pilihan data pegawai (Gelombang 2).
+import { keIso } from '@/utils/format'
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 // No. 6: pegawai nonaktif tetap tercatat, tetapi tidak muncul lagi sebagai penerima setelah tanggal nonaktif
@@ -65,7 +66,7 @@ export function riwayatDenganTerkini(p, mkg = null) {
     const ada = r.find((y) => kunciSk(y) === kunciSk(x))
     if (ada) continue
     // SK yang sama (nomor & TMT sama) tetapi berkasnya baru → perbarui berkas, berkas lama tetap tercatat sebagai entri tersendiri
-    r.push({ id: `${x.jenis}-${Date.now().toString(36)}-${r.length}`, ...x, dicatat: new Date().toISOString().slice(0, 10) })
+    r.push({ id: `${x.jenis}-${Date.now().toString(36)}-${r.length}`, ...x, dicatat: keIso() })
   }
   return r.sort((a, b) => String(b.tmt || b.tanggal || '').localeCompare(String(a.tmt || a.tanggal || '')))
 }

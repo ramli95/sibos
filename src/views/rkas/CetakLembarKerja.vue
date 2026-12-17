@@ -8,7 +8,7 @@ import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import { NAMA_REKENING } from '@/services/rkas'
 import { useRkas } from '@/stores/rkas'
-import { rupiah, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
+import { rupiah, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
 import { rincianRekening, rencanaPelaksanaan, programKegiatan, rincianPerRekening } from '@/utils/lembarKerja'
 import JendelaCetak from '@/components/cetak/JendelaCetak.vue'
 
@@ -28,7 +28,7 @@ const v = computed(() => rkas.versi)
 const pagu = computed(() => v.value?.pagu || rkas.uraian.reduce((s, u) => s + u.jumlah, 0))
 const total = computed(() => rkas.uraian.reduce((s, u) => s + u.jumlah, 0))
 const n = (x) => rupiah(x || 0, { tanpaRp: true })
-const tglDok = computed(() => v.value?.tanggal_dokumen_iso || new Date().toISOString().slice(0, 10))
+const tglDok = computed(() => v.value?.tanggal_dokumen_iso || keIso())
 const kepsek = computed(() => pejabatPada(pejabat.value, 'kepala_sekolah', tglDok.value))
 const namaKepsek = computed(() => (kepsek.value ? [kepsek.value.nama, kepsek.value.gelar].filter(Boolean).join(', ') : '……………………………'))
 

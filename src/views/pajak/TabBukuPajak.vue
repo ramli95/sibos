@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { bukuPajak, JENIS_KOLOM_PAJAK } from '@/utils/bku'
-import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso } from '@/utils/format'
+import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -17,13 +17,10 @@ import { muatReferensi } from '@/services/referensi'
 import { useBelanja } from '@/stores/belanja'
 import { rentangPeriode, kejadianPajak } from '@/utils/bku'
 import { useRkas } from '@/stores/rkas'
-import { useAuth } from '@/stores/auth'
-import { muatSatu, simpanSatu } from '@/services/catatan'
 import { onMounted, reactive } from 'vue'
 
 const kas = useKas()
 const rkas = useRkas()
-const auth = useAuth()
 
 /* ---------- Format resmi ARKAS & SIMAKDA (bulanan, tahap, tahunan) ---------- */
 const resmi = reactive({ jenis: 'bulan', bulan: new Date().getMonth(), tahap: new Date().getMonth() < 6 ? 1 : 2 })
@@ -65,7 +62,7 @@ const statistik = computed(() => [
 ])
 
 const periode = computed(() => (bulan.value === '' ? `Tahun Anggaran ${kas.tahun}` : `Bulan ${NAMA_BULAN[bulan.value]} ${kas.tahun}`))
-const tglAkhir = computed(() => (bulan.value === '' ? `${kas.tahun}-12-31` : new Date(kas.tahun, Number(bulan.value) + 1, 0).toISOString().slice(0, 10)))
+const tglAkhir = computed(() => (bulan.value === '' ? `${kas.tahun}-12-31` : keIso(new Date(kas.tahun, Number(bulan.value) + 1, 0))))
 const kolomCetak = [
   { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2cm', rata: 'tengah' },
   { judul: 'No. Bukti', nilai: (r) => r.bnu, lebar: '2cm', kode: true },

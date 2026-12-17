@@ -4,7 +4,7 @@
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import { tanggalPanjang } from '@/utils/format'
 import { formatNip } from '@/utils/validasi'
-const props = defineProps({ b: Object, k: Object, profil: Object, p: { type: Object, required: true } })
+defineProps({ b: Object, k: Object, profil: Object, p: { type: Object, required: true } })
 const isi = (v) => v || ''
 const baris = (p) => [
   ['Nama lengkap & gelar', p.nama], ['NIP / NIK', p.nip ? formatNip(p.nip) : p.nik], ['Pangkat / golongan', [p.pangkat, p.golongan].filter(Boolean).join(' / ')],

@@ -11,7 +11,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { JENIS_PERSEDIAAN } from '@/config/aset'
 import { simpanPersediaan, hapusPersediaan } from '@/services/aset'
 import { laporanPersediaan, kunciPersediaan } from '@/utils/aset'
-import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, romawi } from '@/utils/format'
+import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, romawi, keIso } from '@/utils/format'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPesananBarang from '@/components/cetak/DokPesananBarang.vue'
 import { eksporExcel } from '@/utils/excel'
@@ -41,7 +41,7 @@ const f = reactive({ id: null, jenis: 'keluar', tanggal: '', penerima: '', keper
 const menyimpan = ref(false)
 const saldoPada = (kunci, tgl) => (aset.buku.get(kunci)?.baris.filter((r) => r.tanggal <= tgl).at(-1)?.saldo) || 0
 function buka(jenis, m = null) {
-  const hariIni = new Date().toISOString().slice(0, 10)
+  const hariIni = keIso()
   Object.assign(f, { id: m?.id || null, jenis: m?.jenis || jenis, tanggal: m?.tanggal || (jenis === 'awal' ? `${aset.tahun}-01-01` : hariIni), penerima: m?.penerima || '', keperluan: m?.keperluan || '', keterangan: m?.keterangan || (jenis === 'opname' ? (new Date().getMonth() < 6 ? 'Semester I' : 'Semester II') : ''),
     butir: m ? JSON.parse(JSON.stringify(m.butir || [])) : jenis === 'opname' ? barang.value.map((g) => ({ kunci: g.kunci, nama: g.nama, satuan: g.satuan, sisa_fisik: saldoPada(g.kunci, hariIni), buku: saldoPada(g.kunci, hariIni) })) : [{ kunci: '', nama: '', satuan: '', jumlah: 1, harga: 0 }] })
   Object.assign(f, { nomor: m?.nomor || (jenis === 'pesanan' ? `027/   /SP-BRG/${romawi(new Date().getMonth() + 1)}/${aset.tahun}` : ''), kepada: m?.kepada || '', alamat: m?.alamat || '', status: m?.status || '', id_pesanan: m?.id_pesanan || '' })
@@ -107,7 +107,7 @@ const pesanan = computed(() => aset.persediaan.filter((m) => m.jenis === 'pesana
 const cetakPesanan = ref(null)
 function terimaPesanan(ps) {
   buka('masuk')
-  Object.assign(f, { tanggal: new Date().toISOString().slice(0, 10), keterangan: `Dari ${ps.kepada || 'penyedia'} (pesanan ${ps.nomor || tanggalPendek(ps.tanggal)})`, id_pesanan: ps.id,
+  Object.assign(f, { tanggal: keIso(), keterangan: `Dari ${ps.kepada || 'penyedia'} (pesanan ${ps.nomor || tanggalPendek(ps.tanggal)})`, id_pesanan: ps.id,
     butir: (ps.butir || []).map((u) => ({ kunci: u.kunci, nama: u.nama, satuan: u.satuan, jumlah: u.jumlah, harga: u.harga || 0 })) })
 }
 async function excel() {
@@ -232,7 +232,7 @@ async function excel() {
       </template>
     </Laci>
 
-    <CetakBuku v-if="kartu" judul="Kartu Persediaan Barang" :subjudul="`${kartu.nama} (${kartu.satuan})`" :kolom="kolomKartu" :baris="kartu.baris" :tanggal="new Date().toISOString().slice(0, 10)" orientasi="portrait"
+    <CetakBuku v-if="kartu" judul="Kartu Persediaan Barang" :subjudul="`${kartu.nama} (${kartu.satuan})`" :kolom="kolomKartu" :baris="kartu.baris" :tanggal="keIso()" orientasi="portrait"
                :ringkasan="[['Sisa', `${kartu.saldo} ${kartu.satuan}`], ['Nilai sisa', kartu.nilai]]"
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui, Kepala Sekolah' }" :ttd-kanan="{ jabatan: 'pengurus_barang', label: 'Pengurus Barang' }" @tutup="kartu = null" />
     <CetakBuku v-if="cetak === 'laporan'" :judul="`Laporan Persediaan Barang ${rentang[2]}`" :subjudul="`Tahun Anggaran ${aset.tahun} (keadaan ${tanggalPendek(rentang[1])})`" :kolom="kolomLap" :baris="laporan" :tanggal="rentang[1]" orientasi="portrait" excel

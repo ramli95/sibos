@@ -4,7 +4,6 @@
 import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang } from '@/utils/format'
 import TtdKolom from './TtdKolom.vue'
-import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
 import { teksSumberDana, penerimaKwitansi, namaSumberDana, tahapTransaksi, snpKomponen } from '@/utils/belanja'
 
 const props = defineProps({

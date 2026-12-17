@@ -4,7 +4,7 @@
 // banyaknya uang (kotak), untuk pembayaran "Pengembangan <SNP>, yaitu: …", tanda tangan KS, Bendahara, penerima.
 import { computed } from 'vue'
 import { rupiah, terbilang, tanggalPanjang } from '@/utils/format'
-import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
+import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { teksSumberDana, penerimaKwitansi, snpKomponen } from '@/utils/belanja'
 import { formatNip } from '@/utils/validasi'
 

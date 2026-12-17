@@ -1,6 +1,7 @@
 <script setup>
 // Kapasitas database Supabase: pemakaian dari batas paket (gratis 500 MB), riwayat harian, dan jenis data terbesar.
 // Riwayat dicatat sekali sehari (saat Bendahara masuk atau membuka halaman ini) di private.kapasitas_harian.
+import { keIso } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { panggilFungsi } from '@/services/basisdata'
 import { modePratinjau } from '@/services/supabase'
@@ -24,7 +25,7 @@ const namaTabel = (n) => NAMA[n] || n.replace(/_/g, ' ')
 
 const contoh = () => {
   const r = []
-  for (let i = 44; i >= 0; i -= 3) { const t = new Date(Date.now() - i * 864e5); r.push({ tanggal: t.toISOString().slice(0, 10), bait: (22 + (44 - i) * 0.37) * 1048576 }) }
+  for (let i = 44; i >= 0; i -= 3) { const t = new Date(Date.now() - i * 864e5); r.push({ tanggal: keIso(t), bait: (22 + (44 - i) * 0.37) * 1048576 }) }
   return { bait: 38.6 * 1048576, dokumen: 25.1 * 1048576, storage: 0, riwayat: r, sistem: [{ nama: 'auth.users', bait: 212992 }],
     tabel: [['belanja', 312, 9.4], ['log_aktivitas', 702, 4.1], ['standar_harga', 342, 1.6], ['notifikasi', 105, 0.4], ['agenda_surat', 97, 0.3], ['pegawai', 77, 0.3]].map(([nama, baris, mb]) => ({ nama, baris, bait: mb * 1048576 })) }
 }

@@ -15,7 +15,7 @@ import Lembar from './Lembar.vue'
 const auth = useAuth()
 const notif = useNotifikasi()
 const kl = pakaiKasLain()
-const { dompet, dompetAktif, transaksi, saldoTempat, cariDompet, hariIni, namaPos } = kl
+const { dompet, dompetAktif, transaksi, saldoTempat, hariIni, namaPos } = kl
 
 const semua = computed(() => [...dompet.value].sort((a, b) => (a.aktif === false) - (b.aktif === false) || (a.jenis === 'tunai' ? 0 : 1) - (b.jenis === 'tunai' ? 0 : 1)))
 const totalTempat = computed(() => dompetAktif.value.reduce((a, d) => a + saldoTempat(d), 0))

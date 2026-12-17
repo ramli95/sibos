@@ -12,7 +12,7 @@ import { simpanTutupBuku } from '@/services/kas'
 import { muatCetak, buatPdfPaket } from '@/services/cetak'
 import { unggahBerkas } from '@/services/penghubung'
 import { ringkasanBulan, calonBank, cocokkanKoran } from '@/utils/bku'
-import { rupiah, rupiahRingkas, tanggalPendek, tanggalPanjang, NAMA_BULAN, dariIso, keIso } from '@/utils/format'
+import { rupiah, tanggalPendek, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
 

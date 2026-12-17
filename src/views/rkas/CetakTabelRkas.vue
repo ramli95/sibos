@@ -7,7 +7,7 @@ import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import { useRkas } from '@/stores/rkas'
-import { rupiah } from '@/utils/format'
+import { rupiah, keIso } from '@/utils/format'
 import JendelaCetak from '@/components/cetak/JendelaCetak.vue'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import BlokTandaTangan from '@/components/cetak/BlokTandaTangan.vue'
@@ -36,7 +36,7 @@ onMounted(async () => {
 const v = computed(() => rkas.versi)
 const n = (x) => rupiah(x, { tanpaRp: true })
 const tampil = (x) => (typeof x === 'number' ? n(x) : x ?? '')
-const tglDok = computed(() => new Date().toISOString().slice(0, 10))
+const tglDok = computed(() => keIso())
 const tandaTangan = computed(() => ({
   kiri: { label: 'Kepala Sekolah', pejabat: pejabatPada(pejabat.value, 'kepala_sekolah', tglDok.value) },
   tengah: { label: 'Komite Sekolah', pejabat: pejabatPada(pejabat.value, 'ketua_komite', tglDok.value) },

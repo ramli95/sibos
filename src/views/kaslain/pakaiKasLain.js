@@ -8,7 +8,7 @@ import { ref, computed } from 'vue'
 import { muatSemua, simpanSatu, hapusSatu } from '@/services/catatan'
 import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { modePratinjau } from '@/services/supabase'
-import { rupiah, romawi } from '@/utils/format'
+import { rupiah, romawi, keIso } from '@/utils/format'
 import { POS_BAWAAN, hitungTagihan, hitungUtang, saldoPos, saldoDompet, idAcak, labelPeriode, nomorKwitansi, CARA_BAYAR, labelDompet } from '@/utils/kasLain'
 
 const pos = ref([])
@@ -21,7 +21,7 @@ const memuat = ref(false)
 let dimuat = false
 
 const sekarang = () => new Date().toISOString()
-const hariIni = () => new Date().toISOString().slice(0, 10)
+const hariIni = () => keIso()
 
 function ganti(daftar, id, data) {
   const i = daftar.value.findIndex((x) => x.id === id)

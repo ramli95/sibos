@@ -10,7 +10,7 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { STATUS, CARA_BAYAR, WARNA_POS, labelPeriode, jumlah, rincianWa, labelDompet } from '@/utils/kasLain'
 import { konfirmasi } from '@/utils/konfirmasi'
-import { rupiah, tanggalPendek, tanggalPanjang } from '@/utils/format'
+import { rupiah, tanggalPendek, tanggalPanjang, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
@@ -30,7 +30,7 @@ const kolektif = ref(null) // { orang } untuk Bayar sekaligus
 const suratTagih = ref(null) // { orang } | {}
 function selesaiKolektif(h) { kolektif.value = null; kw.value = kl.susunKwitansi(h.no_kwitansi) }
 
-const bulanIni = new Date().toISOString().slice(0, 7)
+const bulanIni = keIso().slice(0, 7)
 const saringPos = ref(route.query.pos || '')
 const saringPeriode = ref('')
 const saringStatus = ref('')

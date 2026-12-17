@@ -49,8 +49,6 @@ function rangkai(isi) {
   return teks
 }
 
-const urutYX = (a, b) => (Math.abs(a.y - b.y) > Math.max(1.5, a.h * 0.35) ? b.y - a.y : a.x - b.x)
-
 /** Pecah item judul berisi beberapa kata ("Volume Satuan") menjadi label per kata */
 function pecahLabel(it) {
   const kata = it.s.split(/\s+/)

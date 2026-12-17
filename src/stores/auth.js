@@ -1,3 +1,4 @@
+import { keIso } from '@/utils/format'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi } from '@/services/basisdata'
@@ -13,7 +14,7 @@ import { HAK } from '@/config/peran'
 // Tabel per jenis di Table Editor Supabase (view hanya-baca) disegarkan sekali sehari saat Bendahara membuka SIBOS
 function segarkanTabelHarian() {
   try {
-    const hari = new Date().toISOString().slice(0, 10)
+    const hari = keIso()
     if (localStorage.getItem('sibos.tabelDisegarkan') === hari) return
     panggilFungsi('sibos_segarkan_tabel').then(() => localStorage.setItem('sibos.tabelDisegarkan', hari)).catch(() => {})
     panggilFungsi('sibos_kapasitas').catch(() => {}) // catat ukuran database harian (grafik kapasitas)

@@ -9,7 +9,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { KONDISI } from '@/config/aset'
 import { simpanBast, hapusBast } from '@/services/aset'
 import { formatRegister } from '@/utils/aset'
-import { rupiah, tanggalPanjang, tanggalPendek } from '@/utils/format'
+import { rupiah, tanggalPanjang, tanggalPendek, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
@@ -25,7 +25,7 @@ const form = ref(null)
 const f = reactive({ id: null, nomor: '', tanggal: '', catatan: '', pilih: new Set() })
 const menyimpan = ref(false)
 function buka(b) {
-  Object.assign(f, { id: b?.id || null, nomor: b?.nomor || '', tanggal: b?.tanggal || new Date().toISOString().slice(0, 10), catatan: b?.catatan ?? 'Barang dalam keadaan baik dan lengkap.', pilih: new Set(b?.id_aset || []) })
+  Object.assign(f, { id: b?.id || null, nomor: b?.nomor || '', tanggal: b?.tanggal || keIso(), catatan: b?.catatan ?? 'Barang dalam keadaan baik dan lengkap.', pilih: new Set(b?.id_aset || []) })
   form.value = b || {}
 }
 const calon = computed(() => aset.aktif.filter((a) => !a.id_bast || a.id_bast === f.id).sort((a, b) => String(b.tgl_perolehan).localeCompare(String(a.tgl_perolehan))))

@@ -4,7 +4,7 @@ import { pesanRamah } from '@/utils/pesanGalat'
 // Isi = ringkasan yang diterbitkan Bendahara (publik/bos), bukan data langsung.
 import { ref, computed, onMounted } from 'vue'
 import { muatPublik } from '@/services/catatan'
-import { rupiah, rupiahRingkas, persen, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
+import { rupiah, persen, tanggalPanjang, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import LogoSibos from '@/components/LogoSibos.vue'
 

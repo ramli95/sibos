@@ -407,9 +407,6 @@ function pilihPemeriksa(id) {
   f.pemeriksa = p ? { id: p.id, nama: p.nama, gelar: p.gelar || '', nip: p.nip || '', jabatan: p.jabatan || '' } : null
 }
 
-/* ---------- Pembanding ---------- */
-const tambahPembanding = () => f.pembanding.push({ nama: '', alamat: '', harga: 0, keterangan: '' })
-
 /* ---------- Simpan ---------- */
 const ongkirSekolah = computed(() => biayaKirim(f))
 const galat = computed(() => {

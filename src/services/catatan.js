@@ -1,5 +1,6 @@
 // Layanan data Fase 7: papan informasi publik, template & riwayat WhatsApp, berita acara serah terima,
 // catatan kas sekolah, dan catatan pribadi bendahara. Mode Pratinjau memakai penyimpanan di memori.
+import { keIso } from '@/utils/format'
 import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteDoc, setDoc } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 
@@ -75,7 +76,7 @@ export const hapusCatatanPribadi = (id) => hapusSatu('catatan_pribadi', id)
 // Sekali sehari per perangkat: pengingat "bahaya" & "peringatan" menjadi notifikasi lonceng (id tetap → tidak dobel).
 export async function kirimPengingatHarian(daftar) {
   if (modePratinjau || !auth?.currentUser) return 0
-  const hari = new Date().toISOString().slice(0, 10)
+  const hari = keIso()
   const kunci = `sibos_pengingat_${auth.currentUser.uid}_${hari}`
   try { if (localStorage.getItem(kunci)) return 0 } catch { /* abaikan */ }
   let n = 0

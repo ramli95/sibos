@@ -4,7 +4,6 @@ import { kotaTtd } from '@/services/cetak'
 // Baris "Terima <jenis> <nama kegiatan>" dan "Setor <jenis> …"; transaksi SIPLah diberi keterangan (Transaksi SIPLah).
 import { computed } from 'vue'
 import { rupiah, tanggalPanjang } from '@/utils/format'
-import { formatNip } from '@/utils/validasi'
 
 const props = defineProps({
   profil: { type: Object, required: true },

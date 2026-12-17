@@ -1,7 +1,7 @@
 <script setup>
 // Grafik batang rencana vs realisasi per bulan (Januari–Desember), dengan petunjuk saat disentuh/diarahkan.
 import { ref, computed } from 'vue'
-import { rupiah, rupiahRingkas, angkaSumbu } from '@/utils/format'
+import { rupiah, angkaSumbu } from '@/utils/format'
 
 const props = defineProps({
   rencana: { type: Array, default: () => Array(12).fill(0) },

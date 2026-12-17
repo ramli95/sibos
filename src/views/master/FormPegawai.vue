@@ -13,7 +13,7 @@ import { STATUS_AKTIF, INSTANSI, STATUS_DAPODIK, JENIS_ASN, JENIS_SK, gajiDiSeko
 import { unggahBerkas } from '@/services/penghubung'
 import { gajiPokokTabel } from '@/config/tabelGaji'
 import { SKEMA_GAJI } from '@/config/gaji'
-import { rupiah, tanggalPanjang } from '@/utils/format'
+import { rupiah, tanggalPanjang, keIso } from '@/utils/format'
 import { useNotifikasi } from '@/stores/notifikasi'
 
 // dasar: isi gaji_dasar/{id} (hanya Bendahara) — diubah di tab Dasar Gaji dan ikut tersimpan bersama data pegawai
@@ -79,7 +79,7 @@ async function unggahLama(e) {
 function simpanLama() {
   if (!tambahLama.nomor && !tambahLama.berkas) return notif.kabari('Isi nomor SK atau unggah berkasnya.', 'galat')
   f.riwayat_sk = [...f.riwayat_sk, { id: `${tambahLama.jenis}-${Date.now().toString(36)}`, jenis: tambahLama.jenis, nomor: tambahLama.nomor, tanggal: tambahLama.tanggal, tmt: tambahLama.tmt,
-    golongan: tambahLama.golongan || f.golongan, berkas: tambahLama.berkas, dicatat: new Date().toISOString().slice(0, 10) }]
+    golongan: tambahLama.golongan || f.golongan, berkas: tambahLama.berkas, dicatat: keIso() }]
   Object.assign(tambahLama, { buka: false, nomor: '', tanggal: '', tmt: '', golongan: '', berkas: null })
 }
 
@@ -106,7 +106,7 @@ async function pilihBerkas(kunci, e) {
   try {
     const jenis = kunci === 'berkas_kp' ? 'SK Pangkat' : kunci === 'berkas_sk_penugasan' ? 'SK Penugasan' : 'SK KGB'
     const h = await unggahBerkas(file, ['Kepegawaian', f.nama || 'Pegawai'], `${jenis} ${f.nama || ''} ${file.name}`.trim())
-    f[kunci] = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama, diunggah: new Date().toISOString().slice(0, 10) }
+    f[kunci] = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama, diunggah: keIso() }
     notif.kabari(`${jenis} terunggah ke Drive. Tekan Simpan agar tercatat.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { unggah.value = '' }
 }
@@ -214,7 +214,7 @@ const judul = computed(() => props.pegawai?.id ? (props.bolehUbah ? 'Ubah data p
         <div>
           <span class="label">Status kepegawaian</span>
           <div class="grid grid-cols-3 gap-2">
-            <label v-for="(s, i) in STATUS_KEPEGAWAIAN" :key="s"
+            <label v-for="s in STATUS_KEPEGAWAIAN" :key="s"
                    :class="['flex cursor-pointer items-center justify-center rounded-xl border px-2 py-2.5 text-sm font-bold',
                             f.status_kepegawaian === s ? 'border-biru bg-biru text-white' : 'border-slate-300 dark:border-slate-600']">
               <input v-model="f.status_kepegawaian" type="radio" :value="s" class="sr-only" />{{ s }}

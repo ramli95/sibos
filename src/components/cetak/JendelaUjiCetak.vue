@@ -1,5 +1,6 @@
 <script setup>
 // Lembar uji cetak: kop, huruf, margin, tabel, penggaris 10 cm, dan tanda tangan.
+import { keIso } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
@@ -20,7 +21,7 @@ onMounted(async () => {
   if (!dataProfil.value) dataProfil.value = await muatProfilSekolah()
   pejabat.value = modePratinjau ? PEJABAT_AWAL : await muatPejabat().catch(() => [])
 })
-const hariIni = new Date().toISOString().slice(0, 10)
+const hariIni = keIso()
 const ks = computed(() => pejabatPada(pejabat.value, 'kepala_sekolah', hariIni))
 const bend = computed(() => pejabatPada(pejabat.value, 'bendahara_bosp', hariIni))
 const romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][new Date().getMonth()]

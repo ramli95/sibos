@@ -10,7 +10,7 @@ import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'
 import { useRkas } from '@/stores/rkas'
 import { bangunPohon, barisDatar } from '@/utils/rkasPohon'
-import { rupiah, NAMA_BULAN } from '@/utils/format'
+import { rupiah, NAMA_BULAN, keIso } from '@/utils/format'
 import { KATEGORI } from '@/utils/arkas'
 import JendelaCetak from '@/components/cetak/JendelaCetak.vue'
 import KopSurat from '@/components/cetak/KopSurat.vue'
@@ -72,7 +72,7 @@ const rekap = computed(() => {
   return out
 })
 const totalBulan = computed(() => pohon.value.reduce((a, s) => a.map((x, i) => x + s.bulan[i]), Array(12).fill(0)))
-const tglDok = computed(() => v.value?.tanggal_dokumen_iso || new Date().toISOString().slice(0, 10))
+const tglDok = computed(() => v.value?.tanggal_dokumen_iso || keIso())
 const ttd = computed(() => (gayaArkas ? {
   // Urutan ARKAS: Komite Sekolah · Kepala Sekolah · Bendahara Sekolah
   kiri: { label: 'Komite Sekolah', pejabat: pejabatPada(pejabat.value, 'ketua_komite', tglDok.value) },

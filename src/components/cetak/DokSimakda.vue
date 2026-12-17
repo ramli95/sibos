@@ -4,7 +4,6 @@ import { kotaTtd } from '@/services/cetak'
 // baris jumlah, dan tanda tangan mengikuti cetakan SIMAKDA; huruf Times New Roman, kertas F4.
 import { computed } from 'vue'
 import { rupiah, terbilang, NAMA_HARI } from '@/utils/format'
-import { formatNip } from '@/utils/validasi'
 import { teksPeriode, teksSemester, tanggalDmy } from '@/utils/simakda'
 import { dariIso, tanggalPanjang } from '@/utils/format'
 

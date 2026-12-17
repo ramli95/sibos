@@ -1,4 +1,5 @@
 <script setup>
+import { konfirmasi } from '@/utils/konfirmasi'
 import { ref, reactive, onMounted } from 'vue'
 import { doc, setDoc, serverTimestamp } from '@/services/basisdata'
 import { db, modePratinjau } from '@/services/supabase'

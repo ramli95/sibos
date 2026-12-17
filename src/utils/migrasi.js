@@ -52,7 +52,7 @@ export const BIDANG_PENERIMA = [
   { kunci: 'pph21', judul: 'PPh 21', sinonim: ['pot. pph 21', 'pph 21', 'pph21', 'pot pph 21'] },
 ]
 
-const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s ]+/g, ' ').replace(/[^a-z0-9.()% /]/g, '').trim()
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s\u00a0]+/g, ' ').replace(/[^a-z0-9.()% /]/g, '').trim()
 
 /** Cari baris judul (skor terbanyak) di 15 baris pertama → { baris, peta: { kunci: indeksKolom } } */
 export function kenaliKolom(baris, bidang) {

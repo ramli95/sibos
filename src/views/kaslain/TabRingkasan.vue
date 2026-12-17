@@ -5,7 +5,7 @@ import { pakaiKasLain } from './pakaiKasLain'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { WARNA_POS, STATUS, labelPeriode, jumlah, rincianWa } from '@/utils/kasLain'
-import { rupiah, rupiahRingkas, tanggalPendek } from '@/utils/format'
+import { rupiah, rupiahRingkas, tanggalPendek, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import KirimWaKas from './KirimWaKas.vue'
@@ -15,7 +15,7 @@ const auth = useAuth()
 const notif = useNotifikasi()
 const { posUrut, posAktif, transaksi, tagihan, utang, saldo, namaPos, pasangPosBawaan, orang } = pakaiKasLain()
 
-const bulanIni = new Date().toISOString().slice(0, 7)
+const bulanIni = keIso().slice(0, 7)
 const belum = computed(() => tagihan.value.filter((t) => t.status !== 'lunas'))
 const piutang = computed(() => utang.value.filter((u) => u.arah === 'piutang' && u.status !== 'lunas'))
 const utangKas = computed(() => utang.value.filter((u) => u.arah === 'utang' && u.status !== 'lunas'))

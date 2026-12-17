@@ -1,5 +1,6 @@
 // Kas Lain & Iuran (di luar Dana BOSP): pos kas (Arisan, Dana Sosial, Zakat Profesi, Potongan Sertifikasi,
 // Komite, …), tagihan per orang dan setorannya, serta utang–piutang. Fungsi murni untuk hitung & label.
+import { keIso } from '@/utils/format'
 import { NAMA_BULAN, rupiah, tanggalPendek, romawi } from './format'
 
 export const JENIS_POS = {
@@ -65,7 +66,7 @@ export function hitungTagihan(t) {
   const nominal = Number(t.nominal) || 0
   const sisa = Math.max(0, nominal - dibayar)
   const status = nominal > 0 && sisa === 0 ? 'lunas' : dibayar > 0 ? 'sebagian' : 'belum'
-  const lewat = status !== 'lunas' && t.jatuh_tempo && t.jatuh_tempo < new Date().toISOString().slice(0, 10)
+  const lewat = status !== 'lunas' && t.jatuh_tempo && t.jatuh_tempo < keIso()
   return { ...t, dibayar, sisa, status, lewat }
 }
 
@@ -75,7 +76,7 @@ export function hitungUtang(u) {
   const nilai = Number(u.nilai) || 0
   const sisa = Math.max(0, nilai - dibayar)
   const status = sisa === 0 ? 'lunas' : dibayar > 0 ? 'sebagian' : 'belum'
-  const lewat = status !== 'lunas' && u.jatuh_tempo && u.jatuh_tempo < new Date().toISOString().slice(0, 10)
+  const lewat = status !== 'lunas' && u.jatuh_tempo && u.jatuh_tempo < keIso()
   return { ...u, dibayar, sisa, status, lewat }
 }
 

@@ -9,7 +9,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { KELAS_BARANG, GOLONGAN_KIB, KONDISI } from '@/config/aset'
 import { simpanAset, hapusAset, ubahAsetMassal } from '@/services/aset'
 import { formatRegister } from '@/utils/aset'
-import { rupiah, rupiahRingkas, tanggalPendek } from '@/utils/format'
+import { rupiah, rupiahRingkas, tanggalPendek, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
@@ -214,8 +214,8 @@ const label = computed(() => (terpilih.value.length ? terpilih.value : daftar.va
 
     <FormAset v-if="form" :aset="form" :semua="aset.aset" :ruang="aset.ruang" :boleh-ubah="bolehUbah" :menyimpan="menyimpan" @tutup="form = null" @simpan="simpan" @hapus="hapus" />
 
-    <CetakBuku v-if="cetak === 'buku' || cetak === 'kib' || cetak === 'ekstra'" :judul="judulCetak" :subjudul="`Keadaan per ${tanggalPendek(new Date().toISOString().slice(0, 10))}`"
-               :kolom="kolomCetak" :baris="barisCetak" :tanggal="new Date().toISOString().slice(0, 10)" excel kecil
+    <CetakBuku v-if="cetak === 'buku' || cetak === 'kib' || cetak === 'ekstra'" :judul="judulCetak" :subjudul="`Keadaan per ${tanggalPendek(keIso())}`"
+               :kolom="kolomCetak" :baris="barisCetak" :tanggal="keIso()" excel kecil
                :identitas="[['Satuan Pendidikan', 'UPT SPF SMP Negeri 19 Makassar'], ['Kode Lokasi/Unit', '1.01.0.00.0.00.01.0047'], ['Pemilik', 'Pemerintah Kota Makassar']]"
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui, Kepala Sekolah' }" :ttd-kanan="{ jabatan: 'pengurus_barang', label: 'Pengurus Barang' }"
                @excel="excel" @tutup="cetak = ''">

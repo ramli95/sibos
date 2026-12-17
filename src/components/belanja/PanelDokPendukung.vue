@@ -56,6 +56,14 @@ const tambahPenerima = (daftar, extra = {}) => penerima.value.forEach((p) => { i
 // Siswa ditempel dari Excel/Dapodik: Nama [tab] NISN [tab] Kelas per baris
 function tempelSiswa(teks, daftar) { String(teks || '').split(/\r?\n/).map((l) => l.split(/\t|;|\s{2,}/).map((x) => x.trim())).filter((x) => x[0]).forEach(([nama, nisn = '', kelas = '']) => daftar.push({ jenis: 'siswa', nama, nisn, kelas })) }
 const geser = (d, i, a) => { const j = i + a; if (j < 0 || j >= d.length) return; [d[i], d[j]] = [d[j], d[i]] }
+function tambahRekap(id) {
+  const p = pegawai.value.find((x) => x.id === id)
+  if (p && !S.data.some((x) => x.nama === namaGelar(p))) S.data.push({ nama: namaGelar(p), jabatan: p.jabatan || '', h: '', s: 0, i: 0, a: 0 })
+}
+function hadirDariTandaTerima() {
+  S.orang ||= []
+  ;(f.lampiran?.sopir || []).filter((x) => x.nama && !S.orang.some((y) => y.nama === x.nama)).forEach((x) => S.orang.push({ nama: x.nama, jabatan: x.peran || x.sebagai || '' }))
+}
 const isiRekap = () => { S.data = penerima.value.map((p) => ({ nama: p.nama, jabatan: p.jabatan || '', h: '', s: 0, i: 0, a: 0 })) }
 // Surat tugas: kartu buka-tutup per orang yang ditugaskan
 const bukaSt = ref(S.peserta?.length === 1 ? 0 : -1)
@@ -409,7 +417,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
       </div>
       <div class="flex items-center gap-2"><p class="flex-1 text-xs text-slate-500">Isi sakit/izin/alpa; hadir dihitung otomatis dari hari kerja (isi bila ingin diubah).</p>
         <button v-if="penerima.length" type="button" class="tombol-garis py-1.5 text-xs" @click="isiRekap"><Ikon nama="RefreshCw" :ukuran="14" /> Ambil dari penerima</button></div>
-      <select class="masukan py-2" aria-label="Tambah nama rekap dari data pegawai" @change="(() => { const p = pegawai.find((x) => x.id === $event.target.value); if (p && !S.data.some((x) => x.nama === namaGelar(p))) S.data.push({ nama: namaGelar(p), jabatan: p.jabatan || '', h: '', s: 0, i: 0, a: 0 }) })(); $event.target.value = ''"><option value="">+ Tambah nama dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
+      <select class="masukan py-2" aria-label="Tambah nama rekap dari data pegawai" @change="tambahRekap($event.target.value); $event.target.value = ''"><option value="">+ Tambah nama dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
       <div class="hidden grid-cols-[1fr_4rem_4rem_4rem_4rem_2rem] gap-1.5 px-1 text-[11px] font-semibold text-slate-500 sm:grid"><span>Nama</span><span>Hadir</span><span>Sakit</span><span>Izin</span><span>Alpa</span><span /></div>
       <div v-for="(x, i) in S.data" :key="i" class="grid grid-cols-[1fr_4rem_4rem_4rem_4rem_2rem] gap-1.5">
         <input v-model="x.nama" class="masukan py-1.5 text-sm" :aria-label="`Nama ${i + 1}`" />
@@ -436,7 +444,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
         <div class="flex flex-wrap gap-2">
           <select class="masukan min-w-[12rem] flex-1 py-2" aria-label="Tambah nama dari data pegawai" @change="tambahPegawai(S.orang ||= [], $event.target.value); $event.target.value = ''"><option value="">+ Dari data pegawai…</option><option v-for="p in pegawai" :key="p.id" :value="p.id">{{ namaGelar(p) }}{{ p.jabatan ? ' — ' + p.jabatan : '' }}</option></select>
           <button type="button" class="tombol-garis bg-white py-1.5 text-xs dark:bg-slate-900" @click="(S.orang ||= []).push({ nama: '', jabatan: '' })"><Ikon nama="UserPen" :ukuran="14" /> Nama lain</button>
-          <button v-if="(f.lampiran?.sopir || []).some((x) => x.nama)" type="button" class="tombol-garis bg-white py-1.5 text-xs dark:bg-slate-900" @click="(S.orang ||= []) && f.lampiran.sopir.filter((x) => x.nama && !S.orang.some((y) => y.nama === x.nama)).forEach((x) => S.orang.push({ nama: x.nama, jabatan: x.sebagai || '' }))"><Ikon nama="ReceiptText" :ukuran="14" /> Dari tanda terima</button>
+          <button v-if="(f.lampiran?.sopir || []).some((x) => x.nama)" type="button" class="tombol-garis bg-white py-1.5 text-xs dark:bg-slate-900" @click="hadirDariTandaTerima"><Ikon nama="ReceiptText" :ukuran="14" /> Dari tanda terima</button>
         </div>
         <div v-for="(x, i) in S.orang || []" :key="i" class="grid grid-cols-[1fr_10rem_2rem] gap-1.5">
           <input v-model="x.nama" class="masukan py-1.5 text-sm" placeholder="Nama" :aria-label="`Nama hadir ${i + 1}`" /><input v-model="x.jabatan" class="masukan py-1.5 text-sm" :placeholder="S.kolom || 'Jabatan'" :aria-label="`Keterangan hadir ${i + 1}`" />

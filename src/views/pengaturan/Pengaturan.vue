@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_PENGATURAN } from '@/config/menu'
-import Ikon from '@/components/Ikon.vue'
 import TabHalaman from '@/components/TabHalaman.vue'
 import TabProfil from './TabProfil.vue'
 import TabPejabat from './TabPejabat.vue'

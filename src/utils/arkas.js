@@ -37,7 +37,7 @@ const BUANG = [
 ]
 
 function bersihkan(teks) {
-  let t = String(teks).replace(/\\\./g, '.').replace(/ /g, ' ')
+  let t = String(teks).replace(/\\\./g, '.').replace(/\u00a0/g, ' ')
   for (const re of BUANG) t = t.replace(re, ' ')
   return t
 }

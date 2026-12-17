@@ -6,8 +6,9 @@
 //   rkas_pergeseran/{id}               → catatan setiap pergeseran (sebelum/sesudah)
 //   standar_harga/{id}                 → katalog harga satuan
 // Semua angka uang disimpan sebagai bilangan bulat rupiah.
+import { keIso } from '@/utils/format'
 import {
-  collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, where, orderBy,
+  collection, doc, getDocs, writeBatch, serverTimestamp, query, where, orderBy,
 } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 import { muatReferensi, simpanReferensi } from './referensi'
@@ -188,7 +189,7 @@ export async function buatDraf(sumber, uraianSumber, { jenis, nama, tahun: tahun
     const butir = uraianSumber.map((u) => rapikanUraian({ ...u }))
     const ringkas = ringkasVersi(butir)
     drafPratinjau.push({ id, tahun: sumber.tahun, nama, jenis, draf: true, berlaku: false, pagu: sumber.pagu || ringkas.total, id_sumber: sumber.id, nama_sumber: sumber.nama,
-      tanggal_dokumen_iso: new Date().toISOString().slice(0, 10), ringkas_sumber: { total: ringkas.total, per_kategori: ringkas.per_kategori }, ...ringkas })
+      tanggal_dokumen_iso: keIso(), ringkas_sumber: { total: ringkas.total, per_kategori: ringkas.per_kategori }, ...ringkas })
     cacheUraian.set(id, butir)
     return id
   }
@@ -199,7 +200,7 @@ export async function buatDraf(sumber, uraianSumber, { jenis, nama, tahun: tahun
   tulisBagian(b, ref.id, butir)
   b.set(ref, {
     tahun: sumber.tahun, nama, jenis, draf: true, berlaku: false, pagu: sumber.pagu || ringkas.total, id_sumber: sumber.id, nama_sumber: sumber.nama,
-    tanggal_dokumen: '', tanggal_dokumen_iso: new Date().toISOString().slice(0, 10), sumber: 'draf SIBOS',
+    tanggal_dokumen: '', tanggal_dokumen_iso: keIso(), sumber: 'draf SIBOS',
     ringkas_sumber: { total: ringkas.total, per_kategori: ringkas.per_kategori },
     ...ringkas, snp: [...new Set(butir.map((u) => u.snp))],
     dibuat: serverTimestamp(), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid,
@@ -248,7 +249,7 @@ export async function tetapkanDraf(versi, semuaVersi, { tanggal } = {}) {
   if (modePratinjau) { drafPratinjau.forEach((d) => { d.berlaku = d.id === versi.id; if (d.id === versi.id) d.draf = false }); return }
   const b = writeBatch(db)
   semuaVersi.filter((v) => v.tahun === versi.tahun && v.berlaku && v.id !== versi.id).forEach((v) => b.update(doc(db, 'rkas', v.id), { berlaku: false }))
-  b.update(doc(db, 'rkas', versi.id), { draf: false, berlaku: true, tanggal_dokumen_iso: tanggal || new Date().toISOString().slice(0, 10), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  b.update(doc(db, 'rkas', versi.id), { draf: false, berlaku: true, tanggal_dokumen_iso: tanggal || keIso(), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
   log(b, 'ubah', `Menetapkan draf ${versi.nama} sebagai RKAS berlaku (sudah disahkan di ARKAS)`, 'rkas', versi.id)
   await b.commit()
 }
@@ -308,7 +309,7 @@ export async function simpanHarga(id, data, sebelum) {
   isi.harga = Math.round(Number(isi.harga) || 0)
   isi.tahun = Number(isi.tahun) || new Date().getFullYear()
   const riwayat = [...(sebelum?.riwayat || [])]
-  if (!sebelum || sebelum.harga !== isi.harga || sebelum.tahun !== isi.tahun) riwayat.push({ tahun: isi.tahun, harga: isi.harga, tanggal: new Date().toISOString().slice(0, 10) })
+  if (!sebelum || sebelum.harga !== isi.harga || sebelum.tahun !== isi.tahun) riwayat.push({ tahun: isi.tahun, harga: isi.harga, tanggal: keIso() })
   const b = writeBatch(db)
   b.set(ref, { ...isi, riwayat, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
   const ubah = sebelum ? KOLOM_HARGA.filter((k) => String(sebelum[k] ?? '') !== String(isi[k] ?? '')) : []
@@ -335,7 +336,7 @@ export async function simpanHargaMassal(daftar, keterangan) {
       const ref = id ? doc(db, 'standar_harga', id) : doc(collection(db, 'standar_harga'))
       const isi = ambilHarga(data)
       const riwayat = [...(sebelum?.riwayat || [])]
-      if (!sebelum || sebelum.harga !== isi.harga) riwayat.push({ tahun: isi.tahun, harga: isi.harga, tanggal: new Date().toISOString().slice(0, 10) })
+      if (!sebelum || sebelum.harga !== isi.harga) riwayat.push({ tahun: isi.tahun, harga: isi.harga, tanggal: keIso() })
       b.set(ref, { ...isi, riwayat, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }, { merge: true })
       id ? ubah++ : tambah++
     })

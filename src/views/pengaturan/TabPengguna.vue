@@ -12,7 +12,6 @@ import Ikon from '@/components/Ikon.vue'
 import TombolWa from '@/components/TombolWa.vue'
 import KirimWaKas from '@/views/kaslain/KirimWaKas.vue'
 import { muatPegawai } from '@/services/master'
-import { formatNip } from '@/utils/validasi'
 
 const notif = useNotifikasi()
 const auth = useAuth()

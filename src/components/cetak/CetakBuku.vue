@@ -1,6 +1,7 @@
 <script setup>
 // Jendela pratinjau untuk buku kas/pajak: F4 (bawaan mendatar), Times New Roman, kop, tanda tangan KS & Bendahara
 // pada tanggal dokumen (pejabat yang menjabat pada tanggal itu).
+import { keIso } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
@@ -18,7 +19,7 @@ const props = defineProps({
   kolom: { type: Array, required: true },
   baris: { type: Array, required: true },
   ringkasan: { type: Array, default: () => [] },
-  tanggal: { type: String, default: () => new Date().toISOString().slice(0, 10) },
+  tanggal: { type: String, default: () => keIso() },
   orientasi: { type: String, default: 'landscape' },
   excel: Boolean,
   kecil: Boolean,

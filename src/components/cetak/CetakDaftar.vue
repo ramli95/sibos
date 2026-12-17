@@ -5,7 +5,7 @@ import { modePratinjau } from '@/services/supabase'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { PEJABAT_AWAL } from '@/config/sekolahAwal'
-import { tanggalPanjang } from '@/utils/format'
+import { tanggalPanjang, keIso } from '@/utils/format'
 import JendelaCetak from './JendelaCetak.vue'
 import DokumenTabel from './DokumenTabel.vue'
 import Ikon from '@/components/Ikon.vue'
@@ -28,7 +28,7 @@ onMounted(async () => {
   profil.value = await muatProfilSekolah()
   pejabat.value = modePratinjau ? PEJABAT_AWAL : await muatPejabat().catch(() => [])
 })
-const hariIni = new Date().toISOString().slice(0, 10)
+const hariIni = keIso()
 const ttd = computed(() => pakaiTtd.value ? {
   kiri: { label: 'Kepala Sekolah', pejabat: pejabatPada(pejabat.value, 'kepala_sekolah', hariIni) },
   kanan: { label: 'Bendahara BOSP', pejabat: pejabatPada(pejabat.value, 'bendahara_bosp', hariIni) },

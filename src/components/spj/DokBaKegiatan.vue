@@ -1,7 +1,7 @@
 <script setup>
 // Berita Acara Pelaksanaan Pelatihan / Kegiatan / Lomba / Ujian
 import { computed } from 'vue'
-import { tanggalKata, tanggalPanjang } from '@/utils/format'
+import { tanggalKata } from '@/utils/format'
 import { hariTanggal } from '@/utils/suratDinas'
 import { htmlAman } from '@/utils/teksKaya'
 import KopSurat from '@/components/cetak/KopSurat.vue'

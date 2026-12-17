@@ -6,7 +6,7 @@ import { db, auth, modePratinjau } from './supabase'
 import { KOLEKSI_DATA, DEF_KOLEKSI, KOLOM_SISTEM, VERSI_FORMAT } from '@/config/dataSibos'
 import { susunLembar, bacaKembali, gabung, sama, objekBiasa } from '@/utils/dataSibos'
 import { unduhBlob } from '@/utils/excel'
-import { tanggalPanjang } from '@/utils/format'
+import { tanggalPanjang, keIso } from '@/utils/format'
 
 const muatExcel = async () => (await import('exceljs')).default
 const SUB = '#'
@@ -62,7 +62,7 @@ export async function eksporData(pilihan, { kemajuan } = {}) {
   kemajuan?.('Menyusun berkas…')
   const wb = await susunBuku(semua, { pilihan, oleh: auth.currentUser?.email || '' })
   const isi = await wb.xlsx.writeBuffer()
-  const tgl = new Date().toISOString().slice(0, 10)
+  const tgl = keIso()
   unduhBlob(isi, `SIBOS Data ${tgl}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   return semua.map((k) => `${k.nama}: ${k.docs.length} data`)
 }

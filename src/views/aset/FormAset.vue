@@ -6,7 +6,7 @@ import { reactive, ref, computed, onMounted, watch } from 'vue'
 import { KELAS_BARANG, GOLONGAN_KIB, KONDISI } from '@/config/aset'
 import { muatRefBarangModal } from '@/services/aset'
 import { golongan, registerBerikut, usulanRefBarang, cariRefBarang } from '@/utils/aset'
-import { rupiah } from '@/utils/format'
+import { rupiah, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 
@@ -15,7 +15,7 @@ const emit = defineEmits(['tutup', 'simpan', 'hapus'])
 
 const f = reactive({
   jenis: 'kib', kode_barang: '', nama: '', merk: '', spesifikasi: '', bahan: '', ukuran: '', jumlah: 1, satuan: 'unit', harga_satuan: 0,
-  tgl_perolehan: new Date().toISOString().slice(0, 10), register_awal: null, kondisi: 'B', id_ruang: '', asal: 'Dana BOSP', keterangan: '', status: 'aktif',
+  tgl_perolehan: keIso(), register_awal: null, kondisi: 'B', id_ruang: '', asal: 'Dana BOSP', keterangan: '', status: 'aktif',
   kode_rekening: '', ...(props.aset || {}),
 })
 const regOtomatis = ref(!props.aset?.id)

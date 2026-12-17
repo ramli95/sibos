@@ -8,7 +8,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { JENIS_RUANG, RUANG_AWAL, KONDISI } from '@/config/aset'
 import { simpanRuang, simpanRuangMassal, hapusRuang } from '@/services/aset'
 import { formatRegister } from '@/utils/aset'
-import { rupiahRingkas } from '@/utils/format'
+import { rupiahRingkas, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
@@ -115,7 +115,7 @@ const labelRuang = computed(() => (cetakLabel.value?.barang || []).flatMap((a) =
       </template>
     </Laci>
 
-    <CetakBuku v-if="kir" judul="Kartu Inventaris Ruangan (KIR)" :subjudul="`${kir.kode} — ${kir.nama}`" :kolom="kolomKir" :baris="kir.barang" :tanggal="new Date().toISOString().slice(0, 10)" kecil
+    <CetakBuku v-if="kir" judul="Kartu Inventaris Ruangan (KIR)" :subjudul="`${kir.kode} — ${kir.nama}`" :kolom="kolomKir" :baris="kir.barang" :tanggal="keIso()" kecil
                :identitas="[['Satuan Pendidikan', 'UPT SPF SMP Negeri 19 Makassar'], ['Pemilik', 'Pemerintah Kota Makassar'], ['Ruangan', `${kir.kode} — ${kir.nama}`]]"
                :ttd-kiri="{ jabatan: 'kepala_sekolah', label: 'Mengetahui, Kepala Sekolah' }"
                :ttd-tengah="kir.penanggung_jawab ? { label: 'Penanggung Jawab Ruangan', pejabat: { nama: kir.penanggung_jawab, nip: kir.nip_penanggung_jawab } } : null"

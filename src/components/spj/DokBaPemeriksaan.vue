@@ -2,7 +2,6 @@
 // Berita Acara Pemeriksaan & Serah Terima Pekerjaan / Barang (non-SIPLah) — pemeriksa, penyedia, mengetahui KS
 import { computed } from 'vue'
 import { tanggalKata, tanggalPanjang, rupiah } from '@/utils/format'
-import { itemPesanan } from '@/utils/belanja'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 const props = defineProps({ b: Object, k: Object, profil: Object })
