@@ -4,8 +4,9 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// base = nama repositori GitHub, karena aplikasi terbit di USERNAME.github.io/sibos/
-const base = process.env.VITE_BASE || '/sibos/'
+// base: di Vercel (sibos.vercel.app) aplikasi ada di akar domain → '/'.
+// Di GitHub Pages (USERNAME.github.io/sibos/) workflow mengisi VITE_BASE = /nama-repo/.
+const base = process.env.VITE_BASE || (process.env.VERCEL ? '/' : '/sibos/')
 
 export default defineConfig({
   base,
