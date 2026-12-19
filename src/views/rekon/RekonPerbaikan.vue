@@ -32,6 +32,8 @@ const AKSI = {
 }
 const hitungAksi = computed(() => Object.keys(AKSI).filter((k) => k !== 'ok').map((k) => [k, (p.value?.baris || []).filter((x) => x.aksi === k).length]).filter(([, n]) => n))
 
+// transaksi SIBOS terkait: lewat nomor BNU di BKU ARKAS, atau nilai & tanggal transaksi bank
+const sibosBaris = (x) => r.tautan({ pesan: x.arkas.map((a) => a.bukti).join(' '), tanggal: x.tglBank, nilai: x.nilaiBank, ref: x.arkas.length ? null : { nilai: x.nilaiBank } })
 const cetak = ref('')
 const nomorBa = ref('')
 const rekening = computed(() => r.dok.koran?.no_rekening || '')
@@ -79,6 +81,11 @@ const rekening = computed(() => r.dok.koran?.no_rekening || '')
               <p v-for="(a, i) in x.arkas" :key="i"><b>{{ a.bukti }}</b> {{ tglPendek(a.tanggal) }} · {{ rupiah(a.nilai) }} · {{ a.uraian }}</p><p v-if="!x.arkas.length" class="text-slate-400">Belum dicatat</p></div>
           </div>
           <p class="flex gap-1.5 text-sm"><Ikon nama="Wrench" :ukuran="14" class="mt-0.5 shrink-0 text-indigo-600" /> {{ x.langkah.join(' ') }}</p>
+          <div v-if="sibosBaris(x).length" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="flex items-center gap-1 font-semibold text-slate-500"><Ikon nama="Link2" :ukuran="12" /> Di SIBOS:</span>
+            <RouterLink v-for="y in sibosBaris(x)" :key="y.id" :to="`/belanja/lihat/${y.id}`" class="flex max-w-[18rem] items-center gap-1 rounded-lg bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300">
+              <Ikon nama="ShoppingCart" :ukuran="11" class="shrink-0" /><span class="truncate">{{ y.nama }}</span><span class="angka shrink-0 text-indigo-500">· {{ rupiah(y.bruto) }}</span></RouterLink>
+          </div>
         </div>
       </article>
       <p class="text-[11px] text-slate-500">Setelah memperbaiki ARKAS, unggah ulang BKU bulan ini di menu Dokumen — SIBOS akan menunjukkan temuan yang sudah teratasi dan yang baru.</p>

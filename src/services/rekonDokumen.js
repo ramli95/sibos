@@ -27,3 +27,11 @@ export const simpanTandaRekon = (tahun, selesai) => simpanSatu('rekonsiliasi', `
 // Riwayat hasil pencocokan tiap kali dokumen diunggah/dihapus: [{ waktu, pemicu, penting, periksa, info, kunci:[…] }] (20 terakhir)
 export async function muatRiwayatRekon(tahun) { const d = await muatSatu('rekonsiliasi', `riwayat-${tahun}`); return Array.isArray(d?.catatan) ? d.catatan : [] }
 export const simpanRiwayatRekon = (tahun, catatan) => simpanSatu('rekonsiliasi', `riwayat-${tahun}`, { catatan: catatan.slice(-20), tahun: Number(tahun) })
+
+// Aturan pengguna: pasangan manual, pasangan otomatis yang ditolak, temuan yang dikecualikan (beralasan)
+const ATUR_KOSONG = { manual: [], tolak: [], kecuali: [] }
+export async function muatAturRekon(tahun) {
+  const d = await muatSatu('rekonsiliasi', `atur-${tahun}`)
+  return Object.fromEntries(Object.keys(ATUR_KOSONG).map((k) => [k, Array.isArray(d?.[k]) ? d[k] : []]))
+}
+export const simpanAturRekon = (tahun, atur, ket = 'Rekonsiliasi: ubah aturan pencocokan') => simpanSatu('rekonsiliasi', `atur-${tahun}`, { ...Object.fromEntries(Object.keys(ATUR_KOSONG).map((k) => [k, atur[k] || []])), tahun: Number(tahun) }, ket)

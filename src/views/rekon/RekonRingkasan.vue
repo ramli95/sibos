@@ -23,12 +23,13 @@ const lain = computed(() => [
   { k: 'rkas', judul: 'RKAS', ikon: 'ClipboardList', ada: !!r.dok.rkas, ket: H.value?.rkas ? `${H.value.rkas.baris.filter((b) => b.status !== 'aman').length} melebihi/tidak ada` : '' },
   { k: 'bmd', judul: 'Rekap BMD', ikon: 'Package', ada: !!r.dok.bmd, ket: H.value?.bmd ? `${H.value.bmd.barang.filter((b) => b.status !== 'cocok').length + H.value.bmd.sisaArkas.length} belum cocok` : '' },
   { k: 'jurnal', judul: 'Catatan manual', ikon: 'NotebookPen', ada: !!r.dok.jurnal, ket: persen('koranJurnal') != null ? `${persen('koranJurnal')}% cocok persis dengan bank` : '' },
+  { k: 'pajak', judul: 'Cek Pajak', ikon: 'Percent', ada: !!r.pajak, ke: 'pajak', ket: r.pajak ? (r.pajak.temuan.filter((t) => t.tingkat !== 'info').length ? `${r.pajak.temuan.filter((t) => t.tingkat !== 'info').length} perlu dicek` : 'Pungut & setor sesuai') : '' },
 ])
 
 // Papan bulanan
 const temuanBulan = computed(() => {
   const m = new Map()
-  ;(H.value?.temuan || []).filter((t) => t.tanggal && !r.selesai.has(t.kunci) && t.tingkat !== 'info').forEach((t) => { const k = t.tanggal.slice(0, 7); m.set(k, (m.get(k) || 0) + 1) })
+  ;(H.value?.temuan || []).filter((t) => t.tanggal && !r.selesai.has(t.kunci) && !r.kecuali.has(t.kunci) && t.tingkat !== 'info').forEach((t) => { const k = t.tanggal.slice(0, 7); m.set(k, (m.get(k) || 0) + 1) })
   return m
 })
 const papan = computed(() => (H.value?.saldo || []).map((s) => {
@@ -38,10 +39,10 @@ const papan = computed(() => (H.value?.saldo || []).map((s) => {
 }))
 function bukaBulan(b) { r.pilihBulan = [b]; emit('ke', 'temuan') }
 
-const prioritas = computed(() => (H.value?.temuan || []).filter((t) => t.tingkat === 'penting' && !r.selesai.has(t.kunci)).slice(0, 6))
+const prioritas = computed(() => (H.value?.temuan || []).filter((t) => t.tingkat === 'penting' && !r.selesai.has(t.kunci) && !r.kecuali.has(t.kunci)).slice(0, 6))
 const total = computed(() => H.value?.temuan.length || 0)
 const maksRiwayat = computed(() => Math.max(1, ...r.riwayat.map((x) => x.penting + x.periksa)))
-const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has(t.kunci)).length)
+const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has(t.kunci) || r.kecuali.has(t.kunci)).length)
 </script>
 
 <template>
@@ -58,7 +59,7 @@ const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has
         <div class="flex flex-wrap items-center gap-4 p-4">
           <div class="min-w-0 flex-1">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kemajuan perbaikan</p>
-            <p class="text-lg font-extrabold"><span class="angka">{{ beres }}</span> <span class="text-sm font-normal text-slate-500">dari {{ total }} temuan sudah diperbaiki</span></p>
+            <p class="text-lg font-extrabold"><span class="angka">{{ beres }}</span> <span class="text-sm font-normal text-slate-500">dari {{ total }} temuan sudah diperbaiki<template v-if="r.hitung.kecuali"> / dikecualikan ({{ r.hitung.kecuali }})</template></span></p>
             <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all" :style="{ width: (total ? beres / total * 100 : 0) + '%' }" /></div>
           </div>
           <div class="flex gap-2">
@@ -97,8 +98,8 @@ const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has
           <span v-if="i < 2" class="hidden items-center justify-center text-slate-300 lg:flex"><Ikon nama="ArrowRight" :ukuran="22" /></span>
         </template>
       </section>
-      <section class="grid gap-2 sm:grid-cols-3">
-        <button v-for="a in lain" :key="a.k" type="button" class="kartu flex items-center gap-2.5 p-3 text-left" @click="emit('ke', a.k === 'jurnal' ? 'pencocokan' : a.ada ? 'anggaran' : 'dokumen')">
+      <section class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <button v-for="a in lain" :key="a.k" type="button" class="kartu flex items-center gap-2.5 p-3 text-left" @click="emit('ke', a.ke || (a.k === 'jurnal' ? 'pencocokan' : a.ada ? 'anggaran' : 'dokumen'))">
           <span :class="['grid h-9 w-9 place-items-center rounded-xl', a.ada ? 'ikon-chip-sukses' : 'bg-slate-100 text-slate-400 dark:bg-slate-800']"><Ikon :nama="a.ikon" :ukuran="17" /></span>
           <span class="min-w-0 flex-1"><b class="block text-sm">{{ a.judul }}</b><span class="text-xs text-slate-500">{{ a.ada ? a.ket || 'Terunggah' : 'Belum diunggah' }}</span></span>
           <Ikon nama="ChevronRight" :ukuran="16" class="text-slate-400" />

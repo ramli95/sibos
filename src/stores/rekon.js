@@ -5,14 +5,19 @@ import { ref, computed, shallowRef } from 'vue'
 import { useKas } from './kas'
 import { useRkas } from './rkas'
 import { useNotifikasi } from './notifikasi'
-import { muatDokRekon, simpanDokRekon, hapusDokRekon, muatTandaRekon, simpanTandaRekon, muatRiwayatRekon, simpanRiwayatRekon } from '@/services/rekonDokumen'
+import { useBelanja } from './belanja'
+import { muatDokRekon, simpanDokRekon, hapusDokRekon, muatTandaRekon, simpanTandaRekon, muatRiwayatRekon, simpanRiwayatRekon, muatAturRekon, simpanAturRekon } from '@/services/rekonDokumen'
 import { JENIS_DOK, bacaDokumen, ringkasDok, gabungDok, koranDariBukuKas, peranBerkas } from '@/utils/rekon/muat'
-import { rekonsiliasi } from '@/utils/rekon/cocok'
+import { rekonsiliasi, kunciPasangan } from '@/utils/rekon/cocok'
+import { rekonPajak } from '@/utils/rekon/pajak'
+import { indeksSibos, tautTemuan } from '@/utils/rekon/sibos'
+import { tanggalRealisasi } from '@/utils/belanja'
 
 export const useRekon = defineStore('rekon', () => {
   const kas = useKas()
   const rkasStore = useRkas()
   const notif = useNotifikasi()
+  const belanja = useBelanja()
 
   const tahun = ref(null)
   const berkas = shallowRef([]) // [{ id, jenis_dok, nama, diunggah, hasil }]
@@ -24,12 +29,14 @@ export const useRekon = defineStore('rekon', () => {
   const selesai = ref(new Set())
   const pilihBulan = ref([])
   const riwayat = ref([]) // jejak hasil pencocokan per unggahan
+  const atur = ref({ manual: [], tolak: [], kecuali: [] }) // pasangan manual, pasangan ditolak, temuan dikecualikan
 
   async function muat(t = kas.tahun, { segar = false } = {}) {
     if (tahun.value === t && !segar) return
     memuat.value = true
     try {
-      const [d, s, rw] = await Promise.all([muatDokRekon(t), muatTandaRekon(t).catch(() => []), muatRiwayatRekon(t).catch(() => [])])
+      const [d, s, rw, at] = await Promise.all([muatDokRekon(t), muatTandaRekon(t).catch(() => []), muatRiwayatRekon(t).catch(() => []), muatAturRekon(t).catch(() => null)])
+      atur.value = at || { manual: [], tolak: [], kecuali: [] }
       berkas.value = d
       selesai.value = new Set(s)
       riwayat.value = rw
@@ -57,18 +64,52 @@ export const useRekon = defineStore('rekon', () => {
   const hasilSemua = computed(() => {
     const d = dok.value
     if (!d.koran && !d.arkas && !d.simakda && !d.jurnal) return null
-    try { return rekonsiliasi(d) } catch (e) { console.error(e); return null }
+    try { return rekonsiliasi(d, null, atur.value) } catch (e) { console.error(e); return null }
   })
   const hasil = computed(() => {
     if (!pilihBulan.value.length) return hasilSemua.value
-    try { return rekonsiliasi(dok.value, pilihBulan.value) } catch (e) { console.error(e); return null }
+    try { return rekonsiliasi(dok.value, pilihBulan.value, atur.value) } catch (e) { console.error(e); return null }
   })
   const semuaBulan = computed(() => (hasilSemua.value ? [...new Set(Object.values(hasilSemua.value.cakup).flat())].sort() : []))
   const hitung = computed(() => {
     const t = hasil.value?.temuan || []
-    const per = (k) => t.filter((x) => x.tingkat === k && !selesai.value.has(x.kunci)).length
-    return { penting: per('penting'), periksa: per('periksa'), info: per('info'), selesai: t.filter((x) => selesai.value.has(x.kunci)).length, total: t.length }
+    const k = kecuali.value
+    const per = (j) => t.filter((x) => x.tingkat === j && !selesai.value.has(x.kunci) && !k.has(x.kunci)).length
+    return { penting: per('penting'), periksa: per('periksa'), info: per('info'), selesai: t.filter((x) => selesai.value.has(x.kunci)).length, kecuali: t.filter((x) => k.has(x.kunci) && !selesai.value.has(x.kunci)).length, total: t.length }
   })
+
+  /* Aturan pengguna: pasangan manual, penolakan pasangan otomatis, pengecualian temuan */
+  const kecuali = computed(() => new Map((atur.value.kecuali || []).map((x) => [x.kunci, x])))
+  async function ubahAtur(baru, ket, pesan) {
+    const lama = atur.value
+    atur.value = { ...lama, ...baru }
+    try {
+      await simpanAturRekon(tahun.value ?? kas.tahun, atur.value, ket)
+      if (pesan) notif.kabari(pesan)
+      await catatRiwayat(ket.replace(/^Rekonsiliasi: /, ''))
+    } catch (e) { atur.value = lama; notif.kabari('Gagal menyimpan: ' + e.message, 'galat') }
+  }
+  const samaPasangan = (x, pasangan, a, b) => x.pasangan === pasangan && kunciPasangan(x.a, x.b) === kunciPasangan(a, b)
+  const pasangManual = (pasangan, a, b, catatan = '') => ubahAtur({ manual: [...atur.value.manual.filter((x) => !samaPasangan(x, pasangan, a, b)), { pasangan, a, b, catatan, waktu: new Date().toISOString() }] }, 'Rekonsiliasi: pasangan manual', 'Pasangan manual disimpan.')
+  const hapusManual = (m) => ubahAtur({ manual: atur.value.manual.filter((x) => !samaPasangan(x, m.pasangan, m.a, m.b)) }, 'Rekonsiliasi: hapus pasangan manual', 'Pasangan manual dihapus.')
+  const tolakPasangan = (pasangan, a, b, ket = '') => ubahAtur({ tolak: [...atur.value.tolak.filter((x) => !samaPasangan(x, pasangan, a, b)), { pasangan, a, b, ket, waktu: new Date().toISOString() }] }, 'Rekonsiliasi: lepas pasangan otomatis', 'Pasangan dilepas — kedua transaksi kini tampil tanpa pasangan.')
+  const batalTolak = (m) => ubahAtur({ tolak: atur.value.tolak.filter((x) => !samaPasangan(x, m.pasangan, m.a, m.b)) }, 'Rekonsiliasi: batal lepas pasangan')
+  const kecualikan = (t, alasan) => ubahAtur({ kecuali: [...atur.value.kecuali.filter((x) => x.kunci !== t.kunci), { kunci: t.kunci, alasan, pesan: t.pesan.slice(0, 200), waktu: new Date().toISOString() }] }, 'Rekonsiliasi: kecualikan temuan')
+  const batalKecuali = (kunci) => ubahAtur({ kecuali: atur.value.kecuali.filter((x) => x.kunci !== kunci) }, 'Rekonsiliasi: batal pengecualian')
+
+  /* Rekonsiliasi pajak & tautan ke transaksi SIBOS */
+  const sibosPajak = computed(() => {
+    const thn = String(tahun.value ?? kas.tahun)
+    const lunas = (belanja.daftar || []).filter((b) => b.status === 'lunas' && String(tanggalRealisasi(b)).startsWith(thn))
+    return lunas.length ? { kewajiban: kas.kewajiban || [], bulan: [...new Set(lunas.map((b) => String(tanggalRealisasi(b)).slice(0, 7)))] } : null
+  })
+  const pajak = computed(() => {
+    const d = dok.value
+    if (!d.arkas && !d.simakda && !sibosPajak.value) return null
+    try { return rekonPajak(d, sibosPajak.value) } catch (e) { console.error(e); return null }
+  })
+  const indeks = computed(() => indeksSibos((belanja.daftar || []).filter((b) => String(tanggalRealisasi(b)).startsWith(String(tahun.value ?? kas.tahun)))))
+  const tautan = (t) => tautTemuan(t, indeks.value)
 
   /* Riwayat: setiap unggah/hapus dicatat → temuan yang hilang (teratasi) & yang baru terlihat */
   const sebelumnya = computed(() => riwayat.value.at(-2) || null)
@@ -133,5 +174,5 @@ export const useRekon = defineStore('rekon', () => {
   }
   function alihBulan(b) { const s = new Set(pilihBulan.value); if (s.has(b)) s.delete(b); else s.add(b); pilihBulan.value = [...s].sort() }
 
-  return { riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, kemajuan, pakaiBukuKas, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, koranBukuKas, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, alihSelesai, alihBulan }
+  return { atur, kecuali, pasangManual, hapusManual, tolakPasangan, batalTolak, kecualikan, batalKecuali, pajak, sibosPajak, tautan, riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, kemajuan, pakaiBukuKas, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, koranBukuKas, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, alihSelesai, alihBulan }
 })

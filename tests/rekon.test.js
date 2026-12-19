@@ -1,7 +1,9 @@
 // Rekonsiliasi dokumen: pembaca BKU ARKAS (item PDF tiruan) & mesin pencocokan (data tiruan, bukan data sekolah)
 import { describe, it, expect } from 'vitest'
 import { bacaBkuArkas, angkaId, normalBukti } from '@/utils/rekon/baca'
-import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon } from '@/utils/rekon/cocok'
+import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon, sidik } from '@/utils/rekon/cocok'
+import { rekonPajak, jenisPajak } from '@/utils/rekon/pajak'
+import { indeksSibos, tautTemuan } from '@/utils/rekon/sibos'
 import { kenaliDokumen, gabungDok, peranBerkas } from '@/utils/rekon/muat'
 
 const it_ = (s, x, y, w = 40, h = 9.9) => ({ s, x, y, w, h })
@@ -151,5 +153,63 @@ describe('gabung berkas sejenis', () => {
     const pr = peranBerkas('arkas', [tahunan, janLama, janBaru])
     expect(pr.j1.dipakai).toEqual([])
     expect(pr.t).toEqual({ dipakai: ['2026-02'], diganti: ['2026-01'] })
+  })
+})
+
+describe('pasangan manual & pelepasan', () => {
+  const K = [k('m1', '2026-03-05', 400000, 'TOKO BANGUNAN'), k('m2', '2026-03-06', 100000, 'TRANSPOR')]
+  const A = [a('n1', '2026-03-16', 610000, 'BNU73', 'Jaring kawat'), a('n2', '2026-03-06', 100000, 'BNU60', 'Transpor')]
+  it('pasangan manual dibentuk lebih dulu (beda nilai tetap tercatat)', () => {
+    const h = cocokkan(K, A, { paksa: [{ a: [sidik(K[0])], b: [sidik(A[0])], catatan: 'dibayar sebagian' }] })
+    const p = h.pasangan.find((x) => x.status === 'manual')
+    expect(p.selisih).toBe(210000)
+    expect(p.manual.catatan).toBe('dibayar sebagian')
+    expect(h.sisaA).toHaveLength(0)
+  })
+  it('pasangan manual yang transaksinya sudah berubah tidak berlaku', () => {
+    const h = cocokkan(K, A, { paksa: [{ a: ['k|2026-03-05|D|999|x|'], b: [sidik(A[0])] }] })
+    expect(h.manualGagal).toHaveLength(1)
+  })
+  it('pasangan otomatis yang dilepas tidak dibentuk lagi', () => {
+    const h = cocokkan(K, A, { tolak: [{ a: [sidik(K[1])], b: [sidik(A[1])] }] })
+    expect(h.pasangan.some((p) => p.a[0].id === 'm2' && p.b[0].id === 'n2')).toBe(false)
+  })
+})
+
+describe('rekonsiliasi pajak', () => {
+  it('jenis pajak dari uraian/akun', () => {
+    expect(jenisPajak('Terima PPn (11 %)')).toBe('PPN')
+    expect(jenisPajak('Setor PPh Pasal 23 (2%)')).toBe('PPh 23')
+    expect(jenisPajak('PPh 4 ayat (2)')).toBe('PPh 4(2)')
+    expect(jenisPajak('PPh 21')).toBe('PPh 21')
+  })
+  it('beda ARKAS–SIMAKDA dan MPN yang belum dicatat', () => {
+    const arkas = { baris: [
+      { tanggal: '2026-06-04', jenis: 'belanja', bukti: 'BNU1', uraian: 'Sparepart', keluar: 1000000, terima: 0 },
+      { tanggal: '2026-06-04', jenis: 'pajak_terima', bukti: '', uraian: 'Terima PPN Pemeliharaan', keluar: 0, terima: 99099 },
+      { tanggal: '2026-06-04', jenis: 'pajak_setor', bukti: '', uraian: 'Setor PPN Pemeliharaan', keluar: 99099, terima: 0 },
+    ] }
+    const simakda = { nota: [{ no: 1, tanggal: '2026-06-04', uraian: 'Sparepart', jenis: 'belanja', baris: [{ akun: 'Terima PPn (11 %)', terima: 99099, keluar: 0 }, { akun: 'Terima PPh Pasal 23 (2%)', terima: 18018, keluar: 0 }] },
+      { no: 2, tanggal: '2026-06-04', uraian: 'Setor', jenis: 'pajak_setor', baris: [{ akun: 'Setor PPn (11 %)', terima: 0, keluar: 99099 }] }] }
+    const koran = { mutasi: [{ no: 1, tanggal: '2026-06-04', uraian: 'Payment MPN@1302', debit: 99099, kredit: 0, saldo: 1 }, { no: 2, tanggal: '2026-06-04', uraian: 'Payment MPN@1302', debit: 18018, kredit: 0, saldo: 0 }] }
+    const h = rekonPajak({ arkas, simakda, koran })
+    expect(h.ambil('2026-06', 'PPh 23', 'simakda')).toEqual({ p: 18018, s: 0 })
+    expect(h.temuan.some((t) => t.jenis === 'PPh 23' && t.banding === 'arkas-simakda')).toBe(true)
+    expect(h.mpn[0].cocok.arkas).toHaveLength(1)
+    expect(h.mpn[1].cocok.arkas).toBeNull()
+    expect(h.temuan.some((t) => t.banding === 'koran-arkas' && /18\.018/.test(t.pesan))).toBe(true)
+  })
+})
+
+describe('tautan ke transaksi SIBOS', () => {
+  const belanja = [
+    { id: 'b1', nama_pekerjaan: 'Jaring kawat loket', bnu: { x: 'BNU73' }, total: 610000, tgl_lunas: '2026-03-16', status: 'lunas', pajak: [] },
+    { id: 'b2', nama_pekerjaan: 'Honor satpam', bnu: {}, total: 1500000, tgl_lunas: '2026-03-15', status: 'lunas', pajak: [] },
+  ]
+  const ix = indeksSibos(belanja)
+  it('lewat nomor BNU di temuan', () => { expect(tautTemuan({ pesan: 'ARKAS BNU073 16-03-2026 Rp400.000 — tidak ada di rekening koran.' }, ix).map((x) => x.id)).toEqual(['b1']) })
+  it('lewat nilai transfer & tanggal bila tanpa nomor bukti', () => {
+    const t = { pesan: 'Rekening koran 16-03-2026 keluar Rp1.502.900', tanggal: '2026-03-16', nilai: 1502900, ref: { sumber: 'koran', nilai: 1502900 } }
+    expect(tautTemuan(t, ix).map((x) => x.id)).toEqual(['b2'])
   })
 })
