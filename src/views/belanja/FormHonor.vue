@@ -12,7 +12,7 @@ import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, simpanOrangLuar, rapikanBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { JENIS_HONOR, DOKUMEN, STATUS } from '@/config/belanja'
-import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening, galatPembiayaan } from '@/utils/belanja'
+import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening, galatPembiayaan, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
 import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
@@ -91,16 +91,76 @@ function gantiJenis(j) {
 /* ---------- Uraian RKAS & besaran ---------- */
 const POLA = { honor: /honor|tenaga|insentif/i, narasumber: /narasumber|honorarium/i, transpor: /transport|transpor|perjalanan/i, insentif: /./, upah: /upah|tukang|harian/i, uang_saku: /saku|hadiah|lomba|rapat/i }
 const cariUraian = ref('')
-const daftarUraian = computed(() => {
+const saringKomponen = ref('')
+// Identitas kegiatan sebuah uraian: kode 03.06.02 = SNP 03 · komponen 06 · kegiatan 02 — supaya uraian bernama sama
+// (mis. "Transportasi-Dalam Daerah") tidak tertukar antara SPMB dan Pengembangan Profesi Guru
+const dua = (x) => String(x || '').trim().padStart(2, '0')
+const kodeKeg3 = (k) => String(k || '').split('.').slice(0, 3).join('.')
+const ALIAS_KOMPONEN = { '01': 'spmb ppdb pmb murid baru', '06': 'guru kompetensi diklat pelatihan bimtek kkg mgmp pengembangan profesi', '04': 'ujian asesmen penilaian evaluasi', '03': 'pembelajaran ekstrakurikuler', '12': 'honor gaji' }
+const infoKegiatan = (kode) => {
+  const [a, b] = String(kode || '').split('.')
+  const k3 = kodeKeg3(kode)
+  return { kode: k3, nama: rkas.nama.kegiatan(k3) || rkas.nama.kegiatan(kode) || '', snp: NAMA_SNP[dua(a)] || '', komponen: NAMA_KOMPONEN[dua(b)] || '', kodeKomponen: dua(b) }
+}
+const WARNA_KOMPONEN = ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200', 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200', 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200', 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-200', 'bg-lime-100 text-lime-800 dark:bg-lime-950/60 dark:text-lime-200', 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950/60 dark:text-fuchsia-200', 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200', 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-200']
+const warnaKomponen = (kk) => WARNA_KOMPONEN[(Number(kk) || 1) - 1] || WARNA_KOMPONEN[0]
+const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+const bulanRencana = (u) => (Array.isArray(u.bulan) ? u.bulan.map((v, i) => (Number(v) ? BLN[i] : '')).filter(Boolean).join(', ') : '')
+const pemakaian = computed(() => belanja.hitungPemakaian(idUbah.value))
+const sisaUraian = (u) => (u.jumlah || 0) - (pemakaian.value.get(kunciUraian(u))?.komitmen || 0)
+const uraianCalon = computed(() => {
   const q = cariUraian.value.trim().toLowerCase()
   const pola = POLA[f.jenis_honor]
-  return rkas.uraian.filter((u) => (q ? [u.uraian, u.kode_kegiatan, u.kode_rekening].some((v) => String(v).toLowerCase().includes(q)) : pola.test(u.uraian) || u.kode_rekening.startsWith('5.1.02.02.01.00') || u.kode_rekening.startsWith('5.1.02.04'))).slice(0, 40)
+  return rkas.uraian.filter((u) => {
+    if (!q) return pola.test(u.uraian) || u.kode_rekening.startsWith('5.1.02.02.01.00') || u.kode_rekening.startsWith('5.1.02.04')
+    const k = infoKegiatan(u.kode_kegiatan)
+    return [u.uraian, u.kode_kegiatan, u.kode_rekening, k.nama, k.komponen, k.snp, ALIAS_KOMPONEN[k.kodeKomponen] || '', rkas.nama.rekening(u.kode_rekening)].some((v) => String(v || '').toLowerCase().includes(q))
+  })
+})
+const komponenAda = computed(() => {
+  const m = new Map()
+  uraianCalon.value.forEach((u) => { const k = infoKegiatan(u.kode_kegiatan); if (k.komponen) m.set(k.kodeKomponen, { kode: k.kodeKomponen, nama: k.komponen, n: (m.get(k.kodeKomponen)?.n || 0) + 1 }) })
+  return [...m.values()].sort((a, b) => a.kode.localeCompare(b.kode))
+})
+watch(komponenAda, (d) => { if (saringKomponen.value && !d.some((x) => x.kode === saringKomponen.value)) saringKomponen.value = '' })
+const daftarUraian = computed(() => uraianCalon.value.filter((u) => !saringKomponen.value || infoKegiatan(u.kode_kegiatan).kodeKomponen === saringKomponen.value).slice(0, 80))
+// dikelompokkan per kegiatan (urut kode) dengan kepala: komponen BOSP, SNP, nama kegiatan
+const kelompokUraian = computed(() => {
+  const peta = new Map()
+  daftarUraian.value.forEach((u) => { const k = infoKegiatan(u.kode_kegiatan); if (!peta.has(k.kode)) peta.set(k.kode, { ...k, isi: [] }); peta.get(k.kode).isi.push(u) })
+  const saran = komponenSaran.value
+  return [...peta.values()].sort((a, b) => Number(b.kodeKomponen === saran) - Number(a.kodeKomponen === saran) || a.kode.localeCompare(b.kode, undefined, { numeric: true }))
+})
+// nama uraian yang muncul di lebih dari satu kegiatan → beri peringatan agar tidak salah pilih
+const namaKembar = computed(() => {
+  const m = new Map()
+  daftarUraian.value.forEach((u) => { const n = u.uraian.trim().toLowerCase(); m.set(n, new Set([...(m.get(n) || []), kodeKeg3(u.kode_kegiatan)])) })
+  return new Set([...m].filter(([, v]) => v.size > 1).map(([n]) => n))
+})
+const kembar = (u) => namaKembar.value.has(u.uraian.trim().toLowerCase())
+// Saran komponen dari nama kegiatan (mis. "Transport peserta pelatihan guru" → Pengembangan Profesi Guru), untuk mencegah salah kegiatan
+const KATA_KOMPONEN = [
+  ['01', /\b(spmb|ppdb|pmb)\b|murid baru|peserta didik baru|pendaftaran/i],
+  ['02', /perpustakaan|literasi|pustaka/i],
+  ['03', /ekstrakurikuler|ekskul|pramuka|osis|o2sn|fls[23]n|lomba siswa|pembelajaran/i],
+  ['04', /ujian|asesmen|ulangan|\b(pts|pas|pat|anbk|tka)\b|penilaian|try ?out|evaluasi/i],
+  ['06', /\bguru\b|pendidik|tenaga kependidikan|kompetensi|pelatihan|diklat|bimtek|workshop|\b(kkg|mgmp|ihl)\b|in ?house|seminar|lokakarya/i],
+]
+const komponenSaran = computed(() => {
+  const t = `${f.nama_pekerjaan || ''} ${f.uraian_pembayaran || ''}`
+  const kena = KATA_KOMPONEN.filter(([, re]) => re.test(t)).map(([k]) => k)
+  return kena.length === 1 ? kena[0] : ''
 })
 // Pilihan uraian RKAS per penerima (honor/transpor sejenis), selain uraian utama
 const uraianSejenis = computed(() => {
   const pola = POLA[f.jenis_honor]
   return rkas.uraian.filter((u) => pola.test(u.uraian) || u.kode_rekening.startsWith('5.1.02.02.01.00') || u.kode_rekening.startsWith('5.1.02.04'))
 })
+const kelompokOpsi = (d) => {
+  const peta = new Map()
+  d.forEach((u) => { const k = infoKegiatan(u.kode_kegiatan); if (!peta.has(k.kode)) peta.set(k.kode, { ...k, isi: [] }); peta.get(k.kode).isi.push(u) })
+  return [...peta.values()].sort((a, b) => a.kode.localeCompare(b.kode, undefined, { numeric: true }))
+}
 const opsiUraianPenerima = (p) => {
   const utama = f.uraian_honor ? kunciUraian(f.uraian_honor) : ''
   const d = uraianSejenis.value.filter((u) => kunciUraian(u) !== utama)
@@ -161,8 +221,7 @@ const cekSyarat = computed(() => uraianHonorBulanan(f.uraian_honor || {}) ? f.pe
 const sisa = computed(() => {
   const u = uraianDipilih.value
   if (!u) return null
-  const p = belanja.hitungPemakaian(idUbah.value).get(kunciUraian(u))
-  return u.jumlah - (p?.komitmen || 0)
+  return sisaUraian(u)
 })
 // Tanggal kwitansi mengikuti tanggal lunas: dulu hanya terisi sekali sehingga bila tanggal lunas diubah ke tanggal
 // yang lebih akhir, muncul galat "Tanggal kwitansi tidak boleh sebelum tanggal lunas bayar" dan transaksi tak bisa disimpan.
@@ -187,6 +246,8 @@ const galat = computed(() => {
 })
 const peringatan = computed(() => {
   const w = []
+  const kom = f.uraian_honor && infoKegiatan(f.uraian_honor.kode_kegiatan)
+  if (kom && komponenSaran.value && kom.kodeKomponen !== komponenSaran.value) w.push({ nada: 'peringatan', teks: `Periksa kegiatan RKAS: nama kegiatan "${f.nama_pekerjaan}" tampaknya termasuk komponen ${NAMA_KOMPONEN[komponenSaran.value]}, tetapi uraian yang dipilih ada di komponen ${kom.komponen} (${kom.nama || kom.kode}).` })
   if (sisa.value != null && jumlahBruto.value > sisa.value) w.push({ nada: 'bahaya', teks: `Melebihi sisa pagu uraian (${rupiah(sisa.value)}). Perlu pergeseran di ARKAS.` })
   const gagal = cekSyarat.value.map((s, i) => [penerima.value[i]?.nama, s.filter((x) => !x.ok)]).filter(([, x]) => x.length)
   if (gagal.length) w.push({ nada: 'peringatan', teks: `Syarat honor Pasal 43 belum terpenuhi: ${gagal.map(([n, x]) => `${n} (${x.map((y) => y.syarat.toLowerCase()).join(', ')})`).join('; ')}.` })
@@ -318,22 +379,48 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 
       <section v-show="langkah === 2" class="kartu space-y-3 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="ClipboardList" :ukuran="17" /></span> Uraian RKAS &amp; besaran</h2>
-        <div v-if="f.uraian_honor" class="flex items-start gap-3 rounded-xl border border-biru/40 bg-biru/5 p-3 dark:bg-blue-950/30">
-          <Ikon nama="BadgeCheck" :ukuran="18" class="mt-0.5 text-biru" />
-          <div class="min-w-0 flex-1"><p class="font-semibold">{{ f.uraian_honor.uraian_rkas }}</p>
-            <p class="kode text-[11px] text-slate-500">{{ f.uraian_honor.kode_kegiatan }} · {{ f.uraian_honor.kode_rekening }} · {{ rkas.nama.rekening(f.uraian_honor.kode_rekening) || NAMA_REKENING[f.uraian_honor.kode_rekening] }}</p>
-            <p v-if="sisa != null" class="text-xs">Sisa pagu: <b :class="['angka', jumlahBruto > sisa ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(sisa) }}</b></p></div>
-          <button type="button" class="tombol-garis px-3 py-1.5" @click="f.uraian_honor = null"><Ikon nama="Repeat" :ukuran="15" /> Ganti</button>
+        <div v-if="f.uraian_honor" class="space-y-2 rounded-xl border border-biru/40 bg-biru/5 p-3 dark:bg-blue-950/30">
+          <div class="flex items-start gap-3">
+            <Ikon nama="BadgeCheck" :ukuran="18" class="mt-0.5 shrink-0 text-biru" />
+            <div class="min-w-0 flex-1"><p class="font-semibold">{{ f.uraian_honor.uraian_rkas }}</p>
+              <p class="kode text-[11px] text-slate-500">{{ f.uraian_honor.kode_kegiatan }} · {{ f.uraian_honor.kode_rekening }} · {{ rkas.nama.rekening(f.uraian_honor.kode_rekening) || NAMA_REKENING[f.uraian_honor.kode_rekening] }}</p>
+              <p v-if="sisa != null" class="text-xs">Sisa pagu: <b :class="['angka', jumlahBruto > sisa ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(sisa) }}</b></p></div>
+            <button type="button" class="tombol-garis shrink-0 px-3 py-1.5" @click="f.uraian_honor = null"><Ikon nama="Repeat" :ukuran="15" /> Ganti</button>
+          </div>
+          <dl class="grid gap-1.5 text-xs sm:grid-cols-3">
+            <div class="rounded-lg bg-white/70 p-2 dark:bg-slate-900/40"><dt class="flex items-center gap-1 text-[11px] text-slate-500"><Ikon nama="Layers" :ukuran="12" /> Komponen BOSP</dt>
+              <dd :class="['mt-0.5 inline-block rounded-md px-1.5 py-0.5 font-semibold', warnaKomponen(infoKegiatan(f.uraian_honor.kode_kegiatan).kodeKomponen)]">{{ infoKegiatan(f.uraian_honor.kode_kegiatan).komponen || '—' }}</dd></div>
+            <div class="rounded-lg bg-white/70 p-2 dark:bg-slate-900/40"><dt class="flex items-center gap-1 text-[11px] text-slate-500"><Ikon nama="FolderKanban" :ukuran="12" /> Kegiatan</dt>
+              <dd class="mt-0.5 font-semibold">{{ infoKegiatan(f.uraian_honor.kode_kegiatan).nama || '—' }}</dd></div>
+            <div class="rounded-lg bg-white/70 p-2 dark:bg-slate-900/40"><dt class="flex items-center gap-1 text-[11px] text-slate-500"><Ikon nama="Award" :ukuran="12" /> SNP</dt>
+              <dd class="mt-0.5 font-semibold">{{ infoKegiatan(f.uraian_honor.kode_kegiatan).snp || '—' }}</dd></div>
+          </dl>
+          <p v-if="komponenSaran && infoKegiatan(f.uraian_honor.kode_kegiatan).kodeKomponen !== komponenSaran" class="flex items-start gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+            <Ikon nama="TriangleAlert" :ukuran="14" class="mt-0.5 shrink-0" /> Nama kegiatan menunjukkan komponen {{ NAMA_KOMPONEN[komponenSaran] }} — yakin uraian ini benar? Tekan Ganti bila keliru.</p>
         </div>
         <template v-else>
           <div class="relative"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input v-model="cariUraian" class="masukan pl-9" placeholder="Cari uraian RKAS (honor, narasumber, transport…)" /></div>
-          <div class="gulir-halus max-h-60 space-y-1.5 overflow-y-auto pr-1">
-            <button v-for="u in daftarUraian" :key="u.id" type="button" class="w-full rounded-xl border border-slate-200 p-2.5 text-left text-sm hover:border-biru dark:border-slate-700" @click="pilihUraian(u)">
-              <span class="flex justify-between gap-2"><b>{{ u.uraian }}</b><b class="angka">{{ rupiah(u.harga) }}</b></span>
-              <span class="kode block text-[11px] text-slate-500">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ u.volume }} {{ u.satuan }}</span>
-            </button>
-            <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan.</p>
+            <input v-model="cariUraian" class="masukan pl-9" placeholder="Cari uraian, kegiatan atau komponen (mis. transport, SPMB, kompetensi guru)…" /></div>
+          <div v-if="komponenAda.length > 1" class="flex flex-wrap items-center gap-1.5">
+            <span class="flex items-center gap-1 text-[11px] font-semibold text-slate-500"><Ikon nama="Layers" :ukuran="13" /> Komponen:</span>
+            <button type="button" :class="['rounded-lg px-2.5 py-1 text-xs font-semibold', !saringKomponen ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300']" @click="saringKomponen = ''">Semua</button>
+            <button v-for="k in komponenAda" :key="k.kode" type="button" :class="['rounded-lg px-2.5 py-1 text-xs font-semibold transition', saringKomponen === k.kode ? 'ring-2 ring-offset-1 ring-slate-500 dark:ring-offset-slate-900 ' + warnaKomponen(k.kode) : warnaKomponen(k.kode) + ' opacity-80 hover:opacity-100']" @click="saringKomponen = saringKomponen === k.kode ? '' : k.kode"><Ikon v-if="k.kode === komponenSaran" nama="Sparkles" :ukuran="11" class="inline" /> {{ k.nama }} <span class="opacity-70">({{ k.n }})</span></button>
+            <span v-if="komponenSaran && komponenAda.some((k) => k.kode === komponenSaran)" class="text-[11px] text-slate-500"><Ikon nama="Sparkles" :ukuran="11" class="inline text-amber-500" /> = sesuai nama kegiatan</span>
+          </div>
+          <p v-if="namaKembar.size" class="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="TriangleAlert" :ukuran="14" class="mt-0.5 shrink-0" /> Ada uraian bernama sama di beberapa kegiatan (ditandai <b class="mx-0.5">Nama sama</b>). Pilih sesuai <b class="mx-0.5">komponen & kegiatan</b> transaksi ini — menentukan kwitansi, sampul & laporan.</p>
+          <div class="gulir-halus max-h-[26rem] space-y-2 overflow-y-auto overscroll-contain pr-1">
+            <div v-for="g in kelompokUraian" :key="g.kode" class="space-y-1.5">
+              <div :class="['sticky top-0 z-[1] rounded-lg px-2.5 py-1.5 text-xs shadow-sm', warnaKomponen(g.kodeKomponen)]">
+                <p class="flex items-center gap-1.5 font-bold"><Ikon nama="FolderKanban" :ukuran="14" class="shrink-0" /><span class="kode shrink-0">{{ g.kode }}</span><span class="min-w-0 flex-1">{{ g.nama || 'Kegiatan' }}</span><span class="shrink-0 font-normal opacity-75">{{ g.isi.length }} uraian</span></p>
+                <p class="mt-0.5 flex flex-wrap gap-x-3 pl-5 text-[11px] opacity-90"><span><Ikon nama="Layers" :ukuran="11" class="inline" /> {{ g.komponen || 'Komponen —' }}</span><span><Ikon nama="Award" :ukuran="11" class="inline" /> {{ g.snp || 'SNP —' }}</span></p>
+              </div>
+              <button v-for="u in g.isi" :key="u.id" type="button" class="w-full rounded-xl border border-slate-200 p-2.5 text-left text-sm transition hover:border-biru hover:bg-biru/5 dark:border-slate-700 dark:hover:bg-blue-950/20" @click="pilihUraian(u)">
+                <span class="flex items-start justify-between gap-2"><span class="min-w-0 flex-1"><b>{{ u.uraian }}</b><span v-if="kembar(u)" class="lencana ml-1.5 bg-amber-100 align-middle text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"><Ikon nama="Copy" :ukuran="10" /> Nama sama</span></span><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
+                <span class="mt-0.5 block text-[11px] text-slate-500"><span class="kode">{{ u.kode_rekening }}</span> · {{ rkas.nama.rekening(u.kode_rekening) || NAMA_REKENING[u.kode_rekening] || 'Rekening' }}</span>
+                <span class="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-slate-500"><span>{{ u.volume }} {{ u.satuan }}</span><span>Pagu <b class="angka">{{ rupiah(u.jumlah) }}</b> · sisa <b :class="['angka', sisaUraian(u) <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(sisaUraian(u)) }}</b></span><span v-if="bulanRencana(u)"><Ikon nama="CalendarDays" :ukuran="11" class="inline" /> {{ bulanRencana(u) }}</span></span>
+              </button>
+            </div>
+            <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan. Coba kata lain, mis. nama kegiatan atau komponen.</p>
           </div>
         </template>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -380,7 +467,9 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <label v-if="f.uraian_honor" class="block text-[11px] text-slate-500">Uraian RKAS penerima ini
             <select :value="p.uraian?.kode_rekening ? kunciUraian(p.uraian) : ''" :class="['masukan py-1.5 text-xs', p.uraian?.kode_rekening && 'border-violet-400 bg-violet-50/60 dark:bg-violet-950/30']" @change="pilihUraianPenerima(p, $event.target.value)">
               <option value="">Sama dengan uraian utama — {{ f.uraian_honor.kode_rekening }} · {{ f.uraian_honor.uraian_rkas }}</option>
-              <option v-for="u in opsiUraianPenerima(p)" :key="kunciUraian(u)" :value="kunciUraian(u)">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ u.uraian }} ({{ rupiah(u.harga) }})</option>
+              <optgroup v-for="g in kelompokOpsi(opsiUraianPenerima(p))" :key="g.kode" :label="`${g.kode} · ${g.nama || 'Kegiatan'} — ${g.komponen}`">
+                <option v-for="u in g.isi" :key="kunciUraian(u)" :value="kunciUraian(u)">{{ u.uraian }} · {{ u.kode_rekening }} ({{ rupiah(u.harga) }})</option>
+              </optgroup>
             </select>
           </label>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">

@@ -3,7 +3,7 @@
 import InputAngka from '@/components/InputAngka.vue'
 import { reactive, ref, computed } from 'vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
-import { usulanUraian, kunciUraian, rapikanNamaItem, bersihSpesifikasi } from '@/utils/belanja'
+import { usulanUraian, kunciUraian, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { kategoriRekening, KATEGORI } from '@/utils/arkas'
 import { useBelanja } from '@/stores/belanja'
 import Ikon from '@/components/Ikon.vue'
@@ -108,7 +108,7 @@ const kodeKeg3 = (k) => String(k || '').split('.').slice(0, 3).join('.')
 const namaKeg3 = (k) => props.namaKegiatan(kodeKeg3(k)) || props.namaKegiatan(k) || ''
 const kelompokUraian = computed(() => {
   const peta = new Map()
-  daftarUraian.value.forEach((u) => { const k = kodeKeg3(u.kode_kegiatan); if (!peta.has(k)) peta.set(k, { kode: k, nama: namaKeg3(u.kode_kegiatan), isi: [] }); peta.get(k).isi.push(u) })
+  daftarUraian.value.forEach((u) => { const k = kodeKeg3(u.kode_kegiatan); if (!peta.has(k)) { const [a, b] = k.split('.'); peta.set(k, { kode: k, nama: namaKeg3(u.kode_kegiatan), komponen: NAMA_KOMPONEN[String(b || '').padStart(2, '0')] || '', snp: NAMA_SNP[String(a || '').padStart(2, '0')] || '', isi: [] }) }; peta.get(k).isi.push(u) })
   return [...peta.values()]
 })
 const WARNA_KEG = ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200']
@@ -246,7 +246,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
         <div class="gulir-halus max-h-[26rem] space-y-2 overflow-y-auto overscroll-contain rounded-xl pr-1">
           <div v-for="(g, gi) in kelompokUraian" :key="g.kode" class="space-y-1.5">
             <div :class="['sticky top-0 z-[1] flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-sm', WARNA_KEG[gi % WARNA_KEG.length]]">
-              <Ikon nama="FolderKanban" :ukuran="14" class="shrink-0" /><span class="kode shrink-0">{{ g.kode || '—' }}</span><span class="min-w-0 flex-1">{{ g.nama || 'Kegiatan' }}</span><span class="shrink-0 font-normal opacity-75">{{ g.isi.length }} uraian</span>
+              <Ikon nama="FolderKanban" :ukuran="14" class="shrink-0" /><span class="kode shrink-0">{{ g.kode || '—' }}</span><span class="min-w-0 flex-1">{{ g.nama || 'Kegiatan' }}<span v-if="g.komponen" class="block text-[11px] font-normal opacity-90"><Ikon nama="Layers" :ukuran="11" class="inline" /> {{ g.komponen }} · {{ g.snp }}</span></span><span class="shrink-0 font-normal opacity-75">{{ g.isi.length }} uraian</span>
             </div>
             <button v-for="u in g.isi" :key="u.id" type="button" @click="pilihUraian(u)"
                     :class="['w-full rounded-xl border p-2.5 text-left text-sm transition', uraianTerpilih?.id === u.id ? 'border-biru bg-biru/5 ring-1 ring-biru/40 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
