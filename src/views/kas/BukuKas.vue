@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { TAB_KAS } from '@/config/pajak'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
-import { useAuth } from '@/stores/auth'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import TabHalaman from '@/components/TabHalaman.vue'
@@ -14,16 +13,15 @@ import TabBuku from './TabBuku.vue'
 import TabTutup from './TabTutup.vue'
 import TabKoran from './TabKoran.vue'
 import TabParalel from './TabParalel.vue'
-import TabMigrasi from './TabMigrasi.vue'
 
 const route = useRoute()
 const router = useRouter()
 const kas = useKas()
 const belanja = useBelanja()
-const auth = useAuth()
 const aktif = computed(() => route.params.tab || 'bku')
-const tab = computed(() => TAB_KAS.filter((t) => t.kunci !== 'migrasi' || auth.isAdmin))
-onMounted(() => kas.muat())
+const tab = TAB_KAS
+// Migrasi dari Jurnal Dana BOS (alat sekali pakai) dipindah ke Ekspor & Impor
+onMounted(() => { if (route.params.tab === 'migrasi') router.replace('/data?bagian=jurnal'); kas.muat() })
 </script>
 
 <template>
@@ -52,7 +50,6 @@ onMounted(() => kas.muat())
     <TabTutup v-else-if="aktif === 'tutup'" />
     <TabKoran v-else-if="aktif === 'koran'" />
     <TabParalel v-else-if="aktif === 'paralel'" />
-    <TabMigrasi v-else-if="aktif === 'migrasi' && auth.isAdmin" />
     <TabBuku v-else :key="aktif" :buku="['bank', 'tunai'].includes(aktif) ? aktif : 'bku'" />
   </div>
 </template>

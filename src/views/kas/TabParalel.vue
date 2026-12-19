@@ -85,7 +85,7 @@ async function simpan() {
               <td v-for="k in ['arkas', 'simakda', 'koran']" :key="k" :class="['angka whitespace-nowrap px-3 py-2.5 text-right', GAYA[tanda(x[k], x.r.saldo_bank)]]">
                 {{ x[k] == null ? '—' : rupiah(x[k], { tanpaRp: true }) }}<span v-if="tanda(x[k], x.r.saldo_bank) === 'beda'" class="block text-[11px]">{{ rupiah(x[k] - x.r.saldo_bank) }}</span></td>
             </tr>
-            <tr v-if="!data.some(ada)"><td colspan="6" class="px-3 py-8 text-center text-slate-500">Belum ada transaksi. Mulai dari tab Migrasi 2026.</td></tr>
+            <tr v-if="!data.some(ada)"><td colspan="6" class="px-3 py-8 text-center text-slate-500">Belum ada transaksi. Impor dari Jurnal Dana BOS ada di menu Ekspor &amp; Impor.</td></tr>
           </tbody>
         </table>
       </div>

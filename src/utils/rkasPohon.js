@@ -1,6 +1,7 @@
 // Pengolahan uraian RKAS: pohon 5 tingkat (SNP → Komponen → Kegiatan → Rekening → Uraian),
 // ringkasan bulan/tahap/kategori, matriks SNP × komponen, dan proporsi juknis.
 import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
+import { NAMA_REKENING } from '@/config/rekening'
 
 const NOL12 = () => Array(12).fill(0)
 const tambahBulan = (a, b) => { if (b) for (let i = 0; i < 12; i++) a[i] += b[i] || 0 }
@@ -11,7 +12,7 @@ export function pencariNama(refKegiatan = [], refRekening = []) {
   const rek = new Map(refRekening.map((k) => [k.kode, k.nama]))
   return {
     kegiatan: (kode) => keg.get(kode) || NAMA_KODE_ARKAS[kode] || '',
-    rekening: (kode) => rek.get(kode) || '',
+    rekening: (kode) => rek.get(kode) || NAMA_REKENING[kode] || '',
   }
 }
 

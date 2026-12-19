@@ -13,6 +13,7 @@ import {
 import { db, auth, modePratinjau } from './supabase'
 import { muatReferensi, simpanReferensi } from './referensi'
 import { kategoriRekening, pecahKode } from '@/utils/arkas'
+import { NAMA_REKENING } from '@/config/rekening'
 
 export const JENIS_VERSI = {
   murni: { nama: 'Murni', ikon: 'FileCheck', warna: 'from-sky-400 to-blue-600', lencana: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
@@ -340,23 +341,7 @@ export function tebakKelompok(u) {
   return { kelompok: 'Barang Lainnya', jenis: 'barang', pajak_bawaan: 'PPN' }
 }
 
-/** Nama rekening belanja yang dipakai ARKAS (dapat dilengkapi/diubah di Referensi) */
-export const NAMA_REKENING = {
-  '5.1.02.01.01.0001': 'Belanja Bahan-Bahan Bangunan dan Konstruksi',
-  '5.1.02.01.01.0012': 'Belanja Bahan-Bahan Lainnya',
-  '5.1.02.01.01.0024': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Tulis Kantor',
-  '5.1.02.01.01.0025': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Kertas dan Cover',
-  '5.1.02.01.01.0027': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Benda Pos',
-  '5.1.02.01.01.0029': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Komputer',
-  '5.1.02.01.01.0030': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Perabot Kantor',
-  '5.1.02.01.01.0031': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Listrik',
-  '5.1.02.01.01.0052': 'Belanja Makanan dan Minuman Rapat',
-  '5.1.02.02.01.0003': 'Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia',
-  '5.1.02.02.01.0013': 'Belanja Jasa Tenaga Administrasi',
-  '5.1.02.02.01.0061': 'Belanja Tagihan Listrik',
-  '5.1.02.02.01.0063': 'Belanja Kawat/Faksimili/Internet/TV Berlangganan',
-  '5.1.02.04.01.0003': 'Belanja Perjalanan Dinas Dalam Kota',
-}
+export { NAMA_REKENING }
 
 /**
  * Lembar Kerja (Unit Kerja): rencana pendapatan per tahap/triwulan/bulan disimpan di dokumen versi RKAS.

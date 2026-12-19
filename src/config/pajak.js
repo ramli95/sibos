@@ -157,7 +157,6 @@ export const TAB_KAS = [
   { kunci: 'tutup', judul: 'Tutup Buku', ikon: 'CalendarCheck' },
   { kunci: 'koran', judul: 'Rekening Koran', ikon: 'FileSearch' },
   { kunci: 'paralel', judul: 'Uji Paralel', ikon: 'GitCompareArrows' },
-  { kunci: 'migrasi', judul: 'Migrasi 2026', ikon: 'DatabaseZap' },
 ]
 
 export const TARGET_SEMESTER_1 = 145_951_380

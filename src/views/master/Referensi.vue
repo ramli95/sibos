@@ -11,6 +11,8 @@ import { normalBool } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import KodeArkas from './KodeArkas.vue'
+import { NAMA_REKENING, golonganRekening } from '@/config/rekening'
+import { useRkas } from '@/stores/rkas'
 
 // Kode referensi resmi ARKAS (berkas statis, hanya-baca)
 const RESMI = [
@@ -20,6 +22,7 @@ const RESMI = [
 ]
 
 const auth = useAuth()
+const rkas = useRkas()
 const notif = useNotifikasi()
 const aktif = ref('snp')
 const data = ref({ butir: [], tersimpan: true })
@@ -40,9 +43,31 @@ async function muat(segar = false) {
   try { data.value = await muatReferensi(aktif.value, { segar }); status.value[aktif.value] = data.value.tersimpan }
   catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 }
-watch(aktif, (v) => { if (!v.startsWith('arkas-')) muat() })
+watch(aktif, (v) => { if (!v.startsWith('arkas-')) muat(); if (v === 'rekening_arkas' && !rkas.sudahDimuat()) rkas.muat({ latar: true }).catch(() => {}) })
+
+/* Rekening ARKAS: nama kosong karena PDF RKAS hanya memuat kode → tampilkan golongan + contoh uraian RKAS, dan lengkapi otomatis */
+const isRek = computed(() => aktif.value === 'rekening_arkas')
+const tanpaNama = computed(() => (isRek.value ? data.value.butir.filter((b) => !String(b.nama || '').trim()) : []))
+const bisaDilengkapi = computed(() => tanpaNama.value.filter((b) => NAMA_REKENING[b.kode]))
+const contohUraian = computed(() => {
+  const m = new Map()
+  rkas.uraian.forEach((u) => { const d = m.get(u.kode_rekening) || []; if (d.length < 3 && !d.includes(u.uraian)) d.push(u.uraian); m.set(u.kode_rekening, d) })
+  return m
+})
+async function lengkapiNama() {
+  const butir = data.value.butir.map((b) => (!String(b.nama || '').trim() && NAMA_REKENING[b.kode] ? { ...b, nama: NAMA_REKENING[b.kode] } : b))
+  if (modePratinjau) { data.value = { ...data.value, butir }; return notif.kabari('Mode Pratinjau: tidak disimpan.', 'info') }
+  menyimpan.value = true
+  try {
+    await simpanReferensi('rekening_arkas', butir, `Melengkapi ${bisaDilengkapi.value.length} nama rekening ARKAS`)
+    await muat(true)
+    rkas.muatNama().catch(() => {})
+    notif.kabari('Nama rekening dilengkapi.')
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
+}
 onMounted(async () => {
   await muat()
+  if (aktif.value === 'rekening_arkas' && !rkas.sudahDimuat()) rkas.muat({ latar: true }).catch(() => {})
   // periksa status semua tabel untuk penanda "belum dipasang"
   for (const j of JENIS_REFERENSI) muatReferensi(j.kunci).then((r) => (status.value[j.kunci] = r.tersimpan)).catch(() => {})
 })
@@ -172,6 +197,13 @@ async function impor(e) {
           </div>
         </header>
 
+        <div v-if="isRek && tanpaNama.length && !ubah" class="flex flex-wrap items-start gap-3 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900/50 dark:bg-amber-950/30">
+          <Ikon nama="TriangleAlert" :ukuran="18" class="mt-0.5 shrink-0 text-amber-600" />
+          <p class="min-w-0 flex-1 text-amber-900 dark:text-amber-100"><b>{{ tanpaNama.length }} rekening belum bernama.</b> Kode rekening ini terambil otomatis dari PDF RKAS, yang hanya memuat kode tanpa nama.
+            <span v-if="bisaDilengkapi.length">{{ bisaDilengkapi.length }} di antaranya bisa dilengkapi otomatis dari daftar SIBOS.</span>
+            Sisanya isi lewat <b>Ubah</b> (salin dari menu Referensi Rekening di ARKAS) atau <b>Impor</b> Excel. Sementara itu golongan & contoh uraiannya ditampilkan.</p>
+          <button v-if="auth.isAdmin && bisaDilengkapi.length" class="tombol-utama shrink-0" :disabled="menyimpan" @click="lengkapiNama"><Ikon nama="Sparkles" :ukuran="16" /> Lengkapi otomatis ({{ bisaDilengkapi.length }})</button>
+        </div>
         <div class="flex items-center gap-2 border-b border-slate-100 px-4 py-2 dark:border-slate-800">
           <Ikon nama="Search" :ukuran="16" class="text-slate-400" />
           <input v-model="cari" class="w-full bg-transparent py-1 text-sm outline-none" placeholder="Cari…" />
@@ -193,11 +225,15 @@ async function impor(e) {
                 <td v-for="k in def.kolom" :key="k.k" :class="['px-4 py-2', ubah && 'py-1.5']">
                   <template v-if="ubah">
                     <input v-if="k.bool" v-model="b[k.k]" type="checkbox" class="h-4 w-4 accent-biru" />
-                    <input v-else v-model="b[k.k]" :class="['masukan py-1.5', k.k === 'kode' && 'kode']" />
+                    <input v-else v-model="b[k.k]" :class="['masukan py-1.5', k.k === 'kode' && 'kode']" :placeholder="isRek && k.k === 'nama' ? (NAMA_REKENING[b.kode] || (golonganRekening(b.kode) ? golonganRekening(b.kode) + ' — …' : 'Nama rekening')) : ''" />
                   </template>
                   <template v-else>
                     <span v-if="k.bool" :class="['lencana', b[k.k] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800']">{{ b[k.k] ? 'Aktif' : 'Nonaktif' }}</span>
                     <span v-else-if="k.k === 'batas' && b.batas" :class="['lencana', b.jenis_batas === 'min' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300']">{{ b.batas }}</span>
+                    <span v-else-if="isRek && k.k === 'nama' && !b.nama" class="block text-xs">
+                      <span class="flex items-center gap-1 font-semibold italic text-amber-700 dark:text-amber-300"><Ikon nama="CircleHelp" :ukuran="12" /> Nama belum diisi<template v-if="golonganRekening(b.kode)"> · golongan {{ golonganRekening(b.kode) }}</template></span>
+                      <span v-if="contohUraian.get(b.kode)?.length" class="mt-0.5 block text-slate-500">Dipakai di RKAS untuk: {{ contohUraian.get(b.kode).join(', ') }}</span>
+                    </span>
                     <span v-else :class="['kode', 'nama'].includes(k.k) ? (k.k === 'kode' ? 'kode font-semibold text-biru dark:text-blue-300' : '') : 'kode text-xs'">{{ b[k.k] || (k.k === 'kode_simakda' ? '—' : '') }}</span>
                   </template>
                 </td>

@@ -47,7 +47,6 @@ export const MENU = [
       { judul: 'Tutup Buku', ikon: 'CalendarCheck', ke: '/buku-kas/tutup', fase: 4 },
       { judul: 'Rekening Koran', ikon: 'FileSearch', ke: '/buku-kas/koran', fase: 4 },
       { judul: 'Uji Paralel', ikon: 'GitCompareArrows', ke: '/buku-kas/paralel', fase: 4 },
-      { judul: 'Migrasi 2026', ikon: 'DatabaseZap', ke: '/buku-kas/migrasi', fase: 4, peran: ['bendahara'] },
     ],
   },
   {
