@@ -403,7 +403,7 @@ export function rekonsiliasi(dok, pilihBulan = null) {
   temuan.forEach((t) => { t.kunci = kunciTemuan(t) })
   const urutTingkat = { penting: 0, periksa: 1, info: 2 }
   temuan.sort((a, b) => urutTingkat[a.tingkat] - urutTingkat[b.tingkat] || String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
-  return { bulan, cakup, saldo, pasang, rkas, bmd, temuan, arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
+  return { bulan, cakup, saldo, pasang, rkas, bmd, temuan, pajakTertahanArkas: AA?.pajakTertahan || [], arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
 }
 
 /* ---------------- Komposisi akun ---------------- */
@@ -497,4 +497,84 @@ export function bandingBmd(bmd, arkas, simakda, tambah = () => {}) {
   if (tidak.length) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: tidak.reduce((s, x) => s + x.jumlah, 0), pesan: `${tidak.length} barang di rekap BMD tidak ditemukan nilainya pada baris belanja modal ARKAS, mis. "${tidak[0].nama}" ${rp(tidak[0].jumlah)}.`, saran: 'Periksa nilai/rincian barang, atau barang dicatat dengan kode belanja barang/jasa di ARKAS.', rincian: tidak.map((x) => ({ teks: `${x.nama} — ${x.unit} × ${rp(x.harga)} = ${rp(x.jumlah)}` })) })
   if (sisa.length) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: sisa.reduce((s, b) => s + b.keluar, 0), pesan: `${sisa.length} baris belanja modal di ARKAS belum ada di rekap BMD, mis. ${sisa[0].bukti} "${sisa[0].uraian.slice(0, 50)}" ${rp(sisa[0].keluar)} (${tglPendek(sisa[0].tanggal)}).`, saran: 'Tambahkan barang tersebut ke rekap pembelian BMD di SIMAKDA.', rincian: sisa.map((b) => ({ teks: `${tglPendek(b.tanggal)} ${b.bukti} ${b.rekening} — ${b.uraian} ${rp(b.keluar)}` })) })
   return { periode: { dari, sampai }, kategori: [...kat.values()], barang, sisaArkas: sisa, total: bmd.total }
+}
+
+/* ---------------- Panduan perbaikan BKU ARKAS per bulan ---------------- */
+/**
+ * Daftar langkah agar BKU ARKAS bulan `bulan` (yyyy-mm) sama dengan rekening koran.
+ * Hasil: { bulan, baris:[{ kunci, aksi: ok|tanggal|nilai|admin|tambah|hapus|pindah, tglBank, uraianBank, nilaiBank, arkas:[{bukti,tanggal,nilai,uraian}], langkah }], saldoBank, saldoArkas, ringkas }
+ */
+export function panduanArkas(hasil, bulan) {
+  const h = hasil?.pasang?.koranArkas
+  if (!h) return null
+  const bl = (t) => bulanDari(t)
+  const ar = (x) => ({ bukti: x.bukti || '', tanggal: x.tanggal, nilai: x.nilai, uraian: x.uraian })
+  const baris = []
+  const adminGabung = new Map((hasil.temuan || []).filter((t) => t.kategori === 'admin').map((t) => [t.pesan.match(/admin (\S+)/)?.[1], t]))
+  h.pasangan.forEach((p) => {
+    const tglBank = p.a[0].tanggal
+    const bulanArkas = [...new Set(p.b.map((x) => bl(x.tanggal)))]
+    if (bl(tglBank) !== bulan && !bulanArkas.includes(bulan)) return
+    const nilaiBank = p.a.reduce((s, x) => s + x.nilai, 0)
+    const nilaiArkas = p.b.reduce((s, x) => s + x.nilai, 0)
+    const bukti = [...new Set(p.b.map((x) => x.bukti || x.uraian.slice(0, 25)))].join(', ')
+    const langkah = []
+    let aksi = 'ok'
+    if (bl(tglBank) !== bulan) { aksi = 'pindah'; langkah.push(`Pindahkan ${bukti} ke BKU ${namaBulan(bl(tglBank))} dengan tanggal ${tglPendek(tglBank)} (di bank terjadi bulan itu).`) }
+    else {
+      const bedaTgl = p.b.filter((x) => x.tanggal !== tglBank)
+      if (bedaTgl.length) { aksi = 'tanggal'; langkah.push(`Ubah tanggal ${[...new Set(bedaTgl.map((x) => x.bukti || 'baris'))].join(', ')} dari ${[...new Set(bedaTgl.map((x) => tglPendek(x.tanggal)))].join('/')} menjadi ${tglPendek(tglBank)}${bulanArkas.some((b) => b !== bulan) ? ` (pindahkan dari BKU ${bulanArkas.filter((b) => b !== bulan).map(namaBulan).join(', ')})` : ''}.`) }
+      const sel = nilaiBank - nilaiArkas
+      if (sel) {
+        if (ADMIN.includes(sel)) { aksi = aksi === 'ok' ? 'admin' : aksi; langkah.push(`Tambahkan baris "Biaya Admin Transfer Bank" ${rp(sel)} pada ${p.b[0].bukti || 'bukti ini'} tanggal ${tglPendek(tglBank)}.`) }
+        else { aksi = 'nilai'; langkah.push(`Ubah nilai ${bukti}: ${rp(nilaiArkas)} → ${rp(nilaiBank)} (selisih ${rp(sel)}).`) }
+      }
+    }
+    if (aksi === 'ok') langkah.push('Sudah sesuai.')
+    baris.push({ kunci: 'pa:' + kunciTemuan({ pasangan: 'pa', kategori: aksi, tanggal: tglBank, nilai: nilaiBank, pesan: bukti }), aksi, arah: p.a[0].arah, bulanBank: bl(tglBank), tglBank, uraianBank: p.a.map((x) => x.label).join(' + '), nilaiBank, nBank: p.a.length, arkas: p.b.map(ar), langkah })
+  })
+  h.sisaA.filter((k) => bl(k.tanggal) === bulan).forEach((k) => baris.push({ kunci: 'pa:' + kunciTemuan({ pasangan: 'pa', kategori: 'tambah', tanggal: k.tanggal, nilai: k.nilai, pesan: k.label }), aksi: 'tambah', arah: k.arah, tglBank: k.tanggal, uraianBank: k.label, nilaiBank: k.nilai, nBank: 1, arkas: [],
+    langkah: [`Input transaksi baru di BKU ARKAS tanggal ${tglPendek(k.tanggal)} ${k.arah === 'D' ? 'pengeluaran' : 'penerimaan'} ${rp(k.nilai)}${k.jenis === 'retur' ? ' (dana retur)' : ''}.`] }))
+  h.sisaB.filter((a) => bl(a.tanggal) === bulan).forEach((a) => {
+    const adm = /admin/i.test(a.uraian) && adminGabung.get(a.bukti)
+    baris.push({ kunci: 'pa:' + kunciTemuan({ pasangan: 'pa', kategori: 'hapus', tanggal: a.tanggal, nilai: a.nilai, pesan: `${a.bukti}${a.uraian}` }), aksi: 'hapus', arah: a.arah, tglBank: null, uraianBank: '', nilaiBank: null, nBank: 0, arkas: [ar(a)],
+      langkah: [adm ? `Hapus ${a.bukti} (biaya admin gabungan ${rp(a.nilai)}) — biaya admin dicatat per transaksi pada baris lain.` : `Tidak ada di rekening koran: periksa ${a.bukti || 'baris'} ${tglPendek(a.tanggal)} ${rp(a.nilai)}; hapus atau perbaiki bila transaksi tidak terjadi di bank.`] })
+  })
+  baris.sort((x, y) => String(x.tglBank || x.arkas[0]?.tanggal).localeCompare(String(y.tglBank || y.arkas[0]?.tanggal)))
+  const s = (hasil.saldo || []).find((x) => x.bulan === bulan)
+  const n = (k) => baris.filter((x) => x.aksi === k).length
+  return { bulan, baris, saldoBank: s?.koran ?? null, saldoArkas: s?.arkas ?? null, ringkas: { ok: n('ok'), ubah: baris.length - n('ok') } }
+}
+
+/** Bahan Berita Acara Rekonsiliasi Bank satu bulan: saldo akhir bank vs BKU ARKAS dan rincian penyebab selisih (kumulatif s.d. akhir bulan) */
+export function bahanBaRekon(hasil, bulan) {
+  const s = (hasil?.saldo || []).find((x) => x.bulan === bulan) || {}
+  const h = hasil?.pasang?.koranArkas
+  const E = akhirBulan(bulan), awal = `${bulan}-01`
+  const tanda = (arah) => (arah === 'K' ? -1 : 1)
+  const rinci = []
+  const tambah = (ket, nilai, tgl) => { if (nilai) rinci.push({ ket, nilai, bawaan: tgl < awal }) }
+  if (h) {
+    h.sisaA.filter((k) => k.tanggal <= E).forEach((k) => tambah(`Transaksi bank ${tglPendek(k.tanggal)} belum tercatat di BKU: ${k.label.slice(0, 70)}`, tanda(k.arah) * k.nilai, k.tanggal))
+    h.sisaB.filter((a) => a.tanggal <= E).forEach((a) => tambah(`Tercatat di BKU ${tglPendek(a.tanggal)} tetapi tidak ada di rekening koran: ${a.bukti ? a.bukti + ' ' : ''}${a.uraian.slice(0, 55)}`, -tanda(a.arah) * a.nilai, a.tanggal))
+    h.pasangan.forEach((p) => {
+      const tB = p.a[0].tanggal
+      const nB = tB <= E ? p.a.reduce((t, x) => t + x.nilai, 0) : 0
+      const masuk = p.b.filter((x) => x.tanggal <= E)
+      const nA = masuk.reduce((t, x) => t + x.nilai, 0)
+      const d = tanda(p.a[0].arah) * (nB - nA)
+      if (!d) return
+      const bk = [...new Set(p.b.map((x) => x.bukti || x.uraian.slice(0, 20)))].join(', ')
+      const tA = p.b.map((x) => x.tanggal).sort()
+      const ket = tB > E ? `${bk} dicatat di BKU ${tglPendek(tA[0])}, di bank baru ${tglPendek(tB)}`
+        : masuk.length < p.b.length ? `Transaksi bank ${tglPendek(tB)} (${bk}) baru dicatat di BKU ${tglPendek(tA.at(-1))}`
+          : `Selisih nilai ${bk} (bank ${tglPendek(tB)}): BKU ${rp(nA)}, bank ${rp(nB)}`
+      tambah(ket, d, [tB, ...tA].sort()[0])
+    })
+  }
+  ;(hasil?.pajakTertahanArkas || []).filter((b) => b.tanggal <= E).forEach((b) => tambah(`Pungutan pajak di BKU ${tglPendek(b.tanggal)} (${b.uraian.slice(0, 50)}) yang dicatat terpisah dari bukti belanjanya`, b.terima, b.tanggal))
+  rinci.sort((a, b) => Number(b.bawaan) - Number(a.bawaan))
+  const selisih = s.koran != null && s.arkas != null ? s.arkas - s.koran : null
+  const terjelaskan = rinci.reduce((t, x) => t + x.nilai, 0)
+  return { bulan, saldoBank: s.koran ?? null, saldoArkas: s.arkas ?? null, saldoSimakda: s.simakda ?? null, pajakSimakda: s.pajak_simakda || 0, selisih, rinci, terjelaskan, sisa: selisih == null ? null : selisih - terjelaskan }
 }

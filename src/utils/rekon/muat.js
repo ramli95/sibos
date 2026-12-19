@@ -60,6 +60,8 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
     const tahun = Number((awal.match(/\/(20\d{2})/) || [])[1]) || new Date().getFullYear()
     hasil = uraiKoran(teksBaris(halaman), tahun)
     if (!hasil.mutasi.length) throw new Error('Mutasi rekening koran tidak terbaca.')
+    hasil.no_rekening = (awal.match(/No\.?\s*Rekening\s*:\s*([\d.-]+)/i) || [])[1] || ''
+    hasil.nama_rekening = ((awal.match(/Nama\s*:\s*(.+)/i) || [])[1] || '').trim()
   } else if (jenis === 'arkas') {
     hasil = bacaBkuArkas(halaman)
     if (!hasil.baris.length) throw new Error('Baris BKU ARKAS tidak terbaca.')
@@ -83,49 +85,72 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
   return { jenis, hasil, tebakan: tebak }
 }
 
-/** Gabungkan beberapa hasil baca sejenis (urut tanggal, buang baris kembar) */
+/* ---------------- Penggabungan berkas sejenis ---------------- */
+const BARIS = { koran: (h) => h.mutasi, arkas: (h) => h.baris.filter((b) => b.jenis !== 'saldo'), simakda: (h) => h.nota, jurnal: (h) => h.baris }
+const tglBaris = (jenis, b) => (jenis === 'jurnal' ? b.lunas || b.tanggal : b.tanggal) || ''
+const bulanBerkas = (jenis, h) => new Set((BARIS[jenis]?.(h) || []).map((b) => tglBaris(jenis, b).slice(0, 7)).filter(Boolean))
+/** Prioritas berkas: BKU bulanan > tahunan/periode, lalu yang paling baru diunggah */
+const prioritas = (h) => `${h.bulan_cetak ? 1 : 0}|${h._diunggah || ''}`
+
+/**
+ * Untuk tiap bulan, berkas mana yang dipakai. daftar: hasil baca (boleh berisi _id & _diunggah).
+ * Hasil: Map(bulan → indeks berkas)
+ */
+export function pilihBerkasPerBulan(jenis, daftar) {
+  const per = new Map()
+  daftar.forEach((h, i) => { if (!h || !BARIS[jenis]) return; bulanBerkas(jenis, h).forEach((b) => { const j = per.get(b); if (j == null || prioritas(h) > prioritas(daftar[j])) per.set(b, i) }) })
+  return per
+}
+
+/** Peran tiap berkas: { [_id]: { dipakai:[bulan], diganti:[bulan] } } — untuk penanda "digantikan versi lebih baru" */
+export function peranBerkas(jenis, daftar) {
+  const per = pilihBerkasPerBulan(jenis, daftar)
+  const hasil = {}
+  daftar.forEach((h, i) => {
+    if (!h) return
+    const bln = [...bulanBerkas(jenis, h)].sort()
+    hasil[h._id ?? i] = { dipakai: bln.filter((b) => per.get(b) === i), diganti: bln.filter((b) => per.get(b) !== i) }
+  })
+  return hasil
+}
+
+/** Gabungkan beberapa hasil baca sejenis: per bulan dipakai satu berkas (bulanan/terbaru), baris diurut tanggal */
 export function gabungDok(jenis, daftar) {
   const ada = daftar.filter(Boolean)
   if (!ada.length) return null
-  if (ada.length === 1) return ada[0]
+  if (ada.length === 1 || !BARIS[jenis]) return ada.at(-1) // rkas/bmd: pakai yang terakhir
+  const per = pilihBerkasPerBulan(jenis, ada)
+  const ambil = (h, i) => (BARIS[jenis](h) || []).filter((b) => per.get(tglBaris(jenis, b).slice(0, 7)) === i)
+  const catatan = []
+  // berkas versi lain untuk bulan yang sama dengan saldo akhir berbeda
+  if (jenis === 'arkas' || jenis === 'simakda') {
+    const saldoBulan = (h, b) => { const r = (BARIS[jenis](h) || []).filter((x) => x.tanggal.slice(0, 7) === b); return r.length ? (jenis === 'arkas' ? r.at(-1).saldo : r.at(-1).saldo ?? r.at(-1).baris?.at(-1)?.saldo) : null }
+    for (const [b, i] of per) ada.forEach((h, k) => {
+      if (k === i || !bulanBerkas(jenis, h).has(b)) return
+      const x = saldoBulan(h, b), y = saldoBulan(ada[i], b)
+      if (x != null && y != null && x !== y) catatan.push(`${jenis === 'arkas' ? 'BKU ARKAS' : 'BKU SIMAKDA'} ${b}: ada dua versi dengan saldo akhir berbeda (${x.toLocaleString('id-ID')} dan ${y.toLocaleString('id-ID')}) — dipakai ${ada[i].bulan_cetak ? 'BKU bulanan' : 'unggahan terbaru'}.`)
+    })
+  }
   const unik = (arr, kunci) => { const s = new Set(); return arr.filter((x) => { const k = kunci(x); if (s.has(k)) return false; s.add(k); return true }) }
+  const urut = (a, b) => tglBaris(jenis, a).localeCompare(tglBaris(jenis, b))
+  const semua = ada.flatMap(ambil)
+  const terawal = [...ada].sort((a, b) => [...bulanBerkas(jenis, a)].sort()[0]?.localeCompare([...bulanBerkas(jenis, b)].sort()[0] || '') || 0)[0]
+  const terakhir = [...ada].sort((a, b) => ([...bulanBerkas(jenis, b)].sort().at(-1) || '').localeCompare([...bulanBerkas(jenis, a)].sort().at(-1) || '') || prioritas(b).localeCompare(prioritas(a)))[0]
+  const pr = [...catatan, ...ada.flatMap((h) => h.peringatan || [])]
   if (jenis === 'koran') {
-    const mutasi = unik(ada.flatMap((h) => h.mutasi), (m) => [m.tanggal, m.uraian, m.debit, m.kredit, m.saldo].join('|')).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || 0)
-    mutasi.forEach((m, i) => { m.no = i + 1 })
-    const awal = [...ada].sort((a, b) => (a.mutasi[0]?.tanggal || '').localeCompare(b.mutasi[0]?.tanggal || ''))[0]
-    return { mutasi, saldo_awal: awal.saldo_awal, saldo_akhir: mutasi.at(-1)?.saldo ?? awal.saldo_akhir, peringatan: ada.flatMap((h) => h.peringatan || []) }
+    const mutasi = unik(semua, (m) => [m.tanggal, m.uraian, m.debit, m.kredit, m.saldo].join('|')).sort(urut).map((m, i) => ({ ...m, no: i + 1 }))
+    return { ...terakhir, mutasi, saldo_awal: terawal.saldo_awal, saldo_akhir: mutasi.at(-1)?.saldo ?? terakhir.saldo_akhir, peringatan: pr }
   }
   if (jenis === 'arkas') {
-    // BKU bulanan diutamakan; BKU tahunan hanya mengisi bulan yang tidak punya BKU bulanan
-    const bulanan = ada.filter((h) => h.bulan_cetak)
-    const bln = new Set(bulanan.map((h) => h.bulan_cetak))
-    const catatan = []
-    ada.filter((h) => !h.bulan_cetak).forEach((h) => bln.forEach((b) => {
-      const ta = [...h.baris].filter((x) => x.tanggal.slice(0, 7) === b).at(-1)?.saldo
-      const bu = bulanan.find((x) => x.bulan_cetak === b)?.saldo_akhir
-      if (ta != null && bu != null && ta !== bu) catatan.push(`BKU tahunan dan BKU bulanan ${b} berbeda: saldo akhir ${ta.toLocaleString('id-ID')} vs ${bu.toLocaleString('id-ID')} — dipakai BKU bulanan.`)
-    }))
-    const pakai = ada.flatMap((h) => (h.bulan_cetak ? h.baris : h.baris.filter((b) => !bln.has(b.tanggal.slice(0, 7)))))
-    const baris = unik(pakai.filter((b) => b.jenis !== 'saldo' || ada.length === 1), (b) => [b.tanggal, b.bukti, b.rekening, b.uraian, b.terima, b.keluar, b.saldo].join('|'))
-      .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
-    baris.forEach((b, i) => { b.no = i + 1; b.jenis ||= jenisBarisArkas(b) })
-    const akhir = [...ada].sort((a, b) => (b.baris.at(-1)?.tanggal || '').localeCompare(a.baris.at(-1)?.tanggal || '') || (b.bulan_cetak ? 1 : 0) - (a.bulan_cetak ? 1 : 0))[0]
-    return { ...akhir, bulan_cetak: null, baris, peringatan: [...catatan, ...ada.flatMap((h) => h.peringatan || [])], draft: ada.some((h) => h.draft), total: { terima: baris.reduce((s, b) => s + b.terima, 0), keluar: baris.reduce((s, b) => s + b.keluar, 0) } }
+    const baris = unik(semua, (b) => [b.tanggal, b.bukti, b.rekening, b.uraian, b.terima, b.keluar, b.saldo].join('|')).sort(urut).map((b, i) => ({ ...b, no: i + 1, jenis: b.jenis || jenisBarisArkas(b) }))
+    return { ...terakhir, bulan_cetak: null, baris, peringatan: pr, draft: ada.some((h) => h.draft), total: { terima: baris.reduce((s, b) => s + b.terima, 0), keluar: baris.reduce((s, b) => s + b.keluar, 0) } }
   }
   if (jenis === 'simakda') {
-    const bln = new Set(ada.filter((h) => h.bulan_cetak).map((h) => h.bulan_cetak))
-    const pakai = ada.flatMap((h) => (h.bulan_cetak ? h.nota : h.nota.filter((n) => !bln.has(n.tanggal.slice(0, 7)))))
-    const nota = unik(pakai, (n) => [n.tanggal, n.uraian, n.terima, n.keluar].join('|')).sort((a, b) => a.tanggal.localeCompare(b.tanggal))
-    nota.forEach((n) => { n.jenis ||= jenisNotaSimakda(n) })
-    const awal = [...ada].sort((a, b) => (a.nota[0]?.tanggal || '').localeCompare(b.nota[0]?.tanggal || ''))[0]
-    const akhir = [...ada].sort((a, b) => (b.nota.at(-1)?.tanggal || '').localeCompare(a.nota.at(-1)?.tanggal || '') || (b.bulan_cetak ? 1 : 0) - (a.bulan_cetak ? 1 : 0))[0]
-    return { ...akhir, bulan_cetak: null, nota, saldo_awal: awal.saldo_awal, peringatan: ada.flatMap((h) => h.peringatan || []) }
+    const nota = unik(semua, (n) => [n.tanggal, n.uraian, n.terima, n.keluar].join('|')).sort(urut).map((n) => ({ ...n, jenis: n.jenis || jenisNotaSimakda(n) }))
+    return { ...terakhir, bulan_cetak: null, nota, saldo_awal: terawal.saldo_awal, peringatan: pr }
   }
-  if (jenis === 'jurnal') {
-    const baris = unik(ada.flatMap((h) => h.baris), (b) => [b.lunas, b.bukti, b.uraian, b.masuk, b.keluar].join('|'))
-    return { baris, saldo_akhir: baris.at(-1)?.saldo ?? 0, peringatan: ada.flatMap((h) => h.peringatan || []) }
-  }
-  return ada.at(-1) // rkas: pakai yang terakhir
+  const baris = unik(semua, (b) => [b.lunas, b.bukti, b.uraian, b.masuk, b.keluar].join('|'))
+  return { ...terakhir, baris, saldo_akhir: baris.at(-1)?.saldo ?? 0, peringatan: pr }
 }
 
 /** Rekening koran yang sudah diimpor di Buku Kas (rekening_koran/{yyyy-mm}) → satu hasil */

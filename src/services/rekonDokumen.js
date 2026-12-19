@@ -23,3 +23,7 @@ export const hapusDokRekon = (id, nama) => hapusSatu('rekonsiliasi', id, `Rekons
 // disimpan sebagai larik (penyimpanan menggabung objek secara mendalam, larik diganti utuh)
 export async function muatTandaRekon(tahun) { const d = await muatSatu('rekonsiliasi', `tanda-${tahun}`); return Array.isArray(d?.selesai) ? d.selesai : [] }
 export const simpanTandaRekon = (tahun, selesai) => simpanSatu('rekonsiliasi', `tanda-${tahun}`, { selesai: [...selesai], tahun: Number(tahun) })
+
+// Riwayat hasil pencocokan tiap kali dokumen diunggah/dihapus: [{ waktu, pemicu, penting, periksa, info, kunci:[…] }] (20 terakhir)
+export async function muatRiwayatRekon(tahun) { const d = await muatSatu('rekonsiliasi', `riwayat-${tahun}`); return Array.isArray(d?.catatan) ? d.catatan : [] }
+export const simpanRiwayatRekon = (tahun, catatan) => simpanSatu('rekonsiliasi', `riwayat-${tahun}`, { catatan: catatan.slice(-20), tahun: Number(tahun) })

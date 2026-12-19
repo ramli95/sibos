@@ -16,6 +16,7 @@ import RekonDokumen from './RekonDokumen.vue'
 import RekonTemuan from './RekonTemuan.vue'
 import RekonPencocokan from './RekonPencocokan.vue'
 import RekonAnggaran from './RekonAnggaran.vue'
+import RekonPerbaikan from './RekonPerbaikan.vue'
 import TabRekonsiliasi from '@/views/laporan/TabRekonsiliasi.vue'
 
 const route = useRoute()
@@ -78,6 +79,7 @@ const memuat = computed(() => kas.memuat || r.memuat)
       </div>
     </template>
     <RekonTemuan v-else-if="aktif === 'temuan'" :tingkat-awal="tingkatAwal" />
+    <RekonPerbaikan v-else-if="aktif === 'perbaikan'" />
     <RekonPencocokan v-else-if="aktif === 'pencocokan'" />
     <RekonAnggaran v-else-if="aktif === 'anggaran'" />
     <RekonRingkasan v-else @ke="ke" />

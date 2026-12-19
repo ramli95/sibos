@@ -40,6 +40,7 @@ function bukaBulan(b) { r.pilihBulan = [b]; emit('ke', 'temuan') }
 
 const prioritas = computed(() => (H.value?.temuan || []).filter((t) => t.tingkat === 'penting' && !r.selesai.has(t.kunci)).slice(0, 6))
 const total = computed(() => H.value?.temuan.length || 0)
+const maksRiwayat = computed(() => Math.max(1, ...r.riwayat.map((x) => x.penting + x.periksa)))
 const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has(t.kunci)).length)
 </script>
 
@@ -63,6 +64,19 @@ const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has
           <div class="flex gap-2">
             <button v-for="k in ['penting', 'periksa', 'info']" :key="k" type="button" :class="['rounded-xl px-3 py-2 text-center', TINGKAT[k].kelas]" @click="emit('ke', 'temuan', k)">
               <b class="angka block text-xl">{{ r.hitung[k] }}</b><span class="text-[11px] font-semibold">{{ TINGKAT[k].label }}</span></button>
+          </div>
+        </div>
+        <div v-if="r.perubahan || r.riwayat.length > 1" class="flex flex-wrap items-end gap-4 border-t border-slate-100 p-4 dark:border-slate-800">
+          <div v-if="r.perubahan" class="min-w-[12rem] flex-1 text-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unggahan terakhir</p>
+            <p class="truncate text-xs text-slate-500">{{ r.perubahan.pemicu }} · {{ new Date(r.perubahan.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}</p>
+            <p class="mt-1 flex flex-wrap gap-2"><span class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Ikon nama="CheckCheck" :ukuran="12" /> {{ r.perubahan.teratasi }} teratasi</span>
+              <button type="button" class="lencana bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300" @click="emit('ke', 'temuan')"><Ikon nama="Sparkles" :ukuran="12" /> {{ r.perubahan.baru }} baru</button></p>
+          </div>
+          <div v-if="r.riwayat.length > 1" class="flex h-16 items-end gap-1" :title="'Temuan penting + periksa tiap unggahan'">
+            <div v-for="(x, i) in r.riwayat" :key="i" class="flex w-4 flex-col justify-end" :title="`${new Date(x.waktu).toLocaleDateString('id-ID')}: ${x.penting} penting, ${x.periksa} periksa`">
+              <div class="rounded-t bg-amber-400" :style="{ height: (x.periksa / maksRiwayat * 56) + 'px' }" /><div class="bg-rose-500" :style="{ height: (x.penting / maksRiwayat * 56) + 'px' }" />
+            </div>
           </div>
         </div>
       </section>

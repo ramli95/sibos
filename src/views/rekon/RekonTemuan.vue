@@ -16,12 +16,13 @@ watch(() => props.tingkatAwal, (v) => { filterTingkat.value = v })
 const filterPasangan = ref('')
 const sembunyikan = ref(true)
 const cari = ref('')
+const hanyaBaru = ref(false)
 const batas = ref(60)
 const buka = ref(new Set())
 const temuan = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return (r.hasil?.temuan || []).filter((t) => (!filterTingkat.value || t.tingkat === filterTingkat.value) && (!filterPasangan.value || t.pasangan === filterPasangan.value)
-    && (!sembunyikan.value || !r.selesai.has(t.kunci)) && (!q || `${t.pesan} ${t.saran || ''}`.toLowerCase().includes(q)))
+    && (!sembunyikan.value || !r.selesai.has(t.kunci)) && (!hanyaBaru.value || r.kunciBaru.has(t.kunci)) && (!q || `${t.pesan} ${t.saran || ''}`.toLowerCase().includes(q)))
 })
 const pasanganAda = computed(() => [...new Set((r.hasil?.temuan || []).map((t) => t.pasangan))])
 watch([filterTingkat, filterPasangan, cari, () => r.pilihBulan], () => { batas.value = 60 })
@@ -53,6 +54,7 @@ async function unduhExcel() {
       <div class="flex flex-wrap items-center gap-1.5">
         <button v-for="k in ['', 'penting', 'periksa', 'info']" :key="k" type="button" :class="['flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold', filterTingkat === k ? 'bg-indigo-600 text-white' : k ? TINGKAT[k].kelas : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300']" @click="filterTingkat = k">
           <Ikon v-if="k" :nama="TINGKAT[k].ikon" :ukuran="12" /> {{ k ? TINGKAT[k].label : 'Semua' }} <b v-if="k">{{ r.hitung[k] }}</b></button>
+        <button v-if="r.kunciBaru.size" type="button" :class="['flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold', hanyaBaru ? 'bg-fuchsia-600 text-white' : 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300']" @click="hanyaBaru = !hanyaBaru"><Ikon nama="Sparkles" :ukuran="12" /> Baru {{ r.kunciBaru.size }}</button>
         <label class="ml-auto flex items-center gap-1.5 text-xs"><input v-model="sembunyikan" type="checkbox" class="h-4 w-4 accent-indigo-600" /> Sembunyikan yang selesai ({{ r.hitung.selesai }})</label>
       </div>
     </div>
@@ -65,6 +67,7 @@ async function unduhExcel() {
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span :class="['lencana', TINGKAT[t.tingkat].kelas]"><Ikon :nama="TINGKAT[t.tingkat].ikon" :ukuran="11" /> {{ TINGKAT[t.tingkat].label }}</span>
             <span :class="['flex items-center gap-1 font-semibold', PASANGAN[t.pasangan]?.kelas]"><Ikon :nama="PASANGAN[t.pasangan]?.ikon || 'Info'" :ukuran="12" /> {{ PASANGAN[t.pasangan]?.label || t.pasangan }}</span>
+            <span v-if="r.kunciBaru.has(t.kunci)" class="lencana bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300"><Ikon nama="Sparkles" :ukuran="11" /> Baru</span>
             <span v-if="t.tanggal" class="text-slate-500">{{ tglPendek(t.tanggal) }}</span>
             <b v-if="t.nilai" class="angka ml-auto text-slate-700 dark:text-slate-200">{{ rupiah(Math.abs(t.nilai)) }}</b>
           </div>

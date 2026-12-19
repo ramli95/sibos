@@ -34,7 +34,7 @@ async function hapus(b) {
       <span class="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white"><Ikon nama="FileUp" :ukuran="21" /></span>
       <div class="min-w-0 flex-1">
         <p class="text-sm font-bold">Unggah dokumen rekonsiliasi</p>
-        <p class="text-xs text-slate-500">PDF boleh sekaligus — jenisnya dikenali otomatis. BKU bulanan diutamakan atas BKU tahunan; berkas sejenis digabung dan baris kembar dibuang.</p>
+        <p class="text-xs text-slate-500">PDF boleh sekaligus — jenisnya dikenali otomatis. Per bulan dipakai satu versi: BKU bulanan diutamakan, lalu yang paling baru diunggah. Setelah memperbaiki ARKAS/SIMAKDA, cukup unggah ulang BKU-nya.</p>
       </div>
       <button class="tombol-utama" :disabled="!!r.sibuk" @click="pilih(null)"><Ikon :nama="r.sibuk ? 'RefreshCw' : 'Upload'" :ukuran="17" :class="r.sibuk && 'animate-spin'" /> Unggah dokumen</button>
       <input ref="masukan" type="file" accept=".pdf,.xlsx,.xls,.csv" multiple class="hidden" @change="unggah" />
@@ -62,6 +62,8 @@ async function hapus(b) {
                   <p class="mt-1 text-slate-500"><template v-if="rg.dari">{{ tglPendek(rg.dari) }} – {{ tglPendek(rg.sampai) }} · </template>{{ rg.baris }} baris · <b class="angka text-slate-700 dark:text-slate-200">{{ rupiahRingkas(rg.saldo) }}</b>
                     <span v-if="b.hasil.bulan_cetak" class="lencana ml-1 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">bulanan</span></p>
                   <p v-if="rg.draft" class="mt-0.5 font-semibold text-amber-700 dark:text-amber-300">Bertanda "Draft"</p>
+                  <p v-if="r.peran[b.id] && !r.peran[b.id].dipakai.length" class="mt-0.5 flex items-center gap-1 font-semibold text-slate-500"><Ikon nama="Archive" :ukuran="12" /> Tidak dipakai — digantikan BKU bulanan/unggahan lebih baru</p>
+                  <p v-else-if="r.peran[b.id]?.diganti.length" class="mt-0.5 text-slate-500">Dipakai {{ r.peran[b.id].dipakai.length }} bulan; {{ r.peran[b.id].diganti.length }} bulan digantikan versi lebih baru</p>
                   <p v-if="rg.peringatan" class="mt-0.5 text-amber-700 dark:text-amber-300">{{ rg.peringatan }} catatan pembacaan</p>
                 </template>
               </div>

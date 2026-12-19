@@ -1,8 +1,8 @@
 // Rekonsiliasi dokumen: pembaca BKU ARKAS (item PDF tiruan) & mesin pencocokan (data tiruan, bukan data sekolah)
 import { describe, it, expect } from 'vitest'
 import { bacaBkuArkas, angkaId, normalBukti } from '@/utils/rekon/baca'
-import { cocokkan, rekonsiliasi, arusArkas } from '@/utils/rekon/cocok'
-import { kenaliDokumen } from '@/utils/rekon/muat'
+import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon } from '@/utils/rekon/cocok'
+import { kenaliDokumen, gabungDok, peranBerkas } from '@/utils/rekon/muat'
 
 const it_ = (s, x, y, w = 40, h = 9.9) => ({ s, x, y, w, h })
 function halamanArkas(rows) {
@@ -105,6 +105,14 @@ describe('rekonsiliasi lengkap', () => {
     expect(t.length).toBe(2)
     t.forEach((x) => { expect(x.tingkat).toBe('info'); expect(x.saran).toMatch(/perbaiki nilai di ARKAS/) })
   })
+  it('panduan perbaikan ARKAS & berita acara menjelaskan selisih', () => {
+    const p = panduanArkas(h, '2026-01')
+    expect(p.baris.filter((x) => x.aksi === 'admin')).toHaveLength(2)
+    expect(p.baris.find((x) => x.aksi === 'hapus').langkah[0]).toMatch(/Hapus BNU03/)
+    const ba = bahanBaRekon(rekonsiliasi({ ...dok, arkas: { ...dok.arkas, baris: dok.arkas.baris.slice(0, 3).map((b, i) => (i === 2 ? { ...b, saldo: 700000 } : b)) } }), '2026-01')
+    expect(ba.selisih).toBe(5800)
+    expect(ba.sisa).toBe(0)
+  })
   it('NIP penandatangan berbeda & saldo akhir bulan', () => {
     expect(h.temuan.some((x) => /NIP Bendahara berbeda/.test(x.pesan))).toBe(true)
     expect(h.saldo[0]).toMatchObject({ bulan: '2026-01', koran: 694200, arkas: 694200 })
@@ -128,5 +136,20 @@ describe('rekap BMD', () => {
     expect(angkaCampur('1,250,000.00')).toBe(1250000)
     expect(angkaCampur('1.250.000,00')).toBe(1250000)
     expect(kenaliDokumen('REKAPITULASI PEMBELIAN BARANG MILIK DAERAH Periode')).toBe('bmd')
+  })
+})
+
+describe('gabung berkas sejenis', () => {
+  const b = (tanggal, keluar, saldo) => ({ tanggal, bukti: 'BNU1', rekening: '5.1', uraian: 'x', terima: 0, keluar, saldo, jenis: 'belanja' })
+  it('BKU bulanan & unggahan terbaru diutamakan per bulan', () => {
+    const tahunan = { baris: [b('2026-01-10', 100, 900), b('2026-02-10', 100, 800)], _id: 't', _diunggah: '2026-12-01' }
+    const janLama = { baris: [b('2026-01-10', 150, 850)], bulan_cetak: '2026-01', _id: 'j1', _diunggah: '2026-12-02' }
+    const janBaru = { baris: [b('2026-01-10', 120, 880)], bulan_cetak: '2026-01', _id: 'j2', _diunggah: '2026-12-03' }
+    const g = gabungDok('arkas', [tahunan, janLama, janBaru])
+    expect(g.baris.map((x) => x.keluar)).toEqual([120, 100])
+    expect(g.peringatan.some((x) => /dua versi/.test(x))).toBe(true)
+    const pr = peranBerkas('arkas', [tahunan, janLama, janBaru])
+    expect(pr.j1.dipakai).toEqual([])
+    expect(pr.t).toEqual({ dipakai: ['2026-02'], diganti: ['2026-01'] })
   })
 })
