@@ -180,3 +180,20 @@ export async function bacaBarisPdf(file) {
   await tugas.destroy()
   return halaman
 }
+
+/** file → [{ w, h, items:[{ s, x, y, w, h }] }] per halaman — item teks mentah dengan posisi (untuk pembaca tabel rekonsiliasi) */
+export async function bacaItemPdf(file, { kemajuan } = {}) {
+  const lib = await muatPdfjs()
+  const tugas = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false })
+  const dok = await tugas.promise
+  const halaman = []
+  for (let i = 1; i <= dok.numPages; i++) {
+    const hal = await dok.getPage(i)
+    const vp = hal.getViewport({ scale: 1 })
+    const isi = await hal.getTextContent()
+    halaman.push({ w: vp.width, h: vp.height, items: isi.items.filter((t) => t.str && t.str.trim()).map((t) => ({ s: t.str, x: t.transform[4], y: t.transform[5], w: t.width || 0, h: Math.abs(t.transform[3]) || t.height || 8 })) })
+    kemajuan?.(i, dok.numPages)
+  }
+  await tugas.destroy()
+  return halaman
+}

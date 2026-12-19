@@ -1,0 +1,25 @@
+// Penyimpanan hasil baca dokumen rekonsiliasi (rekening koran, BKU ARKAS/SIMAKDA, RKAS, catatan manual)
+// di koleksi rekonsiliasi/ — id "dok-{tahun}-{jenis}-{nama berkas}" — agar tidak perlu mengunggah ulang.
+// Tanda temuan yang sudah diperbaiki: rekonsiliasi/tanda-{tahun}.
+import { muatSemua, muatSatu, simpanSatu, hapusSatu } from './catatan'
+
+const slug = (s) => String(s || 'berkas').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'berkas'
+
+export async function muatDokRekon(tahun) {
+  const semua = await muatSemua('rekonsiliasi')
+  return semua.filter((d) => String(d.id).startsWith(`dok-${tahun}-`)).sort((a, b) => String(a.diunggah || '').localeCompare(String(b.diunggah || '')))
+}
+
+export async function simpanDokRekon(tahun, jenis, nama, hasil) {
+  const id = `dok-${tahun}-${jenis}-${slug(nama)}`
+  await hapusSatu('rekonsiliasi', id).catch(() => null) // ganti utuh (bukan gabung) bila berkas yang sama diunggah ulang
+  const data = { jenis_dok: jenis, tahun: Number(tahun), nama, diunggah: new Date().toISOString(), hasil: JSON.parse(JSON.stringify(hasil)) }
+  await simpanSatu('rekonsiliasi', id, data, `Rekonsiliasi dokumen: unggah ${nama}`)
+  return { id, ...data }
+}
+
+export const hapusDokRekon = (id, nama) => hapusSatu('rekonsiliasi', id, `Rekonsiliasi dokumen: hapus ${nama}`)
+
+// disimpan sebagai larik (penyimpanan menggabung objek secara mendalam, larik diganti utuh)
+export async function muatTandaRekon(tahun) { const d = await muatSatu('rekonsiliasi', `tanda-${tahun}`); return Array.isArray(d?.selesai) ? d.selesai : [] }
+export const simpanTandaRekon = (tahun, selesai) => simpanSatu('rekonsiliasi', `tanda-${tahun}`, { selesai: [...selesai], tahun: Number(tahun) })

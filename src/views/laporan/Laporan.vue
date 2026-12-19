@@ -17,6 +17,7 @@ import TabKesiapan from './TabKesiapan.vue'
 import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
 import TabRekonsiliasi from './TabRekonsiliasi.vue'
+import TabCocokDokumen from './TabCocokDokumen.vue'
 import TabSimakdaGabung from './TabSimakdaGabung.vue'
 import TabMonev from './TabMonev.vue'
 
@@ -70,6 +71,7 @@ onMounted(() => muat())
     <TabSiplah v-else-if="aktif === 'siplah'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
     <TabRekonsiliasi v-else-if="aktif === 'rekonsiliasi'" />
+    <TabCocokDokumen v-else-if="aktif === 'cocok-dokumen'" />
     <TabMonev v-else-if="aktif === 'monev'" />
     <TabRealisasi v-else />
   </div>

@@ -12,6 +12,7 @@ export const TAB_LAPORAN = [
   { kunci: 'rekap-lain', judul: 'Rekap, Matriks & SK', ikon: 'Sheet' },
   { kunci: 'kesiapan', judul: 'Kesiapan SPJ', ikon: 'Gauge' },
   { kunci: 'rekonsiliasi', judul: 'Rekonsiliasi', ikon: 'GitCompareArrows' },
+  { kunci: 'cocok-dokumen', judul: 'Cocokkan Dokumen', ikon: 'ScanSearch' },
   { kunci: 'monev', judul: 'Monev', ikon: 'ClipboardCheck' },
 ]
 

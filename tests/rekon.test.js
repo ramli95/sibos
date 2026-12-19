@@ -1,0 +1,123 @@
+// Rekonsiliasi dokumen: pembaca BKU ARKAS (item PDF tiruan) & mesin pencocokan (data tiruan, bukan data sekolah)
+import { describe, it, expect } from 'vitest'
+import { bacaBkuArkas, angkaId, normalBukti } from '@/utils/rekon/baca'
+import { cocokkan, rekonsiliasi, arusArkas } from '@/utils/rekon/cocok'
+import { kenaliDokumen } from '@/utils/rekon/muat'
+
+const it_ = (s, x, y, w = 40, h = 9.9) => ({ s, x, y, w, h })
+function halamanArkas(rows) {
+  const items = [it_('BUKU KAS UMUM', 300, 569, 120, 13.9), it_('TANGGAL', 36, 404), it_('URAIAN', 410, 404), it_('PENERIMAAN', 615, 404), it_('PENGELUARAN', 682, 404), it_('SALDO', 768, 404)]
+  ;['1', '2', '3', '4', '5', '6', '7', '8'].forEach((n, i) => items.push(it_(n, [52, 105, 163, 217, 422, 638, 708, 779][i], 384, 4)))
+  rows.forEach((r, i) => {
+    const y = 360 - i * 25
+    items.push(it_(r.tgl, 33, y, 41))
+    if (r.keg) items.push(it_(r.keg, 90, y, 34))
+    if (r.rek) { items.push(it_(r.rek.slice(0, 15), 136, y + 6, 56)); items.push(it_(r.rek.slice(15), 160, y - 6, 9)) }
+    if (r.bukti) items.push(it_(r.bukti, 206, y, 26))
+    items.push(it_(r.uraian, 243, y, 200))
+    items.push(it_(r.t, 670 - r.t.length * 4.5, y, r.t.length * 4.5), it_(r.k, 747 - r.k.length * 4.5, y, r.k.length * 4.5), it_(r.s, 812 - r.s.length * 4.5, y, r.s.length * 4.5))
+  })
+  items.push(it_('Draft', 361, 320, 276, 90.2))
+  return [{ w: 842, h: 595, items }]
+}
+
+describe('pembaca BKU ARKAS', () => {
+  const h = bacaBkuArkas(halamanArkas([
+    { tgl: '20-01-2026', bukti: 'BBU01', uraian: 'Terima Dana BOSP Tahap 1 2026', t: '1.000.000', k: '0', s: '1.000.000' },
+    { tgl: '21-01-2026', keg: '06.07.01.', rek: '5.1.02.02.01.0061', bukti: 'BNU01', uraian: 'Tagihan Listrik 6.600 Va', t: '0', k: '97.500', s: '902.500' },
+    { tgl: '21-01-2026', keg: '07.05.01.', rek: '5.1.02.01.01.0012', bukti: 'BNU01', uraian: 'Biaya Admin Transfer Bank', t: '0', k: '2.500', s: '900.000' },
+  ]))
+  it('baris, kode & jenis', () => {
+    expect(h.baris).toHaveLength(3)
+    expect(h.baris[1]).toMatchObject({ tanggal: '2026-01-21', kegiatan: '06.07.01', rekening: '5.1.02.02.01.0061', bukti: 'BNU01', keluar: 97500, saldo: 902500, jenis: 'belanja' })
+    expect(h.baris[1].uraian).toBe('Tagihan Listrik 6.600 Va')
+    expect(h.baris[2].jenis).toBe('admin')
+    expect(h.baris[0].jenis).toBe('dana')
+    expect(h.draft).toBe(true)
+    expect(h.peringatan).toEqual([])
+  })
+  it('arus bank per bukti (belanja + admin = satu transfer)', () => {
+    const { arus } = arusArkas(h)
+    expect(arus.find((a) => a.bukti === 'BNU01')).toMatchObject({ nilai: 100000, arah: 'D' })
+  })
+  it('angka & bukti', () => {
+    expect(angkaId('Rp1.234.567,00')).toBe(1234567)
+    expect(angkaId('590.700.000')).toBe(590700000)
+    expect(normalBukti('BNU007')).toBe('BNU7')
+  })
+})
+
+const k = (id, tanggal, nilai, label = '', extra = {}) => ({ id, sumber: 'koran', tanggal, arah: 'D', nilai, label, uraian: label, penerima: [], ...extra })
+const a = (id, tanggal, nilai, bukti, uraian = '', extra = {}) => ({ id, sumber: 'arkas', tanggal, arah: 'D', nilai, bukti, uraian, baris: [], ...extra })
+
+describe('pencocokan', () => {
+  it('cocok, beda tanggal, gabungan, beda nilai (admin), tanpa pasangan', () => {
+    const K = [k('k1', '2026-01-21', 100000), k('k2', '2026-01-25', 50000, 'TRANSPOR RAPAT'), k('k3', '2026-01-26', 300000, 'SIPLAH'), k('k4', '2026-01-27', 2602900, 'SIPLAH TELKOM'), k('k5', '2026-01-28', 77000, 'BIAYA LAIN')]
+    const A = [a('a1', '2026-01-21', 100000, 'BNU1'), a('a2', '2026-01-23', 50000, 'BNU2', 'Transpor rapat'), a('a3', '2026-01-26', 120000, 'BNU3'), a('a4', '2026-01-26', 180000, 'BNU4'), a('a5', '2026-01-27', 2600000, 'BNU5'), a('a6', '2026-01-29', 999, 'BNU6')]
+    const h = cocokkan(K, A)
+    const st = (id) => h.pasangan.find((p) => p.a.some((x) => x.id === id))?.status
+    expect(st('k1')).toBe('cocok')
+    expect(st('k2')).toBe('beda_tanggal')
+    expect(st('k3')).toBe('gabungan')
+    expect(st('k4')).toBe('beda_nominal')
+    expect(h.sisaA.map((x) => x.id)).toEqual(['k5'])
+    expect(h.sisaB.map((x) => x.id)).toEqual(['a6'])
+  })
+  it('satu nomor CMS berisi beberapa penerima dipecah bila perlu', () => {
+    const pecah = [k('p1', '2026-02-27', 1500000, 'BACHTIAR — GAJI', { penerima: ['BACHTIAR'] }), k('p2', '2026-02-27', 1300000, 'HAYA — GAJI', { penerima: ['HAYA'] })]
+    const K = [{ ...k('g', '2026-02-27', 2800000, 'BACHTIAR, HAYA — GAJI'), pecahan: pecah }]
+    const A = [a('x1', '2026-02-27', 1500000, 'BNU10', 'Tenaga Keamanan (Bachtiar)'), a('x2', '2026-03-02', 1300000, 'BNU11', 'Tenaga Keamanan (Haya)')]
+    const h = cocokkan(K, A)
+    expect(h.sisaA).toHaveLength(0)
+    expect(h.sisaB).toHaveLength(0)
+  })
+})
+
+describe('rekonsiliasi lengkap', () => {
+  const baris = (tanggal, bukti, uraian, keluar, saldo, terima = 0) => ({ tanggal, bukti, uraian, keluar, terima, saldo, kegiatan: '06.05.08', rekening: '5.1.02.01.01.0012', jenis: /admin/i.test(uraian) ? 'admin' : terima ? 'dana' : 'belanja' })
+  const dok = {
+    koran: { mutasi: [
+      { no: 1, tanggal: '2026-01-20', uraian: 'SPAN 123', debit: 0, kredit: 1000000, saldo: 1000000 },
+      { no: 2, tanggal: '2026-01-26', uraian: '000007.1302.2288.0126|SIPLAH TELKOM|PT BANK', debit: 102900, kredit: 0, saldo: 897100 },
+      { no: 3, tanggal: '2026-01-27', uraian: '000008.1302.2288.0126|SIPLAH TELKOM|PT BANK', debit: 202900, kredit: 0, saldo: 694200 },
+    ], saldo_awal: 0, saldo_akhir: 694200 },
+    arkas: { baris: [
+      baris('2026-01-20', 'BBU01', 'Terima Dana BOSP', 0, 1000000, 1000000),
+      baris('2026-01-26', 'BNU01', 'Kertas HVS', 100000, 900000),
+      baris('2026-01-27', 'BNU02', 'Tinta Printer', 200000, 700000),
+      baris('2026-01-31', 'BNU03', 'Biaya Admin Transfer Antar Bank', 5800, 694200),
+    ], peringatan: [], ttd: ['197203191999031002', '199511152020121007'] },
+    simakda: { nota: [
+      { no: 1, tanggal: '2026-01-20', uraian: 'Salur Dana BOSP', baris: [{ akun: 'Pendapatan dana bos', terima: 1000000, keluar: 0, saldo: 1000000 }], terima: 1000000, keluar: 0, jenis: 'dana', saldo: 1000000 },
+      { no: 2, tanggal: '2026-01-26', uraian: 'Pembelian Kertas', baris: [{ akun: 'Belanja Barang dan Jasa BOSP', terima: 0, keluar: 102900, saldo: 897100 }], terima: 0, keluar: 102900, jenis: 'belanja', saldo: 897100 },
+      { no: 3, tanggal: '2026-01-27', uraian: 'Pembelian Tinta', baris: [{ akun: 'Belanja Barang dan Jasa BOSP', terima: 0, keluar: 202900, saldo: 694200 }], terima: 0, keluar: 202900, jenis: 'belanja', saldo: 694200 },
+    ], saldo_awal: 0, peringatan: [], ttd: ['197203191999031002', '199515112020121007'] },
+  }
+  const h = rekonsiliasi(dok)
+  it('biaya admin yang dicatat sekaligus dikenali', () => {
+    const t = h.temuan.find((x) => x.kategori === 'admin')
+    expect(t.pesan).toContain('BNU03')
+    expect(t.rincian).toHaveLength(2)
+    expect(h.temuan.some((x) => x.kategori === 'tidak_ada_koran')).toBe(false)
+  })
+  it('SIMAKDA yang sudah sama dengan bank diarahkan untuk memperbaiki ARKAS', () => {
+    const t = h.temuan.filter((x) => x.pasangan === 'arkas-simakda' && x.kategori === 'nominal')
+    expect(t.length).toBe(2)
+    t.forEach((x) => { expect(x.tingkat).toBe('info'); expect(x.saran).toMatch(/perbaiki nilai di ARKAS/) })
+  })
+  it('NIP penandatangan berbeda & saldo akhir bulan', () => {
+    expect(h.temuan.some((x) => /NIP Bendahara berbeda/.test(x.pesan))).toBe(true)
+    expect(h.saldo[0]).toMatchObject({ bulan: '2026-01', koran: 694200, arkas: 694200 })
+    expect(h.temuan.every((x) => x.kunci)).toBe(true)
+  })
+})
+
+describe('kenali dokumen', () => {
+  it.each([
+    ['REKENING KORAN No. Rekening Saldo Awal', 'koran'],
+    ['B U K U K A S U M U M T A H U N A N NPSN : 4030', 'arkas'],
+    ['BUKU KAS UMUM PERIODE : 01 JANUARI Nomor Tanggal No Bukti', 'simakda'],
+    ['KERTAS KERJA RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS) PER TAHAP', 'rkas'],
+    ['No. Lunas Bayar Tanggal Rekening Kegiatan Pemasukan Pengeluaran Saldo', 'jurnal'],
+  ])('%s', (t, j) => expect(kenaliDokumen(t)).toBe(j))
+})
