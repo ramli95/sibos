@@ -121,3 +121,12 @@ describe('kenali dokumen', () => {
     ['No. Lunas Bayar Tanggal Rekening Kegiatan Pemasukan Pengeluaran Saldo', 'jurnal'],
   ])('%s', (t, j) => expect(kenaliDokumen(t)).toBe(j))
 })
+
+describe('rekap BMD', () => {
+  it('angka format SIMAKDA & pengenalan', async () => {
+    const { angkaCampur } = await import('@/utils/rekon/baca')
+    expect(angkaCampur('1,250,000.00')).toBe(1250000)
+    expect(angkaCampur('1.250.000,00')).toBe(1250000)
+    expect(kenaliDokumen('REKAPITULASI PEMBELIAN BARANG MILIK DAERAH Periode')).toBe('bmd')
+  })
+})

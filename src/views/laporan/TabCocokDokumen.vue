@@ -43,7 +43,7 @@ const dok = computed(() => {
   const g = (j) => gabungDok(j, berkasJenis(j).map((b) => b.hasil))
   return {
     koran: g('koran') || (pakaiBukuKas.value ? koranBukuKas.value : null),
-    arkas: g('arkas'), simakda: g('simakda'), jurnal: g('jurnal'),
+    arkas: g('arkas'), simakda: g('simakda'), jurnal: g('jurnal'), bmd: g('bmd'),
     rkas: g('rkas') || (pakaiRkasSibos.value ? rkasSibos.value : null),
   }
 })
@@ -98,6 +98,7 @@ const PASANGAN = {
   simakda: { label: 'Dokumen SIMAKDA', ikon: 'Building2', kelas: 'text-emerald-700 dark:text-emerald-300' },
   jurnal: { label: 'Catatan manual', ikon: 'NotebookPen', kelas: 'text-rose-700 dark:text-rose-300' },
   koran: { label: 'Rekening koran', ikon: 'Landmark', kelas: 'text-sky-700 dark:text-sky-300' },
+  bmd: { label: 'Rekap BMD', ikon: 'Package', kelas: 'text-teal-700 dark:text-teal-300' },
 }
 
 /* Temuan */
@@ -137,6 +138,7 @@ const TAB = computed(() => [
   { kunci: 'koranArkas', judul: 'Koran ↔ ARKAS', ikon: 'Landmark', ada: !!hasil.value?.pasang.koranArkas },
   { kunci: 'arkasSimakda', judul: 'ARKAS ↔ SIMAKDA', ikon: 'Building2', ada: !!hasil.value?.pasang.arkasSimakda },
   { kunci: 'rkas', judul: 'ARKAS ↔ RKAS', ikon: 'ClipboardList', ada: !!hasil.value?.rkas },
+  { kunci: 'bmd', judul: 'Barang Milik Daerah', ikon: 'Package', ada: !!hasil.value?.bmd },
   { kunci: 'koranJurnal', judul: 'Koran ↔ Catatan', ikon: 'NotebookPen', ada: !!hasil.value?.pasang.koranJurnal },
 ].filter((t) => t.ada !== false))
 
@@ -182,7 +184,7 @@ async function unduhExcel() {
     })
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
-const WARNA = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orange-500', emerald: 'from-emerald-500 to-teal-500', violet: 'from-violet-500 to-fuchsia-500', rose: 'from-rose-500 to-pink-500' }
+const WARNA = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orange-500', emerald: 'from-emerald-500 to-teal-500', violet: 'from-violet-500 to-fuchsia-500', rose: 'from-rose-500 to-pink-500', teal: 'from-teal-500 to-emerald-600' }
 </script>
 
 <template>
@@ -211,7 +213,7 @@ const WARNA = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orang
     </section>
 
     <!-- Kartu dokumen -->
-    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="(j, kunci) in JENIS_DOK" :key="kunci" class="kartu flex flex-col overflow-hidden">
         <div :class="['flex items-center gap-2.5 bg-gradient-to-r p-3 text-white', WARNA[j.warna]]">
           <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/20"><Ikon :nama="j.ikon" :ukuran="18" /></span>
@@ -353,6 +355,37 @@ const WARNA = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orang
             </tr>
           </tbody>
         </table>
+      </section>
+
+      <!-- Barang milik daerah -->
+      <section v-else-if="tab === 'bmd'" class="space-y-3">
+        <div class="kartu overflow-x-auto p-0">
+          <div class="flex flex-wrap items-center gap-2 p-3 text-sm"><Ikon nama="Package" :ukuran="17" class="text-teal-600" /> Rekap pembelian BMD {{ tglPendek(hasil.bmd.periode.dari) }} – {{ tglPendek(hasil.bmd.periode.sampai) }} dibanding belanja modal (kode 5.2.xx) di ARKAS dan akun modal di SIMAKDA.</div>
+          <table class="w-full min-w-[36rem] text-sm">
+            <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60"><tr><th class="p-2.5 text-left">Jenis belanja modal</th><th class="p-2.5 text-right">Rekap BMD</th><th class="p-2.5 text-right">BKU ARKAS</th><th class="p-2.5 text-right">BKU SIMAKDA</th></tr></thead>
+            <tbody>
+              <tr v-for="k in hasil.bmd.kategori" :key="k.nama" class="border-t border-slate-100 dark:border-slate-800">
+                <td class="p-2.5 font-semibold">{{ k.nama }}</td><td class="angka p-2.5 text-right">{{ rupiah(k.bmd) }}</td>
+                <td v-for="x in [k.arkas, k.simakda]" :key="String(x)" class="angka p-2.5 text-right"><template v-if="x != null">{{ rupiah(x) }}<span :class="['block text-[11px] font-semibold', x === k.bmd ? 'text-emerald-600' : 'text-rose-600']">{{ x === k.bmd ? '✓ sama' : 'selisih ' + rupiah(x - k.bmd) }}</span></template><span v-else class="text-slate-300">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="kartu overflow-x-auto p-0">
+          <table class="w-full min-w-[44rem] text-sm">
+            <thead class="bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/60"><tr><th class="p-2.5 text-left">Barang (rekap BMD)</th><th class="p-2.5 text-right">Unit × harga</th><th class="p-2.5 text-right">Jumlah</th><th class="p-2.5 text-left">Di ARKAS</th></tr></thead>
+            <tbody>
+              <tr v-for="(b, i) in hasil.bmd.barang" :key="i" :class="['border-t border-slate-100 dark:border-slate-800', b.status !== 'cocok' && 'bg-rose-50/60 dark:bg-rose-950/20']">
+                <td class="p-2.5"><span class="block">{{ b.nama }}</span><span class="text-[11px] text-slate-500">{{ b.kat }}</span></td>
+                <td class="angka whitespace-nowrap p-2.5 text-right text-xs">{{ b.unit }} × {{ rupiah(b.harga) }}</td><td class="angka p-2.5 text-right">{{ rupiah(b.jumlah) }}</td>
+                <td class="p-2.5 text-xs"><template v-if="b.arkas"><span :class="['lencana', b.status === 'cocok' ? STATUS.cocok.kelas : STATUS.beda_nominal.kelas]"><Ikon :nama="b.status === 'cocok' ? 'CircleCheck' : 'Scale'" :ukuran="11" /> {{ b.status === 'cocok' ? 'Cocok' : 'Beda akun' }}</span> {{ tglPendek(b.arkas.tanggal) }} {{ b.arkas.bukti }} · {{ b.arkas.uraian }}</template><span v-else :class="['lencana', STATUS.hanya_a.kelas]"><Ikon nama="CircleX" :ukuran="11" /> Tidak ditemukan</span></td>
+              </tr>
+              <tr v-for="(b, i) in hasil.bmd.sisaArkas" :key="'s' + i" class="border-t border-slate-100 bg-amber-50/60 dark:border-slate-800 dark:bg-amber-950/20">
+                <td class="p-2.5" colspan="2"><span class="lencana bg-amber-100 text-amber-800">Belum di rekap BMD</span> {{ b.uraian }}</td><td class="angka p-2.5 text-right">{{ rupiah(b.keluar) }}</td><td class="p-2.5 text-xs">{{ tglPendek(b.tanggal) }} {{ b.bukti }} · {{ b.rekening }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- Pasangan dokumen -->

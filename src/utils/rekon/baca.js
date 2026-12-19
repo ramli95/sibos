@@ -54,7 +54,7 @@ const RE_TGL_STRIP = /^\d{2}-\d{2}-\d{4}$/
 const RE_KEG = /^\d{2}\.\d{2}\.\d{2}\.?$/
 const RE_REK1 = /^\d\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{2}$/
 const RE_BUKTI = /^(BNU|BBU|BPU|BKU|BBK|BPN|BNK|BTU|BTK)\d+$/i
-const RE_KAKI_ARKAS = /^(BKU Tahun|BKU Bulan|Halaman\s+\d+|Kertas Kerja)/i
+const RE_KAKI_ARKAS = /^(BKU\s+\S+\s+\d{4}\s*-\s*NPSN|BKU Tahun|BKU Bulan|Halaman\s+\d+|Kertas Kerja)|NPSN\s*:.*Halaman\s+\d+/i
 
 /**
  * halaman: [{ w, h, items }]. Hasil: { jenis:'arkas', sumber_dana, periode, baris:[{ tanggal, kegiatan, rekening, bukti, uraian, terima, keluar, saldo, hal }],
@@ -107,8 +107,10 @@ export function bacaBkuArkas(halaman) {
     b.jenis = jenisBarisArkas(b)
   })
   const ambil = (re) => { const m = semuaTeks.match(re); return m ? angkaId(m[1]) : null }
+  const mb = semuaTeks.match(/BULAN\s*:\s*([A-Za-z]+)\s+TAHUN\s*:\s*(\d{4})/i)
   return {
     jenis: 'arkas', baris, peringatan,
+    bulan_cetak: mb && BULAN_ID[mb[1].toLowerCase()] ? `${mb[2]}-${pad(BULAN_ID[mb[1].toLowerCase()])}` : null,
     sumber_dana: (semuaTeks.match(/Sumber Dana\s*:\s*(.+)/) || [])[1]?.trim() || '',
     draft: /\bDraft\b/.test(halaman.map((h) => h.items.filter((i) => i.h > 14).map((i) => i.s).join(' ')).join(' ')),
     saldo_akhir: ambil(/Saldo Buku Kas Umum\s*:\s*Rp\.?\s*([\d.]+)/) ?? baris.at(-1)?.saldo ?? 0,
@@ -207,8 +209,10 @@ export function bacaBkuSimakda(halaman) {
   })
   const m = semuaTeks.match(/PERIODE\s*:\s*(.+)/i)
   const ambil = (re) => { const x = semuaTeks.match(re); return x ? angkaId(x[1]) : null }
+  const bs = m && BULAN_ID[m[1].trim().toLowerCase()]
+  const thn = (semuaTeks.match(/TAHUN ANGGARAN\s*(\d{4})/i) || [])[1] || nota[0]?.tanggal?.slice(0, 4)
   return {
-    jenis: 'simakda', nota, saldo_awal: saldoAwal ?? 0, saldo_akhir: nota.at(-1)?.saldo ?? saldoAwal ?? 0, periode: m ? m[1].trim() : '', peringatan,
+    jenis: 'simakda', nota, saldo_awal: saldoAwal ?? 0, bulan_cetak: bs && thn ? `${thn}-${pad(bs)}` : null, saldo_akhir: nota.at(-1)?.saldo ?? saldoAwal ?? 0, periode: m ? m[1].trim() : '', peringatan,
     saldo_bank: ambil(/Saldo Bank\s+Rp\.?\s*([\d.]+,\d{2})/i), saldo_pajak: ambil(/Saldo Pajak\s+Rp\.?\s*([\d.]+,\d{2})/i), saldo_tunai: ambil(/Tunai\s+Rp\.?\s*([\d.]+,\d{2})/i),
     ttd: nipDari(semuaTeks),
   }
@@ -281,3 +285,37 @@ export function bacaJurnal(halaman) {
 
 /** Nomor bukti dinormalkan: "BNU01" / "BNU1" / "bnu 001" → "BNU1" */
 export const normalBukti = (s) => { const m = String(s || '').toUpperCase().replace(/\s+/g, '').match(/^([A-Z]+)0*(\d+)$/); return m ? m[1] + m[2] : String(s || '').toUpperCase() }
+
+/* ====================================================================== */
+/* Rekapitulasi Pembelian Barang Milik Daerah (BMD, SIMAKDA)              */
+/* ====================================================================== */
+/** "1,250,000.00" (format SIMAKDA) atau "1.250.000,00" → 1250000 */
+export function angkaCampur(s) {
+  const t = String(s ?? '').trim()
+  if (/^\d{1,3}(,\d{3})*(\.\d{2})?$/.test(t)) return Math.round(Number(t.replace(/,/g, '')))
+  return angkaId(t)
+}
+const RE_UANG_CAMPUR = /^\d{1,3}([.,]\d{3})*([.,]\d{2})?$/
+
+/** Hasil: { jenis:'bmd', periode:{dari,sampai}, kelompok:[{ akun, total, barang:[{ no, nama, unit, harga, jumlah }] }], total } */
+export function bacaBmd(halaman) {
+  const kelompok = []
+  let total = null
+  let aktif = null
+  const semuaTeks = halaman.map((h) => barisDari(h.items).map((r) => r.teks).join('\n')).join('\n')
+  for (const hal of halaman) {
+    for (const r of barisDari(hal.items.flatMap(pecahItem), 2)) {
+      const tok = r.isi.map((i) => i.s)
+      const uang = tok.filter((t) => RE_UANG_CAMPUR.test(t) && /[.,]\d{2}$/.test(t))
+      if (/^Belanja\b/i.test(r.teks) && uang.length) { aktif = { akun: tok.filter((t) => !uang.includes(t)).join(' '), total: angkaCampur(uang.at(-1)), barang: [] }; kelompok.push(aktif); continue }
+      if (/^Jumlah\b/i.test(r.teks) && uang.length) { total = angkaCampur(uang.at(-1)); continue }
+      if (aktif && /^\d+$/.test(tok[0]) && uang.length >= 2) {
+        const iUnit = tok.length - 3
+        aktif.barang.push({ no: Number(tok[0]), nama: tok.slice(1, iUnit).join(' '), unit: Number(String(tok[iUnit]).replace(/[.,]/g, '')) || 0, harga: angkaCampur(tok.at(-2)), jumlah: angkaCampur(tok.at(-1)) })
+      }
+    }
+  }
+  const m = semuaTeks.match(/Periode\s*:\s*(\d{1,2}\s+\w+\s+\d{4})\s*S\.?D\.?\s*(\d{1,2}\s+\w+\s+\d{4})/i)
+  const kap = (t) => t.replace(/\b(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase())
+  return { jenis: 'bmd', kelompok, total: total ?? kelompok.reduce((s, k) => s + k.total, 0), periode: m ? { dari: tglKata(kap(m[1])), sampai: tglKata(kap(m[2])) } : null }
+}

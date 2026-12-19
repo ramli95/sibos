@@ -151,13 +151,15 @@ export function cocokkan(A, B, { batasHari = 45, toleransiNominal = 0.1 } = {}) 
       const semua = [...P].filter((p) => p.arah === q.arah && jarak(p, q) <= hari && p.nilai < q.nilai && (!wajibMirip || mirip(p, q) > 0))
         .sort((x, y) => jarak(x, q) - jarak(y, q) || mirip(q, y) - mirip(q, x))
       if (semua.length < 2) continue
-      const lapis = [semua.filter((p) => mirip(p, q) > 0 && jarak(p, q) === 0), semua.filter((p) => jarak(p, q) === 0), semua.filter((p) => mirip(p, q) > 0), semua]
+      // lapis: (tanggal sama & mirip) → (tanggal sama) → (mirip) → (semua); selisih admin hanya untuk dua lapis pertama
+      // selisih biaya admin hanya untuk gabungan kecil (≤ 4 bukti) atau tanggal sama
+      const lapis = [[semua.filter((p) => mirip(p, q) > 0 && jarak(p, q) === 0), selisihBoleh, 12], [semua.filter((p) => jarak(p, q) === 0), selisihBoleh, 12], [semua.filter((p) => mirip(p, q) > 0), selisihBoleh, 4], [semua, selisihBoleh, 4]]
       let selesai = false
-      for (const calon of lapis) {
+      for (const [calon, bolehD, maksAdmin] of lapis) {
         if (selesai || calon.length < 2) continue
-        for (const d of selisihBoleh) {
+        for (const d of bolehD) {
           const idx = subsetJumlah(calon.map((c) => c.nilai), q.nilai - d)
-          if (idx && idx.length > 1) { const pilih = idx.map((i) => calon[i]); if (balik) ambil([q], pilih, 'gabungan'); else ambil(pilih, [q], 'gabungan'); selesai = true; break }
+          if (idx && idx.length > 1 && idx.length <= (d ? maksAdmin : 12)) { const pilih = idx.map((i) => calon[i]); if (balik) ambil([q], pilih, 'gabungan'); else ambil(pilih, [q], 'gabungan'); selesai = true; break }
         }
       }
     }
@@ -190,6 +192,10 @@ export function cocokkan(A, B, { batasHari = 45, toleransiNominal = 0.1 } = {}) 
   let ada = false
   ;[sisaA, sisaB].forEach((S) => [...S].filter((x) => x.pecahan?.length).forEach((x) => { S.delete(x); x.pecahan.forEach((p) => S.add(p)); ada = true }))
   if (ada) putaran()
+  // terakhir: pada satu tanggal hanya tersisa satu transaksi di masing-masing sisi → pasangan beda nilai
+  const perTgl = (S) => { const m = new Map(); S.forEach((x) => { const k = x.tanggal + x.arah; m.set(k, [...(m.get(k) || []), x]) }); return m }
+  const tA = perTgl(sisaA), tB = perTgl(sisaB)
+  for (const [k, xa] of tA) { const xb = tB.get(k); if (xa.length === 1 && xb?.length === 1 && Math.abs(xa[0].nilai - xb[0].nilai) <= Math.max(xa[0].nilai, xb[0].nilai) * 0.5) ambil(xa, xb, 'beda_nominal') }
   return { pasangan, sisaA: [...sisaA], sisaB: [...sisaB] }
 }
 
@@ -390,10 +396,14 @@ export function rekonsiliasi(dok, pilihBulan = null) {
   let rkas = null
   if (dok.rkas && dok.arkas) rkas = bandingRkas(dok.rkas, dok.arkas, bulan, tambah)
 
+  /* --- 7. Rekap pembelian barang milik daerah ↔ belanja modal ARKAS & SIMAKDA --- */
+  let bmd = null
+  if (dok.bmd && (dok.arkas || dok.simakda)) bmd = bandingBmd(dok.bmd, dok.arkas, dok.simakda, tambah)
+
   temuan.forEach((t) => { t.kunci = kunciTemuan(t) })
   const urutTingkat = { penting: 0, periksa: 1, info: 2 }
   temuan.sort((a, b) => urutTingkat[a.tingkat] - urutTingkat[b.tingkat] || String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
-  return { bulan, cakup, saldo, pasang, rkas, temuan, arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
+  return { bulan, cakup, saldo, pasang, rkas, bmd, temuan, arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
 }
 
 /* ---------------- Komposisi akun ---------------- */
@@ -454,4 +464,37 @@ export function barisPasangan(h) {
   h.sisaA.forEach((a) => rows.push({ status: 'hanya_a', tglA: a.tanggal, teksA: teksArusTampil(a), nilaiA: a.nilai, nA: 1, tglB: null, teksB: '', nilaiB: null, selisih: -a.nilai }))
   h.sisaB.forEach((b) => rows.push({ status: 'hanya_b', tglA: null, teksA: '', nilaiA: null, tglB: b.tanggal, teksB: teksArusTampil(b), nilaiB: b.nilai, nB: 1, selisih: b.nilai }))
   return rows.sort((x, y) => String(x.tglA || x.tglB).localeCompare(String(y.tglA || y.tglB)))
+}
+
+/* ---------------- Barang milik daerah ---------------- */
+/** bmd: hasil bacaBmd. Membandingkan total per jenis belanja modal & tiap barang dengan baris belanja modal ARKAS (kode 5.2.x) dan akun modal SIMAKDA */
+export function bandingBmd(bmd, arkas, simakda, tambah = () => {}) {
+  const dari = bmd.periode?.dari || '0000-00-00', sampai = bmd.periode?.sampai || '9999-12-31'
+  const dlm = (t) => t >= dari && t <= sampai
+  const modalA = (arkas?.baris || []).filter((b) => dlm(b.tanggal) && b.keluar && b.jenis === 'belanja' && /^5\.2/.test(b.rekening))
+  const modalS = (simakda?.nota || []).filter((n) => dlm(n.tanggal)).flatMap((n) => n.baris.filter((b) => /^belanja modal/i.test(b.akun)).map((b) => ({ ...b, tanggal: n.tanggal, no: n.no })))
+  const kat = new Map()
+  const ke = (n) => { if (!kat.has(n)) kat.set(n, { nama: n, bmd: 0, arkas: arkas ? 0 : null, simakda: simakda ? 0 : null }); return kat.get(n) }
+  bmd.kelompok.forEach((k) => { ke(katAkun(k.akun)).bmd += k.total })
+  modalA.forEach((b) => { ke(katRek(b.rekening)).arkas += b.keluar })
+  modalS.forEach((b) => { ke(katAkun(b.akun)).simakda += b.keluar })
+  const periode = `${tglPendek(dari)} s.d. ${tglPendek(sampai)}`
+  for (const k of kat.values()) {
+    if (k.arkas != null && k.arkas !== k.bmd) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: k.bmd - k.arkas, pesan: `${k.nama} (${periode}): rekap BMD ${rp(k.bmd)}, belanja modal di ARKAS ${rp(k.arkas)}.`, saran: 'Samakan daftar barang di rekap BMD dengan belanja modal ARKAS (cek kode rekening 5.2.xx).' })
+    if (k.simakda != null && k.simakda !== k.bmd) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: k.bmd - k.simakda, pesan: `${k.nama} (${periode}): rekap BMD ${rp(k.bmd)}, akun belanja modal di BKU SIMAKDA ${rp(k.simakda)}.`, saran: 'Periksa akun belanja modal pada nota SIMAKDA.' })
+  }
+  // per barang: jumlah sama dalam jenis belanja yang sama
+  const sisa = modalA.map((b) => ({ ...b, kat: katRek(b.rekening) }))
+  const barang = bmd.kelompok.flatMap((k) => k.barang.map((x) => ({ ...x, kat: katAkun(k.akun) })))
+  barang.forEach((x) => {
+    let i = sisa.findIndex((b) => b.kat === x.kat && b.keluar === x.jumlah)
+    if (i < 0) i = sisa.findIndex((b) => b.keluar === x.jumlah)
+    if (i >= 0) { x.arkas = sisa[i]; x.status = sisa[i].kat === x.kat ? 'cocok' : 'beda_akun'; sisa.splice(i, 1) } else x.status = arkas ? 'tidak_ada' : 'tanpa_arkas'
+    if (x.unit && x.harga && x.unit * x.harga !== x.jumlah) tambah({ pasangan: 'bmd', kategori: 'bmd', nilai: x.jumlah, pesan: `Rekap BMD "${x.nama}": ${x.unit} × ${rp(x.harga)} ≠ ${rp(x.jumlah)}.`, saran: 'Perbaiki jumlah unit/harga satuan barang.' })
+  })
+  barang.filter((x) => x.status === 'beda_akun').forEach((x) => tambah({ pasangan: 'bmd', kategori: 'bmd', nilai: x.jumlah, pesan: `"${x.nama}" ${rp(x.jumlah)}: di rekap BMD tercatat ${x.kat}, di ARKAS kode ${x.arkas.rekening} (${x.arkas.kat}).`, saran: 'Samakan jenis belanja modal.' }))
+  const tidak = barang.filter((x) => x.status === 'tidak_ada')
+  if (tidak.length) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: tidak.reduce((s, x) => s + x.jumlah, 0), pesan: `${tidak.length} barang di rekap BMD tidak ditemukan nilainya pada baris belanja modal ARKAS, mis. "${tidak[0].nama}" ${rp(tidak[0].jumlah)}.`, saran: 'Periksa nilai/rincian barang, atau barang dicatat dengan kode belanja barang/jasa di ARKAS.', rincian: tidak.map((x) => ({ teks: `${x.nama} — ${x.unit} × ${rp(x.harga)} = ${rp(x.jumlah)}` })) })
+  if (sisa.length) tambah({ tingkat: 'penting', pasangan: 'bmd', kategori: 'bmd', nilai: sisa.reduce((s, b) => s + b.keluar, 0), pesan: `${sisa.length} baris belanja modal di ARKAS belum ada di rekap BMD, mis. ${sisa[0].bukti} "${sisa[0].uraian.slice(0, 50)}" ${rp(sisa[0].keluar)} (${tglPendek(sisa[0].tanggal)}).`, saran: 'Tambahkan barang tersebut ke rekap pembelian BMD di SIMAKDA.', rincian: sisa.map((b) => ({ teks: `${tglPendek(b.tanggal)} ${b.bukti} ${b.rekening} — ${b.uraian} ${rp(b.keluar)}` })) })
+  return { periode: { dari, sampai }, kategori: [...kat.values()], barang, sisaArkas: sisa, total: bmd.total }
 }
