@@ -13,6 +13,8 @@ import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { muatBahan } from '@/services/bahanBelanja'
+import PanelMultiTransaksi from '@/components/belanja/PanelMultiTransaksi.vue'
+import { simpanMultiTransaksi } from '@/services/belanja'
 import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JENIS_NOMOR } from '@/config/belanja'
@@ -45,6 +47,14 @@ const notif = useNotifikasi()
 const b = ref(null)
 const foto = ref([])
 const bahan = ref(null)
+// Isian Multi-Transaksi diubah di rincian → simpan (ditunda sebentar agar ketikan beruntun cukup sekali simpan)
+let tundaMulti = null
+function simpanMulti() {
+  clearTimeout(tundaMulti)
+  tundaMulti = setTimeout(async () => {
+    try { const baru = await simpanMultiTransaksi(b.value, b.value.multi_transaksi); belanja.ganti?.(baru) } catch (e) { notif.kabari('Isian Multi-Transaksi gagal disimpan: ' + e.message, 'galat') }
+  }, 800)
+}
 const lihatDrive = ref(null) // { berkas, judul }
 // SK Penugasan/SK Honor tiap penerima honorer (diunggah di Data Pegawai) — lampiran wajib SPJ honor
 const skHonor = computed(() => (b.value?.jenis === 'honor' ? (b.value.penerima || []) : []).map((x) => {
@@ -85,7 +95,7 @@ const sibuk = ref('')
 
 async function muat() {
   const id = route.params.id
-  const [x, f, bh] = await Promise.all([muatBelanja(id), muatFoto(id).catch(() => []), muatBahan(), rkas.muat().catch(() => {}), belanja.muat().catch(() => {}), kas.muat({ latar: true }).catch(() => {})])
+  const [x, f, bh] = await Promise.all([muatBelanja(id), muatFoto(id).catch(() => []), muatBahan({ rahasia: auth.isAdmin }), rkas.muat().catch(() => {}), belanja.muat().catch(() => {}), kas.muat({ latar: true }).catch(() => {})])
   b.value = x
   foto.value = f
   bahan.value = bh
@@ -480,6 +490,10 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             </div>
             <p v-if="skHonor.length" class="mt-2 text-xs text-slate-500">SK Honor berupa berkas PDF di Drive: buka lewat Preview lalu cetak, dan selipkan setelah Daftar Penerimaan Honor.</p>
             <p v-if="siplah" class="mt-3 text-xs text-slate-500">Surat pesanan, BAST dan invoice SIPLah memakai dokumen dari mitra — unggah PDF-nya di bawah.</p>
+            <!-- Banyak penerima honor/transpor → berkas Multi-Transaksi CMS Bank Sulselbar -->
+            <div v-if="(b.penerima || []).length && b.cara_bayar !== 'tunai'" class="mt-3">
+              <PanelMultiTransaksi :f="b" :penerima="b.penerima" :bahan="bahan" :daftar-belanja="belanja.daftar" :id-ubah="b.id" @ubah="simpanMulti" />
+            </div>
           </section>
 
           <!-- PDF SIPLah -->

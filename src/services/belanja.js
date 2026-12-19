@@ -441,6 +441,16 @@ export async function tandaiInput(daftar, jenis, tanggal) {
   return daftar.map((b) => ({ ...b, [kolom]: nilai }))
 }
 
+/** Isian berkas Multi-Transaksi CMS Bank Sulselbar (diubah dari halaman rincian) */
+export async function simpanMultiTransaksi(b, atur) {
+  const nilai = JSON.parse(JSON.stringify(atur || null))
+  if (modePratinjau) { const x = (await dataContoh()).daftar.find((y) => y.id === b.id); if (x) x.multi_transaksi = nilai; return { ...b, multi_transaksi: nilai } }
+  const bt = writeBatch(db)
+  bt.update(doc(db, 'belanja', b.id), { multi_transaksi: nilai, diperbarui: serverTimestamp() })
+  await bt.commit()
+  return { ...b, multi_transaksi: nilai }
+}
+
 /** Pengguna anggaran / penanggung jawab kegiatan (penerima pesan WA progres & kekurangan laporan) */
 export async function simpanPenggunaAnggaran(b, p) {
   const nilai = p ? { id: p.id || null, nama: p.nama || '', no_wa: p.no_wa || '', jabatan: p.jabatan || '' } : null

@@ -202,7 +202,7 @@ export const TUR = {
     ],
   },
   rekonsiliasi: {
-    judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', warna: '#1A62E8', rute: '/laporan/rekonsiliasi', kelompok: 'Laporan', peran: ['bendahara', 'kepala_sekolah', 'tim_bos'],
+    judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', warna: '#1A62E8', rute: '/rekonsiliasi/input', kelompok: 'Rekonsiliasi', peran: ['bendahara', 'kepala_sekolah', 'tim_bos'],
     ket: 'Cocokkan saldo bulanan & tandai transaksi yang sudah diinput.',
     langkah: [
       { pilih: ['[data-tur="rekon-bulan"]'], judul: 'Status per bulan', isi: 'Titik hijau = saldo SIBOS sama dengan ARKAS, SIMAKDA & rekening koran dan semua transaksi sudah diinput. Kuning = masih ada selisih atau belum diinput.' },

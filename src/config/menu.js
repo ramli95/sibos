@@ -59,9 +59,18 @@ export const MENU = [
       { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
-      { judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', ke: '/laporan/rekonsiliasi', fase: 8 },
-      { judul: 'Cocokkan Dokumen', ikon: 'ScanSearch', ke: '/laporan/cocok-dokumen', fase: 8 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
+    ],
+  },
+  {
+    judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', nada: 'mawar', fase: 8, peran: ['bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos'],
+    anak: [
+      { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/rekonsiliasi/ringkasan', fase: 8 },
+      { judul: 'Dokumen', ikon: 'FileUp', ke: '/rekonsiliasi/dokumen', fase: 8 },
+      { judul: 'Daftar Perbaikan', ikon: 'Wrench', ke: '/rekonsiliasi/temuan', fase: 8 },
+      { judul: 'Pencocokan', ikon: 'ArrowRightLeft', ke: '/rekonsiliasi/pencocokan', fase: 8 },
+      { judul: 'Anggaran & BMD', ikon: 'ClipboardList', ke: '/rekonsiliasi/anggaran', fase: 8 },
+      { judul: 'Input ARKAS/SIMAKDA', ikon: 'ListChecks', ke: '/rekonsiliasi/input', fase: 8 },
     ],
   },
   {
@@ -197,6 +206,15 @@ export const TAB_KAS_LAIN = [
   { kunci: 'catatan', judul: 'Catatan Kas', ikon: 'NotebookPen' },
   { kunci: 'dompet', judul: 'Tempat Dana', ikon: 'Wallet' },
   { kunci: 'laporan', judul: 'Laporan', ikon: 'FileBarChart' },
+]
+
+export const TAB_REKON = [
+  { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },
+  { kunci: 'dokumen', judul: 'Dokumen', ikon: 'FileUp' },
+  { kunci: 'temuan', judul: 'Daftar Perbaikan', ikon: 'Wrench' },
+  { kunci: 'pencocokan', judul: 'Pencocokan', ikon: 'ArrowRightLeft' },
+  { kunci: 'anggaran', judul: 'Anggaran & BMD', ikon: 'ClipboardList' },
+  { kunci: 'input', judul: 'Input ARKAS/SIMAKDA', ikon: 'ListChecks' },
 ]
 
 export const TAB_KEUANGAN = [

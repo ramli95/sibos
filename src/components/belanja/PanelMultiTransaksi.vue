@@ -17,6 +17,7 @@ const props = defineProps({
   idUbah: { type: String, default: null },
 })
 const f = props.f
+const emit = defineEmits(['ubah']) // dipakai halaman rincian untuk menyimpan isian
 const notif = useNotifikasi()
 const buka = ref(false)
 const mengunduh = ref(false)
@@ -28,9 +29,9 @@ const total = computed(() => baris.value.reduce((s, b) => s + b.nominal, 0))
 const bermasalah = computed(() => baris.value.filter((b) => b.cek.length))
 const modeNominal = computed({
   get: () => f.multi_transaksi?.nominal || (f.cara_pajak === 'potong' || !f.cara_pajak ? 'bersih' : 'bruto'),
-  set: (v) => { atur().nominal = v },
+  set: (v) => { atur().nominal = v; emit('ubah') },
 })
-const nipKosong = computed({ get: () => f.multi_transaksi?.nip_kosong || 'urut', set: (v) => { atur().nip_kosong = v } })
+const nipKosong = computed({ get: () => f.multi_transaksi?.nip_kosong || 'urut', set: (v) => { atur().nip_kosong = v; emit('ubah') } })
 
 function ubah(b, kolom, nilai) {
   const d = (atur().data ||= {})
@@ -38,6 +39,7 @@ function ubah(b, kolom, nilai) {
   const v = String(nilai ?? '').trim()
   if (v) x[kolom] = v; else delete x[kolom]
   if (Object.keys(x).length) d[b.kunci] = x; else delete d[b.kunci]
+  emit('ubah')
 }
 const diubah = (b, kolom) => !!f.multi_transaksi?.data?.[b.kunci]?.[kolom]
 

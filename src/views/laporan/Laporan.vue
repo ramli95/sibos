@@ -16,8 +16,6 @@ import TabTahunan from './TabTahunan.vue'
 import TabKesiapan from './TabKesiapan.vue'
 import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
-import TabRekonsiliasi from './TabRekonsiliasi.vue'
-import TabCocokDokumen from './TabCocokDokumen.vue'
 import TabSimakdaGabung from './TabSimakdaGabung.vue'
 import TabMonev from './TabMonev.vue'
 
@@ -29,7 +27,9 @@ const rkas = useRkas()
 const aktif = computed(() => route.params.tab || 'realisasi')
 // Laporan Pemda & ekspor SIMAKDA sudah digabung ke Laporan → SIMAKDA (tautan lama tetap berfungsi)
 const LAMA = { pemda: 'bulanan', 'pemda-lain': 'nota', objek: 'objek', simakda: 'ekspor' }
-watch(aktif, (t) => { if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }) }, { immediate: true })
+// Rekonsiliasi kini menu tersendiri
+const KE_REKON = { rekonsiliasi: '/rekonsiliasi/input', 'cocok-dokumen': '/rekonsiliasi/ringkasan' }
+watch(aktif, (t) => { if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }); else if (KE_REKON[t]) router.replace(KE_REKON[t]) }, { immediate: true })
 const memuat = computed(() => kas.memuat || rkas.memuat || belanja.memuat)
 
 async function muat(tahun) {
@@ -70,8 +70,6 @@ onMounted(() => muat())
 
     <TabSiplah v-else-if="aktif === 'siplah'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
-    <TabRekonsiliasi v-else-if="aktif === 'rekonsiliasi'" />
-    <TabCocokDokumen v-else-if="aktif === 'cocok-dokumen'" />
     <TabMonev v-else-if="aktif === 'monev'" />
     <TabRealisasi v-else />
   </div>

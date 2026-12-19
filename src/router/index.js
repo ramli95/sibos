@@ -38,6 +38,8 @@ const routes = [
       { path: 'buku-kas/:tab', component: () => import('@/views/kas/BukuKas.vue'), meta: { judul: 'Buku Kas', ikon: 'BookOpenText' } },
       { path: 'laporan', redirect: '/laporan/realisasi' },
       { path: 'laporan/:tab', component: () => import('@/views/laporan/Laporan.vue'), meta: { judul: 'Laporan', ikon: 'FileBarChart' } },
+      { path: 'rekonsiliasi', redirect: '/rekonsiliasi/ringkasan' },
+      { path: 'rekonsiliasi/:tab', component: () => import('@/views/rekon/Rekonsiliasi.vue'), meta: { judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', peran: ['bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos'] } },
       { path: 'barang', redirect: '/barang/klasifikasi' },
       { path: 'barang/aset/:id', component: () => import('@/views/aset/LihatAset.vue'), meta: { judul: 'Rincian Barang', ikon: 'Boxes' } },
       { path: 'barang/:tab', component: () => import('@/views/aset/Aset.vue'), meta: { judul: 'Barang & Aset', ikon: 'Boxes', peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] } },

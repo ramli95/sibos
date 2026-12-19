@@ -42,7 +42,7 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
   const lama = belanja.filter((b) => b.status === 'lunas' && b.tgl_lunas && b.tgl_lunas < awalBulan)
   const bA = lama.filter((b) => !b.input_arkas).length
   const bS = lama.filter((b) => !b.input_simakda).length
-  if (bA || bS) out.push({ kunci: 'input', nada: 'peringatan', ikon: 'GitCompareArrows', judul: 'Transaksi belum ditandai masuk ARKAS/SIMAKDA', isi: `Belum ARKAS ${bA} · belum SIMAKDA ${bS} (lunas sebelum bulan ini).`, ke: '/laporan/rekonsiliasi' })
+  if (bA || bS) out.push({ kunci: 'input', nada: 'peringatan', ikon: 'GitCompareArrows', judul: 'Transaksi belum ditandai masuk ARKAS/SIMAKDA', isi: `Belum ARKAS ${bA} · belum SIMAKDA ${bS} (lunas sebelum bulan ini).`, ke: '/rekonsiliasi/input' })
 
   // 5. Uraian RKAS terlampaui
   const lebih = uraian.filter((u) => (pemakaian.get(kunciUraian(u))?.komitmen || 0) > (u.jumlah || 0) + 1)
