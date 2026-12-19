@@ -4,6 +4,7 @@ import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelAturDokumen from '@/components/belanja/PanelAturDokumen.vue'
 import CeklisDokumen from '@/components/belanja/CeklisDokumen.vue'
+import PanelMultiTransaksi from '@/components/belanja/PanelMultiTransaksi.vue'
 import { KUNCI_PENDUKUNG, KELOMPOK_PENDUKUNG, KET_PENDUKUNG } from '@/utils/dokPendukung'
 import Laci from '@/components/Laci.vue'
 import BacaSiplah from '@/components/belanja/BacaSiplah.vue'
@@ -685,6 +686,8 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         </template>
         <!-- Semua dokumen pendukung dalam ceklis berkelompok; isian tambahan dibuka lewat popup -->
         <CeklisDokumen :f="f" :profil="bahan?.profil || {}" :grup="grupCeklis" :ada-atur="ADA_ATUR" :ringkas="ringkasDok" @centang="centangDok" @atur="aturDok = $event" />
+        <!-- Banyak penerima honor/transpor → berkas Multi-Transaksi CMS Bank Sulselbar -->
+        <PanelMultiTransaksi v-if="penerimaRapi.length && f.cara_bayar !== 'tunai'" :f="f" :penerima="penerimaRapi" :bahan="bahan" :daftar-belanja="belanja.daftar" :id-ubah="idUbah" />
       </section>
 
       <!-- 7. Pajak (dipilih dengan centang) -->

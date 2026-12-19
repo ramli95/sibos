@@ -20,6 +20,7 @@ import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import PanelAturDokumen from '@/components/belanja/PanelAturDokumen.vue'
 import CeklisDokumen from '@/components/belanja/CeklisDokumen.vue'
+import PanelMultiTransaksi from '@/components/belanja/PanelMultiTransaksi.vue'
 import { KUNCI_PENDUKUNG, KELOMPOK_PENDUKUNG, KET_PENDUKUNG } from '@/utils/dokPendukung'
 import { teksPolos } from '@/utils/teksKaya'
 import Laci from '@/components/Laci.vue'
@@ -425,6 +426,8 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
         <!-- Sama dengan "Dokumen Pendukung" di belanja: ceklis berkelompok, isian tambahan lewat popup -->
         <span class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><Ikon nama="BookOpenText" :ukuran="16" /> Sampul &amp; Kwitansi Besar (selalu)</span>
         <CeklisDokumen :f="f" :profil="bahan?.profil || {}" :grup="grupCeklis" :ada-atur="ADA_ATUR" :ringkas="ringkasDok" awalan="dokh" @centang="centangDok" @atur="aturDok = $event" />
+        <!-- Banyak penerima honor/transpor → berkas Multi-Transaksi CMS Bank Sulselbar -->
+        <PanelMultiTransaksi v-if="penerima.length && f.cara_bayar !== 'tunai'" :f="f" :penerima="penerima" :bahan="bahan" :daftar-belanja="belanja.daftar" :id-ubah="idUbah" />
         <div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <p class="flex items-center gap-2 font-semibold"><Ikon nama="Percent" :ukuran="16" class="text-[#E3A414]" /> Pajak: PPh 21 dipotong {{ rupiah(jumlahPph) }}</p>
           <p class="text-xs text-slate-500">Diatur per penerima di langkah 2 (perlakuan PPh 21 &amp; tarif manual).</p>
