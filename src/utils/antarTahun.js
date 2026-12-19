@@ -7,8 +7,8 @@ import { KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
 import { NAMA_SNP } from './belanja'
 
 const dua = (k) => String(k || '').padStart(2, '0')
-export const kodeSnp = (kode) => { const a = String(kode || '').split('.')[0]; return a ? dua(a) : '' }
-export const kodeKomponen = (kode) => { const a = String(kode || '').split('.')[1]; return a ? dua(a) : '' }
+const kodeSnp = (kode) => { const a = String(kode || '').split('.')[0]; return a ? dua(a) : '' }
+const kodeKomponen = (kode) => { const a = String(kode || '').split('.')[1]; return a ? dua(a) : '' }
 
 export const KELOMPOK = {
   snp: {
@@ -28,7 +28,7 @@ export const keLarik = (o) => Object.entries(o || {}).filter(([, n]) => Number(n
 const tambah = (peta, k, n) => { if (!k) return; peta[k] = (peta[k] || 0) + (Number(n) || 0) }
 
 /** { kode_kegiatan: jumlah } → { snp:{}, komponen:{} } */
-export function kelompokkanKegiatan(perKegiatan = {}) {
+function kelompokkanKegiatan(perKegiatan = {}) {
   const snp = {}, komponen = {}
   Object.entries(perKegiatan).forEach(([kode, n]) => { tambah(snp, kodeSnp(kode), n); tambah(komponen, kodeKomponen(kode), n) })
   return { snp, komponen }
@@ -72,7 +72,7 @@ export function ringkasTahun({ tahun, uraian = [], item = [], riwayat = null, na
 
 const pct = (a, b) => (b ? (a / b) * 100 : null)
 /** Perubahan dari tahun sebelumnya (%) — null bila tahun lalu 0/kosong */
-export const naikTurun = (kini, lalu) => (lalu ? ((kini - lalu) / lalu) * 100 : null)
+const naikTurun = (kini, lalu) => (lalu ? ((kini - lalu) / lalu) * 100 : null)
 
 /**
  * Tabel perbandingan: baris per SNP/komponen, kolom per tahun.

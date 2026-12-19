@@ -69,7 +69,7 @@ const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has
         </div>
         <div v-if="r.perubahan || r.riwayat.length > 1" class="flex flex-wrap items-end gap-4 border-t border-slate-100 p-4 dark:border-slate-800">
           <div v-if="r.perubahan" class="min-w-[12rem] flex-1 text-sm">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unggahan terakhir</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Perubahan terakhir</p>
             <p class="truncate text-xs text-slate-500">{{ r.perubahan.pemicu }} · {{ new Date(r.perubahan.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}</p>
             <p class="mt-1 flex flex-wrap gap-2"><span class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Ikon nama="CheckCheck" :ukuran="12" /> {{ r.perubahan.teratasi }} teratasi</span>
               <button type="button" class="lencana bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300" @click="emit('ke', 'temuan')"><Ikon nama="Sparkles" :ukuran="12" /> {{ r.perubahan.baru }} baru</button></p>

@@ -1,7 +1,7 @@
 // Nama penanda tangan wajib satu baris (nama + gelar tidak boleh turun/terpotong).
 // Bila terlalu panjang untuk kolomnya, ukuran huruf nama itu saja yang dikecilkan sedikit demi sedikit (paling kecil 50%; bila masih tidak muat, nama turun baris di dalam kolomnya).
 // Ruang stempel di kiri kolom dikurangi lebih dulu sebelum huruf dikecilkan.
-export const PEMILIH_NAMA_TTD = '.nama-ttd, .ttd .nama, .ttd-kolom .nama, .kw-ttd .nm, .ttd .nm, .ttd b.u, .ttd .tebal-nama'
+const PEMILIH_NAMA_TTD = '.nama-ttd, .ttd .nama, .ttd-kolom .nama, .kw-ttd .nm, .ttd .nm, .ttd b.u, .ttd .tebal-nama'
 
 // Lebar teks diukur dengan Range (berlaku untuk <span> inline maupun <div>), lalu dikembalikan ke skala asli
 // bila pratinjau sedang diperkecil (transform: scale) di layar HP.

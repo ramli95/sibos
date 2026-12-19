@@ -1,5 +1,5 @@
 <script setup>
-// Rekonsiliasi → Perbaikan ARKAS: langkah per bulan agar BKU ARKAS sama dengan rekening koran, bisa dicentang,
+// Rekonsiliasi → Perbaikan: langkah per bulan agar BKU ARKAS sama dengan rekening koran, bisa dicentang,
 // dicetak sebagai daftar kerja, dan Berita Acara Rekonsiliasi Bank bulanan.
 import { ref, computed, watch } from 'vue'
 import { useRekon } from '@/stores/rekon'

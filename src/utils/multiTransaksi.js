@@ -4,11 +4,11 @@
 // Isian yang diubah pengguna disimpan di f.multi_transaksi.data[kunci] dan diingat untuk transaksi berikutnya.
 
 export const KOLOM_MULTI = ['NIP', 'NAMA_PENERIMA', 'NO_TLP', 'NO_REK', 'NOMINAL']
-export const NIP_AWAL = 10001 // pengganti NIP bila kosong (seperti contoh BPD)
+const NIP_AWAL = 10001 // pengganti NIP bila kosong (seperti contoh BPD)
 
 const digit = (v) => String(v ?? '').replace(/\D/g, '')
 // Pegawai dikenali lewat id; orang luar lewat nama (id-nya baru ada setelah transaksi disimpan)
-export const kunciOrang = (p) => (p.sumber !== 'luar' && p.id ? `pegawai:${p.id}` : `nama:${String(p.nama || '').trim().toLowerCase()}`)
+const kunciOrang = (p) => (p.sumber !== 'luar' && p.id ? `pegawai:${p.id}` : `nama:${String(p.nama || '').trim().toLowerCase()}`)
 
 /** Nomor HP ke bentuk 08…: 62812… / +62 812… / 812… → 0812… */
 export function rapikanTelepon(v) {
@@ -22,7 +22,7 @@ export function rapikanTelepon(v) {
 const bankSulselbar = (b) => /sulsel|bpd/i.test(String(b || ''))
 
 /** Rekening pegawai: utamakan rekening Bank Sulselbar (rekening utama atau rekening lain) */
-export function rekeningPegawai(g) {
+function rekeningPegawai(g) {
   if (!g) return null
   const semua = [{ bank: g.bank, no_rekening: g.no_rekening, atas_nama: g.atas_nama_rekening }, ...(Array.isArray(g.rekening_lain) ? g.rekening_lain : [])]
     .filter((r) => digit(r?.no_rekening))
@@ -92,7 +92,7 @@ export function keteranganMulti(f) {
 
 // Berkas dibuat dari Template_Contoh.xlsx asli BPD (public/templat) agar persis sama: shared string + gaya quotePrefix
 // (tanda ' di depan NIP/NO_TLP/NO_REK seperti diketik '12345 di Excel), komentar kolom & pengaturan lain dipertahankan.
-export const TEMPLAT_MULTI = 'templat/multi-transaksi-bpd.xlsx'
+const TEMPLAT_MULTI = 'templat/multi-transaksi-bpd.xlsx'
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const KOL = ['A', 'B', 'C', 'D', 'E']
 

@@ -3,7 +3,7 @@
 // 2) Program & Kegiatan: SNP → komponen → kegiatan (dipecah per kode rekening), kolom Barang & Jasa / Modal
 // 3) Rincian per Rekening: 5.1.02.01 → rekening lengkap → uraian (volume, satuan, harga, jumlah)
 
-export const NAMA_REKENING_INDUK = {
+const NAMA_REKENING_INDUK = {
   '5': 'BELANJA', '5.1': 'BELANJA OPERASI', '5.1.02': 'BELANJA BARANG DAN JASA',
   '5.1.02.01': 'BELANJA BARANG', '5.1.02.02': 'BELANJA JASA', '5.1.02.03': 'BELANJA PEMELIHARAAN', '5.1.02.04': 'BELANJA PERJALANAN DINAS',
   '5.1.02.05': 'BELANJA UANG DAN/ATAU JASA UNTUK DIBERIKAN KEPADA PIHAK KETIGA/PIHAK LAIN/MASYARAKAT',

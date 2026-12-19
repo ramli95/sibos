@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { doc, getDoc, setDoc, serverTimestamp } from '@/services/basisdata'
 import { db, modePratinjau } from './supabase'
 import { catatAktivitas } from './log'
+import { unggahBerkas } from './penghubung'
 import { SEKOLAH_AWAL } from '@/config/sekolahAwal'
 
 // Kertas F4 215 × 330 mm. Margin dalam cm.
@@ -29,7 +30,7 @@ export async function simpanCetak(data) {
 }
 
 // Tempat tanda tangan di semua surat = Kabupaten/Kota sekolah (Pengaturan → Profil Sekolah), tanpa awalan "Kota"/"Kabupaten"
-export const namaKota = (k = '') => String(k || 'Makassar').replace(/^(Kota|Kabupaten|Kab\.)\s+/i, '').trim() || 'Makassar'
+const namaKota = (k = '') => String(k || 'Makassar').replace(/^(Kota|Kabupaten|Kab\.)\s+/i, '').trim() || 'Makassar'
 export const kotaTtd = ref(namaKota(SEKOLAH_AWAL.kota))
 
 export async function muatProfilSekolah() {
@@ -158,7 +159,6 @@ export async function buatPdfPaket(halaman, cetak, { namaBerkas = 'Paket SPJ', k
  * Hasil: { nama, tautan, id_berkas_drive }
  */
 export async function simpanPdfKeDrive(blob, namaBerkas, jalur) {
-  const { unggahBerkas } = await import('./penghubung')
   const nama = `${String(namaBerkas).replace(/[\\/:*?"<>|]/g, '-').slice(0, 140)}.pdf`
   return unggahBerkas(new File([blob], nama, { type: 'application/pdf' }), jalur, nama)
 }

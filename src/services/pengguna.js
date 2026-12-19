@@ -9,7 +9,7 @@ export async function daftarPengguna() {
 }
 
 /** Password sementara yang mudah dibacakan: 3 huruf + 4 angka + 1 huruf, mis. "Kbt4819m" */
-export function passwordSementara() {
+function passwordSementara() {
   const huruf = 'abcdefghjkmnpqrstuvwxyz'
   const acak = (s) => s[crypto.getRandomValues(new Uint32Array(1))[0] % s.length]
   const angka = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0')
@@ -21,7 +21,7 @@ export function passwordSementara() {
  * Syarat: di Supabase → Authentication → Sign In / Providers → Email, "Confirm email" dimatikan.
  * Hasil: id akun Supabase.
  */
-export async function buatAkunLogin(emailLogin, sandi) {
+async function buatAkunLogin(emailLogin, sandi) {
   const kedua = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KUNCI, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `sibos-pembuat-${Date.now()}` },
   })

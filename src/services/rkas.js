@@ -136,7 +136,7 @@ export async function simpanVersi({ id, meta, uraian, induk = [], namaBerkas }) 
 }
 
 /** Tambahkan kode kegiatan & rekening ARKAS yang belum ada di tabel referensi */
-export async function isiReferensiArkas(induk, uraian) {
+async function isiReferensiArkas(induk, uraian) {
   const [keg, rek] = await Promise.all([muatReferensi('kegiatan_arkas', { segar: true }), muatReferensi('rekening_arkas', { segar: true })])
   const kegBaru = [...keg.butir]
   let nKeg = 0, nRek = 0
@@ -256,35 +256,6 @@ export async function tetapkanDraf(versi, semuaVersi, { tanggal } = {}) {
 
 /* ---------------- Pergeseran ---------------- */
 
-/**
- * perubahan: [{ sebelum: uraian | null (baru), sesudah: uraian }]
- * Total versi harus tetap (selisih 0). Semua dicatat ke rkas_pergeseran + log aktivitas.
- */
-export async function simpanPergeseran(versi, semuaUraian, perubahan, alasan) {
-  const selisih = jumlahkan(perubahan, (p) => p.sesudah.jumlah - (p.sebelum?.jumlah || 0))
-  if (selisih !== 0) throw new Error(`Total RKAS harus tetap. Selisih masih Rp ${selisih.toLocaleString('id-ID')}.`)
-  const peta = new Map(semuaUraian.map((u) => [u.id, u]))
-  perubahan.forEach((p) => peta.set(p.sesudah.id, rapikanUraian(p.sesudah)))
-  const baru = [...peta.values()]
-  const snpBerubah = new Set(perubahan.map((p) => pecahKode(p.sesudah.kode_kegiatan).snp))
-  const b = writeBatch(db)
-  for (const snp of snpBerubah) b.set(doc(db, 'rkas', versi.id, 'bagian', snp), { snp, butir: baru.filter((u) => u.snp === snp) })
-  const ringkas = ringkasVersi(baru)
-  b.update(doc(db, 'rkas', versi.id), { ...ringkas, snp: [...new Set(baru.map((u) => u.snp))], diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
-  const ref = doc(collection(db, 'rkas_pergeseran'))
-  const ringkasP = (u) => (u ? { id: u.id, kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian: u.uraian, volume: u.volume, harga: u.harga, jumlah: u.jumlah, bulan: u.bulan } : null)
-  b.set(ref, {
-    id_versi: versi.id, tahun: versi.tahun, alasan: alasan || '', uid: auth.currentUser.uid, waktu: serverTimestamp(),
-    rincian: perubahan.map((p) => ({ sebelum: ringkasP(p.sebelum), sesudah: ringkasP(rapikanUraian(p.sesudah)) })),
-    nilai: jumlahkan(perubahan, (p) => Math.max(0, (p.sebelum?.jumlah || 0) - p.sesudah.jumlah)),
-  })
-  log(b, 'pergeseran', `Pergeseran RKAS ${versi.tahun} (${versi.nama}): ${perubahan.length} uraian${alasan ? ' — ' + alasan : ''}`, 'rkas', versi.id,
-    null, { id_pergeseran: ref.id, uraian: perubahan.map((p) => p.sesudah.uraian).slice(0, 10) })
-  await b.commit()
-  cacheUraian.set(versi.id, baru.sort((a, c) => (a.no ?? 1e9) - (c.no ?? 1e9)))
-  return ref.id
-}
-
 export async function muatPergeseran(idVersi) {
   if (modePratinjau) return []
   const s = await getDocs(query(collection(db, 'rkas_pergeseran'), where('id_versi', '==', idVersi)))
@@ -293,7 +264,7 @@ export async function muatPergeseran(idVersi) {
 
 /* ---------------- Standar Harga ---------------- */
 
-export const KOLOM_HARGA = ['kode_item', 'kelompok', 'nama_item', 'spesifikasi', 'satuan', 'harga', 'jenis', 'kode_rekening', 'kategori', 'pajak_bawaan', 'tahun', 'aktif', 'sumber', 'sumber_ssh', 'kode_ssh', 'uraian_ssh', 'harga_ssh']
+const KOLOM_HARGA = ['kode_item', 'kelompok', 'nama_item', 'spesifikasi', 'satuan', 'harga', 'jenis', 'kode_rekening', 'kategori', 'pajak_bawaan', 'tahun', 'aktif', 'sumber', 'sumber_ssh', 'kode_ssh', 'uraian_ssh', 'harga_ssh']
 
 export async function muatStandarHarga() {
   if (modePratinjau) return (await import('./contohRkas')).hargaContoh()

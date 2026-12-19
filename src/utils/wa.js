@@ -9,26 +9,26 @@ export const JENIS_WA = {
 }
 
 // Jenis tambahan yang dipakai dari layar transaksi (Fase 8)
-export const JENIS_WA_TRANSAKSI = {
+const JENIS_WA_TRANSAKSI = {
   progres: { judul: 'Progres Transaksi', ikon: 'Activity', warna: 'ikon-chip-kuning', ket: 'Kabar perkembangan: dipesan, diterima, dibayar, dokumen.' },
   nota: { judul: 'Minta Nota/Dokumen', ikon: 'ReceiptText', warna: 'ikon-chip-tosca', ket: 'Meminta nota asli, faktur, atau dokumen dari rekanan.' },
   bebas: { judul: 'Pesan Bebas', ikon: 'MessageSquareText', warna: 'ikon-chip', ket: 'Pesan singkat dengan identitas transaksi.' },
 }
 // Kas Lain & Iuran: tagihan, setoran, utang piutang (di luar Dana BOSP)
-export const JENIS_WA_KAS = {
+const JENIS_WA_KAS = {
   tagih: { judul: 'Tagihan Belum Lunas', ikon: 'BellRing', warna: 'ikon-chip-peringatan', ket: 'Pengingat iuran/potongan yang belum dibayar atau baru sebagian.' },
   setoran: { judul: 'Setoran Diterima', ikon: 'Receipt', warna: 'ikon-chip-kuning', ket: 'Konfirmasi setoran sebagian beserta sisa tagihan.' },
   lunas: { judul: 'Konfirmasi Lunas', ikon: 'CheckCheck', warna: 'ikon-chip-sukses', ket: 'Ucapan terima kasih, tagihan sudah lunas.' },
   utang: { judul: 'Utang Piutang', ikon: 'HandCoins', warna: 'ikon-chip-tosca', ket: 'Pengingat atau konfirmasi pembayaran pinjaman.' },
 }
 // Kepegawaian (Gelombang 2, no. 10): konfirmasi ke pegawai yang bersangkutan
-export const JENIS_WA_PEGAWAI = {
+const JENIS_WA_PEGAWAI = {
   pegawai_data: { judul: 'Lengkapi Data', ikon: 'UserPen', warna: 'ikon-chip-peringatan', ket: 'Mengingatkan data pegawai yang masih kosong.' },
   kgb: JENIS_WA.kgb,
   pegawai_gaji: { judul: 'Rincian Gaji', ikon: 'Wallet', warna: 'ikon-chip-sukses', ket: 'Rincian gaji yang diterima pada bulan terpilih.' },
 }
 // Akun pengguna (Perbaikan 3, no. 9): info akun baru / password direset, ditandatangani admin
-export const JENIS_WA_AKUN = {
+const JENIS_WA_AKUN = {
   akun_baru: { judul: 'Akun Baru', ikon: 'UserPlus', warna: 'ikon-chip-sukses', ket: 'Info akun SIBOS baru beserta password sementara.' },
   akun_reset: { judul: 'Password Direset', ikon: 'KeyRound', warna: 'ikon-chip-peringatan', ket: 'Pemberitahuan password akun direset ke password sementara.' },
 }

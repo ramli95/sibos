@@ -134,13 +134,13 @@ export function angkaSkpg(hitung, resmi) {
 /* ---------------- KGB ---------------- */
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export function tambahTahun(t, n) {
+function tambahTahun(t, n) {
   if (!t) return ''
   const d = new Date(t + 'T00:00:00')
   d.setFullYear(d.getFullYear() + n)
   return iso(d)
 }
-export function selisihHari(dari, ke) {
+function selisihHari(dari, ke) {
   if (!dari || !ke) return null
   return Math.round((new Date(ke + 'T00:00:00') - new Date(dari + 'T00:00:00')) / 864e5)
 }

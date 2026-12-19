@@ -76,7 +76,7 @@ export async function bacaRaporExcel(file) {
 }
 
 export const muatDaftarRapor = async () => (await muatSemua(KOLEKSI)).sort((a, b) => b.tahun - a.tahun)
-export const muatRapor = (tahun) => muatSatu(KOLEKSI, String(tahun))
+const muatRapor = (tahun) => muatSatu(KOLEKSI, String(tahun))
 
 /** Simpan hasil impor (RKJP & Lembar ARKAS yang sudah ada dipertahankan) */
 export async function simpanImporRapor(data) {

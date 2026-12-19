@@ -1,7 +1,7 @@
 // Warna khas per menu (nada). Dipakai di ikon sidebar, judul halaman, dan tab aktif.
 // Palet ARKAS (biru, tosca, kuning) menjadi warna utama; sisanya hanya pembeda ikon.
 // Kelas ditulis utuh agar terbaca Tailwind.
-export const NADA = {
+const NADA = {
   biru: {
     sidebar: 'text-[#9CC0FF]',
     chip: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',

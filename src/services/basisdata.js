@@ -34,7 +34,6 @@ class Khusus { constructor(isi) { this.isi = isi } }
 export const serverTimestamp = () => new Khusus({ __op: 'ts' })
 export const increment = (n) => new Khusus({ __op: 'inc', n: Number(n) })
 export const arrayUnion = (...v) => new Khusus({ __op: 'union', v: v.map((x) => keDb(x)) })
-export const arrayRemove = (...v) => new Khusus({ __op: 'remove', v: v.map((x) => keDb(x)) })
 export const deleteField = () => new Khusus({ __op: 'hapus' })
 
 function keDb(v) {
@@ -61,7 +60,7 @@ function idAcak() {
   return Array.from(a, (x) => ABJAD[x % ABJAD.length]).join('')
 }
 
-export class DocumentReference {
+class DocumentReference {
   constructor(path) {
     this.path = path
     this.id = path.split('/').pop()
@@ -70,7 +69,7 @@ export class DocumentReference {
   get parent() { return new CollectionReference(this.path.split('/').slice(0, -1).join('/')) }
 }
 
-export class CollectionReference {
+class CollectionReference {
   constructor(path) {
     this.path = path
     this.id = path.split('/').pop()

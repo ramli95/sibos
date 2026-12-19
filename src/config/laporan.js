@@ -29,9 +29,6 @@ export const PERIODE = [
   { kunci: 'tahun', judul: 'Tahunan' },
 ]
 
-// Kode rekening pendapatan Dana BOSP (sama dengan Kertas Kerja RKAS SIBOS)
-export const REKENING_PENDAPATAN = { kode: '4.3.1.01', nama: 'Dana BOSP Reguler' }
-
 // Kelompok belanja untuk laporan Pemda (kode jenis belanja SIPD)
 export const KELOMPOK_BELANJA = [
   { kode: '5.1.02', nama: 'Belanja Barang dan Jasa' },

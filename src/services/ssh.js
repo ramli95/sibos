@@ -12,7 +12,7 @@ import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, o
 import { db, auth, modePratinjau } from './supabase'
 import { bacaBerkas, eksporExcel, unduhTemplat } from '@/utils/excel'
 
-export const BAWAAN = [
+const BAWAAN = [
   { kunci: 'makassar-2026', nama: 'SSH Pemkot Makassar 2026', singkat: 'Pemkot Makassar', tahun: 2026, wilayah: 'kota', dasar: 'Perwali Makassar No. 22 Tahun 2025 tentang SSH & Analisis Standar Belanja 2026', catatan: 'Dibaca dengan OCR dari dokumen pindaian; cocokkan dengan dokumen resmi.' },
   { kunci: 'sulsel-2026', nama: 'SSH Pemprov Sulsel 2026', singkat: 'Pemprov Sulsel', tahun: 2026, wilayah: 'provinsi', dasar: 'Pergub Sulsel No. 10 Tahun 2025 tentang SSH Pemerintah Daerah 2026' },
 ]
@@ -21,8 +21,6 @@ export const WILAYAH = {
   provinsi: { nama: 'Pemerintah provinsi', ikon: 'Building2' },
   lainnya: { nama: 'Lainnya', ikon: 'Library' },
 }
-/** Sama dengan BAWAAN, untuk kode lama */
-export const SUMBER_SSH = BAWAAN
 const PER_POTONG = 1000
 
 /** Naik setiap kali isi/daftar SSH berubah — komponen pencarian memuat ulang */

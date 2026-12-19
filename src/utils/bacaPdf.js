@@ -61,7 +61,7 @@ function pecahLabel(it) {
 const RE_KAKI = /Kertas\s*Kerja\s*per\s*(Tahap|Bulan)|^Halaman\s+\d+\s+dari/i
 
 /** Teks satu halaman, disusun mengikuti tabel bila judul kolom dikenali */
-export function susunBaris(items) {
+function susunBaris(items) {
   const isi = keItem(items)
   const baris = kelompokkanBaris(isi)
   const biasa = () => baris.map((r) => rangkai(r.isi)).join('\n')

@@ -83,7 +83,7 @@ export function arusArkas(arkas) {
 }
 
 /** SIMAKDA → nota (belanja bruto, dana, setor pajak) */
-export function arusSimakda(simakda) {
+function arusSimakda(simakda) {
   return (simakda?.nota || []).map((n) => {
     const belanja = belanjaNota(n)
     const nilai = n.jenis === 'dana' ? n.terima : n.jenis === 'pajak_setor' ? n.keluar : belanja || n.keluar
@@ -93,7 +93,7 @@ export function arusSimakda(simakda) {
 }
 
 /** Catatan manual → per nomor bukti */
-export function arusJurnal(jurnal) {
+function arusJurnal(jurnal) {
   const grup = new Map()
   ;(jurnal?.baris || []).forEach((b, i) => {
     const k = b.bukti ? normalBukti(b.bukti) : `j${i}`
@@ -232,7 +232,7 @@ export function cocokkan(A, B, { batasHari = 45, toleransiNominal = 0.1, paksa =
 /* ---------------- Periode ---------------- */
 
 /** Bulan yang benar-benar dicakup dokumen (ada transaksi selain saldo/dana), urut */
-export function bulanDokumen(arus) {
+function bulanDokumen(arus) {
   const b = [...new Set(arus.filter((x) => x.jenis !== 'dana' && x.jenis !== 'saldo').map((x) => bulanDari(x.tanggal)))].sort()
   if (!b.length) return []
   // isi bulan kosong di antara bulan pertama & terakhir
@@ -442,13 +442,13 @@ export function rekonsiliasi(dok, pilihBulan = null, atur = {}) {
 /* ---------------- Komposisi akun ---------------- */
 const katRek = (kode) => (/^5\.2\.02/.test(kode) ? 'Modal Peralatan & Mesin' : /^5\.2\.05/.test(kode) ? 'Modal Aset Tetap Lainnya' : /^5\.2\.03/.test(kode) ? 'Modal Gedung & Bangunan' : /^5\.2/.test(kode) ? 'Modal lainnya' : 'Barang & Jasa')
 const katAkun = (akun) => (/Peralatan dan Mesin/i.test(akun) ? 'Modal Peralatan & Mesin' : /Aset Tetap Lain/i.test(akun) ? 'Modal Aset Tetap Lainnya' : /Gedung/i.test(akun) ? 'Modal Gedung & Bangunan' : /Modal/i.test(akun) ? 'Modal lainnya' : 'Barang & Jasa')
-export function komposisiArkas(baris) { const k = {}; baris.filter((b) => b.keluar && b.jenis !== 'pajak_setor').forEach((b) => { const n = katRek(b.rekening); k[n] = (k[n] || 0) + b.keluar }); return k }
-export function komposisiSimakda(nota) { const k = {}; nota.baris.filter((b) => /^belanja/i.test(b.akun)).forEach((b) => { const n = katAkun(b.akun); k[n] = (k[n] || 0) + b.keluar }); return k }
+function komposisiArkas(baris) { const k = {}; baris.filter((b) => b.keluar && b.jenis !== 'pajak_setor').forEach((b) => { const n = katRek(b.rekening); k[n] = (k[n] || 0) + b.keluar }); return k }
+function komposisiSimakda(nota) { const k = {}; nota.baris.filter((b) => /^belanja/i.test(b.akun)).forEach((b) => { const n = katAkun(b.akun); k[n] = (k[n] || 0) + b.keluar }); return k }
 const teksKomposisi = (k) => Object.entries(k).map(([n, v]) => `${n} ${rp(v)}`).join(', ') || '-'
 
 /* ---------------- RKAS ---------------- */
 /** rkas: { uraian:[{ kode_kegiatan, kode_rekening, uraian, jumlah, tahap1, tahap2 }] } */
-export function bandingRkas(rkas, arkas, bulan, tambah = () => {}) {
+function bandingRkas(rkas, arkas, bulan, tambah = () => {}) {
   const akhir = bulan.length ? akhirBulan(bulan.at(-1)) : '9999-12-31'
   const tahap2 = akhir.slice(5, 7) > '06'
   const pagu = new Map()
@@ -479,14 +479,14 @@ export function bandingRkas(rkas, arkas, bulan, tambah = () => {}) {
 
 /* ---------------- Bantuan tampilan ---------------- */
 /** Kunci stabil sebuah temuan (untuk tanda "sudah diperbaiki") */
-export function kunciTemuan(t) {
+function kunciTemuan(t) {
   const teks = [t.pasangan, t.kategori, t.tanggal || '', t.nilai || 0, t.pesan].join('|')
   let h = 5381
   for (let i = 0; i < teks.length; i++) h = ((h << 5) + h + teks.charCodeAt(i)) >>> 0
   return h.toString(36)
 }
 
-export const teksArusTampil = (x) => (x.sumber === 'koran' ? x.label : x.sumber === 'simakda' ? `No. ${x.nota.no} · ${x.uraian}` : `${x.bukti ? x.bukti + ' · ' : ''}${x.uraian}`)
+const teksArusTampil = (x) => (x.sumber === 'koran' ? x.label : x.sumber === 'simakda' ? `No. ${x.nota.no} · ${x.uraian}` : `${x.bukti ? x.bukti + ' · ' : ''}${x.uraian}`)
 
 /** Hasil cocokkan → baris tabel berdampingan, urut tanggal */
 export function barisPasangan(h) {
@@ -501,7 +501,7 @@ export function barisPasangan(h) {
 
 /* ---------------- Barang milik daerah ---------------- */
 /** bmd: hasil bacaBmd. Membandingkan total per jenis belanja modal & tiap barang dengan baris belanja modal ARKAS (kode 5.2.x) dan akun modal SIMAKDA */
-export function bandingBmd(bmd, arkas, simakda, tambah = () => {}) {
+function bandingBmd(bmd, arkas, simakda, tambah = () => {}) {
   const dari = bmd.periode?.dari || '0000-00-00', sampai = bmd.periode?.sampai || '9999-12-31'
   const dlm = (t) => t >= dari && t <= sampai
   const modalA = (arkas?.baris || []).filter((b) => dlm(b.tanggal) && b.keluar && b.jenis === 'belanja' && /^5\.2/.test(b.rekening))

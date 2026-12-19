@@ -5,11 +5,6 @@ import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 const NOL12 = () => Array(12).fill(0)
 const tambahBulan = (a, b) => { if (b) for (let i = 0; i < 12; i++) a[i] += b[i] || 0 }
 
-/** Nilai uraian untuk bulan tertentu (1–12); null bila rencana bulanan belum ada */
-export const nilaiBulan = (u, bulan) => (u.bulan ? u.bulan[bulan - 1] || 0 : null)
-/** Nilai uraian untuk tahap 1/2 */
-export const nilaiTahap = (u, tahap) => (tahap === 1 ? u.tahap1 : u.tahap2)
-
 /** Buat fungsi pencari nama kode dari tabel referensi + cadangan bawaan */
 export function pencariNama(refKegiatan = [], refRekening = []) {
   const keg = new Map(refKegiatan.map((k) => [k.kode, k.nama]))
@@ -88,7 +83,7 @@ export function matriksSnpKomponen(uraian) {
 }
 
 /** Rekening honorarium (jasa tenaga) yang dihitung ARKAS sebagai pembayaran honor */
-export const REKENING_HONOR = ['5.1.02.02.01.0013']
+const REKENING_HONOR = ['5.1.02.02.01.0013']
 
 /**
  * Proporsi juknis BOSP (Permendikdasmen 8/2026 Pasal 42) terhadap pagu/alokasi,
@@ -117,7 +112,7 @@ export function proporsiJuknis(uraian, pagu, { negeri = true } = {}) {
 }
 
 /** Proporsi antarjenis belanja dari total pagu (seperti grafik ARKAS) */
-export const JENIS_BELANJA = [
+const JENIS_BELANJA = [
   { kunci: 'honorarium', nama: 'Honorarium', warna: '#7c6fb0', cocok: (r) => REKENING_HONOR.includes(r) },
   { kunci: 'barang', nama: 'Barang', warna: '#16a34a', cocok: (r) => r.startsWith('5.1.02.01') },
   { kunci: 'jasa', nama: 'Jasa', warna: '#ea580c', cocok: (r) => r.startsWith('5.1.02.02') },
@@ -133,16 +128,4 @@ export function jenisBelanja(uraian, pagu) {
     if (j) nilai[j.kunci] += u.jumlah
   }
   return JENIS_BELANJA.map((j) => ({ ...j, nilai: nilai[j.kunci], persen: pagu ? (nilai[j.kunci] / pagu) * 100 : 0 }))
-}
-
-/** Bandingkan dua versi per kegiatan (tingkat 3) */
-export function bandingkanVersi(lama, baru, nama) {
-  const peta = new Map()
-  const isi = (arr, k) => arr.forEach((u) => {
-    const x = peta.get(u.kode_kegiatan) || { kode: u.kode_kegiatan, nama: nama.kegiatan(u.kode_kegiatan), lama: 0, baru: 0, nLama: 0, nBaru: 0 }
-    x[k] += u.jumlah; x[k === 'lama' ? 'nLama' : 'nBaru']++
-    peta.set(u.kode_kegiatan, x)
-  })
-  isi(lama, 'lama'); isi(baru, 'baru')
-  return [...peta.values()].map((x) => ({ ...x, selisih: x.baru - x.lama })).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }))
 }

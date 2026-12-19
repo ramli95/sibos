@@ -13,7 +13,7 @@ export const AKUN_SIMAKDA = [
   { awalan: '5.2.03', kode: '5.2.03.89.001.00001', nama: 'Belanja Modal Gedung dan Bangunan BOSP-BOS Reguler', jenis: 'modal', induk: [['5.2', 'BELANJA MODAL'], ['5.2.03', 'Belanja Modal Gedung dan Bangunan'], ['5.2.03.89', 'Belanja Modal Gedung dan Bangunan BOSP'], ['5.2.03.89.001', 'Belanja Modal Gedung dan Bangunan BOSP-BOS']] },
   { awalan: '5.2.05', kode: '5.2.05.89.001.00001', nama: 'Belanja Modal Aset Tetap Lainnya BOSP-BOS Reguler', jenis: 'modal', induk: [['5.2', 'BELANJA MODAL'], ['5.2.05', 'Belanja Modal Aset Tetap Lainnya'], ['5.2.05.89', 'Belanja Modal Aset Tetap Lainnya BOSP'], ['5.2.05.89.001', 'Belanja Modal Aset Tetap Lainnya BOSP-BOS']] },
 ]
-export const akunDari = (kodeRek) => AKUN_SIMAKDA.find((a) => String(kodeRek || '').startsWith(a.awalan)) || AKUN_SIMAKDA[0]
+const akunDari = (kodeRek) => AKUN_SIMAKDA.find((a) => String(kodeRek || '').startsWith(a.awalan)) || AKUN_SIMAKDA[0]
 
 // Kode akun pajak SIMAKDA (bisa ditimpa dari Referensi → Kode Pajak, kolom Kode SIMAKDA)
 export const KODE_PAJAK_SIMAKDA = { PPN: '2110402', 'PPh 21': '2110321', 'PPh 21 PNS': '2110306', 'PPh 23': '2110314', 'PPh 22': '', 'PPh 4(2)': '' }
@@ -22,7 +22,7 @@ const NAMA_PAJAK = { PPN: 'PPn', 'PPh 21': 'PPh Pasal 21', 'PPh 22': 'PPh Pasal 
 const pns = (b) => b?.jenis === 'honor' && (b.penerima || []).length > 0 && b.penerima.every((x) => x.status_kepegawaian === 'PNS')
 const tarifTeks = (p) => (p.tarif === '' || p.tarif == null ? '' : p.jenis === 'PPN' ? ` (${String(p.tarif).replace('.', ',')} %)` : ` (${String(p.tarif).replace('.', ',')}%)`)
 /** { kode, label } — "PPn (11 %)", "PPh Pasal 23 (2%)", "PPH Pasal 21 (5%) - PNS" */
-export function akunPajak(p, b, kodePajak = KODE_PAJAK_SIMAKDA) {
+function akunPajak(p, b, kodePajak = KODE_PAJAK_SIMAKDA) {
   const jadiPns = p.jenis === 'PPh 21' && pns(b)
   const kode = (jadiPns ? kodePajak['PPh 21 PNS'] : kodePajak[p.jenis]) || ''
   const label = jadiPns ? `PPH Pasal 21${tarifTeks(p)} - PNS` : `${NAMA_PAJAK[p.jenis] || p.jenis}${tarifTeks(p)}`
@@ -69,7 +69,7 @@ const viaRekening = (p) => p.cara !== 'mitra' && p.cara !== 'luar'
  * Susunan "nota" seperti BKU SIMAKDA untuk satu tahun: [{ kunci, tanggal, bnu, judul, jenis, baris:[{ label, masuk, keluar, bank, tunai, pajak }] }]
  * Belanja + penerimaan pajaknya satu nomor; setoran pajak per (setoran × belanja) satu nomor; kas lain satu nomor.
  */
-export function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran = [], kodePajak }) {
+function notaSimakda({ baris = [], belanja = [], kewajiban = [], setoran = [], kodePajak }) {
   const bel = new Map(belanja.map((b) => [b.id, b]))
   const kw = new Map(kewajiban.map((p) => [p.id, p]))
   const st = new Map(setoran.map((s) => [s.id, s]))

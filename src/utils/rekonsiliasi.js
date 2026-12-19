@@ -6,7 +6,7 @@ import { akhirBulanIso } from './laporan'
 export const idBulan = (tahun, bulan) => `${tahun}-${String(bulan + 1).padStart(2, '0')}`
 
 /** Transaksi lunas pada bulan (0–11) beserta status input */
-export function transaksiBulan(belanja = [], tahun, bulan) {
+function transaksiBulan(belanja = [], tahun, bulan) {
   const id = idBulan(tahun, bulan)
   return belanja
     .filter((b) => b.status === 'lunas' && String(b.tgl_lunas || '').startsWith(id))

@@ -126,7 +126,7 @@ export function pilihanPaket(b, foto = []) {
  * Hasil: [{ kunci, judul, mendatar, komponen, props }]
  */
 // Tanggal kegiatan beberapa hari (daftar hadir & penerima konsumsi dibuat per hari). Kosong → satu lembar, tanggal bawaan.
-export const hariKegiatan = (b) => { const d = (b.lampiran?.hari_kegiatan || []).filter(Boolean); return d.length ? d : [''] }
+const hariKegiatan = (b) => { const d = (b.lampiran?.hari_kegiatan || []).filter(Boolean); return d.length ? d : [''] }
 
 export function susunPaket(b, o) {
   const pilih = o.pilih

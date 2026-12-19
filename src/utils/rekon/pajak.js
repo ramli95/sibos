@@ -15,7 +15,7 @@ export function jenisPajak(teks) {
   if (/DAERAH|PB ?1|RESTORAN|REKLAME/.test(u)) return 'Pajak Daerah'
   return 'Lainnya'
 }
-export const URUT_JENIS = ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)', 'PPh 26', 'Pajak Daerah', 'Lainnya']
+const URUT_JENIS = ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)', 'PPh 26', 'Pajak Daerah', 'Lainnya']
 export const SUMBER_PAJAK = {
   arkas: { label: 'BKU ARKAS', ikon: 'BookOpenText', warna: 'text-amber-700 dark:text-amber-300' },
   simakda: { label: 'BKU SIMAKDA', ikon: 'Building2', warna: 'text-emerald-700 dark:text-emerald-300' },

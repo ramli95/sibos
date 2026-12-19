@@ -5,7 +5,7 @@
 //   • waktu (Timestamp) → tanggal-jam Excel; teks sangat panjang (logo base64) → dilewati & dipertahankan
 // Jenis setiap kolom disimpan di lembar tersembunyi "_tipe" agar saat diimpor nilainya dikembalikan persis.
 
-export const BATAS_SEL = 32000
+const BATAS_SEL = 32000
 const LEWATI = '⟪tidak diekspor⟫'
 
 export const objekBiasa = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && typeof v.toDate !== 'function'
@@ -28,7 +28,7 @@ function tipeDari(v) {
  * Meratakan satu dokumen. Hasil: { kolom: { kunci: nilai }, anak: { jalur: [objek…] } }
  * Daftar objek di mana pun (termasuk di dalam objek) dipisah ke `anak` dengan jalur bertitik.
  */
-export function ratakan(data, awalan = '', hasil = { kolom: {}, anak: {} }, bolehAnak = true) {
+function ratakan(data, awalan = '', hasil = { kolom: {}, anak: {} }, bolehAnak = true) {
   Object.entries(data || {}).forEach(([k, v]) => {
     const kunci = awalan ? `${awalan}.${k}` : k
     if (Array.isArray(v) && bolehAnak && v.length && v.every(objekBiasa)) hasil.anak[kunci] = v
@@ -39,7 +39,7 @@ export function ratakan(data, awalan = '', hasil = { kolom: {}, anak: {} }, bole
 }
 
 /** Nilai untuk ditulis ke sel Excel */
-export function keSel(v, tipe) {
+function keSel(v, tipe) {
   if (v === null || v === undefined) return null
   if (tipe === 'lewati' || (typeof v === 'string' && v.length > BATAS_SEL)) return LEWATI
   if (waktu(v)) return v instanceof Date ? v : v.toDate()
@@ -50,7 +50,7 @@ export function keSel(v, tipe) {
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Nilai sel Excel → nilai Firestore menurut tipe kolom. buatWaktu: Date → Timestamp */
-export function dariSel(v, tipe, buatWaktu = (d) => d) {
+function dariSel(v, tipe, buatWaktu = (d) => d) {
   const kosong = v === null || v === undefined || v === ''
   if (tipe === 'lewati' || v === LEWATI) return { lewati: true }
   if (kosong) return { nilai: null }
@@ -67,7 +67,7 @@ export function dariSel(v, tipe, buatWaktu = (d) => d) {
 }
 
 /** Menaruh nilai di jalur bertitik */
-export function taruh(obj, jalur, nilai) {
+function taruh(obj, jalur, nilai) {
   const k = jalur.split('.')
   let o = obj
   k.slice(0, -1).forEach((x) => { if (!objekBiasa(o[x])) o[x] = {}; o = o[x] })

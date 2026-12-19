@@ -7,10 +7,10 @@ import { tanggalRealisasi } from './belanja'
 const rapi = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Kunci item belanja (stabil selama transaksi tidak dihapus) */
-export const kunciItem = (b, i) => `${b.id}:${i.id}`
+const kunciItem = (b, i) => `${b.id}:${i.id}`
 
 /** Kelas bawaan item belanja */
-export function kelasBawaan(i, b = {}) {
+function kelasBawaan(i, b = {}) {
   const r = String(i.kode_rekening || '')
   if (b.jenis === 'honor' || i.jenis === 'honor' || i.jenis === 'jasa') return 'abaikan'
   if (r.startsWith('5.2')) return 'kib'

@@ -2,7 +2,7 @@
 // Teks lama (polos) tetap didukung: baris baru menjadi <br>.
 const BOLEH = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'OL', 'UL', 'LI', 'P', 'BR', 'DIV', 'SPAN', 'SUB', 'SUP', 'BLOCKQUOTE'])
 const lolos = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-export const adaTag = (s) => /<\/?[a-z][\s\S]*?>/i.test(String(s || ''))
+const adaTag = (s) => /<\/?[a-z][\s\S]*?>/i.test(String(s || ''))
 
 export function htmlAman(s = '') {
   const t = String(s || '')

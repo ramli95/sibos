@@ -27,7 +27,7 @@ export function indeksSibos(belanja = []) {
 }
 
 /** Nomor bukti yang disebut temuan (pesan & transaksi rujukannya) */
-export function buktiTemuan(t) {
+function buktiTemuan(t) {
   const set = new Set()
   const dari = (teks) => { for (const m of String(teks || '').matchAll(RE_BUKTI)) set.add(m[1].toUpperCase() + Number(m[2])) }
   dari(t.pesan)

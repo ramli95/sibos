@@ -22,7 +22,7 @@ export function rentang(periode, nilai) {
 export const akhirBulanIso = (tahun, bulan) => `${tahun}-${String(bulan + 1).padStart(2, '0')}-${String(new Date(tahun, bulan + 1, 0).getDate()).padStart(2, '0')}`
 
 /** Nama untuk kunci kelompok */
-export function namaKunci(susunan, kode, nama) {
+function namaKunci(susunan, kode, nama) {
   if (susunan === 'snp') return nama?.kegiatan?.(kode) || NAMA_KODE_ARKAS[kode] || `SNP ${kode}`
   if (susunan === 'komponen') { const k = KOMPONEN_ARKAS[kode]; return k ? `${k.huruf}. ${k.nama}` : `Komponen ${kode}` }
   if (susunan === 'kegiatan') return nama?.kegiatan?.(kode) || NAMA_KODE_ARKAS[kode] || ''
@@ -30,7 +30,7 @@ export function namaKunci(susunan, kode, nama) {
 }
 
 /** Kunci kelompok dari kode kegiatan/rekening */
-export function kunciDari(susunan, x) {
+function kunciDari(susunan, x) {
   const seg = String(x.kode_kegiatan || '').split('.')
   if (susunan === 'snp') return seg[0] || '-'
   if (susunan === 'komponen') return seg[1] || '-'

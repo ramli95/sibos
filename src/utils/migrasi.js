@@ -102,7 +102,7 @@ export function keAngka(v) {
   return /[.,]\d{3}/.test(s) || /[.,]\d{1,2}$/.test(s) ? uangKeAngka(s) : Math.round(Number(s.replace(/[^\d-]/g, '')) || 0)
 }
 const centang = (v) => v === true || /^(true|ya|y|✓|v|x|1)$/i.test(String(v ?? '').trim())
-export function pecahKode(kode, kodeKeg) {
+function pecahKode(kode, kodeKeg) {
   const t = `${kodeKeg || ''} ${kode || ''}`
   const keg = t.match(/\b\d{2}\.\d{2}\.\d{2}\b/)?.[0] || ''
   const rek = t.match(/\b5\.\d(?:\.\d{1,2}){3,4}\.\d{3,4}\b/)?.[0] || t.match(/\b5(?:\.\d+){3,}\b/)?.[0] || ''
@@ -126,7 +126,7 @@ export function ambilBaris(lembar, peta, barisJudul, bidang, { isiKebawah = [] }
 /* ---------------- Kemiripan teks ---------------- */
 const KATA_UMUM = new Set(['biaya', 'bayar', 'pembayaran', 'pembelian', 'untuk', 'dan', 'dalam', 'tahun', 'bulan', 'sekolah', 'jasa', 'kegiatan', 'yang', 'dari', 'pada', 'upt', 'spf', 'smp', 'negeri', 'makassar', '2025', '2026'])
 const token = (s) => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !KATA_UMUM.has(w)))
-export function mirip(a, b) {
+function mirip(a, b) {
   const x = token(a), y = token(b)
   if (!x.size || !y.size) return 0
   let sama = 0

@@ -18,7 +18,7 @@ const RE_REK_KEG = /^(5\.\d\.\d{2}\.\d{2}\.\d{2})\.((?:\d{2}\.){0,3})$/   // 5.1
 const RE_REK_PENUH = /^5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}$/                 // 5.1.02.01.01.0012 (per bulan)
 const RE_SUFIKS = /^\d{4}$/
 
-export const keAngka = (s) => Number(String(s).replace(/\./g, '').replace(',', '.')) || 0
+const keAngka = (s) => Number(String(s).replace(/\./g, '').replace(',', '.')) || 0
 const bulatkan = (n) => Math.round(n)
 
 /* ------------------------------------------------------------------ */

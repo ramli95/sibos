@@ -103,27 +103,12 @@ export function cocokPegawai(x, daftar = []) {
   return skor >= 0.75 ? terbaik : null
 }
 
-/** Peringkat jabatan untuk urutan daftar hadir: Kepala Sekolah → Wakasek → Koordinator/Bendahara → Guru → Tendik → lainnya */
-export function peringkatJabatan(p) {
-  const j = String(p?.jabatan || '').toLowerCase()
-  if (/kepala\s*(sekolah|uptd|upt)/.test(j)) return 0
-  if (/wakil|wakasek|waka\b/.test(j)) return 1
-  if (/kepala\s*(perpus|lab|tata\s*usaha|tu\b)|koordinator|bendahara|pembina/.test(j)) return 2
-  if (/guru/.test(j)) return 3
-  if (/tata usaha|staf|operator|pustakawan|laboran|administrasi|tendik|tenaga/.test(j)) return 4
-  if (/satpam|keamanan|kebersihan|cleaning|penjaga|sopir|caraka/.test(j)) return 5
-  return 6
-}
-/** Urut pegawai menurut jabatan, lalu ASN lebih dulu, lalu nama */
-export const urutJabatan = (daftar = []) => [...daftar].sort((a, b) =>
-  peringkatJabatan(a) - peringkatJabatan(b) || (a.nip ? 0 : 1) - (b.nip ? 0 : 1) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'))
-
 /* ---------- Urutan formal daftar hadir ----------
  * Kepala Sekolah → Wakasek → kepala-kepala lain (perpustakaan, lab, TU) → PNS (pangkat/golongan tertinggi, lalu
  * masa kerja terlama) → PPPK (golongan tertinggi), penuh waktu lalu paruh waktu → honorer/lainnya. */
 const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16, XVII: 17 }
 /** "IV/b" → 42, "III/c" → 33, "IX" → 90; tidak dikenal → 0 */
-export function nilaiGolongan(g = '') {
+function nilaiGolongan(g = '') {
   const t = String(g || '').toUpperCase()
   const m = t.match(/\b([IVX]+)\s*\/\s*([A-E])\b/) || t.trim().match(/^([IVX]+)$/) || t.match(/,\s*([IVX]+)\s*$/)
   return m && ROMAWI[m[1]] ? ROMAWI[m[1]] * 10 + (m[2] ? m[2].charCodeAt(0) - 64 : 0) : 0
@@ -136,7 +121,7 @@ function kelompokStatus(p) {
 }
 // TMT CPNS dari NIP (digit 9–14: tahun+bulan) — makin kecil makin lama masa kerjanya
 const tmtNip = (p) => { const n = String(p?.nip || '').replace(/\D/g, ''); return n.length === 18 ? Number(n.slice(8, 14)) : 999999 }
-export function peringkatFormal(p) {
+function peringkatFormal(p) {
   const j = String(p?.jabatan || '').toLowerCase()
   if (/kepala\s*(sekolah|uptd|upt)/.test(j)) return 0
   if (/wakil|wakasek|waka\b/.test(j)) return 1

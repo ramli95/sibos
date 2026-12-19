@@ -7,7 +7,7 @@ const BULAN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', '
 const dua = (n) => String(n).padStart(2, '0')
 
 /** "28 Januari 2026" | "28/01/26" | "19/09/2026" | "2026-01-28" | "28-01-2026" → "2026-01-28" */
-export function tanggalIso(s) {
+function tanggalIso(s) {
   const t = String(s || '').toLowerCase()
   let m = t.match(/(\d{4})-(\d{2})-(\d{2})/)
   if (m) return `${m[1]}-${m[2]}-${m[3]}`
@@ -26,7 +26,7 @@ export const angka = (s) => {
   return Number(t.replace(/[.,]\d{2}$/, '').replace(/[^\d]/g, '')) || 0 // ",00"/".11" di akhir = desimal sen
 }
 
-export const MITRA = [
+const MITRA = [
   { nama: 'Gramedia', re: /siplah\s*gramedia|gramedia\.id|mitra edukasi nusantara/i },
   { nama: 'Eureka Bookhouse', re: /eureka\s*bookhouse|eurekabookhouse/i },
   { nama: 'Intan Pariwara', re: /intan\s*pariwara|intanonline/i },
@@ -38,7 +38,7 @@ export const MITRA = [
 ]
 
 // Jenis dokumen: dikenali dari baris-baris awal halaman pertama (urutan penting)
-export const JENIS_PDF = [
+const JENIS_PDF = [
   { kunci: 'foto_bast', re: /lampiran\s+gambar|foto\s+bast|gambar\s+bast/i },
   { kunci: 'perencanaan', re: /dokumen\s+perencanaan/i },
   { kunci: 'negosiasi', re: /berita\s+acara\s+negosiasi|^dokumen\s+negosiasi/i },
@@ -53,7 +53,7 @@ export const JENIS_PDF = [
   { kunci: 'sp', re: /surat\s+pesanan/i },
 ]
 
-export function kenaliJenis(halaman, namaBerkas = '', { tanpaNama = false } = {}) {
+function kenaliJenis(halaman, namaBerkas = '', { tanpaNama = false } = {}) {
   // per halaman (memecah PDF gabungan) cukup 3 baris teratas — agar kalimat isi seperti "…dalam bentuk Proforma Invoice" tidak terbaca sebagai judul
   const awal = (halaman[0] || []).slice(0, tanpaNama ? 3 : 8)
   for (const j of JENIS_PDF) if (awal.some((b) => sel(b).some((c) => j.re.test(c)) || j.re.test(b.replace(/\s*\|\s*/g, ' ').trim()))) return j.kunci
@@ -177,7 +177,7 @@ function itemTokoLadangInvoice(baris) {
 // dalam urutan apa pun — qty × harga = total menentukan mana qty dan mana harga. Nama boleh berlanjut di baris bawahnya.
 const RE_ANGKA_SEL = /^(Rp\.?\s?)?[\d.,]+$/i
 const LEWATI_LANJUT = /^(kode\s+(barang|product)|dpp|ppn|pph|kategori|catatan|barang\s+kena|rincian|no\b|jumlah|sub\s*total|total|grand|biaya|ongkos|https?:|halaman|\d+\s*x\s*rp|=)/i
-export function itemUmum(baris) {
+function itemUmum(baris) {
   const hasil = []
   let terbuka = false
   for (const b of baris) {
@@ -337,6 +337,3 @@ export function uraikanSiplah(dok) {
     item, total, ppn, pph22, peringatan,
   }
 }
-
-/** Kunci arsip SIPLah untuk tiap jenis PDF */
-export const KUNCI_ARSIP = { sp: 'sp', bast: 'bast', invoice: 'invoice', kwitansi: 'kwitansi', proforma: 'proforma', perencanaan: 'perencanaan', shp: 'shp', foto_bast: 'foto_bast' }

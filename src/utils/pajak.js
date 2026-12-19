@@ -49,14 +49,14 @@ export function pasal17(dpp, A = aktif) {
 }
 
 /** Tarif TER bulanan (%) untuk bruto sebulan & status PTKP; null bila di atas tabel */
-export function tarifTer(bruto, ptkp = 'TK/0', A = aktif) {
+function tarifTer(bruto, ptkp = 'TK/0', A = aktif) {
   const kat = KATEGORI_TER[ptkp] || 'A'
   const tabel = A.ter_bulanan?.[kat] || []
   const b = tabel.find((x) => bruto <= x.batas)
   return b ? b.tarif : null
 }
 
-export function golonganPns(gol) {
+function golonganPns(gol) {
   const g = String(gol || '').toUpperCase().replace(/[^IVX/]/g, ' ').trim()
   if (/^IV/.test(g)) return 4
   if (/^III/.test(g)) return 3
@@ -74,7 +74,7 @@ export function ptkpDari(p) {
 }
 
 /** Kategori PPh 21 bawaan untuk seorang penerima pada jenis honor tertentu */
-export function kategoriBawaan(p, jenisHonor) {
+function kategoriBawaan(p, jenisHonor) {
   if (jenisHonor === 'transpor') return 'bukan_objek'
   if (jenisHonor === 'uang_saku') return 'peserta_kegiatan'
   const st = asn(p)
@@ -208,7 +208,7 @@ function pphSekolah(item, r, A, dpp, { siplah = false } = {}) {
  */
 /** PPh 21 dari daftar penerima honor/transpor (b.penerima) — dipakai transaksi Honor & juga Belanja yang memuat
  *  Daftar Penerimaan Honor / Tanda Terima Transpor, sehingga pajak di transaksi selalu sama dengan dokumennya. */
-export function pph21PenerimaHonor(b) {
+function pph21PenerimaHonor(b) {
   const nilai = jumlah(b.penerima || [], (p) => p.pph21)
   if (!nilai) return []
   // dikelompokkan per perlakuan: final PNS (KJS 402) vs lainnya (KJS 100)
@@ -282,7 +282,7 @@ export function kandidatPajak(b, A = aktif) {
   return kandidatAsli(b, A).map(timpa).map((p, i) => [p, i]).sort((x, y) => urutJenisPajak(x[0].jenis) - urutJenisPajak(y[0].jenis) || x[1] - y[1]).map(([p]) => p)
 }
 const URUT_JENIS_PAJAK = ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)', 'PPh Final UMKM']
-export const urutJenisPajak = (j) => { const i = URUT_JENIS_PAJAK.indexOf(j); return i < 0 ? 99 : i }
+const urutJenisPajak = (j) => { const i = URUT_JENIS_PAJAK.indexOf(j); return i < 0 ? 99 : i }
 function kandidatAsli(b, A) {
   const pilih = b.pajak_pilih || {}
   const usul = hitungPajak(b, A)

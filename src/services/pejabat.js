@@ -3,7 +3,7 @@ import { pangkatLengkap } from '@/utils/validasi'
 import { collection, doc, getDocs, writeBatch, serverTimestamp } from '@/services/basisdata'
 import { db, auth } from './supabase'
 
-export const KOLOM_PEJABAT = ['jabatan', 'id_pegawai', 'nama', 'gelar', 'pangkat', 'nip', 'alamat', 'telepon', 'mulai', 'sampai', 'tanda_tangan']
+const KOLOM_PEJABAT = ['jabatan', 'id_pegawai', 'nama', 'gelar', 'pangkat', 'nip', 'alamat', 'telepon', 'mulai', 'sampai', 'tanda_tangan']
 
 export async function muatPejabat() {
   const s = await getDocs(collection(db, 'pejabat'))

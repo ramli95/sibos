@@ -9,10 +9,6 @@ export const CARA = {
 
 // Mitra SIPLah yang bekerja sama dengan Kemendikdasmen (siplah.kemendikdasmen.go.id/penyedia-barang-jasa)
 export const MITRA_SIPLAH = ['Blibli', 'Eureka Bookhouse', 'Gramedia', 'Intan Pariwara', 'Masmedia', 'Telkom', 'Temprina', 'Toko Ladang', 'SIPLah Lainnya']
-export const PT_MITRA_SIPLAH = {
-  Blibli: 'PT Global Digital Niaga', 'Eureka Bookhouse': 'PT Eureka Bookhouse', Gramedia: 'PT Mitra Edukasi Nusantara', 'Intan Pariwara': 'PT Intan Pariwara',
-  Masmedia: 'PT Masmedia Buana Pustaka', Telkom: 'PT Telekomunikasi Indonesia', Temprina: 'PT Temprina Media Grafika', 'Toko Ladang': 'PT Ladang Karya Husada',
-}
 
 // Enam dokumen yang biasa diunduh dari mitra SIPLah
 export const DOKUMEN_SIPLAH = [
@@ -95,10 +91,6 @@ export const DOKUMEN = {
   tanda_terima_berkas: { judul: 'Tanda Terima Berkas', ikon: 'Inbox', urutan: 20, grup: 8 },
 }
 
-export const GRUP_PAKET = {
-  1: 'Sampul & Kwitansi Besar', 2: 'Kwitansi Kecil', 3: 'Pemesanan', 4: 'Faktur & Invoice', 5: 'Pemeriksaan & Serah Terima', 6: 'Lampiran Foto', 7: 'Daftar Penerimaan & Hadir',
-}
-
 // Dokumen wajib belanja Non-SIPLah (bukti PBJ Pasal 25 Permendikbudristek 18/2022)
 export const DOKUMEN_WAJIB = ['sampul', 'kwitansi_besar', 'surat_pesanan', 'shp', 'bast']
 // Dokumen pilihan (centang manual per transaksi), bawaan tercentang
@@ -111,9 +103,6 @@ export const DOKUMEN_PILIHAN = [
   { kunci: 'invoice', bawaan: true, ket: 'Tagihan akhir dari penyedia' },
   { kunci: 'foto', bawaan: true, ket: 'Dokumentasi BAST/kegiatan' },
 ]
-
-// Lampiran kegiatan (konsumsi rapat/lomba): ditawarkan otomatis bila ada item konsumsi
-export const LAMPIRAN_KONSUMSI = ['daftar_hadir', 'penerima_konsumsi', 'foto']
 
 // Pola nomor bawaan (bisa diubah di Agenda Surat → Penomoran).
 // Penanda: {urut} {urut3} {romawi} {bulan} {tahun} {rekanan}

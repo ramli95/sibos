@@ -4,7 +4,7 @@ import { keIso, tanggalPanjang } from './format'
 
 const SINGKATAN = ['UPT', 'SPF', 'SMP', 'SD', 'SMA', 'SMK', 'SN', 'MTS', 'CV', 'PT', 'UD']
 /** "UPT SPF SMP NEGERI 19 MAKASSAR" → "UPT SPF SMP Negeri 19 Makassar" */
-export function hurufJudul(s) {
+function hurufJudul(s) {
   return String(s || '').toLowerCase().split(/\s+/).map((k) => (SINGKATAN.includes(k.toUpperCase()) ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1))).join(' ')
 }
 

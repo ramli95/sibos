@@ -96,7 +96,7 @@ const prioritas = (h) => `${h.bulan_cetak ? 1 : 0}|${h._diunggah || ''}`
  * Untuk tiap bulan, berkas mana yang dipakai. daftar: hasil baca (boleh berisi _id & _diunggah).
  * Hasil: Map(bulan → indeks berkas)
  */
-export function pilihBerkasPerBulan(jenis, daftar) {
+function pilihBerkasPerBulan(jenis, daftar) {
   const per = new Map()
   daftar.forEach((h, i) => { if (!h || !BARIS[jenis]) return; bulanBerkas(jenis, h).forEach((b) => { const j = per.get(b); if (j == null || prioritas(h) > prioritas(daftar[j])) per.set(b, i) }) })
   return per

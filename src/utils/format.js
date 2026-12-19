@@ -25,14 +25,6 @@ export function tanggalPendek(t) {
   return `${dd}/${mm}/${d.getFullYear()}`
 }
 
-/** Filter bawaan: mundur 90 hari dari hari ini */
-export function rentangBawaan(hari = 90) {
-  const sampai = new Date()
-  const dari = new Date()
-  dari.setDate(dari.getDate() - hari)
-  return { dari, sampai }
-}
-
 export function formatWaktuRelatif(t) {
   const d = keTanggal(t)
   if (!d) return ''

@@ -3,7 +3,7 @@
 // _lembar (peta lembar → koleksi), _tipe (jenis kolom), _info (versi & waktu ekspor).
 import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, Timestamp } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
-import { KOLEKSI_DATA, DEF_KOLEKSI, KOLOM_SISTEM, VERSI_FORMAT } from '@/config/dataSibos'
+import { DEF_KOLEKSI, KOLOM_SISTEM, VERSI_FORMAT } from '@/config/dataSibos'
 import { susunLembar, bacaKembali, gabung, sama, objekBiasa } from '@/utils/dataSibos'
 import { unduhBlob } from '@/utils/excel'
 import { tanggalPanjang, keIso } from '@/utils/format'
@@ -68,7 +68,7 @@ export async function eksporData(pilihan, { kemajuan } = {}) {
 }
 
 /** Buku Excel dari kelompok dokumen [{ nama, koleksi, sub, docs }] (dipisah agar bisa diuji tanpa database) */
-export async function susunBuku(semua, { pilihan = [], oleh = '' } = {}) {
+async function susunBuku(semua, { pilihan = [], oleh = '' } = {}) {
   const ExcelJS = await muatExcel()
   const wb = new ExcelJS.Workbook()
   wb.creator = 'SIBOS'
@@ -247,5 +247,4 @@ export async function terapkan(rencana, pilihan, namaBerkas, { kemajuan } = {}) 
   return ringkas
 }
 
-export const RINGKAS_KOLEKSI = KOLEKSI_DATA
 export const waktuInfo = (info) => (info?.waktu ? tanggalPanjang(String(info.waktu).slice(0, 10)) : '')

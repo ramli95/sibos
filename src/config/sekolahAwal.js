@@ -38,9 +38,6 @@ export const JABATAN = {
   pengurus_barang: { label: 'Pengurus Barang', ikon: 'PackageCheck', warna: 'from-rose-400 to-red-500' },
 }
 
-/** NIP 19740618 200411 1 002 */
-export const formatNip = (nip = '') => (nip.length === 18 ? `${nip.slice(0, 8)} ${nip.slice(8, 14)} ${nip.slice(14, 15)} ${nip.slice(15)}` : nip)
-
 // Pemilik sistem pertama (Bendahara/Admin). Hanya email ini yang boleh menjalankan Penyiapan Awal,
 // dan hanya sekali. Peralihan ke bendahara berikutnya lewat menu Serah Terima Bendahara.
 export const PEMILIK_AWAL = {

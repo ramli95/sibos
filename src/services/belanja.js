@@ -386,7 +386,7 @@ export async function hapusAgendaManual(a) {
 
 /* ---------------- Orang luar (penerima honor/transpor) ---------------- */
 
-export const KOLOM_ORANG_LUAR = ['nama', 'nip', 'golongan', 'jabatan', 'instansi', 'status_kepegawaian', 'npwp', 'no_wa']
+const KOLOM_ORANG_LUAR = ['nama', 'nip', 'golongan', 'jabatan', 'instansi', 'status_kepegawaian', 'npwp', 'no_wa']
 
 export async function muatOrangLuar() {
   if (modePratinjau) return (await dataContoh()).orangLuar.map((o) => ({ ...o }))

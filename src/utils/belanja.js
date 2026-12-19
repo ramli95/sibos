@@ -16,14 +16,6 @@ const rapi = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
    kode kegiatan + kode rekening + teks uraian (lalu harga bila teks sama). */
 export const kunciUraian = (x) => `${x.kode_kegiatan}|${x.kode_rekening}|${rapi(x.uraian_rkas ?? x.uraian)}`
 
-export function cariUraian(item, daftar) {
-  if (!item?.kode_kegiatan || !item?.kode_rekening) return null
-  const k = kunciUraian(item)
-  const sama = daftar.filter((u) => kunciUraian(u) === k)
-  if (sama.length) return sama.find((u) => u.harga === item.harga_rkas) || sama[0]
-  return null
-}
-
 /** Usulan uraian RKAS untuk item Standar Harga: rekening sama, nama paling mirip */
 export function usulanUraian(nama, kodeRekening, daftar) {
   const kata = String(nama || '').toLowerCase().split(/[^a-z0-9]+/).filter((k) => k.length > 2)
@@ -101,7 +93,6 @@ export const labelDiskon = (d) => (d?.ada && d.jenis === 'persen' ? `Diskon (${S
 
 /** Item menurut pesanan (surat pesanan, perencanaan, negosiasi): volume_pesan bila berbeda dari BAST */
 export const itemPesanan = (item = []) => item.map((i) => (i.volume_pesan == null ? i : { ...i, volume: i.volume_pesan, jumlah: Math.round(i.volume_pesan * i.harga) - (Number(i.diskon) || 0), jumlah_kotor: Math.round(i.volume_pesan * i.harga) }))
-export const adaBedaPesanan = (item = []) => item.some((i) => i.volume_pesan != null)
 
 /* ---------------- Gelombang 3: sumber dana, tahap, cara bayar, biaya admin, pembayaran bertahap ---------------- */
 export const SUMBER_DANA_AWAL = 'BOSP-REG'
@@ -148,7 +139,6 @@ export const CARA_BAYAR = { bank: { label: 'Non-tunai (bank)', ikon: 'Landmark' 
 export const biayaAdmin = (b) => (b.biaya_admin?.ada ? Math.round(Number(b.biaya_admin.nilai) || 0) : 0)
 /** Biaya pengiriman: ditanggung sekolah → ikut dibayar (masuk nilai transaksi); ditanggung toko → hanya dicantumkan */
 export const biayaKirim = (b) => (b?.ongkir?.ada && b.ongkir.ditanggung === 'sekolah' ? Math.round(Number(b.ongkir.nilai) || 0) : 0)
-export const ongkirToko = (b) => (b?.ongkir?.ada && b.ongkir.ditanggung !== 'sekolah' ? Math.round(Number(b.ongkir.nilai) || 0) : 0)
 /** Jumlah uang keluar transaksi = nilai belanja + biaya pengiriman (sekolah) + biaya admin transfer (sesuai rekening koran) */
 export const jumlahKeluar = (b) => (b?.total || 0) + biayaKirim(b) + biayaAdmin(b || {})
 /** Syarat pembayaran sebelum transaksi boleh disimpan (belanja & honor) */
@@ -247,9 +237,6 @@ export const urutBarisTglBnu = (a, b) => String(a.tanggal || '').localeCompare(S
 /** Pajak per transaksi menurut aturan aktif (Pajak → Aturan Tarif) */
 export const perkiraanPajak = (b) => pajakTerpilih(b)
 
-/** Tarif PPh 21 seorang penerima (bruto dipakai untuk batas PTKP) */
-export const tarifPph21 = (p, jenis, bruto = Math.round((Number(p.besaran) || 0) * (Number(p.volume) || 0))) => pph21Penerima(p, jenis, bruto).tarif
-
 export function rapikanPenerima(p, jenis) {
   const besaran = Math.round(Number(p.besaran) || 0)
   const volume = Number(p.volume) || 0
@@ -334,7 +321,7 @@ export function kelengkapan(b, { foto = b.jumlah_foto || 0 } = {}) {
 export const persenLengkap = (c) => (c.length ? Math.round((c.filter((x) => x.ok).length / c.length) * 100) : 0)
 
 /** Singkatan rekanan untuk nomor invoice: "Toko Sejuk Jaya" → "TSJ" */
-export function singkatan(nama) {
+function singkatan(nama) {
   const k = String(nama || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
   return (k.length > 1 ? k.map((x) => x[0]).join('') : (k[0] || 'REK').slice(0, 4)).toUpperCase().slice(0, 6)
 }

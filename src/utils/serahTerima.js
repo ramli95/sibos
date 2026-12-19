@@ -57,6 +57,3 @@ export function keadaanSerahTerima({ tanggal, baris = [], kewajiban = [], belanj
     pajak, totalPajak: jumlah(pajak, (p) => p.nilai), belumLunas, totalBelumLunas: jumlah(belumLunas, (b) => b.nilai), belumLengkap,
   }
 }
-
-/** Nama lengkap orang (pegawai/pejabat) dengan gelar */
-export const namaGelar = (p) => (p ? [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? `, ${p.gelar}` : '') : '')

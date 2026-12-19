@@ -11,7 +11,7 @@ const ASPEK_ARSIP = ['foto', 'paket_ttd', 'nota_asli']
  * b: belanja; pajakBelanja: kewajiban pajak transaksi ini (dari daftarKewajiban), berisi status 'disetor'/'terutang'.
  * Hasil: { nilai, nada, aspek: { dokumen, pajak, arsip } (masing-masing { nilai 0–1, butir:[{judul, ok, ket}] }), kurang:[teks] }
  */
-export function skorTransaksi(b, pajakBelanja = []) {
+function skorTransaksi(b, pajakBelanja = []) {
   const cek = kelengkapan(b)
   const dok = cek.filter((c) => !ASPEK_ARSIP.includes(c.kunci))
   // Nomor dokumen wajib (Non-SIPLah, bukan honor)

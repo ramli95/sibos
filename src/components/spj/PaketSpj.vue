@@ -58,7 +58,8 @@ const halaman = computed(() => daftarB.value.flatMap((x, n) => {
   }).map((h, i, arr) => ({ ...h, no: i + 1, dari: arr.length, id: `${n}-${h.id || h.kunci}`, judul: props.massal ? `${x.b.nama_pekerjaan} · ${h.judul}` : h.judul }))
 }))
 // Nomor halaman paket (1/n … n/n) — bisa dimatikan
-const nomorHalaman = ref(localStorage.getItem('sibos.noHalamanSpj') !== '0')
+const bacaLokal = (k) => { try { return localStorage.getItem(k) } catch { return null } } // penyimpanan bisa diblokir peramban
+const nomorHalaman = ref(bacaLokal('sibos.noHalamanSpj') !== '0')
 function alihNomor() { nomorHalaman.value = !nomorHalaman.value; try { localStorage.setItem('sibos.noHalamanSpj', nomorHalaman.value ? '1' : '0') } catch {} }
 const judul = computed(() => (props.massal ? `Paket SPJ Massal (${props.massal.length} transaksi)` : props.hanya?.length === 1 ? pilihan.value.find((p) => p.kunci === props.hanya[0])?.judul || 'Dokumen' : 'Paket SPJ'))
 const namaBerkas = computed(() => `${props.massal ? `Paket SPJ ${props.judulMassal}` : `${judul.value} - ${props.b.nama_pekerjaan}`}`.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120))
@@ -110,7 +111,7 @@ const gayaWadah = computed(() => ({ '--mp': m('portrait'), '--ml': m('landscape'
 
 const ukuranAsli = ref(false)
 // Desktop: muat satu lembar penuh setinggi layar (fit to page), diingat di perangkat ini
-const muatHalaman = ref(localStorage.getItem('sibos.muatHalaman') === '1')
+const muatHalaman = ref(bacaLokal('sibos.muatHalaman') === '1')
 function alihMuat() { muatHalaman.value = !muatHalaman.value; ukuranAsli.value = false; try { localStorage.setItem('sibos.muatHalaman', muatHalaman.value ? '1' : '0') } catch {} }
 const skala = ref(null)
 async function denganUkuranAsli(fn) { const lama = ukuranAsli.value; ukuranAsli.value = true; await nextTick(); skala.value?.rapikan(); try { return await fn() } finally { ukuranAsli.value = lama } }

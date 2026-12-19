@@ -25,7 +25,7 @@ export async function kecilkanGambar(file, { maks = 400, format = 'image/png', k
 }
 
 /** Tautan Google Drive → tautan gambar langsung */
-export function rapikanTautanGambar(url) {
+function rapikanTautanGambar(url) {
   const u = url.trim()
   const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/)
   if (m) return `https://lh3.googleusercontent.com/d/${m[1]}=w600`

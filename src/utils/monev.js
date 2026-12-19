@@ -12,7 +12,7 @@ const persenTeks = (n) => `${n.toFixed(1).replace('.', ',')}%`
 const bulanDari = (iso) => (iso ? Number(String(iso).slice(5, 7)) - 1 : null)
 
 /** Status kepegawaian → kolom tabel PTK */
-export function kolomStatus(p) {
+function kolomStatus(p) {
   const s = `${p.jenis_asn || ''} ${p.status_kepegawaian || ''}`.toLowerCase()
   if (/pppk|p3k/.test(s)) return /paruh/.test(s) ? 'paruh' : 'pppk'
   if (/pns|cpns/.test(s)) return 'pns'
@@ -22,7 +22,7 @@ const kategori = (p) => KATEGORI_PTK.find((k) => k.pola.test(p.jabatan || '')).k
 const jk = (p) => (/^p/i.test(p.jenis_kelamin || '') ? 'P' : /^l/i.test(p.jenis_kelamin || '') ? 'L' : '')
 
 /** Tabel PTK: { [kategori]: { pns, pppk, paruh, honor, jumlah } } + rekap guru per status & jenis kelamin */
-export function hitungPtk(pegawai = []) {
+function hitungPtk(pegawai = []) {
   const aktif = pegawai.filter((p) => p.aktif !== false)
   const tabel = Object.fromEntries(KATEGORI_PTK.map((k) => [k.kunci, { pns: 0, pppk: 0, paruh: 0, honor: 0, jumlah: 0 }]))
   const guru = { pns: { L: 0, P: 0, n: 0 }, pppk: { L: 0, P: 0, n: 0 }, honor: { L: 0, P: 0, n: 0 } }
@@ -38,7 +38,7 @@ export function hitungPtk(pegawai = []) {
 }
 
 /** Sarpras dari data Ruang (jumlah ruang) & Aset (jumlah unit) yang namanya cocok */
-export function hitungSarpras(ruang = [], aset = []) {
+function hitungSarpras(ruang = [], aset = []) {
   return Object.fromEntries(SARPRAS.map((s) => [s.kunci, s.ruang
     ? ruang.filter((r) => s.pola.test(r.nama || '')).length
     : jml(aset.filter((a) => a.status !== 'dihapus' && s.pola.test(`${a.nama || ''} ${a.merk || ''}`)), (a) => a.jumlah || 1)]))

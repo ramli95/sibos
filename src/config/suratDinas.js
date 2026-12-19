@@ -1,18 +1,4 @@
-// Surat Tugas, SPPD, dan Surat Tanda Terima (Administrasi) — format sekolah.
-// Kode klasifikasi tata naskah: 400.3.5.08 (surat tugas), 400.3.5.13 (perjalanan dinas), 421 (umum pendidikan).
-export const KODE_ST = '400.3.5.08'
-export const KODE_SPPD = '400.3.5.13'
-export const KODE_TT = '421'
-export const AKHIRAN_NOMOR = 'UPTD.SPF.SMPN.19'
-export const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
-
-/** "400.3.5.08/306/UPTD.SPF.SMPN.19/IX/2026" dari kode, nomor urut & tanggal */
-export function susunNomor(kode, urut, tanggal) {
-  if (!urut) return ''
-  const d = tanggal ? new Date(`${tanggal}T00:00:00`) : new Date()
-  return `${kode}/${urut}/${AKHIRAN_NOMOR}/${ROMAWI[d.getMonth()]}/${d.getFullYear()}`
-}
-
+// Surat Tugas, SPPD, Surat Tanda Terima, dan surat Tata Usaha (undangan, rekomendasi, izin siswa) — format sekolah.
 export const ANGKUTAN = ['Kendaraan Pribadi Roda Empat', 'Kendaraan Pribadi Roda Dua', 'Kendaraan Dinas', 'Angkutan Umum', 'Pesawat Udara', 'Kapal Laut']
 
 export const PERHATIAN_SPPD = 'Pejabat yang berwenang menerbitkan SPPD, pegawai yang melakukan perjalanan dinas, pejabat yang mengesahkan tanggal berangkat/tiba serta bendaharawan bertanggung jawab berdasarkan peraturan-peraturan keuangan negara apabila negara rugi akibat kesalahan, kelalaian dan kealpaan (angka 8 lampiran Surat Menteri Keuangan tanggal 30 April 1974 Nomor B.296/MK/1/4/1974).'
@@ -31,25 +17,7 @@ export function tandaTerimaBaru(tanggal, satdik) {
   return { jenis: 'tanda_terima', tanggal, dokumen: 'BERKAS PERUBAHAN RKAS', nomor_surat: '', tanggal_surat: tanggal, satdik, penerima: { nama: '', nip: '', jabatan: '', unit: 'Dinas Pendidikan', telepon: '' }, tanggal_terima: '' }
 }
 
-/* ---------- Paket Kegiatan (Tata Usaha) ---------- */
-export const KODE_UND = '421'
-export const KODE_REK = '421'
-export const KODE_IZIN = '421'
-
-/** Jenis surat yang bisa dibuat di dalam paket kegiatan */
-export const JENIS_SURAT_PAKET = {
-  surat_tugas: { judul: 'Surat Tugas & SPPD', ikon: 'FileSignature', warna: 'text-biru' },
-  undangan: { judul: 'Surat Undangan', ikon: 'MailOpen', warna: 'text-[#22A08D]' },
-  rekomendasi: { judul: 'Surat Rekomendasi', ikon: 'BadgeCheck', warna: 'text-violet-600' },
-  izin_siswa: { judul: 'Surat Izin Siswa', ikon: 'GraduationCap', warna: 'text-[#E3A414]' },
-}
-
-export function paketBaru(tanggal) {
-  return {
-    nama: '', tanggal_mulai: tanggal, tanggal_selesai: '', tempat: '', penyelenggara: '', biaya_bos: true, perkiraan_biaya: 0,
-    catatan: '', surat_masuk: [], dokumen_lain: [], ttd: [], status: 'draf',
-  }
-}
+/* ---------- Surat Tata Usaha ---------- */
 export function undanganBaru(tanggal) {
   return {
     jenis: 'undangan', tanggal, urut: '', nomor: '', lampiran: '-', perihal: 'Undangan Rapat', kota: 'Makassar',

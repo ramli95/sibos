@@ -67,12 +67,12 @@ export const MENU = [
     anak: [
       { judul: 'Ringkasan', ikon: 'LayoutDashboard', ke: '/rekonsiliasi/ringkasan', fase: 8 },
       { judul: 'Dokumen', ikon: 'FileUp', ke: '/rekonsiliasi/dokumen', fase: 8 },
-      { judul: 'Daftar Perbaikan', ikon: 'Wrench', ke: '/rekonsiliasi/temuan', fase: 8 },
-      { judul: 'Perbaikan ARKAS', ikon: 'ListTodo', ke: '/rekonsiliasi/perbaikan', fase: 8 },
+      { judul: 'Daftar', ikon: 'Wrench', ke: '/rekonsiliasi/temuan', fase: 8 },
+      { judul: 'Perbaikan', ikon: 'ListTodo', ke: '/rekonsiliasi/perbaikan', fase: 8 },
       { judul: 'Pencocokan', ikon: 'ArrowRightLeft', ke: '/rekonsiliasi/pencocokan', fase: 8 },
       { judul: 'Cek Pajak', ikon: 'Percent', ke: '/rekonsiliasi/pajak', fase: 8 },
       { judul: 'Anggaran & BMD', ikon: 'ClipboardList', ke: '/rekonsiliasi/anggaran', fase: 8 },
-      { judul: 'Input ARKAS/SIMAKDA', ikon: 'ListChecks', ke: '/rekonsiliasi/input', fase: 8 },
+      { judul: 'Tandai', ikon: 'ListChecks', ke: '/rekonsiliasi/input', fase: 8 },
     ],
   },
   {
@@ -213,16 +213,12 @@ export const TAB_KAS_LAIN = [
 export const TAB_REKON = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },
   { kunci: 'dokumen', judul: 'Dokumen', ikon: 'FileUp' },
-  { kunci: 'temuan', judul: 'Daftar Perbaikan', ikon: 'Wrench' },
-  { kunci: 'perbaikan', judul: 'Perbaikan ARKAS', ikon: 'ListTodo' },
+  { kunci: 'temuan', judul: 'Daftar', ikon: 'Wrench' },
+  { kunci: 'perbaikan', judul: 'Perbaikan', ikon: 'ListTodo' },
   { kunci: 'pencocokan', judul: 'Pencocokan', ikon: 'ArrowRightLeft' },
   { kunci: 'pajak', judul: 'Cek Pajak', ikon: 'Percent' },
   { kunci: 'anggaran', judul: 'Anggaran & BMD', ikon: 'ClipboardList' },
-  { kunci: 'input', judul: 'Input ARKAS/SIMAKDA', ikon: 'ListChecks' },
-]
-
-export const TAB_KEUANGAN = [
-  { kunci: 'bulanan', judul: 'Dasbor Bulanan', ikon: 'ChartColumn' },
+  { kunci: 'input', judul: 'Tandai', ikon: 'ListChecks' },
 ]
 
 // Nada (warna khas) menu untuk sebuah rute: dicocokkan dengan segmen pertama alamat menu & submenu.

@@ -16,12 +16,12 @@ export function angkaId(s) {
   return (neg ? -1 : 1) * (Number(bulat.replace(/\./g, '')) || 0)
 }
 const RE_UANG = /^-?(Rp\s?)?\d{1,3}(\.\d{3})*(,\d{2})?$/
-export const uangKah = (s) => RE_UANG.test(String(s).trim())
+const uangKah = (s) => RE_UANG.test(String(s).trim())
 
 /** "21-01-2026" → "2026-01-21" */
-export const tglStrip = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null }
+const tglStrip = (s) => { const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null }
 /** "21 Januari 2026" → "2026-01-21" */
-export const tglKata = (s) => { const m = String(s).trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/); const b = m && BULAN_ID[m[2].toLowerCase()]; return b ? `${m[3]}-${pad(b)}-${pad(m[1])}` : null }
+const tglKata = (s) => { const m = String(s).trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/); const b = m && BULAN_ID[m[2].toLowerCase()]; return b ? `${m[3]}-${pad(b)}-${pad(m[1])}` : null }
 
 /** Item teks berisi beberapa kata/angka dipecah per token dengan perkiraan posisi x */
 function pecahItem(it) {
@@ -33,7 +33,7 @@ function pecahItem(it) {
 }
 
 /** Kelompokkan item menjadi baris (y sama), urut atas → bawah, kiri → kanan */
-export function barisDari(items, toleransi = 2) {
+function barisDari(items, toleransi = 2) {
   const urut = [...items].filter((it) => it.s && it.s.trim()).sort((a, b) => b.y - a.y || a.x - b.x)
   const baris = []
   for (const it of urut) {
@@ -122,7 +122,7 @@ export function bacaBkuArkas(halaman) {
 }
 
 /** NIP yang tertulis di kolom tanda tangan (urutan kemunculan) */
-export function nipDari(teks) {
+function nipDari(teks) {
   return [...String(teks).matchAll(/NIP\.?\s*:?\s*(\d{18})/gi)].map((m) => m[1])
 }
 
