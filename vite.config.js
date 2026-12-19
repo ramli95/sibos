@@ -34,6 +34,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // huruf: cukup subset Latin yang disimpan untuk luring (aksara lain tidak dipakai SIBOS)
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-wght-*.woff2'],
         navigateFallback: 'index.html',
       },
     }),

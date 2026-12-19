@@ -2,6 +2,9 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
+// Huruf antarmuka disimpan di aplikasi (tanpa Google Fonts): tetap tampil saat sinyal lemah / luring
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
 import './style.css'
 
 import { pasangPenyegar } from './services/penyegar'

@@ -5,10 +5,11 @@
 
 /* Palet SIBOS (mengikuti ARKAS) */
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  /* Angka & kode: Inter dengan angka sama lebar (rapi di kolom), lebih nyaman dibaca daripada font ketik */
-  --font-angka: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
+  /* Inter: huruf yang juga dipakai Rapor Pendidikan Kemendikdasmen — tegas, rapi, mudah dibaca di layar kecil */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Angka & kode: Inter dengan angka sama lebar (rapi di kolom) */
+  --font-angka: "Inter Variable", "Inter", system-ui, sans-serif;
 
   /* Navy ARKAS, sedikit lebih dalam supaya teks putih & ikon berwarna lebih jelas */
   --color-navy: #1B3275;
