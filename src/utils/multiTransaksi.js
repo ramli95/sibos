@@ -90,23 +90,45 @@ export function keteranganMulti(f) {
   return t.length > 100 ? t.slice(0, 99).trimEnd() + '…' : t
 }
 
-/** Isi berkas .xlsx sesuai template BPD (ArrayBuffer) */
-export async function bukuMulti(baris) {
-  const ExcelJS = (await import('exceljs')).default
-  const wb = new ExcelJS.Workbook()
-  wb.creator = 'SIBOS'
-  const ws = wb.addWorksheet('Sheet1')
-  ws.columns = [{ width: 22 }, { width: 32 }, { width: 16 }, { width: 24 }, { width: 14 }]
-  ws.addRow(KOLOM_MULTI)
-  baris.forEach((b) => {
-    const r = ws.addRow([String(b.nip || ''), b.nama, String(b.no_tlp || ''), String(b.no_rek || ''), Number(b.nominal) || 0])
-    ;[1, 3, 4].forEach((c) => { r.getCell(c).numFmt = '@' })
+// Berkas dibuat dari Template_Contoh.xlsx asli BPD (public/templat) agar persis sama: shared string + gaya quotePrefix
+// (tanda ' di depan NIP/NO_TLP/NO_REK seperti diketik '12345 di Excel), komentar kolom & pengaturan lain dipertahankan.
+export const TEMPLAT_MULTI = 'templat/multi-transaksi-bpd.xlsx'
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const KOL = ['A', 'B', 'C', 'D', 'E']
+
+/** Isi berkas .xlsx (Uint8Array) dari templat BPD (ArrayBuffer) */
+export async function bukuMulti(baris, templat) {
+  const JSZip = (await import('jszip')).default
+  const zip = await JSZip.loadAsync(templat, { createFolders: false }) // tanpa entri folder, seperti berkas Excel asli
+  const ss = []
+  const idx = new Map()
+  const str = (t) => { if (!idx.has(t)) { idx.set(t, ss.length); ss.push(t) } return idx.get(t) }
+  const sel = (r, c, v, kutip) => {
+    if (c === 4 && r > 1) return `<c r="E${r}"><v>${Math.round(Number(v) || 0)}</v></c>`
+    const t = String(v ?? '').trim()
+    if (!t) return '' // sel kosong tidak ditulis (seperti Excel)
+    return `<c r="${KOL[c]}${r}"${kutip ? ' s="1"' : ''} t="s"><v>${str(t)}</v></c>`
+  }
+  const rows = [`<row r="1" spans="1:5" x14ac:dyDescent="0.3">${KOLOM_MULTI.map((k, c) => sel(1, c, k, false)).join('')}</row>`]
+  baris.forEach((b, i) => {
+    const r = i + 2
+    rows.push(`<row r="${r}" spans="1:5" x14ac:dyDescent="0.3">${[b.nip, b.nama, b.no_tlp, b.no_rek, b.nominal].map((v, c) => sel(r, c, v, c !== 1 && c !== 4)).join('')}</row>`)
   })
-  return wb.xlsx.writeBuffer()
+  const akhir = baris.length + 1
+  let sheet = await zip.file('xl/worksheets/sheet1.xml').async('string')
+  sheet = sheet.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:E${akhir}"/>`)
+    .replace(/<selection [^>]*\/>/, '<selection activeCell="A1" sqref="A1"/>')
+    .replace(/<sheetData>[\s\S]*<\/sheetData>/, `<sheetData>${rows.join('')}</sheetData>`)
+  zip.file('xl/worksheets/sheet1.xml', sheet, { createFolders: false })
+  zip.file('xl/sharedStrings.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${ss.length}" uniqueCount="${ss.length}">${ss.map((t) => `<si><t>${esc(t)}</t></si>`).join('')}</sst>`, { createFolders: false })
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 }
 
 /** Buat & unduh berkas .xlsx */
 export async function unduhMulti(baris, namaBerkas = 'Multi-Transaksi.xlsx') {
   const { unduhBlob } = await import('./excel')
-  unduhBlob(await bukuMulti(baris), namaBerkas.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  const res = await fetch(import.meta.env.BASE_URL + TEMPLAT_MULTI)
+  if (!res.ok) throw new Error('Templat BPD tidak ditemukan. Periksa koneksi internet.')
+  const isi = await bukuMulti(baris, await res.arrayBuffer())
+  unduhBlob(isi, namaBerkas.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 }

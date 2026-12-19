@@ -1,6 +1,8 @@
 // Berkas Multi-Transaksi CMS Bank Sulselbar (format Template_Contoh.xlsx BPD)
 import { describe, it, expect } from 'vitest'
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
+import { readFileSync } from 'node:fs'
 import { barisMulti, bukuMulti, rapikanTelepon, ingatanMulti, keteranganMulti } from '@/utils/multiTransaksi'
 
 const bahan = {
@@ -54,12 +56,23 @@ describe('multi transaksi', () => {
     expect(keteranganMulti({ nama_pekerjaan: 'x'.repeat(150) }).length).toBeLessThanOrEqual(100)
   })
   it('berkas xlsx sama dengan template BPD', async () => {
-    const buf = await bukuMulti(barisMulti(penerima, {}, bahan))
+    const templat = readFileSync(new URL('../public/templat/multi-transaksi-bpd.xlsx', import.meta.url))
+    const buf = await bukuMulti(barisMulti(penerima, {}, bahan), templat)
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf)
     const ws = wb.getWorksheet('Sheet1')
     expect(ws.getRow(1).values.slice(1)).toEqual(['NIP', 'NAMA_PENERIMA', 'NO_TLP', 'NO_REK', 'NOMINAL'])
     expect(ws.getRow(2).values.slice(1)).toEqual(['198001012005011001', 'SYAIFULLAH', '081312229091', '1302010110819880', 285000])
     expect(typeof ws.getCell('D2').value).toBe('string')
     expect(ws.rowCount).toBe(4)
+    expect(ws.getCell('C4').value).toBe('0811444555')
+    expect(ws.getCell('D4').value).toBe(null) // rekening kosong → sel tidak ditulis
+    // Sama dengan templat BPD: NIP/NO_TLP/NO_REK bergaya quotePrefix (tanda ') + shared string; NOMINAL angka
+    const zip = await JSZip.loadAsync(buf)
+    const xml = await zip.file('xl/worksheets/sheet1.xml').async('string')
+    expect(xml).toContain('<c r="A2" s="1" t="s">')
+    expect(xml).toContain('<c r="D2" s="1" t="s">')
+    expect(xml).toContain('<c r="E2"><v>285000</v></c>')
+    expect(await zip.file('xl/styles.xml').async('string')).toContain('quotePrefix="1"')
+    expect(zip.file('xl/comments1.xml')).toBeTruthy()
   })
 })
