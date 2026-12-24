@@ -10,7 +10,7 @@ describe('jurnal spreadsheet', () => {
     { id: 'x', status: 'draf', tgl_lunas: '', item: [], pajak: [] },
   ]
   const j = susunJurnal({ tahun: 2026, belanja, kas: [{ id: 't', jenis: 'terima_dana', tanggal: '2026-01-20', nilai: 10_000_000, uraian: 'Tahap 1' }],
-    kewajiban: [{ id_belanja: 'b2', status: 'disetor', tgl_setor: '2026-01-26', ntpn: 'N1' }], uraian: [{ kode_rekening: '5.1.02.02', jumlah: 5_000_000 }, { kode_rekening: '5.2.02.05', jumlah: 2_000_000 }], pagu: 7_000_000 })
+    kewajiban: [{ id_belanja: 'b2', cara: 'mitra', status: 'disetor', tgl_setor: '2026-01-26', ntpn: 'N1' }], uraian: [{ kode_rekening: '5.1.02.02', jumlah: 5_000_000 }, { kode_rekening: '5.2.02.05', jumlah: 2_000_000 }], pagu: 7_000_000 })
 
   it('SIMAKDA: penerimaan, belanja per BNU, saldo berjalan, tanda pajak', () => {
     expect(j.simakda.baris).toHaveLength(3)
@@ -24,8 +24,19 @@ describe('jurnal spreadsheet', () => {
   })
   it('TAX: satu baris per transaksi berpajak', () => {
     expect(j.tax.baris).toHaveLength(1)
+    expect(j.tax.kolom.map((k) => k.judul)[15]).toBe('Perlu Dilengkapi')
     const r = j.tax.baris[0]
-    expect(r[3]).toBe('Barang'); expect(r[4]).toBe(true); expect(r[6]).toBe(198_198); expect(r[13]).toBe('Belanja SIPLAH'); expect(r[17]).toBe('N1')
+    expect(r[2]).toBe('BNU2'); expect(r[4]).toBe('Barang'); expect(r[5]).toBe('Lewat SIPLah'); expect(r[7]).toBe(198_198); expect(r[14]).toBe('Belanja SIPLAH')
+  })
+  it('Ototax: rumus rekap atas lembar TAX; Ketentuan dari aturan', () => {
+    const o = j.ototax.blok.find((b) => b.a1 === 'B5').nilai[0]
+    expect(o[0]).toBe("=COUNTIF('📈 TAX'!$O$3:$O,$A5)")
+    expect(o[6]).toMatch(/SUMIFS\('📈 TAX'!\$N\$3:\$N,.*"Belum"/)
+    const bulan = j.ototax.blok.find((b) => b.a1 === 'B12').nilai
+    expect(bulan).toHaveLength(12)
+    expect(bulan[0][1]).toMatch(/DATE\(2026,1,1\).*DATE\(2026,2,1\)/)
+    const k = susunJurnal({ tahun: 2026, belanja: [], aturan: { tarif: [{ kunci: 'ppn', jenis: 'PPN', judul: 'PPN', tarif: 11, cara: 'pungut', aktif: true }], batas: { ppn_instansi: 2_000_000 } } }).ketentuan
+    expect(k.baris[0][3]).toBeCloseTo(0.11)
   })
   it('sidik berubah bila isi berubah', () => {
     const lain = susunJurnal({ tahun: 2026, belanja: belanja.slice(0, 1), kas: [], kewajiban: [], uraian: [], pagu: 0 })

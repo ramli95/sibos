@@ -63,7 +63,7 @@ async function alihOtomatis() {
       <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Ikon nama="Sheet" :ukuran="22" /></span>
       <div class="min-w-[14rem] flex-1">
         <h3 class="judul-bagian">Jurnal Dana BOS {{ kas.tahun }} (Google Sheets)</h3>
-        <p class="text-xs text-slate-500">Lembar <b>🏆 SIMAKDA</b> (BKU per BNU, saldo, tanda pajak) dan <b>📈 TAX</b> (pajak per transaksi) seperti Jurnal Dana BOS lama, diperbarui dari SIBOS. Satu spreadsheet per tahun anggaran di folder Drive SIBOS → Jurnal. Kolom yang Bapak tambahkan di kanan kolom <i>ID SIBOS</i> tidak ditimpa.</p>
+        <p class="text-xs text-slate-500">Lembar <b>🏆 SIMAKDA</b> (BKU per BNU, saldo, tanda pajak), <b>📈 TAX</b> (pajak per transaksi), <b>📈 Ototax</b> (rekap pajak otomatis berupa rumus) dan <b>📖 Ketentuan</b> seperti Jurnal Dana BOS lama, diperbarui dari SIBOS. Satu spreadsheet per tahun anggaran di folder Drive SIBOS → Jurnal. Kolom yang Bapak tambahkan di kanan kolom <i>ID SIBOS</i> tidak ditimpa.</p>
       </div>
     </div>
 
@@ -88,12 +88,13 @@ async function alihOtomatis() {
           <p class="text-[11px] text-slate-500">Terkirim ±15 detik setelah ada perubahan</p>
         </button>
       </div>
+      <p v-if="info && (info.versi_penghubung || 15) < 16" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> Lembar 📈 Ototax dan 📖 Ketentuan memerlukan Kode.gs versi 16. Perbarui Kode.gs, Terapkan → Kelola deployment → Versi baru, lalu tekan Perbarui sekarang.</p>
       <p v-if="keadaanJurnal.galat" class="flex gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"><Ikon nama="TriangleAlert" :ukuran="15" class="shrink-0" /> {{ keadaanJurnal.galat }}</p>
       <div class="flex flex-wrap gap-2">
         <button v-if="auth.isAdmin" class="tombol-utama" :disabled="sibuk" @click="perbarui"><Ikon :nama="sibuk ? 'RefreshCw' : info ? 'RefreshCcw' : 'FilePlus2'" :ukuran="17" :class="sibuk && 'animate-spin'" /> {{ info ? 'Perbarui sekarang' : 'Buat jurnal' }}</button>
         <a v-if="info?.url" :href="info.url" target="_blank" rel="noopener" class="tombol-garis"><Ikon nama="ExternalLink" :ukuran="17" class="text-emerald-600" /> Buka jurnal</a>
       </div>
-      <p class="text-[11px] text-slate-500">Memerlukan Penghubung Apps Script versi 15 (Pengaturan → Drive &amp; Cadangan). Jurnal lama Bapak tidak diubah — SIBOS membuat spreadsheet baru "📈 Jurnal SIBOS {{ kas.tahun }}".</p>
+      <p class="text-[11px] text-slate-500">Memerlukan Penghubung Apps Script versi 16 (Pengaturan → Drive &amp; Cadangan). Jurnal lama Bapak tidak diubah — SIBOS membuat spreadsheet baru "📈 Jurnal SIBOS {{ kas.tahun }}".</p>
     </template>
   </section>
 </template>

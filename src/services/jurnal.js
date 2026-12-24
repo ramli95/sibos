@@ -9,14 +9,14 @@ export const simpanInfoJurnal = (tahun, info, ket = '') => simpanSatu('sekolah',
 
 /** Jurnal dari isi store yang sedang dimuat (tahun yang sama) */
 export function jurnalDariStore({ kas, belanja, rkas }) {
-  const j = susunJurnal({ tahun: kas.tahun, belanja: belanja.daftar, kas: kas.kas, kewajiban: kas.kewajiban, uraian: rkas.uraian, pagu: rkas.versiBerlaku?.pagu })
+  const j = susunJurnal({ tahun: kas.tahun, belanja: belanja.daftar, kas: kas.kas, kewajiban: kas.kewajiban, uraian: rkas.uraian, pagu: rkas.versiBerlaku?.pagu, aturan: kas.aturan })
   return { j, sidik: sidikJurnal(j) }
 }
 
 export async function kirimJurnal(tahun, j, sidik, info = {}) {
-  const h = await panggilPenghubung('jurnal', { tahun, simakda: j.simakda, tax: j.tax })
-  if (!h.url) throw new Error('Penghubung belum mendukung jurnal. Perbarui Kode.gs ke versi 15 lalu Terapkan → Kelola deployment → Versi baru.')
-  const baru = { ...info, tahun, id_spreadsheet: h.id, url: h.url, nama: h.nama, waktu: new Date().toISOString(), sidik, jumlah: j.jumlah, otomatis: info.otomatis ?? true }
+  const h = await panggilPenghubung('jurnal', { tahun, simakda: j.simakda, tax: j.tax, ototax: j.ototax, ketentuan: j.ketentuan })
+  if (!h.url) throw new Error('Penghubung belum mendukung jurnal. Perbarui Kode.gs ke versi 16 lalu Terapkan → Kelola deployment → Versi baru.')
+  const baru = { ...info, tahun, versi_penghubung: Number(h.versi) || 15, id_spreadsheet: h.id, url: h.url, nama: h.nama, waktu: new Date().toISOString(), sidik, jumlah: j.jumlah, otomatis: info.otomatis ?? true }
   delete baru.id
   delete baru.diperbarui
   delete baru.diperbarui_oleh

@@ -16,7 +16,7 @@ import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatSatu, simpanSatu } from '@/services/catatan'
-import { tanggalPanjang, keIso } from '@/utils/format'
+import { tanggalPanjang, keIso, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokReviuSpj from '@/components/cetak/DokReviuSpj.vue'
@@ -32,6 +32,7 @@ const pegawai = ref([])
 const profil = ref({})
 const tindak = reactive({}) // { [id temuan]: { status, catatan, waktu } }
 const ambangSimpan = ref({})
+const riwayat = ref({}) // { 'YYYY-MM': { tanggal, tinggi, sedang, rendah, selesai, total } }
 const memuatData = ref(true)
 const kunci = () => `pra_reviu_${kas.tahun}`
 
@@ -40,6 +41,7 @@ async function muatTindak() {
   Object.keys(tindak).forEach((k) => delete tindak[k])
   Object.assign(tindak, s?.status || {})
   ambangSimpan.value = s?.ambang || {}
+  riwayat.value = s?.riwayat || {}
 }
 onMounted(async () => {
   try {
@@ -98,7 +100,7 @@ async function simpanTindak(t, st) {
   const lama = tindak[t.id]
   tindak[t.id] = { status: st, catatan, waktu: new Date().toISOString(), judul: t.judul }
   try {
-    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: ambangSimpan.value }, `Reviu SPJ ${kas.tahun}: "${t.judul}" → ${STATUS_TEMUAN[st].label}`)
+    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: ambangSimpan.value, riwayat: riwayat.value }, `Reviu SPJ ${kas.tahun}: "${t.judul}" → ${STATUS_TEMUAN[st].label}`)
     delete ubah[t.id]
     notif.kabari(`Status: ${STATUS_TEMUAN[st].label}.`)
   } catch (e) { if (lama) tindak[t.id] = lama; else delete tindak[t.id]; notif.kabari(e.message, 'galat') }
@@ -112,20 +114,39 @@ const LABEL_AMBANG = [
   ['honor_persen', 'Batas honor (% alokasi)', '%'], ['pemeliharaan_persen', 'Batas pemeliharaan sarpras (%)', '%'], ['perpustakaan_persen', 'Minimal perpustakaan/buku (%)', '%'],
   ['batas_pecah', 'Batas nota (pemungutan PPN)', 'Rp'], ['jendela_pecah_hari', 'Rentang nota dianggap satu rangkaian', 'hari'],
   ['batas_pengadaan', 'Batas wajib perbandingan harga', 'Rp'], ['jendela_pengadaan_hari', 'Rentang paket dianggap berdekatan', 'hari'],
+  ['harga_ssh_tinggi_persen', 'Di atas SSH dianggap prioritas tinggi', '%'], ['harga_rkas_persen', 'Harga di atas rencana RKAS dicatat', '%'],
   ['dominasi_persen', 'Porsi satu penyedia dianggap dominan', '%'], ['saldo_tunai', 'Batas saldo kas tunai (kebijakan sekolah)', 'Rp'], ['saldo_tunai_hari', 'Lama saldo tunai di atas batas', 'hari'],
 ]
 async function simpanAmbang() {
   const beda = Object.fromEntries(Object.entries(formAmbang).filter(([k, v]) => Number(v) !== Number(ambangAwal.value[k])).map(([k, v]) => [k, Number(v)]))
   try {
-    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: beda }, `Mengubah ambang Reviu SPJ ${kas.tahun}`)
+    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: beda, riwayat: riwayat.value }, `Mengubah ambang Reviu SPJ ${kas.tahun}`)
     ambangSimpan.value = beda; bukaAmbang.value = false
     notif.kabari('Ambang pemeriksaan disimpan.')
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
+const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat || rkas.memuat)
+// Riwayat per bulan: potret jumlah temuan disimpan otomatis (bulan berjalan) saat halaman dibuka Bendahara
+const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
+const potret = computed(() => ({ tanggal: keIso(), tinggi: hitung.value.tinggi, sedang: hitung.value.sedang, rendah: hitung.value.rendah, selesai: temuan.value.filter((t) => ['selesai', 'diterima', 'dijelaskan'].includes(t.status)).length, total: temuan.value.length }))
+watch(() => (memuat.value ? null : JSON.stringify(potret.value)), async (v) => {
+  if (!v || !auth.isAdmin || modePratinjau || Number(kas.tahun) !== new Date().getFullYear()) return
+  const k = bulanIni(), lama = riwayat.value[k]
+  const p = potret.value
+  if (lama && ['tinggi', 'sedang', 'rendah', 'selesai', 'total'].every((x) => lama[x] === p[x])) return
+  riwayat.value = { ...riwayat.value, [k]: p }
+  try { await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: ambangSimpan.value, riwayat: riwayat.value }) } catch { /* dicoba lagi saat dibuka berikutnya */ }
+})
+const daftarRiwayat = computed(() => {
+  const r = { ...riwayat.value }
+  if (Number(kas.tahun) === new Date().getFullYear()) r[bulanIni()] = potret.value // pratinjau/peran lain: tampilkan bulan ini
+  return Object.entries(r).filter(([k]) => k.startsWith(String(kas.tahun))).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => ({ k, bulan: NAMA_BULAN[Number(k.slice(5, 7)) - 1], ...v }))
+})
+const maksRiwayat = computed(() => Math.max(1, ...daftarRiwayat.value.map((r) => r.tinggi + r.sedang + r.rendah)))
+
 const cetak = ref(false)
 const hariIni = keIso()
-const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat || rkas.memuat)
 </script>
 
 <template>
@@ -240,6 +261,21 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
         </article>
       </div>
 
+      <!-- Riwayat per bulan -->
+      <section v-if="daftarRiwayat.length" class="kartu space-y-2 p-4 sm:p-5">
+        <h3 class="judul-bagian"><Ikon nama="ChartColumn" :ukuran="17" class="text-biru" /> Riwayat per bulan <span class="text-xs font-normal text-slate-500">— temuan yang masih perlu tindakan</span></h3>
+        <div v-for="r in daftarRiwayat" :key="r.k" class="flex items-center gap-3 text-sm">
+          <span class="w-24 shrink-0 text-xs text-slate-500">{{ r.bulan }}</span>
+          <div class="flex h-4 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div class="h-full bg-rose-500" :style="{ width: (r.tinggi / maksRiwayat) * 100 + '%' }" :title="`Tinggi ${r.tinggi}`" />
+            <div class="h-full bg-amber-400" :style="{ width: (r.sedang / maksRiwayat) * 100 + '%' }" :title="`Sedang ${r.sedang}`" />
+            <div class="h-full bg-slate-400" :style="{ width: (r.rendah / maksRiwayat) * 100 + '%' }" :title="`Rendah ${r.rendah}`" />
+          </div>
+          <span class="w-40 shrink-0 text-right text-xs"><b class="text-rose-600">{{ r.tinggi }}</b> · <b class="text-amber-600">{{ r.sedang }}</b> · <b class="text-slate-500">{{ r.rendah }}</b> <span class="text-slate-400">| {{ r.selesai }} ditindaklanjuti</span></span>
+        </div>
+        <p class="text-[11px] text-slate-500">Potret tersimpan otomatis setiap bulan saat halaman ini dibuka. Merah = tinggi, kuning = sedang, abu = rendah.</p>
+      </section>
+
       <!-- Rincian pemeriksaan -->
       <section class="kartu space-y-2 p-4 sm:p-5">
         <h3 class="judul-bagian"><Ikon nama="ListChecks" :ukuran="17" class="text-emerald-600" /> Yang diperiksa</h3>
@@ -256,7 +292,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
     <CetakSurat v-if="cetak" :judul="`Laporan Reviu SPJ TA ${kas.tahun}`" @tutup="cetak = false">
       <template #default="{ profil: pr, pejabat }">
         <DokReviuSpj :profil="pr" :tahun="kas.tahun" :temuan="temuan" :risiko="risiko" :hitung="hitung" :diperiksa="hasil.diperiksa"
-                     :kepsek="pejabat('kepala_sekolah', hariIni)" :bendahara="pejabat('bendahara_bosp', hariIni)" />
+                     :riwayat="daftarRiwayat" :kepsek="pejabat('kepala_sekolah', hariIni)" :bendahara="pejabat('bendahara_bosp', hariIni)" />
       </template>
     </CetakSurat>
   </div>

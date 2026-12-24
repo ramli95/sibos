@@ -98,3 +98,14 @@ describe('reviu satu transaksi (formulir)', async () => {
     expect(t).toHaveLength(0)
   })
 })
+
+describe('reviu — kewajaran harga', () => {
+  it('harga di atas SSH & RKAS', () => {
+    const h = periksaSpj({ tahun: 2026, hariIni: new Date('2026-12-01T00:00:00'), belanja: [{ id: 'h1', status: 'lunas', jenis: 'barang', nama_pekerjaan: 'AC', tgl_lunas: '2026-05-02', total: 1, rekanan: { nama_usaha: 'X', npwp: '1' }, sumber: 'migrasi',
+      item: [{ nama: 'Service AC', harga: 200_000, harga_ssh: 150_000, harga_rkas: 150_000, volume: 2, satuan: 'unit', kode_kegiatan: '05.08.03' }] }] })
+    const ssh = h.temuan.find((t) => t.id === 'harga:ssh:h1')
+    expect(ssh?.prioritas).toBe('tinggi')
+    expect(ssh.kondisi).toMatch(/Selisih total Rp100\.000/)
+    expect(h.temuan.find((t) => t.id === 'harga:rkas:h1')?.prioritas).toBe('rendah')
+  })
+})

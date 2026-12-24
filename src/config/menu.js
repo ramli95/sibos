@@ -14,7 +14,7 @@ export const MENU = [
       { judul: 'Per Tahap', ikon: 'Layers', ke: '/rkas/per-tahap', fase: 2 },
       { judul: 'Perubahan', ikon: 'ArrowRightLeft', ke: '/rkas/pergeseran', fase: 2 },
       { judul: 'Grafik', ikon: 'ChartColumn', ke: '/rkas/grafik', fase: 2 },
-      { judul: 'Versi Anggaran', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
+      { judul: 'Anggaran', ikon: 'GitCompareArrows', ke: '/rkas/versi', fase: 2 },
     ],
   },
   {
@@ -33,7 +33,7 @@ export const MENU = [
     anak: [
       { judul: 'Pajak Terutang', ikon: 'ReceiptText', ke: '/pajak/terutang', fase: 4 },
       { judul: 'Buku Pembantu Pajak', ikon: 'BookOpenText', ke: '/pajak/buku', fase: 4 },
-      { judul: 'Rekap Penerima Dana BOS', ikon: 'UsersRound', ke: '/pajak/penerima', fase: 4 },
+      { judul: 'Rekap Penerima', ikon: 'UsersRound', ke: '/pajak/penerima', fase: 4 },
       { judul: 'Aturan Tarif', ikon: 'Percent', ke: '/pajak/aturan', fase: 4 },
     ],
   },
@@ -82,7 +82,7 @@ export const MENU = [
       { judul: 'Poster F4', ikon: 'Presentation', ke: '/informasi/poster', fase: 7 },
       { judul: 'Tabel Realisasi & Rencana', ikon: 'Table2', ke: '/informasi/realisasi', fase: 7 },
       { judul: 'Tautan Publik', ikon: 'Globe', ke: '/informasi/publik', fase: 7, peran: ['bendahara'] },
-      { judul: 'Publikasi Kas Iuran', ikon: 'Vault', ke: '/informasi/kas', fase: 9, peran: ['bendahara', 'bendahara_kas'] },
+      { judul: 'Publikasi Kas', ikon: 'Vault', ke: '/informasi/kas', fase: 9, peran: ['bendahara', 'bendahara_kas'] },
     ],
   },
 
@@ -160,7 +160,7 @@ export const TAB_RKAS = [
   { kunci: 'per-tahap', judul: 'Per Tahap', ikon: 'Layers', warna: '' },
   { kunci: 'pergeseran', judul: 'Perubahan', ikon: 'ArrowRightLeft', warna: '' },
   { kunci: 'grafik', judul: 'Grafik', ikon: 'ChartColumn', warna: '' },
-  { kunci: 'versi', judul: 'Versi Anggaran', ikon: 'GitCompareArrows', warna: '' },
+  { kunci: 'versi', judul: 'Anggaran', ikon: 'GitCompareArrows', warna: '' },
 ]
 
 // Tab halaman Belanja (rute /belanja/:tab)
@@ -187,7 +187,7 @@ export const TAB_INFORMASI = [
   { kunci: 'poster', judul: 'Poster F4', ikon: 'Presentation' },
   { kunci: 'realisasi', judul: 'Tabel Realisasi & Rencana', ikon: 'Table2' },
   { kunci: 'publik', judul: 'Tautan Publik', ikon: 'Globe', peran: ['bendahara'] },
-  { kunci: 'kas', judul: 'Publikasi Kas Iuran', ikon: 'Vault', peran: ['bendahara', 'bendahara_kas'] },
+  { kunci: 'kas', judul: 'Publikasi Kas', ikon: 'Vault', peran: ['bendahara', 'bendahara_kas'] },
 ]
 
 // Tab Serah Terima Bendahara (rute /serah-terima/:tab) — Fase 7

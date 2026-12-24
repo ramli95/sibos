@@ -1,5 +1,5 @@
 <script setup>
-// Papan Informasi → Publikasi Kas Iuran (pindahan dari menu Kas Lain & Iuran).
+// Papan Informasi → Publikasi Kas (pindahan dari menu Kas Lain & Iuran).
 import { onMounted } from 'vue'
 import { pakaiKasLain } from '@/views/kaslain/pakaiKasLain'
 import Ikon from '@/components/Ikon.vue'

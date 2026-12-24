@@ -26,7 +26,7 @@ export const TUR = {
     ket: 'Impor PDF ARKAS, pilih versi berlaku, lihat proporsi Juknis.',
     langkah: [
       { pilih: [TAHUN], judul: 'Pilih tahun anggaran', isi: 'RKAS disimpan per tahun. Tahun aktif dipilih otomatis.' },
-      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan, Kertas Kerja, Per Bulan, Per Tahap, Perubahan, Grafik, dan Versi Anggaran.' },
+      { pilih: [TAB], judul: 'Bagian RKAS', isi: 'Ringkasan, Kertas Kerja, Per Bulan, Per Tahap, Perubahan, Grafik, dan Anggaran.' },
       { pilih: ['main .kartu:nth-of-type(3)', 'main section'], judul: 'Impor dari ARKAS', isi: 'Unggah PDF "Kertas Kerja per Tahap" lalu "Rincian Kertas Kerja Perbulan" dari ARKAS. SIBOS membaca uraian, volume, harga, dan rencana bulanan.' },
       { judul: 'Versi berlaku', isi: 'Simpan Murni, Pergeseran, dan Perubahan sebagai versi terpisah. Tandai satu versi sebagai "berlaku" — versi ini dipakai Belanja dan Laporan.' },
     ],
@@ -55,7 +55,7 @@ export const TUR = {
     judul: 'Menyetor pajak', ikon: 'ReceiptText', warna: '#E3A414', rute: '/pajak/terutang', kelompok: 'Pelaksanaan',
     ket: 'Pajak terutang, kode billing, NTPN, Buku Pembantu Pajak.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima Dana BOS (semua pihak, bahan bukti potong), dan Aturan Tarif.' },
+      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), dan Aturan Tarif.' },
       { pilih: ['[aria-label="Status"]'], judul: 'Pajak terutang', isi: 'Pajak muncul otomatis dari belanja yang Lunas, lengkap dengan jatuh tempo (PPh tanggal 15, PPN akhir bulan berikutnya).' },
       { judul: 'Catat setoran', isi: 'Centang beberapa pajak, lalu isi kode billing, NTPN, dan BNU setor. Pajak berpindah ke status disetor dan Buku Pembantu Pajak terisi.' },
     ],

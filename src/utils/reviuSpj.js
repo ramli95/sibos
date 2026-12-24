@@ -471,6 +471,38 @@ function periksaBukti(d, out) {
   }
 }
 
+/* ---------------- 10) Kewajaran harga: harga satuan vs SSH & perencanaan RKAS ---------------- */
+function periksaHarga(d, A, out) {
+  d.belanja.filter((b) => b.status === 'lunas' && b.jenis !== 'honor').forEach((b) => {
+    const ssh = (b.item || []).filter((i) => Number(i.harga_ssh) > 0 && Number(i.harga) > Number(i.harga_ssh))
+    if (ssh.length) {
+      const persenLebih = (i) => ((Number(i.harga) - Number(i.harga_ssh)) / Number(i.harga_ssh)) * 100
+      const maks = Math.max(...ssh.map(persenLebih))
+      out.push({
+        id: `harga:ssh:${b.id}`, kelompok: 'harga', prioritas: maks >= A.harga_ssh_tinggi_persen ? 'tinggi' : 'sedang',
+        judul: `Harga satuan di atas SSH (${ssh.length} item, hingga ${persen(maks)})`,
+        kondisi: `${namaTransaksi(b)}: ${ssh.slice(0, 5).map((i) => `${i.nama} ${rupiah(i.harga)}/${i.satuan || 'satuan'} (SSH ${rupiah(i.harga_ssh)}, +${persen(persenLebih(i))})`).join('; ')}${ssh.length > 5 ? `; dan ${ssh.length - 5} item lainnya` : ''}. Selisih total ${rupiah(jml(ssh, (i) => (Number(i.harga) - Number(i.harga_ssh)) * (Number(i.volume) || 1)))}.`,
+        kriteria: DASAR.harga_ssh,
+        akibat: 'Harga di atas standar dapat dinilai kemahalan, dan selisihnya berpotensi diminta dikembalikan ke kas BOS.',
+        rekomendasi: ['Siapkan alasan harga lebih tinggi (spesifikasi berbeda, ongkos kirim, ketersediaan) beserta bukti perbandingan harga yang memang ada. Dilakukan bendahara.', 'Untuk belanja berikutnya, negosiasikan harga atau pilih penyedia dengan harga sesuai SSH.'],
+        tautan: [tautan(b)],
+      })
+    }
+    const rkas = (b.item || []).filter((i) => Number(i.harga_rkas) > 0 && Number(i.harga) > Number(i.harga_rkas) * (1 + A.harga_rkas_persen / 100))
+    if (rkas.length) {
+      out.push({
+        id: `harga:rkas:${b.id}`, kelompok: 'harga', prioritas: 'rendah',
+        judul: `Harga satuan di atas perencanaan RKAS (${rkas.length} item)`,
+        kondisi: `${namaTransaksi(b)}: ${rkas.slice(0, 5).map((i) => `${i.nama} ${rupiah(i.harga)} (RKAS ${rupiah(i.harga_rkas)})`).join('; ')}${rkas.length > 5 ? `; dan ${rkas.length - 5} item lainnya` : ''}.`,
+        kriteria: DASAR.harga_rkas,
+        akibat: 'Harga di atas rencana menggerus pagu uraian lain dan perlu dijelaskan saat pergeseran anggaran.',
+        rekomendasi: ['Pastikan volume dikurangi atau ada pergeseran anggaran yang menutup selisihnya; catat alasannya. Dilakukan bendahara.'],
+        tautan: [tautan(b)],
+      })
+    }
+  })
+}
+
 const URUT_PRIORITAS = { tinggi: 0, sedang: 1, rendah: 2 }
 
 /**
@@ -490,6 +522,7 @@ export function periksaSpj(d) {
   periksaDominasi(data, A, temuan)
   periksaKas(data, A, temuan)
   periksaBukti(data, temuan)
+  periksaHarga(data, A, temuan)
   temuan.sort((a, b) => URUT_PRIORITAS[a.prioritas] - URUT_PRIORITAS[b.prioritas])
   const lunas = data.belanja.filter((b) => b.status === 'lunas')
   const risiko = temuan.some((t) => t.prioritas === 'tinggi') ? 'tinggi' : temuan.some((t) => t.prioritas === 'sedang') ? 'sedang' : temuan.length ? 'rendah' : 'aman'
@@ -499,6 +532,7 @@ export function periksaSpj(d) {
     { kelompok: 'tanggal', judul: 'Bayar setelah BAST, urutan tanggal, hari Minggu', jumlah: lunas.filter((b) => b.jenis !== 'honor').length },
     { kelompok: 'pajak', judul: 'Batas setor, NTPN, pajak sesuai aturan, NPWP penyedia', jumlah: lunas.length },
     { kelompok: 'pecah', judul: `Nota ≤ ${rupiah(A.batas_pecah)}, paket ≤ ${rupiah(A.batas_pengadaan)} dari penyedia sama, penyedia ≥ ${A.dominasi_persen}%`, jumlah: lunas.filter((b) => b.cara !== 'siplah' && b.jenis !== 'honor').length },
+    { kelompok: 'harga', judul: `Harga satuan di atas SSH dan di atas perencanaan RKAS > ${A.harga_rkas_persen}%`, jumlah: lunas.filter((b) => b.jenis !== 'honor').length },
     { kelompok: 'kas', judul: `Saldo tunai minus/mengendap > ${rupiah(A.saldo_tunai)}, penutupan buku bulanan`, jumlah: (data.baris || []).filter((x) => x.tunai).length, satuan: 'baris kas tunai' },
     { kelompok: 'dokumen', judul: 'Paket bertanda tangan, nota asli, foto, PDF SIPLah, BNU, nomor dokumen ganda', jumlah: lunas.length },
   ]

@@ -14,12 +14,15 @@ const props = defineProps({
   risiko: { type: String, default: 'aman' },
   hitung: { type: Object, default: () => ({}) },
   diperiksa: { type: Array, default: () => [] },
+  riwayat: { type: Array, default: () => [] },
   kepsek: Object,
   bendahara: Object,
 })
 const hariIni = keIso()
 const RISIKO = { tinggi: 'Tinggi', sedang: 'Sedang', rendah: 'Rendah', aman: 'Aman (tidak ada temuan yang perlu tindakan)' }
 const perlu = computed(() => props.temuan.filter((t) => t.status === 'perlu'))
+// Huruf bagian setelah A (Ringkasan), B (Rincian bila ada), C (Perlu dilengkapi bila ada)
+const huruf = (n) => 'ABCDEFG'[1 + (props.temuan.length ? 1 : 0) + (perlu.value.length ? 1 : 0) + n]
 const unit = computed(() => props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar')
 </script>
 
@@ -63,7 +66,14 @@ const unit = computed(() => props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 
       </table>
     </template>
 
-    <p class="sub">{{ perlu.length ? 'D' : props.temuan.length ? 'C' : 'B' }}. Yang Diperiksa dan Batas Reviu</p>
+    <template v-if="props.riwayat.length > 1">
+      <p class="sub">{{ huruf(0) }}. Riwayat per Bulan</p>
+      <table class="tabel" style="width: auto; min-width: 60%">
+        <thead><tr><th>Bulan</th><th>Tinggi</th><th>Sedang</th><th>Rendah</th><th>Ditindaklanjuti</th></tr></thead>
+        <tbody><tr v-for="r in props.riwayat" :key="r.k"><td>{{ r.bulan }} {{ props.tahun }}</td><td class="tengah">{{ r.tinggi }}</td><td class="tengah">{{ r.sedang }}</td><td class="tengah">{{ r.rendah }}</td><td class="tengah">{{ r.selesai }}</td></tr></tbody>
+      </table>
+    </template>
+    <p class="sub">{{ huruf(props.riwayat.length > 1 ? 1 : 0) }}. Yang Diperiksa dan Batas Reviu</p>
     <ol class="rek"><li v-for="d in props.diperiksa" :key="d.kelompok">{{ KELOMPOK_TEMUAN[d.kelompok].judul }}: {{ d.judul }}.</li></ol>
     <p class="par">{{ BATAS_REVIU }}</p>
 

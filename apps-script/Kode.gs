@@ -16,6 +16,8 @@
  *   Drive satu transaksi.
  * v15: aksi 'jurnal' — Jurnal Dana BOS di Google Sheets (satu spreadsheet per tahun anggaran, lembar "🏆 SIMAKDA" dan
  *   "📈 TAX") diperbarui otomatis dari SIBOS. Kolom di kanan "ID SIBOS" milik Bendahara dan tidak ditimpa.
+ * v16: jurnal + lembar "📈 Ototax" (rekap pajak otomatis berupa rumus atas lembar TAX: per Dibayar Oleh, per bulan,
+ *   ketentuan, perlu dilengkapi) dan "📖 Ketentuan" (Aturan Tarif SIBOS).
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -25,7 +27,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 15;
+const VERSI = 16;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -221,12 +223,16 @@ function tulisJurnal(m) {
       prop.setProperty(kunciProp, ss.getId());
     }
     const waktu = Utilities.formatDate(new Date(), KONFIG.ZONA, 'dd MMM yyyy HH:mm');
-    [m.simakda, m.tax].forEach(function (L, i) { if (L && L.judul) tulisLembarJurnal(ss, L, i, waktu); });
+    [m.simakda, m.tax, m.ototax, m.ketentuan].forEach(function (L, i) {
+      if (!L || !L.judul) return;
+      if (L.jenis === 'rumus') tulisLembarRumus(ss, L, i, waktu);
+      else tulisLembarJurnal(ss, L, i, waktu);
+    });
     // Lembar bawaan yang kosong dibuang
     ss.getSheets().forEach(function (sh) {
       if (/^(Sheet|Lembar)\s?\d+$/.test(sh.getName()) && sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
     });
-    return { ok: true, id: ss.getId(), url: ss.getUrl(), nama: ss.getName(), waktu: waktu };
+    return { ok: true, id: ss.getId(), url: ss.getUrl(), nama: ss.getName(), waktu: waktu, versi: VERSI };
   } finally {
     kunci.releaseLock();
   }
@@ -306,6 +312,34 @@ function tulisLembarJurnal(ss, L, urutan, waktu) {
     if (idx >= 0) sh.getRange(awal, idx + 1, Math.max(n, 1), 1).setWrap(true);
     sh.hideColumns(nK);
   }
+}
+
+// Lembar rekap berupa rumus (📈 Ototax): ditulis ulang per blok. Rumus memakai sintaks bahasa Inggris & koma
+// (setFormulas selalu begitu, apa pun lokal spreadsheet).
+function tulisLembarRumus(ss, R, urutan, waktu) {
+  let sh = ss.getSheetByName(R.judul);
+  const baru = !sh;
+  if (baru) sh = ss.insertSheet(R.judul, urutan);
+  sh.clear();
+  sh.clearConditionalFormatRules();
+  (R.blok || []).forEach(function (b) {
+    const nR = b.nilai.length;
+    const nK = b.nilai.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+    const grid = b.nilai.map(function (r) { const x = r.slice(); while (x.length < nK) x.push(''); return x; });
+    const r = sh.getRange(b.a1).offset(0, 0, nR, nK);
+    if (b.rumus) r.setFormulas(grid);
+    else {
+      if (b.teks || b.kepala) r.setNumberFormat('@');
+      r.setValues(grid);
+    }
+    if (b.tebal) r.setFontWeight('bold');
+    if (b.kepala) r.setFontWeight('bold').setBackground('#F6B26B').setHorizontalAlignment('center').setWrap(true);
+    if (b.uang) sh.getRange(b.uang).setNumberFormat('"Rp"#,##0;-"Rp"#,##0;"-"');
+    if (b.persen) sh.getRange(b.persen).setNumberFormat('0.0%');
+    if (b.tanggal) sh.getRange(b.tanggal).setNumberFormat('dd mmmm yyyy');
+  });
+  sh.getRange(1, 1).setNote('Diperbarui dari SIBOS: ' + waktu + '. Lembar ini berupa rumus atas lembar 📈 TAX.');
+  if (R.lebar) Object.keys(R.lebar).forEach(function (k) { sh.setColumnWidth(sh.getRange(k + '1').getColumn(), R.lebar[k]); });
 }
 
 function kolomHuruf(n) {
