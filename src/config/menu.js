@@ -22,10 +22,10 @@ export const MENU = [
     anak: [
       { judul: 'Semua Transaksi', ikon: 'Rows3', ke: '/belanja/semua', fase: 3 },
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
-      { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
       { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
+      { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
     ],
   },
   {
@@ -43,22 +43,22 @@ export const MENU = [
       { judul: 'Buku Kas Umum', ikon: 'BookOpenText', ke: '/buku-kas/bku', fase: 4 },
       { judul: 'Buku Bank', ikon: 'Landmark', ke: '/buku-kas/bank', fase: 4 },
       { judul: 'Kas Tunai', ikon: 'Banknote', ke: '/buku-kas/tunai', fase: 4 },
-      { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', ke: '/keuangan/bulanan', fase: 7 },
       { judul: 'Tutup Buku', ikon: 'CalendarCheck', ke: '/buku-kas/tutup', fase: 4 },
       { judul: 'Rekening Koran', ikon: 'FileSearch', ke: '/buku-kas/koran', fase: 4 },
       { judul: 'Uji Paralel', ikon: 'GitCompareArrows', ke: '/buku-kas/paralel', fase: 4 },
+      { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', ke: '/keuangan/bulanan', fase: 7 },
     ],
   },
   {
     judul: 'Laporan', ikon: 'FileBarChart', nada: 'ungu', fase: 5,
     anak: [
       { judul: 'Realisasi', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
+      { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
       { judul: 'Rekap SIPLah', ikon: 'ShoppingBag', ke: '/laporan/siplah', fase: 5 },
-      { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
-      { judul: 'Pra-Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/pra-reviu', fase: 5 },
+      { judul: 'Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/reviu', fase: 5 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
     ],
   },
@@ -80,6 +80,7 @@ export const MENU = [
     anak: [
       { judul: 'Ringkasan Komite', ikon: 'Handshake', ke: '/informasi/komite', fase: 7 },
       { judul: 'Poster F4', ikon: 'Presentation', ke: '/informasi/poster', fase: 7 },
+      { judul: 'Tabel Realisasi & Rencana', ikon: 'Table2', ke: '/informasi/realisasi', fase: 7 },
       { judul: 'Tautan Publik', ikon: 'Globe', ke: '/informasi/publik', fase: 7, peran: ['bendahara'] },
       { judul: 'Publikasi Kas Iuran', ikon: 'Vault', ke: '/informasi/kas', fase: 9, peran: ['bendahara', 'bendahara_kas'] },
     ],
@@ -106,6 +107,7 @@ export const MENU = [
       { judul: 'Ruangan & KIR', ikon: 'DoorOpen', ke: '/barang/ruang', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
       { judul: 'BAST Pengurus Barang', ikon: 'PackageCheck', ke: '/barang/bast', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
       { judul: 'Persediaan', ikon: 'Warehouse', ke: '/barang/persediaan', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] },
+      { judul: 'Referensi Modal', ikon: 'BookMarked', ke: '/barang/referensi', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
     ],
   },
   {
@@ -116,6 +118,8 @@ export const MENU = [
       { judul: 'Dasar Gaji', ikon: 'Calculator', ke: '/gaji/dasar', fase: 6, peran: ['bendahara'] },
       { judul: 'SKPG', ikon: 'FileSignature', ke: '/gaji/skpg', fase: 6, peran: ['bendahara'] },
       { judul: 'KGB', ikon: 'TrendingUp', ke: '/gaji/kgb', fase: 6, peran: ['bendahara'] },
+      { judul: 'Impor Daftar Resmi', ikon: 'FileUp', ke: '/gaji/impor', fase: 6, peran: ['bendahara'] },
+      { judul: 'Tabel Gaji Pokok', ikon: 'Table2', ke: '/gaji/tabel', fase: 6, peran: ['bendahara'] },
     ],
   },
   {

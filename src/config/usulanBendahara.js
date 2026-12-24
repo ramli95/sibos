@@ -62,3 +62,14 @@ export function samaOrang(a, b) {
 
 // "UPT SPF SMP Negeri 19 Makassar" → "UPTD SPF SMP Negeri 19 Makassar" (sebutan unit kerja pada surat dinas)
 export const unitKerjaDari = (profil = {}) => String(profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar').replace(/^UPT /, 'UPTD ')
+
+// Isi bawaan surat permohonan (pengantar) usulan bendahara kepada Kepala Dinas Pendidikan
+export function permohonanAwal({ ta, unit, guru }) {
+  return {
+    nomor: '', sifat: 'Penting', lampiran: '2 (dua) berkas', tujuan: 'Kepala Dinas Pendidikan Kota Makassar', tempat_tujuan: 'Makassar',
+    pembuka: `Dalam rangka pengelolaan Dana Bantuan Operasional Sekolah (BOS) Tahun Anggaran ${ta}, dan sesuai Peraturan Menteri Dalam Negeri Nomor 3 Tahun 2023 tentang Pengelolaan Dana BOSP pada Pemerintah Daerah bahwa Bendahara Dana BOS ditetapkan oleh kepala daerah atas usul Kepala SKPD, dengan ini kami mengusulkan Bendahara Dana BOS pada ${unit} sebagai berikut:`,
+    alasan: guru ? `Yang bersangkutan adalah guru berstatus Aparatur Sipil Negara. Usulan ini kami ajukan karena pada ${unit} tidak tersedia tenaga kependidikan nonguru berstatus ASN yang dapat ditunjuk sebagai Bendahara, sebagaimana diatur dalam Pasal 9 ayat (2) Permendagri Nomor 3 Tahun 2023.` : '',
+    penutup: 'Demikian usulan ini kami sampaikan untuk dapat diproses lebih lanjut. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.',
+    tembusan: 'Arsip',
+  }
+}

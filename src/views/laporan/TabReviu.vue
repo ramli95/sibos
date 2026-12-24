@@ -1,5 +1,5 @@
 <script setup>
-// Laporan → Pra-Reviu SPJ: deteksi otomatis potensi temuan dari seluruh data SIBOS (batas komponen Juknis & pagu uraian,
+// Laporan → Reviu SPJ: deteksi otomatis potensi temuan dari seluruh data SIBOS (batas komponen Juknis & pagu uraian,
 // syarat honor, urutan tanggal, pajak & penyedia, pemecahan & dominasi rekanan, kas tunai & tutup buku, kelengkapan bukti). Setiap temuan: Kondisi – Kriteria – Akibat – Rekomendasi,
 // prioritas, transaksi terkait, dan status tindak lanjut + catatan (tersimpan di sekolah/pra_reviu_<tahun>).
 // Hanya penanda — bukan pendapat audit dan tidak memblokir apa pun.
@@ -10,8 +10,8 @@ import { useBelanja } from '@/stores/belanja'
 import { useRkas } from '@/stores/rkas'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { AMBANG_AWAL, KELOMPOK_TEMUAN, PRIORITAS, STATUS_TEMUAN, BATAS_PRA_REVIU } from '@/config/praReviu'
-import { periksaSpj } from '@/utils/praReviu'
+import { AMBANG_AWAL, KELOMPOK_TEMUAN, PRIORITAS, STATUS_TEMUAN, BATAS_REVIU } from '@/config/reviuSpj'
+import { periksaSpj } from '@/utils/reviuSpj'
 import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatProfilSekolah } from '@/services/cetak'
@@ -19,7 +19,7 @@ import { muatSatu, simpanSatu } from '@/services/catatan'
 import { tanggalPanjang, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
-import DokPraReviu from '@/components/cetak/DokPraReviu.vue'
+import DokReviuSpj from '@/components/cetak/DokReviuSpj.vue'
 
 const router = useRouter()
 const kas = useKas()
@@ -98,7 +98,7 @@ async function simpanTindak(t, st) {
   const lama = tindak[t.id]
   tindak[t.id] = { status: st, catatan, waktu: new Date().toISOString(), judul: t.judul }
   try {
-    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: ambangSimpan.value }, `Pra-Reviu SPJ ${kas.tahun}: "${t.judul}" → ${STATUS_TEMUAN[st].label}`)
+    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: ambangSimpan.value }, `Reviu SPJ ${kas.tahun}: "${t.judul}" → ${STATUS_TEMUAN[st].label}`)
     delete ubah[t.id]
     notif.kabari(`Status: ${STATUS_TEMUAN[st].label}.`)
   } catch (e) { if (lama) tindak[t.id] = lama; else delete tindak[t.id]; notif.kabari(e.message, 'galat') }
@@ -117,7 +117,7 @@ const LABEL_AMBANG = [
 async function simpanAmbang() {
   const beda = Object.fromEntries(Object.entries(formAmbang).filter(([k, v]) => Number(v) !== Number(ambangAwal.value[k])).map(([k, v]) => [k, Number(v)]))
   try {
-    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: beda }, `Mengubah ambang Pra-Reviu SPJ ${kas.tahun}`)
+    await simpanSatu('sekolah', kunci(), { status: JSON.parse(JSON.stringify(tindak)), ambang: beda }, `Mengubah ambang Reviu SPJ ${kas.tahun}`)
     ambangSimpan.value = beda; bukaAmbang.value = false
     notif.kabari('Ambang pemeriksaan disimpan.')
   } catch (e) { notif.kabari(e.message, 'galat') }
@@ -133,7 +133,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
     <div v-if="memuat" class="kartu p-8 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memeriksa data…</div>
     <template v-else>
       <!-- Ringkasan -->
-      <section class="kartu overflow-hidden" data-tur="pra-reviu-ringkas">
+      <section class="kartu overflow-hidden" data-tur="reviu-ringkas">
         <div class="grid gap-0 md:grid-cols-[260px_1fr]">
           <div :class="['flex flex-col items-center justify-center gap-1 bg-gradient-to-br p-5 text-white', RISIKO[risiko].kelas]">
             <Ikon :nama="RISIKO[risiko].ikon" :ukuran="40" />
@@ -144,7 +144,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
           <div class="space-y-3 p-4 sm:p-5">
             <div class="flex flex-wrap items-start gap-2">
               <div class="min-w-[12rem] flex-1">
-                <h2 class="judul-bagian">Pra-Reviu SPJ {{ kas.tahun }}</h2>
+                <h2 class="judul-bagian">Reviu SPJ {{ kas.tahun }}</h2>
                 <p class="text-xs text-slate-500">{{ RISIKO[risiko].teks }} Diperiksa otomatis dari data SIBOS; bukan pendapat audit.</p>
               </div>
               <button v-if="auth.isAdmin" class="tombol-garis px-3 py-1.5 text-sm" @click="bukaAmbang = !bukaAmbang"><Ikon nama="SlidersHorizontal" :ukuran="15" class="text-violet-600" /> Ambang</button>
@@ -195,7 +195,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
       </div>
 
       <!-- Daftar temuan -->
-      <div class="space-y-3" data-tur="pra-reviu-daftar">
+      <div class="space-y-3" data-tur="reviu-daftar">
         <div v-if="!tampil.length" class="kartu flex items-center gap-3 p-6 text-sm text-slate-500">
           <Ikon nama="ShieldCheck" :ukuran="22" class="text-emerald-500" /> {{ temuan.length ? 'Tidak ada temuan untuk saringan ini.' : 'Tidak ada potensi temuan dari data yang tercatat. Tetap periksa dokumen asli sebelum SPJ diserahkan.' }}
         </div>
@@ -249,13 +249,13 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
           <span class="text-right text-xs text-slate-500">{{ d.jumlah }} {{ d.satuan || 'transaksi' }}</span>
           <Ikon :nama="hitung.perKelompok[d.kelompok] ? 'CircleAlert' : 'CircleCheck'" :ukuran="17" :class="hitung.perKelompok[d.kelompok] ? 'text-amber-500' : 'text-emerald-500'" />
         </div>
-        <p class="flex gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> {{ BATAS_PRA_REVIU }}</p>
+        <p class="flex gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> {{ BATAS_REVIU }}</p>
       </section>
     </template>
 
-    <CetakSurat v-if="cetak" :judul="`Laporan Pra-Reviu SPJ TA ${kas.tahun}`" @tutup="cetak = false">
+    <CetakSurat v-if="cetak" :judul="`Laporan Reviu SPJ TA ${kas.tahun}`" @tutup="cetak = false">
       <template #default="{ profil: pr, pejabat }">
-        <DokPraReviu :profil="pr" :tahun="kas.tahun" :temuan="temuan" :risiko="risiko" :hitung="hitung" :diperiksa="hasil.diperiksa"
+        <DokReviuSpj :profil="pr" :tahun="kas.tahun" :temuan="temuan" :risiko="risiko" :hitung="hitung" :diperiksa="hasil.diperiksa"
                      :kepsek="pejabat('kepala_sekolah', hariIni)" :bendahara="pejabat('bendahara_bosp', hariIni)" />
       </template>
     </CetakSurat>

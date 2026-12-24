@@ -1,6 +1,7 @@
 <script setup>
 // Administrasi → Usulan Bendahara: penunjukan/pengusulan Bendahara Dana BOS ke Dinas Pendidikan (format dinas):
-// 1) Surat Pernyataan calon bendahara (F4 tegak, kop sekolah) dan 2) lembar Usulan Bendahara (F4 mendatar) + Excel format dinas.
+// 1) Surat Permohonan kepada Kepala Dinas (Permendagri 3/2023 Pasal 9), 2) Surat Pernyataan calon bendahara (F4 tegak, kop sekolah)
+// dan 3) lembar Usulan Bendahara (F4 mendatar) + Excel format dinas.
 // Data diambil dari Data Pegawai & Pejabat, tersimpan per tahun anggaran di sekolah/usulan_bendahara_<ta>.
 // Bila calon bendahara berbeda dengan bendahara yang menjabat, tampil pengingat menuju Serah Terima Bendahara
 // (Berita Acara di sana dapat mengisi Pihak Kedua dari usulan ini).
@@ -9,7 +10,7 @@ import { RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
-import { butirPernyataanAwal, PENUTUP_PERNYATAAN, pangkatGol, jenjangDari, jabatanLengkap, hpLokal, samaOrang, unitKerjaDari } from '@/config/usulanBendahara'
+import { butirPernyataanAwal, PENUTUP_PERNYATAAN, pangkatGol, jenjangDari, jabatanLengkap, hpLokal, samaOrang, unitKerjaDari, permohonanAwal } from '@/config/usulanBendahara'
 import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
@@ -23,6 +24,7 @@ import Ikon from '@/components/Ikon.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPernyataanBendahara from '@/components/cetak/DokPernyataanBendahara.vue'
 import DokUsulanBendahara from '@/components/cetak/DokUsulanBendahara.vue'
+import DokPermohonanBendahara from '@/components/cetak/DokPermohonanBendahara.vue'
 
 const props = defineProps({ tahun: { type: Number, required: true } })
 const auth = useAuth()
@@ -31,14 +33,14 @@ const pegawai = ref([])
 const pejabat = ref([])
 const profil = ref({})
 const memuat = ref(true)
-const cetak = ref('') // 'pernyataan' | 'usulan'
+const cetak = ref('') // 'permohonan' | 'pernyataan' | 'usulan'
 const sekarang = new Date()
 // Usulan biasanya dibuat akhir tahun untuk tahun anggaran berikutnya
 const ta = ref(props.tahun + (props.tahun === sekarang.getFullYear() && sekarang.getMonth() >= 9 ? 1 : 0))
 const pilihanTa = computed(() => [...new Set([props.tahun - 1, props.tahun, props.tahun + 1, ta.value])].sort())
 
 const orangKosong = () => ({ nama: '', nip: '', pangkat: '', jabatan: '', jenjang: '', hp: '' })
-const u = reactive({ ta: ta.value, tanggal: keIso(), kota: 'Makassar', nomor: '', unit_kerja: '', bendahara: orangKosong(), kepsek: orangKosong(), butir: [], penutup: PENUTUP_PERNYATAAN, meterai: true })
+const u = reactive({ ta: ta.value, tanggal: keIso(), kota: 'Makassar', nomor: '', unit_kerja: '', bendahara: orangKosong(), kepsek: orangKosong(), butir: [], penutup: PENUTUP_PERNYATAAN, meterai: true, permohonan: {} })
 
 const golDari = (teks) => { const m = String(teks || '').match(/\b(IV|III|II|I)\s*[./]\s*([a-e])\b/i); return m ? `${m[1].toUpperCase()}/${m[2].toLowerCase()}` : '' }
 const cariPegawai = (nip, nama) => pegawai.value.find((x) => (nip && x.nip === nip) || (!nip && nama && x.nama === nama))
@@ -59,7 +61,9 @@ function susunAwal() {
     kepsek: dariPejabat(pejabatPada(pejabat.value, 'kepala_sekolah', u.tanggal), true),
     butir: butirPernyataanAwal(unitKerjaDari(profil.value)), penutup: PENUTUP_PERNYATAAN, meterai: true,
   })
+  isiPermohonan()
 }
+const isiPermohonan = () => { u.permohonan = permohonanAwal({ ta: ta.value, unit: u.unit_kerja || unitKerjaDari(profil.value), guru: /guru/i.test(u.bendahara.jabatan || '') }) }
 const kunci = () => `usulan_bendahara_${ta.value}`
 async function muatUsulan() {
   const simpan = await muatSatu('sekolah', kunci()).catch(() => null)
@@ -69,6 +73,7 @@ async function muatUsulan() {
     Object.assign(u, isi, { ta: ta.value, bendahara: { ...orangKosong(), ...isi.bendahara }, kepsek: { ...orangKosong(), ...isi.kepsek } })
     if (!u.butir?.length) u.butir = butirPernyataanAwal(u.unit_kerja || unitKerjaDari(profil.value))
     if (!u.unit_kerja) u.unit_kerja = unitKerjaDari(profil.value)
+    if (!u.permohonan?.pembuka) isiPermohonan()
   } else susunAwal()
 }
 onMounted(async () => {
@@ -96,12 +101,14 @@ function isiUlangButir() {
 
 // Nomor surat pernyataan dari Buku Agenda (penomoran surat sekolah)
 const ambilNomor = ref(false)
-async function nomorAgenda() {
+async function nomorAgenda(jenis = 'pernyataan') {
   ambilNomor.value = true
   try {
     const pola = await muatPolaNomor()
-    u.nomor = await tambahSuratManual({ jenis: 'lainnya', tanggal: u.tanggal, perihal: `Surat Pernyataan Bendahara Dana BOS TA ${u.ta}`, tujuan: 'Dinas Pendidikan Kota Makassar', nomor: '' }, pola)
-    notif.kabari(`Nomor surat: ${u.nomor} (tercatat di Buku Agenda). Jangan lupa Simpan.`)
+    const perihal = jenis === 'permohonan' ? `Usulan Bendahara Dana BOS TA ${ta.value}` : `Surat Pernyataan Bendahara Dana BOS TA ${ta.value}`
+    const n = await tambahSuratManual({ jenis: 'lainnya', tanggal: u.tanggal, perihal, tujuan: u.permohonan?.tujuan || 'Dinas Pendidikan Kota Makassar', nomor: '' }, pola)
+    if (jenis === 'permohonan') u.permohonan.nomor = n; else u.nomor = n
+    notif.kabari(`Nomor surat: ${n} (tercatat di Buku Agenda). Jangan lupa Simpan.`)
   } catch (e) { notif.kabari(e.message, 'galat') } finally { ambilNomor.value = false }
 }
 
@@ -116,6 +123,7 @@ const kurang = computed(() => {
   if (!u.bendahara.hp) k.push('No HP bendahara')
   if (!u.kepsek.nama) k.push('nama kepala sekolah')
   if (!u.kepsek.hp) k.push('No HP kepala sekolah')
+  if (!u.permohonan?.nomor) k.push('nomor surat permohonan')
   if (!u.nomor) k.push('nomor surat pernyataan')
   return k
 })
@@ -190,6 +198,25 @@ const KARTU = [
       </div>
 
       <section class="kartu space-y-3 p-4 sm:p-5">
+        <h3 class="judul-bagian"><Ikon nama="Send" :ukuran="17" class="text-biru" /> Surat permohonan kepada Dinas</h3>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="sm:col-span-2"><label class="label" for="pm-no">Nomor surat permohonan</label>
+            <div class="flex gap-2"><input id="pm-no" v-model="u.permohonan.nomor" class="masukan kode flex-1" placeholder="400.3.5.06/…/UPTD.SPF.SMPN.19/XII/2026" />
+              <button v-if="auth.bisa('surat') && !u.permohonan.nomor" class="tombol-garis shrink-0 px-3" :disabled="ambilNomor" @click="nomorAgenda('permohonan')"><Ikon nama="Hash" :ukuran="16" class="text-[#22A08D]" /> Ambil dari agenda</button></div></div>
+          <div><label class="label" for="pm-lp">Lampiran</label><input id="pm-lp" v-model="u.permohonan.lampiran" class="masukan" /></div>
+          <div class="sm:col-span-2"><label class="label" for="pm-tj">Kepada Yth.</label><input id="pm-tj" v-model="u.permohonan.tujuan" class="masukan" /></div>
+          <div><label class="label" for="pm-sf">Sifat</label><input id="pm-sf" v-model="u.permohonan.sifat" class="masukan" /></div>
+        </div>
+        <div><label class="label" for="pm-pb">Paragraf pembuka</label><textarea id="pm-pb" v-model="u.permohonan.pembuka" rows="4" class="masukan text-sm" /></div>
+        <div><label class="label" for="pm-al">Keterangan (kosongkan bila tidak perlu)</label><textarea id="pm-al" v-model="u.permohonan.alasan" rows="3" class="masukan text-sm" placeholder="Mis. alasan bendahara diusulkan dari guru ASN (Permendagri 3/2023 Pasal 9 ayat (2))" /></div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div><label class="label" for="pm-pt">Penutup</label><textarea id="pm-pt" v-model="u.permohonan.penutup" rows="3" class="masukan text-sm" /></div>
+          <div><label class="label" for="pm-tb">Tembusan (satu per baris)</label><textarea id="pm-tb" v-model="u.permohonan.tembusan" rows="3" class="masukan text-sm" /></div>
+        </div>
+        <button class="tombol-garis px-3 py-1.5 text-sm" @click="isiPermohonan"><Ikon nama="Undo2" :ukuran="15" class="text-slate-500" /> Isian bawaan surat permohonan</button>
+      </section>
+
+      <section class="kartu space-y-3 p-4 sm:p-5">
         <h3 class="judul-bagian"><Ikon nama="ScrollText" :ukuran="17" class="text-[#8b5cf6]" /> Isi surat pernyataan</h3>
         <div v-for="(x, i) in u.butir" :key="i" class="flex gap-2"><span class="w-6 pt-2 text-right text-xs text-slate-500">{{ i + 1 }}.</span>
           <textarea v-model="u.butir[i]" rows="2" class="masukan flex-1 text-sm" :aria-label="`Butir pernyataan ${i + 1}`" />
@@ -208,6 +235,7 @@ const KARTU = [
 
       <div class="bilah-melayang sticky bottom-20 z-10 flex flex-wrap items-center justify-end gap-2 p-3 lg:bottom-4">
         <span class="mr-auto hidden text-xs text-slate-500 sm:inline">{{ tanggalPanjang(u.tanggal) }} · TA {{ ta }}</span>
+        <button class="tombol-garis bg-white dark:bg-slate-900" @click="cetak = 'permohonan'"><Ikon nama="ScanEye" :ukuran="17" class="text-[#22A08D]" /> Surat Permohonan</button>
         <button class="tombol-garis bg-white dark:bg-slate-900" @click="cetak = 'pernyataan'"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Surat Pernyataan</button>
         <button class="tombol-garis bg-white dark:bg-slate-900" @click="cetak = 'usulan'"><Ikon nama="ScanEye" :ukuran="17" class="text-[#8b5cf6]" /> Lembar Usulan</button>
         <button class="tombol-garis bg-white dark:bg-slate-900" :disabled="mengunduh" @click="unduhExcel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel format dinas</button>
@@ -215,6 +243,9 @@ const KARTU = [
       </div>
     </template>
 
+    <CetakSurat v-if="cetak === 'permohonan'" :judul="`Surat Permohonan Usulan Bendahara Dana BOS TA ${ta}`" @tutup="cetak = ''">
+      <template #default="{ profil: pr }"><DokPermohonanBendahara :profil="pr" :u="{ ...u, ta }" /></template>
+    </CetakSurat>
     <CetakSurat v-if="cetak === 'pernyataan'" :judul="`Surat Pernyataan Bendahara Dana BOS TA ${ta}`" @tutup="cetak = ''">
       <template #default="{ profil: pr }"><DokPernyataanBendahara :profil="pr" :u="{ ...u, ta }" /></template>
     </CetakSurat>

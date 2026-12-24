@@ -1,10 +1,10 @@
 <script setup>
-// Laporan Pra-Reviu SPJ (F4 tegak, Times New Roman): ringkasan risiko, daftar temuan, rincian tiap temuan
-// (Kondisi – Kriteria – Akibat – Rekomendasi – tindak lanjut), daftar yang perlu dilengkapi, batas pra-reviu, tanda tangan.
+// Laporan Reviu SPJ (F4 tegak, Times New Roman): ringkasan risiko, daftar temuan, rincian tiap temuan
+// (Kondisi – Kriteria – Akibat – Rekomendasi – tindak lanjut), daftar yang perlu dilengkapi, batas reviu, tanda tangan.
 import { computed } from 'vue'
 import KopSurat from './KopSurat.vue'
 import BlokTandaTangan from './BlokTandaTangan.vue'
-import { KELOMPOK_TEMUAN, PRIORITAS, STATUS_TEMUAN, BATAS_PRA_REVIU } from '@/config/praReviu'
+import { KELOMPOK_TEMUAN, PRIORITAS, STATUS_TEMUAN, BATAS_REVIU } from '@/config/reviuSpj'
 import { tanggalPanjang, keIso } from '@/utils/format'
 
 const props = defineProps({
@@ -26,11 +26,11 @@ const unit = computed(() => props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 
 <template>
   <div class="pra">
     <KopSurat :profil="props.profil" />
-    <div class="tengah tebal judul">LAPORAN PRA-REVIU SURAT PERTANGGUNGJAWABAN (SPJ)<br />DANA BOSP TAHUN ANGGARAN {{ props.tahun }}</div>
+    <div class="tengah tebal judul">LAPORAN REVIU SURAT PERTANGGUNGJAWABAN (SPJ)<br />DANA BOSP TAHUN ANGGARAN {{ props.tahun }}</div>
     <div class="tengah">Keadaan data SIBOS per {{ tanggalPanjang(hariIni) }}</div>
 
     <p class="sub">A. Ringkasan</p>
-    <p class="par">Pra-reviu dilakukan otomatis atas seluruh data transaksi Dana BOSP {{ unit }} yang tercatat di SIBOS.
+    <p class="par">Reviu dilakukan otomatis atas seluruh data transaksi Dana BOSP {{ unit }} yang tercatat di SIBOS.
       Tingkat risiko indikatif: <b>{{ RISIKO[props.risiko] }}</b>. Ditemukan <b>{{ props.temuan.length }}</b> potensi temuan; yang masih perlu tindakan
       <b>{{ props.hitung.perlu || 0 }}</b> (prioritas tinggi {{ props.hitung.tinggi || 0 }}, sedang {{ props.hitung.sedang || 0 }}, rendah {{ props.hitung.rendah || 0 }}).
       Hasil ini bukan pendapat audit.</p>
@@ -63,9 +63,9 @@ const unit = computed(() => props.profil.nama_dokumen || 'UPT SPF SMP Negeri 19 
       </table>
     </template>
 
-    <p class="sub">{{ perlu.length ? 'D' : props.temuan.length ? 'C' : 'B' }}. Yang Diperiksa dan Batas Pra-Reviu</p>
+    <p class="sub">{{ perlu.length ? 'D' : props.temuan.length ? 'C' : 'B' }}. Yang Diperiksa dan Batas Reviu</p>
     <ol class="rek"><li v-for="d in props.diperiksa" :key="d.kelompok">{{ KELOMPOK_TEMUAN[d.kelompok].judul }}: {{ d.judul }}.</li></ol>
-    <p class="par">{{ BATAS_PRA_REVIU }}</p>
+    <p class="par">{{ BATAS_REVIU }}</p>
 
     <BlokTandaTangan :kiri="{ label: 'Mengetahui,\nKepala Sekolah,', pejabat: props.kepsek }" :kanan="{ label: 'Bendahara BOSP,', pejabat: props.bendahara }" :tanggal="hariIni" />
   </div>

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { periksaSpj } from '@/utils/praReviu'
+import { periksaSpj } from '@/utils/reviuSpj'
 
 const toko = { nama_usaha: 'Toko Sinar Jaya', npwp: '', status_pkp: true }
 const nota = (id, tgl, total, extra = {}) => ({ id, status: 'lunas', jenis: 'barang', cara: 'luring', nama_pekerjaan: `ATK ${id}`, tgl_pesanan: tgl, tgl_terima: tgl, tgl_lunas: tgl, total, rekanan: toko, sumber: 'migrasi', item: [{ kode_kegiatan: '05.05.01', jumlah: total }], pajak: [], ...extra })
 
-describe('pra-reviu SPJ', () => {
+describe('reviu SPJ', () => {
   const data = {
     tahun: 2026,
     hariIni: new Date('2026-12-20T00:00:00'),
@@ -50,7 +50,7 @@ describe('pra-reviu SPJ', () => {
   })
 })
 
-describe('pra-reviu SPJ — pemeriksaan 6–9', () => {
+describe('reviu SPJ — pemeriksaan 6–9', () => {
   const r = (nama) => ({ nama_usaha: nama, npwp: '01.2', status_pkp: false })
   const b = (id, tgl, total, rek, extra = {}) => ({ id, status: 'lunas', jenis: 'barang', cara: 'luring', nama_pekerjaan: `Belanja ${id}`, tgl_pesanan: tgl, tgl_terima: tgl, tgl_lunas: tgl, total, rekanan: r(rek), sumber: 'migrasi',
     item: [{ kode_kegiatan: '05.05.01', kode_rekening: '5.1.02.01.01.0024', uraian_rkas: 'ATK', jumlah: total }], nomor: {}, ...extra })

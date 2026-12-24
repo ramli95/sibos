@@ -1,8 +1,8 @@
-// Pra-Reviu SPJ: memeriksa seluruh transaksi SIBOS dan menyusun potensi temuan dengan format
+// Reviu SPJ: memeriksa seluruh transaksi SIBOS dan menyusun potensi temuan dengan format
 // Kondisi – Kriteria – Akibat – Rekomendasi (seperti temuan pemeriksaan), beserta prioritas.
 // Pemeriksaan: (1) batas penggunaan dana per komponen, (2) syarat penerima honor bulanan, (3) urutan & tanggal dokumen,
 // (4) pajak & penyedia, (5) indikasi pemecahan nota/paket. Hanya penanda — tidak pernah memblokir apa pun.
-import { AMBANG_AWAL, DASAR } from '@/config/praReviu'
+import { AMBANG_AWAL, DASAR } from '@/config/reviuSpj'
 import { periksaUrutanTanggal, kodeKegiatanTransaksi, tanggalRealisasi, kunciUraian, kelengkapan } from './belanja'
 import { JENIS_NOMOR } from '@/config/belanja'
 import { hitungPajak, jatuhTempo } from './pajak'

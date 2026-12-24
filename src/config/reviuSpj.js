@@ -1,4 +1,4 @@
-// Pra-Reviu SPJ: deteksi potensi temuan dari data SIBOS. Ambang bisa diubah Admin (tersimpan di sekolah/pra_reviu_<tahun>).
+// Reviu SPJ: deteksi potensi temuan dari data SIBOS. Ambang bisa diubah Admin (tersimpan di sekolah/pra_reviu_<tahun>).
 // Setiap "Kriteria" hanya mengutip ketentuan yang teksnya ada di dokumen Project (Juknis BOS 2026, Permendikbud 18/2022)
 // atau yang dipakai tabel aturan Asisten Pajak SIBOS. Hasilnya penanda, bukan pendapat audit.
 
@@ -61,4 +61,4 @@ export const DASAR = {
   pecah_pengadaan: (b) => `Pengadaan bernilai di atas ${b} sampai Rp200.000.000 harus dilakukan melalui perbandingan harga dan kualitas paling sedikit dengan 2 calon penyedia (Permendikbud 18/2022, Pasal 16 ayat (1)).`,
 }
 
-export const BATAS_PRA_REVIU = 'Pra-reviu ini hanya membaca data yang tercatat di SIBOS. SIBOS tidak memeriksa dokumen asli, tanda tangan, cap, meterai, atau fisik barang. Hasilnya penanda untuk diperiksa ulang, bukan pendapat audit. Aturan, ambang, dan tarif bisa berubah — pastikan dengan ketentuan yang berlaku.'
+export const BATAS_REVIU = 'Reviu ini hanya membaca data yang tercatat di SIBOS. SIBOS tidak memeriksa dokumen asli, tanda tangan, cap, meterai, atau fisik barang. Hasilnya penanda untuk diperiksa ulang, bukan pendapat audit. Aturan, ambang, dan tarif bisa berubah — pastikan dengan ketentuan yang berlaku.'

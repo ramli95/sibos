@@ -11,7 +11,7 @@ export const TAB_LAPORAN = [
   { kunci: 'siplah', judul: 'Rekap SIPLah', ikon: 'ShoppingBag' },
   { kunci: 'rekap-lain', judul: 'Rekap, Matriks & SK', ikon: 'Sheet' },
   { kunci: 'kesiapan', judul: 'Kesiapan SPJ', ikon: 'Gauge' },
-  { kunci: 'pra-reviu', judul: 'Pra-Reviu SPJ', ikon: 'ScanSearch' },
+  { kunci: 'reviu', judul: 'Reviu SPJ', ikon: 'ScanSearch' },
   { kunci: 'monev', judul: 'Monev', ikon: 'ClipboardCheck' },
 ]
 

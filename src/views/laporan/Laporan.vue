@@ -1,5 +1,5 @@
 <script setup>
-// Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, pra-reviu SPJ (potensi temuan), ekspor SIMAKDA.
+// Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, reviu SPJ (potensi temuan), ekspor SIMAKDA.
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_LAPORAN } from '@/config/laporan'
@@ -14,7 +14,7 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabRealisasi from './TabRealisasi.vue'
 import TabTahunan from './TabTahunan.vue'
 import TabKesiapan from './TabKesiapan.vue'
-import TabPraReviu from './TabPraReviu.vue'
+import TabReviu from './TabReviu.vue'
 import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
 import TabSimakdaGabung from './TabSimakdaGabung.vue'
@@ -28,9 +28,10 @@ const rkas = useRkas()
 const aktif = computed(() => route.params.tab || 'realisasi')
 // Laporan Pemda & ekspor SIMAKDA sudah digabung ke Laporan → SIMAKDA (tautan lama tetap berfungsi)
 const LAMA = { pemda: 'bulanan', 'pemda-lain': 'nota', objek: 'objek', simakda: 'ekspor' }
+// Nama lama tab Reviu SPJ
 // Rekonsiliasi kini menu tersendiri
 const KE_REKON = { rekonsiliasi: '/rekonsiliasi/input', 'cocok-dokumen': '/rekonsiliasi/ringkasan' }
-watch(aktif, (t) => { if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }); else if (KE_REKON[t]) router.replace(KE_REKON[t]) }, { immediate: true })
+watch(aktif, (t) => { if (t === 'pra-reviu') router.replace('/laporan/reviu'); else if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }); else if (KE_REKON[t]) router.replace(KE_REKON[t]) }, { immediate: true })
 const memuat = computed(() => kas.memuat || rkas.memuat || belanja.memuat)
 
 async function muat(tahun) {
@@ -68,7 +69,7 @@ onMounted(() => muat())
     <TabSimakdaGabung v-else-if="aktif === 'format-simakda'" />
     <TabTahunan v-else-if="aktif === 'tahunan'" />
     <TabKesiapan v-else-if="aktif === 'kesiapan'" />
-    <TabPraReviu v-else-if="aktif === 'pra-reviu'" />
+    <TabReviu v-else-if="aktif === 'reviu'" />
 
     <TabSiplah v-else-if="aktif === 'siplah'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
