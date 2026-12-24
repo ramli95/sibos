@@ -14,6 +14,8 @@ import { muatSatu, simpanSatu } from '@/services/catatan'
 import { kunciUraian, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { rupiah, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
+import { susunAlasanOtomatis } from '@/utils/alasanPergeseran'
+import { konfirmasi } from '@/utils/konfirmasi'
 import Ikon from '@/components/Ikon.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokUsulanPerubahan from '@/components/cetak/DokUsulanPerubahan.vue'
@@ -45,6 +47,7 @@ const awalSurat = (jenis = 'pergeseran') => {
     maksud: `Maksud ${jenis} anggaran ini adalah untuk menyesuaikan penggunaan dana BOS dengan kebutuhan aktual sekolah tanpa mengubah total pagu.`,
     tujuan_telaah: 'Tujuannya adalah agar pelaksanaan kegiatan pembelajaran berjalan optimal dan sarana serta layanan pendukung dapat terpenuhi secara tepat guna.',
     alasan: [],
+    alasan_otomatis: '',
     dampak: `${K} anggaran ini tidak menambah atau mengurangi total pagu BOS Reguler dan tidak mengganggu kegiatan utama sekolah. Sebaliknya, ${jenis} ini mendukung peningkatan efektivitas proses pembelajaran serta kualitas layanan dan sarana pendukung sekolah.`,
     penutup: `Demikian telaah ini dibuat sebagai bahan pertimbangan dalam rangka permohonan persetujuan ${jenis} anggaran BOS melalui Aplikasi ARKAS. Atas perhatian dan persetujuan yang diberikan, kami ucapkan terima kasih.`,
   }
@@ -99,12 +102,22 @@ const rekap = computed(() => {
   const NAMA = idx ? NAMA_KOMPONEN : NAMA_SNP
   return [...new Set([...Object.keys(pa), ...Object.keys(pb)])].sort().filter((k) => pa[k] || pb[k]).map((k) => ({ kode: k, nama: NAMA[k] || k, sebelum: pa[k] || 0, sesudah: pb[k] || 0 }))
 })
+// Alasan disusun otomatis dari selisih uraian, mengikuti format rincian (per SNP / per komponen); tetap bisa diedit.
+// alasan_otomatis menyimpan hasil susunan terakhir → bila belum diedit, ganti format langsung menyusun ulang.
 function susunAlasan() {
-  const Kata = u.jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran'
-  const rp = (n) => `Rp${rupiah(Math.abs(n), { tanpaRp: true })},00`
-  u.alasan = rekap.value.filter((x) => x.sesudah !== x.sebelum).map((x) => { const d = x.sesudah - x.sebelum; return `${d > 0 ? 'Penambahan' : 'Pengurangan'} pada ${x.nama} (${d > 0 ? '+' : '−'}${rp(d)}) untuk …` })
-  if (!u.alasan.length) u.alasan = [`${Kata} tidak mengubah total per ${u.mode_rekap === 'komponen' ? 'komponen' : 'standar'}.`]
+  u.alasan = susunAlasanOtomatis(baris.value, { mode: u.mode_rekap, jenis: u.jenis, namaKegiatan: (k) => rkas.nama.kegiatan(k) || NAMA_KODE_ARKAS[k] || '' })
+  u.alasan_otomatis = JSON.stringify(u.alasan)
 }
+const alasanDiedit = () => u.alasan?.length && u.alasan_otomatis !== JSON.stringify(u.alasan)
+async function susunUlang() {
+  if (alasanDiedit() && !(await konfirmasi(`Alasan yang sudah Bapak edit akan diganti dengan susunan otomatis format ${u.mode_rekap === 'komponen' ? 'komponen' : 'SNP'}. Lanjutkan?`, { ya: 'Susun ulang', nada: 'peringatan' }))) return
+  susunAlasan()
+}
+watch(() => u.mode_rekap, async (baru, lama) => {
+  if (!lama || memuat.value || baru === lama) return
+  if (!alasanDiedit()) return susunAlasan()
+  if (await konfirmasi(`Format rincian diganti ke ${baru === 'komponen' ? 'komponen' : 'SNP'}. Susun ulang alasan sesuai format ini? (alasan yang sudah diedit akan diganti)`, { ya: 'Susun ulang', tidak: 'Biarkan', nada: 'peringatan' })) susunAlasan()
+}, { flush: 'sync' })
 // Ringkasan per SNP (tampilan layar)
 const snp = computed(() => {
   const per = (arr) => { const m = {}; arr.forEach((x) => { const s = String(x.kode_kegiatan || '').split('.')[0]; m[s] = (m[s] || 0) + (x.jumlah || 0) }); return m }
@@ -179,9 +192,10 @@ async function excel() {
       </div>
       <div>
         <p class="label">D. Alasan (butir)</p>
-        <div v-for="(x, i) in u.alasan" :key="i" class="mb-1.5 flex gap-2"><span class="w-5 pt-2 text-right text-xs text-slate-500">{{ i + 1 }}.</span><textarea v-model="u.alasan[i]" rows="2" class="masukan flex-1 text-sm" /><button class="tombol px-2 text-rose-600" aria-label="Hapus alasan" @click="u.alasan.splice(i, 1)"><Ikon nama="X" :ukuran="15" /></button></div>
-        <div class="flex flex-wrap gap-2"><button class="tombol-garis px-3 py-1.5 text-xs" @click="u.alasan.push('')"><Ikon nama="Plus" :ukuran="14" /> Alasan</button>
-          <button class="tombol-garis px-3 py-1.5 text-xs" @click="susunAlasan"><Ikon nama="Sparkles" :ukuran="14" class="text-[#E3A414]" /> Susun dari angka (lengkapi "untuk …")</button></div>
+        <div v-for="(x, i) in u.alasan" :key="i" class="mb-1.5 flex gap-2"><span class="w-5 pt-2 text-right text-xs text-slate-500">{{ i + 1 }}.</span><textarea v-model="u.alasan[i]" rows="3" class="masukan flex-1 text-sm" /><button class="tombol px-2 text-rose-600" aria-label="Hapus alasan" @click="u.alasan.splice(i, 1)"><Ikon nama="X" :ukuran="15" /></button></div>
+        <div class="flex flex-wrap items-center gap-2"><button class="tombol-garis px-3 py-1.5 text-xs" @click="u.alasan.push('')"><Ikon nama="Plus" :ukuran="14" /> Alasan</button>
+          <button class="tombol-garis px-3 py-1.5 text-xs" @click="susunUlang"><Ikon nama="Sparkles" :ukuran="14" class="text-[#E3A414]" /> Susun otomatis (format {{ u.mode_rekap === 'komponen' ? 'komponen' : 'SNP' }})</button>
+          <span class="text-[11px] text-slate-500">{{ alasanDiedit() ? 'Sudah diedit manual' : 'Disusun otomatis dari selisih uraian RKAS — boleh diedit' }}</span></div>
       </div>
       <div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2 dark:bg-slate-800/50">
         <div><span class="label">Rincian di telaah (bagian C)</span>

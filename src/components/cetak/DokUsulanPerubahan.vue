@@ -60,10 +60,10 @@ const antar = computed(() => (props.modeRekap === 'komponen' ? 'antar-komponen' 
             <thead><tr><th style="width: 0.9cm">No.</th><th>{{ judulKolom }}</th><th style="width: 3.4cm">Sebelum {{ Kata }}</th><th style="width: 3.4cm">Setelah {{ Kata }}</th><th style="width: 3.3cm">Bertambah / (Berkurang)</th></tr></thead>
             <tbody>
               <tr v-for="(x, i) in rekap" :key="x.kode" :class="modeRekap === 'komponen' ? 'baris-komp' : 'baris-snp'">
-                <td class="tengah">{{ i + 1 }}</td><td>{{ x.kode }} — {{ x.nama }}</td>
+                <td class="tengah">{{ i + 1 }}</td><td class="kiri">{{ x.nama }}</td>
                 <td class="kanan">{{ rp(x.sebelum) }}</td><td class="kanan">{{ rp(x.sesudah) }}</td><td class="kanan">{{ rpKurung(x.sesudah - x.sebelum) }}</td>
               </tr>
-              <tr class="total"><td /><td>TOTAL PAGU BOS REGULER</td><td class="kanan">{{ rp(tot.a) }}</td><td class="kanan">{{ rp(tot.b) }}</td><td class="kanan">{{ rpKurung(selisih) }}</td></tr>
+              <tr class="total"><td /><td class="kiri">Total Pagu BOS Reguler</td><td class="kanan">{{ rp(tot.a) }}</td><td class="kanan">{{ rp(tot.b) }}</td><td class="kanan">{{ rpKurung(selisih) }}</td></tr>
             </tbody>
           </table>
           <p v-if="selisih === 0" class="isi">Total anggaran sebelum dan setelah {{ kata }} tetap sama, yaitu <b>{{ rp(tot.b) }}</b>, sehingga selisih keseluruhan adalah <b>Rp0,00 (nihil / balance)</b>. Rincian {{ kata }} pada tingkat item selengkapnya tercantum dalam Matriks {{ Kata }} RKAS BOSP yang terlampir ({{ jumlahBaris }} baris item {{ kata }}).</p>
@@ -100,6 +100,7 @@ ol { list-style: decimal; } ol[type='A' s] { list-style: upper-alpha; } ol > li 
 .tabel th, .tabel td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tabel th { text-align: center; font-weight: bold; background: #f2f2f2; }
 .kanan { text-align: right; white-space: nowrap; }
+.kiri { text-align: left; }
 .baris-snp td { background: #fff4f4; } .baris-komp td { background: #f3fff3; }
 .total td { font-weight: bold; background: #e6ecf5; }
 </style>

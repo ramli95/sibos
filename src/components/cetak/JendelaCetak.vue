@@ -57,6 +57,15 @@ function ukurLembar() {
   const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0
   const area = ((arah.value === 'landscape' ? 215 : 330) * 96) / 25.4 - pt - pb
   if (area <= 0) return
+  // Pindah halaman paksa (.halaman-baru / break-before: page) ikut disimulasikan di pratinjau: dorong ke awal lembar berikutnya
+  const skala = el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1
+  isiEl.querySelectorAll('.halaman-baru').forEach((h) => {
+    const lama = parseFloat(h.style.getPropertyValue('--sela-pratinjau')) || 0
+    const atas = (h.getBoundingClientRect().top - isiEl.getBoundingClientRect().top) / skala - lama
+    const sisa = atas % area
+    const sela = atas > 1 && sisa > 1 && area - sisa > 1 ? Math.round(area - sisa) : 0
+    if (Math.abs(sela - lama) > 1) h.style.setProperty('--sela-pratinjau', `${sela}px`)
+  })
   const n = Math.max(1, Math.ceil((isiEl.offsetHeight - 2) / area))
   const posisi = Array.from({ length: n - 1 }, (_, i) => Math.round(pt + (i + 1) * area))
   if (n !== jumlahLembar.value || posisi.join() !== batas.value.join()) { jumlahLembar.value = n; batas.value = posisi }
@@ -145,6 +154,7 @@ async function unduhPdf() {
 
 <style>
 .jendela-cetak .lembar { font-family: 'Times New Roman', Times, serif; box-sizing: border-box; }
+@media screen { .jendela-cetak .isi-dokumen .halaman-baru { margin-top: var(--sela-pratinjau, 0px); } }
 /* Semua tombol di bilah atas sama tinggi (40 px), sudut & huruf seragam — termasuk tombol pilihan dari slot #alat */
 .jendela-cetak .tb-bilah { display: inline-flex; height: 2.5rem; align-items: center; gap: 0.375rem; border-radius: 0.75rem; padding: 0 0.875rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color .15s; }
 .jendela-cetak .tb-bilah:disabled { opacity: .6; }
