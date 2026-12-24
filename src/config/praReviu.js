@@ -10,6 +10,9 @@ export const AMBANG_AWAL = {
   jendela_pecah_hari: 3, // nota dari rekanan sama dalam rentang ini dianggap satu rangkaian
   batas_pengadaan: 50_000_000, // Permendikbud 18/2022 Pasal 16 ayat (1)
   jendela_pengadaan_hari: 14,
+  dominasi_persen: 40, // porsi belanja non-SIPLah ke satu penyedia
+  saldo_tunai: 10_000_000, // kebijakan kas tunai sekolah (tidak ada angka di dokumen Project)
+  saldo_tunai_hari: 30,
 }
 
 export const KELOMPOK_TEMUAN = {
@@ -17,7 +20,9 @@ export const KELOMPOK_TEMUAN = {
   honor: { judul: 'Syarat penerima honor', ikon: 'UsersRound', warna: 'text-sky-600', chip: 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' },
   tanggal: { judul: 'Urutan & tanggal dokumen', ikon: 'CalendarClock', warna: 'text-amber-600', chip: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
   pajak: { judul: 'Pajak & penyedia', ikon: 'ReceiptText', warna: 'text-emerald-600', chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' },
-  pecah: { judul: 'Indikasi pemecahan', ikon: 'Split', warna: 'text-rose-600', chip: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' },
+  pecah: { judul: 'Pemecahan & rekanan', ikon: 'Split', warna: 'text-rose-600', chip: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' },
+  kas: { judul: 'Kas & pembukuan', ikon: 'Vault', warna: 'text-indigo-600', chip: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' },
+  dokumen: { judul: 'Kelengkapan bukti', ikon: 'FileCheck2', warna: 'text-teal-600', chip: 'bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300' },
 }
 
 export const PRIORITAS = {
@@ -47,6 +52,12 @@ export const DASAR = {
   ntpn: 'Setoran pajak dibuktikan dengan NTPN pada bukti penerimaan negara; NTPN dicatat di Buku Pembantu Pajak.',
   pajak_aturan: 'Tabel aturan Asisten Pajak SIBOS (Pengaturan → Aturan Pajak) menetapkan pajak ini untuk jenis belanja dan status penyedia tersebut.',
   pecah_pajak: (b) => `Pembayaran sampai ${b} tidak dipungut PPN oleh instansi pemerintah hanya bila bukan pembayaran yang dipecah dari satu transaksi yang nilai sebenarnya lebih dari batas tersebut (PMK 81/2024, ketentuan pemungutan PPN oleh instansi pemerintah).`,
+  ketersediaan: 'Bendahara melaksanakan pembayaran dengan meneliti kelengkapan dokumen, menguji kebenaran perhitungan tagihan, dan menguji ketersediaan dana; bila tidak terpenuhi, bendahara menolak permintaan pembayaran (Permendagri 3/2023, Pasal 30 ayat (1) dan (2)).',
+  bku: 'Penerimaan dan belanja dicatat bendahara pada buku kas umum dan buku pembantu, termasuk buku pembantu kas (Permendagri 3/2023, Pasal 31 ayat (1) dan (2)).',
+  tutup_buku: 'Buku kas umum dan buku pembantu dilakukan penutupan setiap akhir bulan, ditandatangani Bendahara dan Penanggungjawab, dengan melampirkan bukti belanja yang sah dan lengkap (Permendagri 3/2023, Pasal 31 ayat (3) dan Pasal 32).',
+  saldo_tunai: (b, h) => `Dokumen di Project tidak menetapkan batas angka kas tunai. Ambang SIBOS: saldo tunai di atas ${b} lebih dari ${h} hari (dapat diubah). Uang tunai tetap wajib dicatat di buku pembantu kas (Permendagri 3/2023, Pasal 31 ayat (2)).`,
+  bukti_lengkap: 'Bendahara meneliti kelengkapan dokumen pembayaran beserta bukti transaksinya (Permendagri 3/2023, Pasal 30 ayat (1) huruf a); penutupan buku bulanan melampirkan bukti belanja yang sah dan lengkap (Pasal 32 ayat (2)).',
+  rekanan: 'Pelaku pengadaan wajib tidak saling mempengaruhi yang mengakibatkan persaingan usaha tidak sehat, serta menghindari pertentangan kepentingan (Permendikbud 18/2022, Pasal 10 huruf c dan e).',
   pecah_pengadaan: (b) => `Pengadaan bernilai di atas ${b} sampai Rp200.000.000 harus dilakukan melalui perbandingan harga dan kualitas paling sedikit dengan 2 calon penyedia (Permendikbud 18/2022, Pasal 16 ayat (1)).`,
 }
 

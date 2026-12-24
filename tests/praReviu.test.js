@@ -49,3 +49,35 @@ describe('pra-reviu SPJ', () => {
     expect(periksaSpj({ tahun: 2026, belanja: [], uraian: [], hariIni: new Date('2026-03-01') }).risiko).toBe('aman')
   })
 })
+
+describe('pra-reviu SPJ — pemeriksaan 6–9', () => {
+  const r = (nama) => ({ nama_usaha: nama, npwp: '01.2', status_pkp: false })
+  const b = (id, tgl, total, rek, extra = {}) => ({ id, status: 'lunas', jenis: 'barang', cara: 'luring', nama_pekerjaan: `Belanja ${id}`, tgl_pesanan: tgl, tgl_terima: tgl, tgl_lunas: tgl, total, rekanan: r(rek), sumber: 'migrasi',
+    item: [{ kode_kegiatan: '05.05.01', kode_rekening: '5.1.02.01.01.0024', uraian_rkas: 'ATK', jumlah: total }], nomor: {}, ...extra })
+  const hasil = periksaSpj({
+    tahun: 2026, hariIni: new Date('2026-12-20T00:00:00'),
+    uraian: [{ kode_kegiatan: '05.05.01', kode_rekening: '5.1.02.01.01.0024', uraian: 'ATK', jumlah: 10_000_000 }],
+    belanja: [
+      b('a', '2026-03-02', 6_000_000, 'Toko A', { nomor: { bast: '001/BAST' } }),
+      b('b', '2026-04-02', 5_000_000, 'Toko A', { nomor: { bast: '001/BAST' } }),
+      b('c', '2026-05-02', 4_000_000, 'Toko A', { cara_bayar: 'tunai' }),
+      b('d', '2026-06-02', 1_000_000, 'Toko B', { item: [{ kode_kegiatan: '09.09.01', kode_rekening: '5.2.05', uraian_rkas: 'Laptop', jumlah: 1_000_000 }] }),
+    ],
+    baris: [{ tanggal: '2026-05-02', tunai: -4_000_000 }],
+    tutup: [{ id: '2026-03', status: 'ditutup' }],
+  })
+  const ada = (awal) => hasil.temuan.find((t) => t.id.startsWith(awal))
+  it('uraian RKAS terlampaui & belanja di luar RKAS', () => {
+    expect(ada('anggaran:uraian')?.prioritas).toBe('tinggi')
+    expect(ada('anggaran:luar')).toBeTruthy()
+  })
+  it('dominasi penyedia', () => { expect(ada('pecah:dominasi:')?.kondisi).toMatch(/Toko A/) })
+  it('kas tunai minus & bulan belum ditutup', () => {
+    expect(ada('kas:minus')?.prioritas).toBe('tinggi')
+    expect(ada('kas:tutup')?.kondisi).toMatch(/April/)
+  })
+  it('nomor dokumen ganda & bukti belum diunggah', () => {
+    expect(ada('dokumen:ganda')?.kondisi).toMatch(/001\/BAST/)
+    expect(ada('dokumen:paket_ttd')).toBeTruthy()
+  })
+})

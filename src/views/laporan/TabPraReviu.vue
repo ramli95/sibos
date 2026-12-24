@@ -1,6 +1,6 @@
 <script setup>
-// Laporan → Pra-Reviu SPJ: deteksi otomatis potensi temuan dari seluruh data SIBOS (batas komponen Juknis, syarat honor,
-// urutan tanggal, pajak & penyedia, indikasi pemecahan). Setiap temuan: Kondisi – Kriteria – Akibat – Rekomendasi,
+// Laporan → Pra-Reviu SPJ: deteksi otomatis potensi temuan dari seluruh data SIBOS (batas komponen Juknis & pagu uraian,
+// syarat honor, urutan tanggal, pajak & penyedia, pemecahan & dominasi rekanan, kas tunai & tutup buku, kelengkapan bukti). Setiap temuan: Kondisi – Kriteria – Akibat – Rekomendasi,
 // prioritas, transaksi terkait, dan status tindak lanjut + catatan (tersimpan di sekolah/pra_reviu_<tahun>).
 // Hanya penanda — bukan pendapat audit dan tidak memblokir apa pun.
 import { ref, reactive, computed, onMounted, watch } from 'vue'
@@ -16,7 +16,7 @@ import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatProfilSekolah } from '@/services/cetak'
 import { muatSatu, simpanSatu } from '@/services/catatan'
-import { rupiah, tanggalPanjang, keIso } from '@/utils/format'
+import { tanggalPanjang, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPraReviu from '@/components/cetak/DokPraReviu.vue'
@@ -56,7 +56,7 @@ watch(() => kas.tahun, muatTindak)
 const ambangAwal = computed(() => ({ ...AMBANG_AWAL, honor_persen: Number(profil.value.batas_honor_persen) || (/swasta/i.test(profil.value.status || '') ? 40 : 20) }))
 const ambang = computed(() => ({ ...ambangAwal.value, ...ambangSimpan.value }))
 const pagu = computed(() => Number(rkas.versiBerlaku?.pagu) || 0)
-const hasil = computed(() => periksaSpj({ tahun: kas.tahun, belanja: belanja.daftar, kewajiban: kas.kewajiban, uraian: rkas.uraian, pagu: pagu.value, pegawai: pegawai.value, ambang: ambang.value }))
+const hasil = computed(() => periksaSpj({ tahun: kas.tahun, belanja: belanja.daftar, kewajiban: kas.kewajiban, uraian: rkas.uraian, pagu: pagu.value, pegawai: pegawai.value, baris: kas.baris, tutup: kas.tutup, ambang: ambang.value }))
 const statusDari = (t) => tindak[t.id]?.status || 'perlu'
 const temuan = computed(() => hasil.value.temuan.map((t) => ({ ...t, status: statusDari(t), catatan: tindak[t.id]?.catatan || '' })))
 
@@ -112,6 +112,7 @@ const LABEL_AMBANG = [
   ['honor_persen', 'Batas honor (% alokasi)', '%'], ['pemeliharaan_persen', 'Batas pemeliharaan sarpras (%)', '%'], ['perpustakaan_persen', 'Minimal perpustakaan/buku (%)', '%'],
   ['batas_pecah', 'Batas nota (pemungutan PPN)', 'Rp'], ['jendela_pecah_hari', 'Rentang nota dianggap satu rangkaian', 'hari'],
   ['batas_pengadaan', 'Batas wajib perbandingan harga', 'Rp'], ['jendela_pengadaan_hari', 'Rentang paket dianggap berdekatan', 'hari'],
+  ['dominasi_persen', 'Porsi satu penyedia dianggap dominan', '%'], ['saldo_tunai', 'Batas saldo kas tunai (kebijakan sekolah)', 'Rp'], ['saldo_tunai_hari', 'Lama saldo tunai di atas batas', 'hari'],
 ]
 async function simpanAmbang() {
   const beda = Object.fromEntries(Object.entries(formAmbang).filter(([k, v]) => Number(v) !== Number(ambangAwal.value[k])).map(([k, v]) => [k, Number(v)]))
@@ -156,7 +157,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
                 <p class="text-[11px] text-slate-500">perlu tindakan</p>
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               <button v-for="(v, k) in KELOMPOK_TEMUAN" :key="k" :class="['flex items-center gap-2 rounded-xl border p-2 text-left text-xs transition', kelompok === k ? 'border-biru ring-2 ring-biru/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']" @click="kelompok = kelompok === k ? '' : k">
                 <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg', v.chip]"><Ikon :nama="v.ikon" :ukuran="16" /></span>
                 <span class="min-w-0 flex-1 leading-tight">{{ v.judul }}<b class="angka block text-sm">{{ hitung.perKelompok[k] }}</b></span>
@@ -245,7 +246,7 @@ const memuat = computed(() => memuatData.value || kas.memuat || belanja.memuat |
         <div v-for="d in hasil.diperiksa" :key="d.kelompok" class="flex items-center gap-3 text-sm">
           <span :class="['grid h-7 w-7 shrink-0 place-items-center rounded-lg', KELOMPOK_TEMUAN[d.kelompok].chip]"><Ikon :nama="KELOMPOK_TEMUAN[d.kelompok].ikon" :ukuran="14" /></span>
           <span class="flex-1">{{ d.judul }}</span>
-          <span class="text-xs text-slate-500">{{ d.kelompok === 'anggaran' ? (pagu || rkas.uraian.length ? `pagu ${rupiah(pagu || rkas.uraian.reduce((s, u) => s + (u.jumlah || 0), 0))}` : 'RKAS belum ada') : `${d.jumlah} transaksi` }}</span>
+          <span class="text-right text-xs text-slate-500">{{ d.jumlah }} {{ d.satuan || 'transaksi' }}</span>
           <Ikon :nama="hitung.perKelompok[d.kelompok] ? 'CircleAlert' : 'CircleCheck'" :ukuran="17" :class="hitung.perKelompok[d.kelompok] ? 'text-amber-500' : 'text-emerald-500'" />
         </div>
         <p class="flex gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> {{ BATAS_PRA_REVIU }}</p>

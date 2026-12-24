@@ -3,10 +3,11 @@
 // Pemeriksaan: (1) batas penggunaan dana per komponen, (2) syarat penerima honor bulanan, (3) urutan & tanggal dokumen,
 // (4) pajak & penyedia, (5) indikasi pemecahan nota/paket. Hanya penanda — tidak pernah memblokir apa pun.
 import { AMBANG_AWAL, DASAR } from '@/config/praReviu'
-import { periksaUrutanTanggal, kodeKegiatanTransaksi, tanggalRealisasi } from './belanja'
+import { periksaUrutanTanggal, kodeKegiatanTransaksi, tanggalRealisasi, kunciUraian, kelengkapan } from './belanja'
+import { JENIS_NOMOR } from '@/config/belanja'
 import { hitungPajak, jatuhTempo } from './pajak'
 import { itemLunas } from './laporan'
-import { rupiah, tanggalPanjang } from './format'
+import { rupiah, tanggalPanjang, NAMA_BULAN } from './format'
 
 const jml = (a, f = (x) => x) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0)
 const persen = (n) => `${n.toFixed(1).replace('.', ',')}%`
@@ -292,30 +293,214 @@ function periksaPecah(d, A, out) {
   })
 }
 
+/* ---------------- 6) Realisasi melebihi pagu uraian RKAS / belanja di luar RKAS ---------------- */
+function periksaPaguUraian(d, out) {
+  if (!d.uraian.length) return
+  const pakai = new Map()
+  const transaksi = new Map()
+  d.belanja.forEach((b) => (b.item || []).forEach((i) => {
+    const k = kunciUraian(i)
+    if (!pakai.has(k)) { pakai.set(k, { lunas: 0, komitmen: 0 }); transaksi.set(k, new Set()) }
+    pakai.get(k).komitmen += Number(i.jumlah) || 0
+    if (b.status === 'lunas') pakai.get(k).lunas += Number(i.jumlah) || 0
+    transaksi.get(k).add(b)
+  }))
+  const lebih = d.uraian.map((u) => ({ u, p: pakai.get(kunciUraian(u)) || { lunas: 0, komitmen: 0 } })).filter((x) => x.p.komitmen > (x.u.jumlah || 0) + 1)
+  if (lebih.length) {
+    const realLebih = lebih.filter((x) => x.p.lunas > (x.u.jumlah || 0) + 1)
+    const teks = (x) => `${x.u.uraian || x.u.uraian_rkas || x.u.kode_rekening} (${x.u.kode_kegiatan}): pagu ${rupiah(x.u.jumlah || 0)}, ${x.p.lunas > (x.u.jumlah || 0) + 1 ? `realisasi ${rupiah(x.p.lunas)}` : `termasuk yang belum lunas ${rupiah(x.p.komitmen)}`}`
+    out.push({
+      id: 'anggaran:uraian', kelompok: 'anggaran', prioritas: realLebih.length ? 'tinggi' : 'sedang',
+      judul: `${lebih.length} uraian RKAS terlampaui${realLebih.length ? ` (${realLebih.length} sudah terealisasi)` : ''}`,
+      kondisi: lebih.slice(0, 8).map(teks).join('; ') + (lebih.length > 8 ? `; dan ${lebih.length - 8} uraian lainnya.` : '.'),
+      kriteria: DASAR.ketersediaan,
+      akibat: 'Belanja di atas pagu uraian tidak didukung ketersediaan anggaran dan akan ditolak/bermasalah saat input ARKAS.',
+      rekomendasi: ['Lakukan pergeseran anggaran di ARKAS untuk uraian yang terlampaui (Administrasi → Pergeseran/Perubahan), lalu perbarui RKAS di SIBOS. Dilakukan bendahara bersama kepala sekolah.', 'Bila salah pilih uraian saat input belanja, pindahkan item ke uraian RKAS yang benar.'],
+      tautan: [...new Set(lebih.flatMap((x) => [...(transaksi.get(kunciUraian(x.u)) || [])]))].filter((b) => b.id).map(tautan),
+    })
+  }
+  // Item lunas yang kegiatannya tidak ada di RKAS berlaku (sedang), atau hanya pasangan kegiatan + rekeningnya yang tidak ada (rendah;
+  // bisa karena RKAS sudah digeser setelah transaksi dibuat)
+  const kegiatan = new Set(d.uraian.map((u) => u.kode_kegiatan))
+  const pasangan = new Set(d.uraian.map((u) => `${u.kode_kegiatan}|${u.kode_rekening}`))
+  const cek = (i) => i.kode_kegiatan && i.kode_rekening && i.kode_rekening !== '-' && !pasangan.has(`${i.kode_kegiatan}|${i.kode_rekening}`)
+  const luar = d.belanja.filter((b) => b.status === 'lunas' && (b.item || []).some(cek))
+  if (luar.length) {
+    const tanpaKegiatan = luar.filter((b) => (b.item || []).some((i) => cek(i) && !kegiatan.has(i.kode_kegiatan)))
+    out.push({
+      id: 'anggaran:luar', kelompok: 'anggaran', prioritas: tanpaKegiatan.length ? 'sedang' : 'rendah',
+      judul: tanpaKegiatan.length ? `${tanpaKegiatan.length} transaksi memakai kegiatan yang tidak ada di RKAS berlaku` : `${luar.length} transaksi memakai rekening yang tidak ada di RKAS berlaku`,
+      kondisi: luar.slice(0, 8).map((b) => `${namaTransaksi(b)} (${[...new Set((b.item || []).filter(cek).map((i) => `${i.kode_kegiatan} · ${i.kode_rekening}`))].join(', ')})`).join('; ') + (luar.length > 8 ? `; dan ${luar.length - 8} lainnya.` : '.') + ' Bisa terjadi bila RKAS sudah digeser/diubah setelah transaksi dibuat.',
+      kriteria: DASAR.ketersediaan,
+      akibat: 'Belanja yang tidak tercantum di RKAS berlaku tidak memiliki dasar anggaran dan tidak dapat dicatat di ARKAS.',
+      rekomendasi: ['Periksa apakah kode kegiatan/rekening transaksi sama dengan yang tercatat di ARKAS. Bila RKAS di SIBOS berbeda dengan ARKAS, impor ulang RKAS terbaru; bila transaksi salah kode, perbaiki itemnya. Dilakukan bendahara.'],
+      tautan: luar.map(tautan),
+    })
+  }
+}
+
+/* ---------------- 7) Dominasi satu penyedia ---------------- */
+function periksaDominasi(d, A, out) {
+  const daftar = d.belanja.filter((b) => b.status === 'lunas' && b.jenis !== 'honor' && b.cara !== 'siplah' && b.rekanan?.nama_usaha)
+  const total = jml(daftar, (b) => b.total)
+  if (total < 10_000_000) return
+  const per = new Map()
+  daftar.forEach((b) => { const k = normal(b.rekanan.nama_usaha); if (!per.has(k)) per.set(k, { nama: b.rekanan.nama_usaha, transaksi: [] }); per.get(k).transaksi.push(b) })
+  per.forEach(({ nama, transaksi }, k) => {
+    const n = jml(transaksi, (b) => b.total)
+    const porsi = (n / total) * 100
+    if (porsi < A.dominasi_persen || transaksi.length < 3) return
+    out.push({
+      id: `pecah:dominasi:${k}`, kelompok: 'pecah', prioritas: 'rendah',
+      judul: `${nama} menerima ${persen(porsi)} belanja non-SIPLah`,
+      kondisi: `${transaksi.length} transaksi lunas senilai ${rupiah(n)} dari total belanja non-SIPLah ${rupiah(total)} diberikan kepada ${nama}.`,
+      kriteria: DASAR.rekanan,
+      akibat: 'Penyedia yang sangat dominan sering ditanyakan pemeriksa: apakah ada perbandingan harga dan apakah ada hubungan kepentingan.',
+      rekomendasi: ['Simpan bukti perbandingan harga/negosiasi yang memang ada untuk belanja ke penyedia ini. Dilakukan bendahara.', 'Bila penyedia milik/keluarga pegawai sekolah, catat hal itu secara terbuka. Untuk berikutnya, bandingkan dengan penyedia lain atau gunakan SIPLah.'],
+      tautan: transaksi.map(tautan),
+    })
+  })
+}
+
+/* ---------------- 8) Kas tunai & penutupan buku ---------------- */
+function periksaKas(d, A, out) {
+  const iso = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+  const baris = [...(d.baris || [])].filter((x) => x.tanggal && x.tunai).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
+  let saldo = 0, minus = null, atasSejak = null, atasTerlama = null
+  const perTanggal = new Map()
+  baris.forEach((x) => perTanggal.set(x.tanggal, (perTanggal.get(x.tanggal) || 0) + (Number(x.tunai) || 0)))
+  const kini = iso(d.hariIni)
+  ;[...perTanggal].forEach(([t, v], i, arr) => {
+    saldo += v
+    if (saldo < -1 && !minus) minus = { t, saldo }
+    if (saldo > A.saldo_tunai) { if (!atasSejak) atasSejak = t } else atasSejak = null
+    const akhir = arr[i + 1]?.[0] || kini
+    if (atasSejak && selisihHari(atasSejak, akhir) > A.saldo_tunai_hari && (!atasTerlama || selisihHari(atasSejak, akhir) > atasTerlama.hari)) atasTerlama = { dari: atasSejak, sampai: akhir, hari: selisihHari(atasSejak, akhir), saldo }
+  })
+  if (minus) {
+    out.push({
+      id: 'kas:minus', kelompok: 'kas', prioritas: 'tinggi',
+      judul: 'Saldo kas tunai pernah minus',
+      kondisi: `Menurut buku pembantu kas di SIBOS, saldo tunai menjadi ${rupiah(minus.saldo)} pada ${tglTeks(minus.t)} — pengeluaran tunai lebih besar dari uang tunai yang tercatat.`,
+      kriteria: DASAR.bku,
+      akibat: 'Pencatatan kas tidak logis: ada pembayaran tunai tanpa penarikan tunai yang tercatat, atau penarikan tercatat terlambat.',
+      rekomendasi: ['Periksa penarikan tunai (Buku Kas → transaksi kas) di sekitar tanggal tersebut dan cocokkan dengan rekening koran. Catat penarikan yang terlewat sesuai tanggal sebenarnya. Dilakukan bendahara.', 'Periksa juga transaksi yang cara bayarnya salah ditandai tunai padahal transfer.'],
+    })
+  }
+  if (atasTerlama) {
+    out.push({
+      id: 'kas:mengendap', kelompok: 'kas', prioritas: 'rendah',
+      judul: `Saldo tunai di atas ${rupiah(A.saldo_tunai)} selama ${atasTerlama.hari} hari`,
+      kondisi: `Saldo kas tunai berada di atas ${rupiah(A.saldo_tunai)} sejak ${tglTeks(atasTerlama.dari)} sampai ${tglTeks(atasTerlama.sampai)} (saldo ${rupiah(atasTerlama.saldo)}).`,
+      kriteria: DASAR.saldo_tunai(rupiah(A.saldo_tunai), A.saldo_tunai_hari),
+      akibat: 'Uang tunai yang besar dan lama di tangan bendahara berisiko hilang dan sering dipertanyakan pemeriksa.',
+      rekomendasi: ['Tarik tunai sesuai kebutuhan belanja terdekat saja; setor kembali sisa tunai yang tidak segera dipakai ke rekening BOS. Dilakukan bendahara.'],
+    })
+  }
+  // Penutupan buku bulanan
+  const sampai = d.hariIni.getFullYear() > d.tahun ? 12 : d.hariIni.getMonth()
+  const bulanAda = new Set(d.belanja.filter((b) => b.status === 'lunas' && String(b.tgl_lunas || '').startsWith(String(d.tahun))).map((b) => Number(String(b.tgl_lunas).slice(5, 7))))
+  const belum = []
+  for (let m = 1; m <= sampai; m++) {
+    const id = `${d.tahun}-${String(m).padStart(2, '0')}`
+    if (bulanAda.has(m) && !(d.tutup || []).some((t) => t.id === id && t.status === 'ditutup')) belum.push(m)
+  }
+  if (belum.length) {
+    out.push({
+      id: 'kas:tutup', kelompok: 'kas', prioritas: belum.length > 2 ? 'sedang' : 'rendah',
+      judul: `${belum.length} bulan belum ditutup bukunya`,
+      kondisi: `Bulan yang memiliki transaksi tetapi belum ditutup di SIBOS: ${belum.map((m) => NAMA_BULAN[m - 1]).join(', ')} ${d.tahun}.`,
+      kriteria: DASAR.tutup_buku,
+      akibat: 'Tanpa penutupan buku bulanan yang ditandatangani, saldo dan laporan bulanan belum dapat dipertanggungjawabkan.',
+      rekomendasi: ['Lakukan tutup buku per bulan di Buku Kas → Tutup Buku setelah saldo cocok dengan rekening koran, lalu cetak dan tandatangani berita acara/registernya. Dilakukan bendahara dan kepala sekolah.'],
+    })
+  }
+}
+
+/* ---------------- 9) Kelengkapan bukti & nomor dokumen ganda ---------------- */
+const ASPEK_BUKTI = {
+  paket_ttd: ['Paket SPJ bertanda tangan belum diunggah', 'sedang'],
+  nota_asli: ['Nota/kuitansi asli toko belum diunggah', 'sedang'],
+  foto: ['Foto dokumentasi belum ada', 'sedang'],
+  siplah: ['PDF dokumen mitra SIPLah belum lengkap', 'sedang'],
+  bnu: ['Nomor buku kas (BNU ARKAS) belum diisi', 'rendah'],
+  item: ['Belum dikaitkan ke uraian RKAS', 'sedang'],
+  penyedia: ['Data penyedia kosong', 'rendah'],
+}
+function periksaBukti(d, out) {
+  const awalBulan = `${d.hariIni.getFullYear()}-${String(d.hariIni.getMonth() + 1).padStart(2, '0')}-01`
+  const lama = d.belanja.filter((b) => b.status === 'lunas' && b.tgl_lunas && b.tgl_lunas < awalBulan)
+  const per = new Map()
+  lama.forEach((b) => kelengkapan(b).forEach((c) => {
+    if (c.ok || !ASPEK_BUKTI[c.kunci]) return
+    if (!per.has(c.kunci)) per.set(c.kunci, [])
+    per.get(c.kunci).push(b)
+  }))
+  per.forEach((daftar, k) => {
+    const [judul, prioritas] = ASPEK_BUKTI[k]
+    out.push({
+      id: `dokumen:${k}`, kelompok: 'dokumen', prioritas,
+      judul: `${judul} (${daftar.length} transaksi)`,
+      kondisi: `${daftar.length} transaksi yang lunas sebelum bulan ini: ${daftar.slice(0, 6).map((b) => namaTransaksi(b)).join('; ')}${daftar.length > 6 ? `; dan ${daftar.length - 6} lainnya` : ''}.`,
+      kriteria: DASAR.bukti_lengkap,
+      akibat: 'Bukti yang tidak lengkap dapat ditolak saat pemeriksaan dan menunda penutupan buku.',
+      rekomendasi: ['Lengkapi dari Belanja & Dokumen → Kelengkapan (unggah berkas atau isi data yang kurang) sesuai dokumen yang memang ada. Dilakukan bendahara.'],
+      tautan: daftar.map(tautan),
+    })
+  })
+  // Nomor dokumen yang sama dipakai lebih dari satu transaksi
+  const nomor = new Map()
+  d.belanja.forEach((b) => Object.entries(b.nomor || {}).forEach(([j, n]) => {
+    const v = String(n || '').trim()
+    if (!v || !JENIS_NOMOR[j]) return
+    const k = `${j}|${v.toLowerCase()}`
+    if (!nomor.has(k)) nomor.set(k, { j, v, transaksi: [] })
+    nomor.get(k).transaksi.push(b)
+  }))
+  const ganda = [...nomor.values()].filter((x) => new Set(x.transaksi.map((b) => b.id)).size > 1)
+  if (ganda.length) {
+    out.push({
+      id: 'dokumen:ganda', kelompok: 'dokumen', prioritas: 'sedang',
+      judul: `${ganda.length} nomor dokumen dipakai lebih dari satu transaksi`,
+      kondisi: ganda.slice(0, 8).map((x) => `${JENIS_NOMOR[x.j].singkat} ${x.v} (${x.transaksi.map(namaTransaksi).join(' & ')})`).join('; ') + (ganda.length > 8 ? `; dan ${ganda.length - 8} lainnya.` : '.'),
+      kriteria: DASAR.bukti_lengkap,
+      akibat: 'Dua bukti dengan nomor yang sama sulit dibedakan dan dapat dicurigai sebagai bukti ganda.',
+      rekomendasi: ['Periksa nomor pada dokumen asli. Bila salah ketik di SIBOS, perbaiki nomornya; bila dokumen aslinya memang bernomor sama, siapkan penjelasan. Dilakukan bendahara.'],
+      tautan: [...new Set(ganda.flatMap((x) => x.transaksi))].map(tautan),
+    })
+  }
+}
+
 const URUT_PRIORITAS = { tinggi: 0, sedang: 1, rendah: 2 }
 
 /**
- * d: { tahun, belanja, kewajiban, uraian, pagu, pegawai, ambang, hariIni }
+ * d: { tahun, belanja, kewajiban, uraian, pagu, pegawai, baris (BKU), tutup, ambang, hariIni }
  * Hasil: { temuan: [...], risiko: 'tinggi'|'sedang'|'rendah'|'aman', diperiksa: [{ kelompok, judul, jumlah }] }
  */
 export function periksaSpj(d) {
   const A = { ...AMBANG_AWAL, ...(d.ambang || {}) }
-  const data = { tahun: d.tahun, belanja: d.belanja || [], kewajiban: d.kewajiban || [], uraian: d.uraian || [], pagu: Number(d.pagu) || 0, pegawai: d.pegawai || [], hariIni: d.hariIni || new Date() }
+  const data = { tahun: d.tahun, belanja: d.belanja || [], kewajiban: d.kewajiban || [], uraian: d.uraian || [], pagu: Number(d.pagu) || 0, pegawai: d.pegawai || [], baris: d.baris || [], tutup: d.tutup || [], hariIni: d.hariIni || new Date() }
   const temuan = []
   periksaBatas(data, A, temuan)
   periksaHonor(data, temuan)
   periksaTanggal(data, temuan)
   periksaPajak(data, temuan)
   periksaPecah(data, A, temuan)
+  periksaPaguUraian(data, temuan)
+  periksaDominasi(data, A, temuan)
+  periksaKas(data, A, temuan)
+  periksaBukti(data, temuan)
   temuan.sort((a, b) => URUT_PRIORITAS[a.prioritas] - URUT_PRIORITAS[b.prioritas])
   const lunas = data.belanja.filter((b) => b.status === 'lunas')
   const risiko = temuan.some((t) => t.prioritas === 'tinggi') ? 'tinggi' : temuan.some((t) => t.prioritas === 'sedang') ? 'sedang' : temuan.length ? 'rendah' : 'aman'
   const diperiksa = [
-    { kelompok: 'anggaran', judul: `Batas honor ${A.honor_persen}%, pemeliharaan ${A.pemeliharaan_persen}%, perpustakaan ≥ ${A.perpustakaan_persen}%`, jumlah: data.uraian.length ? 3 : 0 },
+    { kelompok: 'anggaran', judul: `Batas honor ${A.honor_persen}%, pemeliharaan ${A.pemeliharaan_persen}%, perpustakaan ≥ ${A.perpustakaan_persen}%, pagu uraian RKAS`, jumlah: data.uraian.length, satuan: 'uraian RKAS' },
     { kelompok: 'honor', judul: 'Syarat penerima honor bulanan (ASN, TPG, Dapodik, NUPTK, SK)', jumlah: lunas.filter((b) => kodeKegiatanTransaksi(b).some((k) => komponenDari(k) === '12')).length },
     { kelompok: 'tanggal', judul: 'Bayar setelah BAST, urutan tanggal, hari Minggu', jumlah: lunas.filter((b) => b.jenis !== 'honor').length },
     { kelompok: 'pajak', judul: 'Batas setor, NTPN, pajak sesuai aturan, NPWP penyedia', jumlah: lunas.length },
-    { kelompok: 'pecah', judul: `Nota ≤ ${rupiah(A.batas_pecah)} dan paket ≤ ${rupiah(A.batas_pengadaan)} dari penyedia sama`, jumlah: lunas.filter((b) => b.cara !== 'siplah' && b.jenis !== 'honor').length },
+    { kelompok: 'pecah', judul: `Nota ≤ ${rupiah(A.batas_pecah)}, paket ≤ ${rupiah(A.batas_pengadaan)} dari penyedia sama, penyedia ≥ ${A.dominasi_persen}%`, jumlah: lunas.filter((b) => b.cara !== 'siplah' && b.jenis !== 'honor').length },
+    { kelompok: 'kas', judul: `Saldo tunai minus/mengendap > ${rupiah(A.saldo_tunai)}, penutupan buku bulanan`, jumlah: (data.baris || []).filter((x) => x.tunai).length, satuan: 'baris kas tunai' },
+    { kelompok: 'dokumen', judul: 'Paket bertanda tangan, nota asli, foto, PDF SIPLah, BNU, nomor dokumen ganda', jumlah: lunas.length },
   ]
   return { temuan, risiko, diperiksa, ambang: A }
 }
