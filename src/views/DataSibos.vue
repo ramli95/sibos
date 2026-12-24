@@ -11,6 +11,7 @@ import Ikon from '@/components/Ikon.vue'
 import { defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 const TabMigrasi = defineAsyncComponent(() => import('@/views/kas/TabMigrasi.vue'))
+const PanelJurnal = defineAsyncComponent(() => import('@/components/PanelJurnal.vue'))
 
 const notif = useNotifikasi()
 const route = useRoute()
@@ -173,6 +174,9 @@ const muatUlang = () => location.reload()
         </div>
       </section>
     </div>
+
+    <!-- Jurnal Dana BOS di Google Sheets, diperbarui otomatis dari SIBOS -->
+    <PanelJurnal />
 
     <!-- Alat lama: impor dari workbook Jurnal Dana BOS (dipakai sekali saat pindah ke SIBOS) -->
     <section class="kartu overflow-hidden">

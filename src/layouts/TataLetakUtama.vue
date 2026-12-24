@@ -18,6 +18,7 @@ import { nadaUntukRute } from '@/config/menu'
 import { nada } from '@/config/nada'
 import TurPanduan from '@/components/TurPanduan.vue'
 import KeluarOtomatis from '@/components/KeluarOtomatis.vue'
+import SinkronJurnal from '@/components/SinkronJurnal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -132,5 +133,6 @@ async function keluar() {
     </div>
     <TurPanduan />
     <KeluarOtomatis />
+    <SinkronJurnal v-if="auth.isAdmin" />
   </div>
 </template>

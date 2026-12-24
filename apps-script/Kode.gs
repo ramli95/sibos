@@ -14,6 +14,8 @@
  * v14: unggah tanpa dokumen ganda — berkas lama yang digantikan (m.ganti) dan berkas bernama sama di folder
  *   tujuan (m.timpa) dipindah ke Sampah Drive (masih bisa dipulihkan 30 hari). Aksi 'folder': tautan folder
  *   Drive satu transaksi.
+ * v15: aksi 'jurnal' — Jurnal Dana BOS di Google Sheets (satu spreadsheet per tahun anggaran, lembar "🏆 SIMAKDA" dan
+ *   "📈 TAX") diperbarui otomatis dari SIBOS. Kolom di kanan "ID SIBOS" milik Bendahara dan tidak ditimpa.
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -23,7 +25,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 14;
+const VERSI = 15;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -57,6 +59,9 @@ function doPost(e) {
       case 'cadangkan':
         wajibAdmin(p);
         return balas(cadangkan('manual', p.email));
+      case 'jurnal':
+        wajibAdmin(p);
+        return balas(tulisJurnal(m));
       case 'cek_kgb':
         wajibAdmin(p);
         return balas({ ok: true, hasil: pengingatKgb(true) });
@@ -192,6 +197,121 @@ function cadanganHarian() {
   cadangkan(minggu ? 'mingguan' : 'harian', 'otomatis');
   // Setelah data tercadang, log aktivitas yang lebih tua dari 6 bulan dihapus
   try { hapusLogLama(); } catch (e) { kabariAdmin('Pembersihan log gagal', String(e.message || e)); }
+}
+
+/* ======================= JURNAL DANA BOS (GOOGLE SHEETS) ======================= */
+
+// m: { tahun, simakda: { judul, ringkas: [[...]], kolom: [{ judul, jenis, lebar }], baris: [[...]] }, tax: {...} }
+function tulisJurnal(m) {
+  const tahun = Number(m.tahun);
+  if (!tahun || tahun < 2020 || tahun > 2100) throw new Error('Tahun jurnal tidak sah.');
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(30000);
+  try {
+    const prop = PropertiesService.getScriptProperties();
+    const kunciProp = 'JURNAL_' + tahun;
+    let ss = null;
+    const idLama = prop.getProperty(kunciProp);
+    if (idLama) { try { const f = DriveApp.getFileById(idLama); if (!f.isTrashed()) ss = SpreadsheetApp.openById(idLama); } catch (e) { ss = null; } }
+    if (!ss) {
+      const folder = ambilFolder(DriveApp.getFolderById(KONFIG.FOLDER_INDUK), 'Jurnal');
+      ss = ambilSpreadsheet(folder, '📈 Jurnal SIBOS ' + tahun);
+      try { ss.setSpreadsheetLocale('id_ID'); } catch (e) { try { ss.setSpreadsheetLocale('in_ID'); } catch (e2) { /* biarkan bawaan */ } }
+      ss.setSpreadsheetTimeZone(KONFIG.ZONA);
+      prop.setProperty(kunciProp, ss.getId());
+    }
+    const waktu = Utilities.formatDate(new Date(), KONFIG.ZONA, 'dd MMM yyyy HH:mm');
+    [m.simakda, m.tax].forEach(function (L, i) { if (L && L.judul) tulisLembarJurnal(ss, L, i, waktu); });
+    // Lembar bawaan yang kosong dibuang
+    ss.getSheets().forEach(function (sh) {
+      if (/^(Sheet|Lembar)\s?\d+$/.test(sh.getName()) && sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
+    });
+    return { ok: true, id: ss.getId(), url: ss.getUrl(), nama: ss.getName(), waktu: waktu };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+function nilaiJurnal(v, jenis) {
+  if (jenis === 'tanggal') {
+    const t = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return t ? new Date(Number(t[1]), Number(t[2]) - 1, Number(t[3])) : '';
+  }
+  if (jenis === 'centang') return v === true;
+  if (jenis === 'uang' || jenis === 'angka' || jenis === 'persen') return v === '' || v == null ? '' : Number(v) || 0;
+  return v == null ? '' : String(v);
+}
+
+function tulisLembarJurnal(ss, L, urutan, waktu) {
+  let sh = ss.getSheetByName(L.judul);
+  const baru = !sh;
+  if (baru) sh = ss.insertSheet(L.judul, urutan);
+  const nK = L.kolom.length;
+  const nR = (L.ringkas || []).length;
+  const kepala = nR + 1;
+  const awal = nR + 2;
+  const n = L.baris.length;
+
+  // Kolom milik Bendahara (kanan "ID SIBOS") disimpan per ID agar ikut barisnya
+  const lastRow = sh.getLastRow();
+  const lastCol = sh.getLastColumn();
+  const milik = {};
+  if (!baru && lastCol > nK && lastRow >= awal) {
+    const id = sh.getRange(awal, nK, lastRow - awal + 1, 1).getValues();
+    const isi = sh.getRange(awal, nK + 1, lastRow - awal + 1, lastCol - nK).getValues();
+    id.forEach(function (r, i) { if (r[0]) milik[String(r[0])] = isi[i]; });
+    sh.getRange(awal, nK + 1, lastRow - awal + 1, lastCol - nK).clearContent();
+  }
+  // Bersihkan bagian yang dikelola SIBOS
+  const maks = Math.max(sh.getMaxRows(), awal + n);
+  if (sh.getMaxRows() < awal + n) sh.insertRowsAfter(sh.getMaxRows(), awal + n - sh.getMaxRows());
+  if (sh.getMaxColumns() < nK) sh.insertColumnsAfter(sh.getMaxColumns(), nK - sh.getMaxColumns());
+  const area = sh.getRange(1, 1, maks, nK);
+  area.clearContent();
+  area.clearDataValidations();
+
+  // Ringkasan & kepala
+  if (nR) {
+    const ring = L.ringkas.map(function (r) { const x = r.slice(0, nK); while (x.length < nK) x.push(''); return x; });
+    sh.getRange(1, 1, nR, nK).setValues(ring).setFontWeight('bold');
+  }
+  sh.getRange(kepala, 1, 1, nK).setValues([L.kolom.map(function (k) { return k.judul; })])
+    .setFontWeight('bold').setBackground('#F6B26B').setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
+  sh.getRange(1, 1).setNote('Diperbarui otomatis dari SIBOS: ' + waktu + '. Kolom A–' + kolomHuruf(nK) + ' ditulis ulang setiap pembaruan; tambahkan kolom/rumus Anda sendiri di kanan kolom ID SIBOS.');
+
+  // Isi
+  if (n) {
+    const data = L.baris.map(function (r) { return L.kolom.map(function (k, j) { return nilaiJurnal(r[j], k.jenis); }); });
+    sh.getRange(awal, 1, n, nK).setValues(data);
+    L.kolom.forEach(function (k, j) {
+      const r = sh.getRange(awal, j + 1, n, 1);
+      if (k.jenis === 'tanggal') r.setNumberFormat('dd mmmm yyyy');
+      else if (k.jenis === 'uang') r.setNumberFormat('"Rp"#,##0;-"Rp"#,##0;"Rp"0');
+      else if (k.jenis === 'persen') r.setNumberFormat('0%');
+      else if (k.jenis === 'centang') r.setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+      else if (k.jenis === 'teks') r.setNumberFormat('@');
+    });
+    // Kolom milik Bendahara dikembalikan ke baris yang ID-nya sama
+    if (lastCol > nK) {
+      const lebar = lastCol - nK;
+      const balik = L.baris.map(function (r) { const x = milik[String(r[nK - 1])]; return x || new Array(lebar).fill(''); });
+      sh.getRange(awal, nK + 1, n, lebar).setValues(balik);
+    }
+  }
+  if (baru) {
+    L.kolom.forEach(function (k, j) { sh.setColumnWidth(j + 1, Math.max(40, Math.round((k.lebar || 12) * 7.5))); });
+    sh.setFrozenRows(kepala);
+    sh.setRowHeight(kepala, 42);
+    const idx = L.kolom.findIndex(function (k) { return /^Kegiatan/.test(k.judul); });
+    if (idx >= 0) sh.getRange(awal, idx + 1, Math.max(n, 1), 1).setWrap(true);
+    sh.hideColumns(nK);
+  }
+}
+
+function kolomHuruf(n) {
+  let s = '';
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
 }
 
 /* ======================= PENGINGAT KGB ======================= */
