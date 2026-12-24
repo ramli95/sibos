@@ -58,6 +58,7 @@ export const MENU = [
       { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
+      { judul: 'Pra-Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/pra-reviu', fase: 5 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
     ],
   },

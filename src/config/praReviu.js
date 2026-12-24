@@ -1,0 +1,53 @@
+// Pra-Reviu SPJ: deteksi potensi temuan dari data SIBOS. Ambang bisa diubah Admin (tersimpan di sekolah/pra_reviu_<tahun>).
+// Setiap "Kriteria" hanya mengutip ketentuan yang teksnya ada di dokumen Project (Juknis BOS 2026, Permendikbud 18/2022)
+// atau yang dipakai tabel aturan Asisten Pajak SIBOS. Hasilnya penanda, bukan pendapat audit.
+
+export const AMBANG_AWAL = {
+  honor_persen: 20, // Juknis BOS 2026 Pasal 42 ayat (4) huruf a (sekolah negeri; swasta 40%)
+  pemeliharaan_persen: 20, // Pasal 42 ayat (3)
+  perpustakaan_persen: 10, // Pasal 42 ayat (2)
+  batas_pecah: 2_000_000, // batas pembayaran yang PPN-nya tidak dipungut instansi pemerintah (ikut tabel aturan pajak)
+  jendela_pecah_hari: 3, // nota dari rekanan sama dalam rentang ini dianggap satu rangkaian
+  batas_pengadaan: 50_000_000, // Permendikbud 18/2022 Pasal 16 ayat (1)
+  jendela_pengadaan_hari: 14,
+}
+
+export const KELOMPOK_TEMUAN = {
+  anggaran: { judul: 'Batas penggunaan dana', ikon: 'ChartPie', warna: 'text-violet-600', chip: 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' },
+  honor: { judul: 'Syarat penerima honor', ikon: 'UsersRound', warna: 'text-sky-600', chip: 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' },
+  tanggal: { judul: 'Urutan & tanggal dokumen', ikon: 'CalendarClock', warna: 'text-amber-600', chip: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
+  pajak: { judul: 'Pajak & penyedia', ikon: 'ReceiptText', warna: 'text-emerald-600', chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' },
+  pecah: { judul: 'Indikasi pemecahan', ikon: 'Split', warna: 'text-rose-600', chip: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' },
+}
+
+export const PRIORITAS = {
+  tinggi: { label: 'Tinggi', urut: 0, chip: 'bg-rose-600 text-white', garis: 'border-l-rose-500' },
+  sedang: { label: 'Sedang', urut: 1, chip: 'bg-amber-500 text-white', garis: 'border-l-amber-400' },
+  rendah: { label: 'Rendah', urut: 2, chip: 'bg-slate-500 text-white', garis: 'border-l-slate-300' },
+}
+
+export const STATUS_TEMUAN = {
+  perlu: { label: 'Perlu tindakan', ikon: 'CircleAlert', chip: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
+  dijelaskan: { label: 'Sudah dijelaskan', ikon: 'MessageSquareText', chip: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
+  selesai: { label: 'Sudah diperbaiki', ikon: 'CircleCheck', chip: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
+  diterima: { label: 'Diterima (bukan masalah)', ikon: 'BadgeCheck', chip: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+}
+
+// Rujukan ketentuan (teks diringkas dari dokumen di Project)
+export const DASAR = {
+  honor: (p) => `Penggunaan komponen pembayaran honor paling banyak ${p}% dari keseluruhan alokasi Dana BOS Reguler yang diterima (Permendikdasmen 8/2026, Pasal 42 ayat (4)).`,
+  pemeliharaan: (p) => `Penggunaan komponen pemeliharaan sarana dan prasarana sekolah paling banyak ${p}% dari keseluruhan alokasi Dana BOS Reguler (Permendikdasmen 8/2026, Pasal 42 ayat (3)).`,
+  perpustakaan: (p) => `Pengembangan perpustakaan adalah komponen wajib, paling sedikit ${p}% dari keseluruhan alokasi Dana BOS Reguler untuk penyediaan buku (Permendikdasmen 8/2026, Pasal 42 ayat (2)).`,
+  syarat_guru: 'Guru penerima honor bulanan harus bukan ASN, tercatat di Dapodik, memiliki nomor unik pendidik dan tenaga kependidikan (NUPTK), dan belum mendapat tunjangan profesi guru (Permendikdasmen 8/2026, Pasal 43 ayat (2)).',
+  syarat_tendik: 'Tenaga kependidikan penerima honor bulanan harus bukan ASN dan ditugaskan kepala sekolah dengan surat penugasan/SK (Permendikdasmen 8/2026, Pasal 43 ayat (3)).',
+  bayar_setelah_terima: 'Pembayaran pengadaan di luar SIPLah dilakukan Pelaksana kepada Penyedia setelah penerimaan barang/jasa (Permendikbud 18/2022, Pasal 18 ayat (6)); penerimaan dilakukan bila hasil pemeriksaan sesuai kesepakatan (Pasal 18 ayat (5)).',
+  urutan: 'Tahapan pelaksanaan kesepakatan pengadaan: pengiriman, pemeriksaan, penerimaan, lalu pembayaran (Permendikbud 18/2022, Pasal 18 ayat (1)).',
+  npwp: 'Penyedia harus memiliki nomor pokok wajib pajak (Permendikbud 18/2022, Pasal 9 ayat (2) huruf a).',
+  setor: 'Pajak yang dipotong/dipungut disetor paling lambat tanggal 15 bulan berikutnya (PPh) dan akhir bulan berikutnya (PPN), sesuai batas setor yang dipakai Asisten Pajak SIBOS (PMK 81/2024).',
+  ntpn: 'Setoran pajak dibuktikan dengan NTPN pada bukti penerimaan negara; NTPN dicatat di Buku Pembantu Pajak.',
+  pajak_aturan: 'Tabel aturan Asisten Pajak SIBOS (Pengaturan → Aturan Pajak) menetapkan pajak ini untuk jenis belanja dan status penyedia tersebut.',
+  pecah_pajak: (b) => `Pembayaran sampai ${b} tidak dipungut PPN oleh instansi pemerintah hanya bila bukan pembayaran yang dipecah dari satu transaksi yang nilai sebenarnya lebih dari batas tersebut (PMK 81/2024, ketentuan pemungutan PPN oleh instansi pemerintah).`,
+  pecah_pengadaan: (b) => `Pengadaan bernilai di atas ${b} sampai Rp200.000.000 harus dilakukan melalui perbandingan harga dan kualitas paling sedikit dengan 2 calon penyedia (Permendikbud 18/2022, Pasal 16 ayat (1)).`,
+}
+
+export const BATAS_PRA_REVIU = 'Pra-reviu ini hanya membaca data yang tercatat di SIBOS. SIBOS tidak memeriksa dokumen asli, tanda tangan, cap, meterai, atau fisik barang. Hasilnya penanda untuk diperiksa ulang, bukan pendapat audit. Aturan, ambang, dan tarif bisa berubah — pastikan dengan ketentuan yang berlaku.'

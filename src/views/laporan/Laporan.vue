@@ -1,5 +1,5 @@
 <script setup>
-// Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, ekspor SIMAKDA.
+// Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, pra-reviu SPJ (potensi temuan), ekspor SIMAKDA.
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_LAPORAN } from '@/config/laporan'
@@ -14,6 +14,7 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabRealisasi from './TabRealisasi.vue'
 import TabTahunan from './TabTahunan.vue'
 import TabKesiapan from './TabKesiapan.vue'
+import TabPraReviu from './TabPraReviu.vue'
 import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
 import TabSimakdaGabung from './TabSimakdaGabung.vue'
@@ -67,6 +68,7 @@ onMounted(() => muat())
     <TabSimakdaGabung v-else-if="aktif === 'format-simakda'" />
     <TabTahunan v-else-if="aktif === 'tahunan'" />
     <TabKesiapan v-else-if="aktif === 'kesiapan'" />
+    <TabPraReviu v-else-if="aktif === 'pra-reviu'" />
 
     <TabSiplah v-else-if="aktif === 'siplah'" />
     <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
