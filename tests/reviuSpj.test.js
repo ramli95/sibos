@@ -81,3 +81,20 @@ describe('reviu SPJ — pemeriksaan 6–9', () => {
     expect(ada('dokumen:paket_ttd')).toBeTruthy()
   })
 })
+
+describe('reviu satu transaksi (formulir)', async () => {
+  const { reviuTransaksi } = await import('@/utils/reviuSpj')
+  const toko = { nama_usaha: 'Toko Sinar Jaya', npwp: '', status_pkp: true }
+  const lama = [1, 2].map((i) => ({ id: `n${i}`, status: 'lunas', jenis: 'barang', cara: 'luring', nama_pekerjaan: `ATK ${i}`, tgl_pesanan: '2026-10-14', tgl_lunas: '2026-10-14', total: 1_950_000, rekanan: toko, sumber: 'migrasi', item: [{ kode_kegiatan: '05.05.01', jumlah: 1_950_000 }], pajak: [] }))
+  const konteks = { tahun: 2026, belanja: lama, uraian: [], pagu: 0, pegawai: [], hariIni: new Date('2026-10-20T00:00:00') }
+  it('nota ketiga ke toko yang sama memunculkan pemecahan & NPWP', () => {
+    const t = reviuTransaksi({ jenis: 'barang', cara: 'luring', nama_pekerjaan: 'ATK 3', tgl_pesanan: '2026-10-15', rekanan: toko, sumber: 'migrasi', item: [{ kode_kegiatan: '05.05.01', jumlah: 1_950_000 }], pajak: [] }, konteks)
+    expect(t.some((x) => x.id.startsWith('pecah:pajak:'))).toBe(true)
+    expect(t.some((x) => x.id.startsWith('pajak:npwp:'))).toBe(true)
+    expect(t.some((x) => x.id.startsWith('dokumen:'))).toBe(false)
+  })
+  it('transaksi biasa tanpa masalah', () => {
+    const t = reviuTransaksi({ jenis: 'barang', cara: 'luring', nama_pekerjaan: 'Lain', tgl_pesanan: '2026-10-16', rekanan: { nama_usaha: 'CV B', npwp: '01.2' }, sumber: 'migrasi', item: [{ kode_kegiatan: '05.05.01', jumlah: 500_000 }], pajak: [] }, konteks)
+    expect(t).toHaveLength(0)
+  })
+})

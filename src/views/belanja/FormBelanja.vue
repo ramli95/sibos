@@ -1,6 +1,9 @@
 <script setup>
 import InputAngka from '@/components/InputAngka.vue'
 import { peringatanPajak, kandidatPajak } from '@/utils/pajak'
+import { reviuTransaksi } from '@/utils/reviuSpj'
+import { PRIORITAS, KELOMPOK_TEMUAN } from '@/config/reviuSpj'
+import { muatSatu } from '@/services/catatan'
 import PanelPembiayaan from '@/components/belanja/PanelPembiayaan.vue'
 import PanelAturDokumen from '@/components/belanja/PanelAturDokumen.vue'
 import CeklisDokumen from '@/components/belanja/CeklisDokumen.vue'
@@ -451,6 +454,23 @@ async function simpan() {
   } catch (e) { notif.kabari('Gagal menyimpan: ' + e.message, 'galat') } finally { menyimpan.value = false }
 }
 
+// Reviu SPJ transaksi ini (langkah 4, sebelum disimpan) — penanda saja, tidak menghalangi simpan
+const ambangReviu = ref({})
+const reviu = ref([])
+const bukaReviu = ref({})
+let jedaReviu = null
+watch(() => [langkah.value, f, items.value, pajak.value, penerimaRapi.value, total.value], () => {
+  clearTimeout(jedaReviu)
+  if (langkah.value !== 4 || memuat.value) return
+  jedaReviu = setTimeout(() => {
+    try {
+      reviu.value = reviuTransaksi({ ...salin(f), id: idUbah.value || '__baru', item: items.value, pajak: pajak.value, penerima: penerimaRapi.value.length ? penerimaRapi.value : f.penerima || [], total: total.value },
+        { tahun: belanja.tahun, belanja: belanja.daftar, uraian: rkas.uraian, pagu: rkas.versiBerlaku?.pagu, pegawai: bahan.value?.pegawai || [], ambang: ambangReviu.value })
+    } catch { reviu.value = [] }
+  }, 600)
+}, { deep: true, immediate: true })
+watch(() => belanja.tahun, async (t) => { ambangReviu.value = (await muatSatu('sekolah', `pra_reviu_${t}`).catch(() => null))?.ambang || {} }, { immediate: true })
+
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200', info: 'bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200' }
 const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 </script>
@@ -717,6 +737,26 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 
       <!-- Peringatan & simpan -->
       <div v-for="(w, i) in peringatan" v-show="langkah === 4" :key="i" :class="['flex gap-2 rounded-xl p-3 text-sm', NADA[w.nada]]"><Ikon :nama="w.ikon" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w.teks }}</div>
+
+      <section v-show="langkah === 4" class="kartu space-y-2 p-4 sm:p-5" data-tur="belanja-reviu">
+        <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="ScanSearch" :ukuran="17" /></span> Reviu SPJ transaksi ini</h2>
+        <p v-if="!reviu.length" class="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><Ikon nama="ShieldCheck" :ukuran="17" /> Tidak ada potensi temuan dari data yang diisi.</p>
+        <template v-else>
+          <p class="text-xs text-slate-500">Penanda dari aturan Reviu SPJ — tidak menghalangi penyimpanan. Periksa sebelum menyimpan.</p>
+          <div v-for="t in reviu" :key="t.id" :class="['rounded-xl border border-l-4 border-slate-200 p-3 dark:border-slate-700', PRIORITAS[t.prioritas].garis]">
+            <button type="button" class="flex w-full items-start gap-2 text-left" @click="bukaReviu[t.id] = !bukaReviu[t.id]">
+              <span :class="['lencana shrink-0', PRIORITAS[t.prioritas].chip]">{{ PRIORITAS[t.prioritas].label }}</span>
+              <span class="min-w-0 flex-1 text-sm"><b>{{ t.judul }}</b><span class="block text-[11px] text-slate-500">{{ KELOMPOK_TEMUAN[t.kelompok].judul }}</span></span>
+              <Ikon :nama="bukaReviu[t.id] ? 'ChevronUp' : 'ChevronDown'" :ukuran="16" class="mt-0.5 shrink-0 text-slate-400" />
+            </button>
+            <div v-if="bukaReviu[t.id]" class="mt-2 space-y-1.5 pl-1 text-xs">
+              <p><b>Kondisi:</b> {{ t.kondisi }}</p>
+              <p><b>Kriteria:</b> {{ t.kriteria }}</p>
+              <p><b>Saran:</b> {{ t.rekomendasi[0] }}</p>
+            </div>
+          </div>
+        </template>
+      </section>
 
       <div class="bilah-melayang nada-hijau sticky bottom-20 z-20 mt-auto flex flex-wrap items-center gap-3 p-3 lg:bottom-4">
         <div class="min-w-0 flex-1">

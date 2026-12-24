@@ -230,7 +230,7 @@ function periksaPajak(d, out) {
     out.push({
       id: `pajak:npwp:${k}`, kelompok: 'pajak', prioritas: 'sedang',
       judul: `Penyedia ${nama} belum ber-NPWP`,
-      kondisi: `${transaksi.length} transaksi lunas senilai ${rupiah(jml(transaksi, (b) => b.total))} dengan ${nama} tanpa NPWP tercatat.`,
+      kondisi: `${transaksi.length} transaksi senilai ${rupiah(jml(transaksi, (b) => b.total))} dengan ${nama} tanpa NPWP tercatat.`,
       kriteria: DASAR.npwp,
       akibat: 'Penyedia tanpa NPWP tidak memenuhi syarat penyedia, dan tarif PPh menjadi lebih tinggi.',
       rekomendasi: ['Minta NPWP penyedia (bisa NIK yang sudah dipadankan) dan lengkapi di Master Data → Rekanan. Dilakukan bendahara.', 'Untuk belanja berikutnya, utamakan penyedia yang memenuhi syarat.'],
@@ -503,4 +503,28 @@ export function periksaSpj(d) {
     { kelompok: 'dokumen', judul: 'Paket bertanda tangan, nota asli, foto, PDF SIPLah, BNU, nomor dokumen ganda', jumlah: lunas.length },
   ]
   return { temuan, risiko, diperiksa, ambang: A }
+}
+
+/* ---------------- Reviu satu transaksi (formulir belanja, sebelum disimpan) ---------------- */
+// Pemeriksaan yang tidak relevan sebelum transaksi disimpan/disetor (kelengkapan arsip, kas, setoran pajak)
+const LEWATI_FORMULIR = /^(dokumen:|kas:|pajak:telat|pajak:lambat|pajak:ntpn)/
+
+/**
+ * b: isi formulir (item, pajak terpilih, penerima, tanggal); konteks: { tahun, belanja (semua), uraian, pagu, pegawai, ambang, hariIni }
+ * Hasil: temuan yang menyangkut transaksi ini, atau yang baru muncul karena transaksi ini (mis. batas honor terlampaui).
+ */
+export function reviuTransaksi(b, konteks) {
+  const id = b.id || '__baru'
+  const hariIni = konteks.hariIni || new Date()
+  const isoHari = `${hariIni.getFullYear()}-${String(hariIni.getMonth() + 1).padStart(2, '0')}-${String(hariIni.getDate()).padStart(2, '0')}`
+  const lainnya = (konteks.belanja || []).filter((x) => x.id !== id)
+  const ini = {
+    ...b, id, status: 'lunas',
+    tgl_lunas: b.tgl_lunas || b.tgl_kwitansi || b.tgl_invoice || b.tgl_terima || b.tgl_kegiatan || b.tgl_pesanan || isoHari,
+    total: Number(b.total) || jml(b.item || [], (i) => i.jumlah),
+  }
+  const dasar = periksaSpj({ ...konteks, hariIni, belanja: lainnya })
+  const dengan = periksaSpj({ ...konteks, hariIni, belanja: [...lainnya, ini] })
+  const sudahAda = new Set(dasar.temuan.map((t) => t.id))
+  return dengan.temuan.filter((t) => !LEWATI_FORMULIR.test(t.id) && (t.tautan?.some((x) => x.id === id) || (!sudahAda.has(t.id) && !t.tautan?.length)))
 }

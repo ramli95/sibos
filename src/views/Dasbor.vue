@@ -10,6 +10,7 @@ import { ringkasan, proporsiJuknis } from '@/utils/rkasPohon'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import { daftarPengingat } from '@/utils/pengingat'
+import { useRingkasReviu } from '@/composables/reviu'
 import { kirimPengingatHarian } from '@/services/catatan'
 
 const auth = useAuth()
@@ -24,11 +25,20 @@ const siapPengingat = ref(false)
 onMounted(async () => {
   if (auth.isAdmin) gaji.muat().catch(() => {})
   await Promise.all([rkas.muat().catch(() => {}), kas.muat().catch(() => {})])
+  if (auth.punyaPeran('bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos')) await reviu.muat().catch(() => {})
   siapPengingat.value = true
   if (auth.isAdmin) kirimPengingatHarian(pengingat.value).catch(() => {})
 })
 // Pusat pengingat (Fase 8): pajak, tenggat, tutup buku, input ARKAS/SIMAKDA, pagu uraian, SPJ, rencana bulan ini
-const pengingat = computed(() => (siapPengingat.value ? daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun }) : []))
+// Reviu SPJ: potensi temuan yang masih perlu tindakan
+const reviu = useRingkasReviu({ kas, belanja, rkas })
+const pengingatReviu = computed(() => {
+  const h = reviu.hitung.value
+  if (!reviu.siap.value || !(h.tinggi || h.sedang)) return []
+  return [{ kunci: 'reviu', nada: h.tinggi ? 'bahaya' : 'peringatan', ikon: 'ScanSearch', judul: h.tinggi ? `${h.tinggi} potensi temuan prioritas tinggi` : `${h.sedang} potensi temuan perlu dilengkapi`,
+    isi: `Reviu SPJ: tinggi ${h.tinggi} · sedang ${h.sedang} · rendah ${h.rendah}. Tindak lanjuti sebelum SPJ diserahkan.`, ke: '/laporan/reviu' }]
+})
+const pengingat = computed(() => (siapPengingat.value ? [...pengingatReviu.value, ...daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun })] : []))
 const semuaPengingat = ref(false)
 const NADA_P = {
   bahaya: { chip: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300', garis: 'border-l-rose-500' },

@@ -12,6 +12,8 @@ import { simpanTutupBuku } from '@/services/kas'
 import { muatCetak, buatPdfPaket } from '@/services/cetak'
 import { unggahBerkas } from '@/services/penghubung'
 import { ringkasanBulan, calonBank, cocokkanKoran } from '@/utils/bku'
+import { useRkas } from '@/stores/rkas'
+import { useRingkasReviu } from '@/composables/reviu'
 import { rupiah, tanggalPendek, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
@@ -20,6 +22,9 @@ const kas = useKas()
 const belanja = useBelanja()
 const auth = useAuth()
 const notif = useNotifikasi()
+const rkas = useRkas()
+const reviu = useRingkasReviu({ kas, belanja, rkas })
+reviu.muat().catch(() => {})
 const sekarang = new Date()
 const bulan = ref(kas.tahun === sekarang.getFullYear() ? Math.max(0, sekarang.getMonth() - 1) : 0)
 const id = computed(() => `${kas.tahun}-${String(bulan.value + 1).padStart(2, '0')}`)
@@ -42,6 +47,9 @@ const belumCocok = computed(() => cocok.value.filter((m) => !m.pasangan && m.car
 const angka = (v) => (v === '' || v == null ? null : Number(v))
 const selisih = (v) => (angka(v) == null ? null : angka(v) - r.value.saldo_bank)
 
+// Temuan Reviu SPJ prioritas tinggi yang masih terbuka dan menyangkut transaksi bulan ini
+const tglLunas = computed(() => new Map(belanja.daftar.map((b) => [b.id, b.tgl_lunas])))
+const reviuBulan = computed(() => reviu.terbuka.value.filter((t) => t.prioritas === 'tinggi' && (t.tautan || []).some((x) => dalamBulan(tglLunas.value.get(x.id)))))
 const periksa = computed(() => [
   { judul: 'Transaksi bulan ini sudah Lunas', ok: !draf.value.length, ket: draf.value.length ? `${draf.value.length} masih Draf/Dipesan/Diterima` : 'Tidak ada transaksi tertunda', ke: '/belanja/semua', ikon: 'ListChecks' },
   { judul: 'Semua belanja ber-BNU ARKAS', ok: !r.value.tanpa_bnu, ket: r.value.tanpa_bnu ? `${r.value.tanpa_bnu} baris belum ber-BNU` : 'Lengkap', ke: '/buku-kas/bku', ikon: 'Hash' },
@@ -49,6 +57,7 @@ const periksa = computed(() => [
   { judul: 'Rekening koran dicocokkan', ok: !!koran.value && !belumCocok.value && koran.value.saldo_akhir === r.value.saldo_bank,
     ket: !koran.value ? 'Belum diimpor' : belumCocok.value ? `${belumCocok.value} mutasi belum berpasangan` : koran.value.saldo_akhir === r.value.saldo_bank ? 'Saldo koran = buku bank' : `Selisih ${rupiah(koran.value.saldo_akhir - r.value.saldo_bank)}`, ke: '/buku-kas/koran', ikon: 'FileSearch' },
   { judul: 'Saldo sama dengan ARKAS', ok: selisih(isian.value.saldo_arkas) === 0, ket: selisih(isian.value.saldo_arkas) == null ? 'Isi saldo ARKAS di bawah' : selisih(isian.value.saldo_arkas) === 0 ? 'Cocok' : `Selisih ${rupiah(selisih(isian.value.saldo_arkas))}`, ikon: 'ClipboardList' },
+  { judul: 'Reviu SPJ bulan ini', ok: reviu.siap.value && !reviuBulan.value.length, ket: !reviu.siap.value ? 'Memeriksa…' : reviuBulan.value.length ? `${reviuBulan.value.length} potensi temuan prioritas tinggi belum ditindaklanjuti` : 'Tidak ada temuan prioritas tinggi', ke: '/laporan/reviu', ikon: 'ScanSearch' },
   { judul: 'Saldo sama dengan SIMAKDA', ok: selisih(isian.value.saldo_simakda) === 0, ket: selisih(isian.value.saldo_simakda) == null ? 'Isi saldo SIMAKDA di bawah' : selisih(isian.value.saldo_simakda) === 0 ? 'Cocok' : `Selisih ${rupiah(selisih(isian.value.saldo_simakda))}`, ikon: 'Landmark' },
 ])
 const siap = computed(() => periksa.value.every((p) => p.ok))
