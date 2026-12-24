@@ -1,10 +1,10 @@
 <script setup>
-// Usulan Bendahara Dana BOS (format Dinas Pendidikan Kota Makassar, SD - SMP): kop Pemkot/Dinas/sekolah/kecamatan/alamat,
+// Usulan Bendahara Dana BOS (format Dinas Pendidikan Kota Makassar, SD - SMP): kop surat sekolah dari pengaturan SIBOS,
 // judul, tabel 10 kolom (unit kerja, bendahara, NIP, pangkat/gol, jabatan, KPA/Kepala Sekolah, NIP, pangkat/gol, jabatan)
 // dengan No HP di bawah nama, lalu tanda tangan Kepala Sekolah di kanan. F4 mendatar, Times New Roman.
 import { computed } from 'vue'
 import { tanggalPanjang } from '@/utils/format'
-import { kopUsulanBendahara } from '@/config/usulanBendahara'
+import KopSurat from './KopSurat.vue'
 
 const props = defineProps({
   profil: { type: Object, required: true },
@@ -12,26 +12,12 @@ const props = defineProps({
 })
 const b = computed(() => props.u.bendahara || {})
 const ks = computed(() => props.u.kepsek || {})
-const kop = computed(() => kopUsulanBendahara(props.profil, props.u.unit_kerja))
 const nip = (n) => (n ? String(n).replace(/\D/g, '') : '-') // NIP tanpa spasi agar tidak terpotong di kolom
 </script>
 
 <template>
   <div class="usulan-bend">
-    <table class="kop">
-      <colgroup><col style="width: 2.6cm" /><col /><col style="width: 2.6cm" /></colgroup>
-      <tr>
-        <td class="logo"><img v-if="profil.logo_pemkot" :src="profil.logo_pemkot" alt="Logo Pemerintah Kota Makassar" crossorigin="anonymous" /></td>
-        <td class="tengah">
-          <div class="b1">{{ kop.pemda }}</div>
-          <div class="b1">DINAS PENDIDIKAN</div>
-          <div class="b1 tebal">{{ kop.unit }}</div>
-          <div class="b1">{{ kop.kecamatan }}</div>
-          <div class="b2">{{ kop.alamat }}</div>
-        </td>
-        <td class="logo"><img v-if="profil.logo_tutwuri" :src="profil.logo_tutwuri" alt="Logo Tut Wuri Handayani" crossorigin="anonymous" /></td>
-      </tr>
-    </table>
+    <KopSurat :profil="props.profil" />
 
     <div class="tengah tebal judul">USULAN BENDAHARA DANA BANTUAN OPERASIONAL SEKOLAH ( BOS )<br />TAHUN ANGGARAN {{ props.u.ta }}</div>
 
@@ -69,10 +55,6 @@ const nip = (n) => (n ? String(n).replace(/\D/g, '') : '-') // NIP tanpa spasi a
 <style scoped>
 .usulan-bend { color: #000; }
 .tengah { text-align: center; } .tebal { font-weight: bold; } .u { text-decoration: underline; }
-.kop { width: 100%; max-width: 19cm; margin: 0 auto; border-collapse: collapse; table-layout: fixed; }
-.kop td { vertical-align: middle; padding: 0; }
-.kop .logo { text-align: center; } .kop .logo img { max-width: 2.2cm; max-height: 2.4cm; object-fit: contain; }
-.b1 { font-size: 14pt; line-height: 1.2; } .b2 { font-size: 10pt; font-style: italic; margin-top: 2px; }
 .judul { font-size: 13pt; margin: 0.5cm 0 0.45cm; line-height: 1.35; }
 .tabel { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; border: 1.5px solid #000; }
 .tabel th, .tabel td { border: 1px solid #000; padding: 3px 4px; text-align: center; vertical-align: middle; font-weight: bold; word-wrap: break-word; }

@@ -2,7 +2,7 @@
 // Jendela pratinjau cetak & unduh (gaya SIMKA): bilah gelap di atas, lembar F4 di tengah.
 // Isi dokumen diberikan lewat slot; slot menerima { cetak } (pengaturan margin & huruf).
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { muatCetak, pasangHalamanCetak, CETAK_AWAL, buatPdf, simpanPdfKeDrive } from '@/services/cetak'
+import { muatCetak, pasangHalamanCetak, CETAK_AWAL, buatPdf, simpanPdfKeDrive, tandaiPindahHalaman } from '@/services/cetak'
 import { useAuth } from '@/stores/auth'
 import { NAMA_BULAN } from '@/utils/format'
 import { useNotifikasi } from '@/stores/notifikasi'
@@ -59,7 +59,7 @@ function ukurLembar() {
   if (area <= 0) return
   // Pindah halaman paksa (.halaman-baru / break-before: page) ikut disimulasikan di pratinjau: dorong ke awal lembar berikutnya
   const skala = el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1
-  isiEl.querySelectorAll('.halaman-baru').forEach((h) => {
+  tandaiPindahHalaman(isiEl).forEach((h) => {
     const lama = parseFloat(h.style.getPropertyValue('--sela-pratinjau')) || 0
     const atas = (h.getBoundingClientRect().top - isiEl.getBoundingClientRect().top) / skala - lama
     const sisa = atas % area

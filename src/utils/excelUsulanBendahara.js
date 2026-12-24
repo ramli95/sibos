@@ -1,9 +1,9 @@
 // Ekspor "Usulan Bendahara Dana BOS" ke Excel persis tata letak format Dinas Pendidikan Kota Makassar (lembar "SD - SMP"):
-// kop A1:J5, judul A7:J8, tabel A10:J12 (No HP di bawah nama), tanda tangan Kepala Sekolah mulai H15. F4 mendatar.
+// kop surat sekolah dari pengaturan SIBOS (bergaris bawah), judul, tabel 10 kolom (No HP di bawah nama), tanda tangan
+// Kepala Sekolah di kolom H. F4 mendatar.
 import { unduhBlob } from './excel'
-import { formatNip } from './validasi'
 import { tanggalPanjang } from './format'
-import { kopUsulanBendahara } from '@/config/usulanBendahara'
+import { kopBawaan } from '@/config/sekolahAwal'
 
 const HURUF = 'Times New Roman'
 const CM = 1 / 2.54
@@ -34,10 +34,9 @@ export async function unduhExcelUsulanBendahara(u, profil) {
     margins: { left: 1.3 * CM, right: 1.3 * CM, top: 1.9 * CM, bottom: 1.9 * CM, header: 0.8 * CM, footer: 0.8 * CM },
   }
   ;[5.3, 25.6, 31.4, 24.1, 18.8, 15.1, 35.4, 24.1, 19, 20.3].forEach((w, i) => { ws.getColumn(i + 1).width = w })
-  const tinggi = { 1: 30.75, 2: 30.75, 3: 30.75, 4: 30.75, 5: 30, 6: 12, 7: 31.5, 8: 31.5, 9: 21.75, 10: 52.8, 11: 57.6, 12: 27, 13: 14.25, 14: 17.4 }
-  Object.entries(tinggi).forEach(([r, h]) => { ws.getRow(+r).height = h })
-
-  const kop = kopUsulanBendahara(profil, u.unit_kerja)
+  const kop = profil.kop?.baris?.length ? profil.kop : kopBawaan(profil)
+  const nKop = kop.baris.length
+  const R = (r) => r - 5 + nKop // baris format dinas (kop 5 baris) → baris sebenarnya
   const baris = (r, teks, font, horizontal = 'center') => {
     ws.mergeCells(r, 1, r, 10)
     const c = ws.getCell(r, 1)
@@ -45,17 +44,21 @@ export async function unduhExcelUsulanBendahara(u, profil) {
     c.font = { name: HURUF, ...font }
     c.alignment = { horizontal, vertical: 'middle' }
   }
-  baris(1, kop.pemda, { size: 22 })
-  baris(2, 'DINAS PENDIDIKAN', { size: 22 })
-  baris(3, kop.unit, { size: 22, bold: true })
-  baris(4, kop.kecamatan, { size: 22 })
-  baris(5, kop.alamat, { size: 15, italic: true })
-  baris(7, 'USULAN BENDAHARA DANA BANTUAN OPERASIONAL SEKOLAH ( BOS )', { size: 22, bold: true })
-  baris(8, `TAHUN ANGGARAN ${u.ta}`, { size: 22, bold: true })
+  kop.baris.forEach((k, i) => {
+    baris(i + 1, k.teks, { size: Math.round((k.ukuran || 11) * 1.6), bold: !!k.tebal, italic: !!k.miring })
+    ws.getRow(i + 1).height = Math.max(18, (k.ukuran || 11) * 2.3)
+  })
+  if (kop.garis !== 'tidak') for (let k = 1; k <= 10; k++) ws.getCell(nKop, k).border = { bottom: kop.garis === 'ganda' ? { style: 'double' } : tebal }
+  ws.getRow(R(6)).height = 12
+  ;[[R(7), 31.5], [R(8), 31.5], [R(9), 21.75], [R(10), 52.8], [R(11), 57.6], [R(12), 27]].forEach(([r, h]) => { ws.getRow(r).height = h })
+  baris(R(7), 'USULAN BENDAHARA DANA BANTUAN OPERASIONAL SEKOLAH ( BOS )', { size: 20, bold: true })
+  baris(R(8), `TAHUN ANGGARAN ${u.ta}`, { size: 20, bold: true })
 
   const [kiri, kanan] = await Promise.all([gambar(profil.logo_pemkot), gambar(profil.logo_tutwuri)])
-  if (kiri) ws.addImage(wb.addImage(kiri), { tl: { col: 1.55, row: 0.3 }, ext: { width: 120, height: 140 } })
-  if (kanan) ws.addImage(wb.addImage(kanan), { tl: { col: 7.35, row: 0.3 }, ext: { width: 135, height: 135 } })
+  const tinggiKop = kop.baris.reduce((t, k) => t + Math.max(18, (k.ukuran || 11) * 2.3), 0) * (96 / 72)
+  const sisi = Math.min(150, tinggiKop * 0.85)
+  if (kiri) ws.addImage(wb.addImage(kiri), { tl: { col: 1.4, row: 0.2 }, ext: { width: sisi * 0.86, height: sisi } })
+  if (kanan) ws.addImage(wb.addImage(kanan), { tl: { col: 7.6, row: 0.2 }, ext: { width: sisi, height: sisi } })
 
   const b = u.bendahara || {}
   const ks = u.kepsek || {}
@@ -63,7 +66,7 @@ export async function unduhExcelUsulanBendahara(u, profil) {
   const isi = [1, u.unit_kerja, b.nama, b.nip ? String(b.nip).replace(/\D/g, '') : '-', b.pangkat || '-', b.jenjang || '-', ks.nama, ks.nip ? String(ks.nip).replace(/\D/g, '') : '-', ks.pangkat || '-', ks.jenjang || '-']
   const pinggir = (k) => ({ left: k === 1 ? tebal : tipis, right: k === 10 ? tebal : tipis })
   judul.forEach((t, i) => {
-    const c = ws.getCell(10, i + 1)
+    const c = ws.getCell(R(10), i + 1)
     c.value = t
     c.font = { name: HURUF, size: 11, bold: true }
     c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
@@ -71,26 +74,26 @@ export async function unduhExcelUsulanBendahara(u, profil) {
     c.border = { ...pinggir(i + 1), top: tebal, bottom: tipis }
   })
   isi.forEach((v, i) => {
-    const c = ws.getCell(11, i + 1)
+    const c = ws.getCell(R(11), i + 1)
     c.value = v ?? ''
     c.font = { name: HURUF, size: 12, bold: true }
     c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
     c.border = { ...pinggir(i + 1), top: tipis }
-    const d = ws.getCell(12, i + 1)
+    const d = ws.getCell(R(12), i + 1)
     d.border = { ...pinggir(i + 1), bottom: tebal }
   })
   ;[[3, b.hp], [7, ks.hp]].forEach(([k, hp]) => {
-    const c = ws.getCell(12, k)
+    const c = ws.getCell(R(12), k)
     c.value = `NO HP :  ${hp || '…………………'}`
     c.font = { name: HURUF, size: 12, bold: true, italic: true }
     c.alignment = { vertical: 'middle' }
   })
 
   const ttd = [
-    [15, `${u.kota || 'Makassar'}, ${u.tanggal ? tanggalPanjang(u.tanggal) : '……………… ' + u.ta}`, {}],
-    [16, `Kepala ${u.unit_kerja}`, {}],
-    [20, ks.nama || '……………………………', { bold: true, underline: true }],
-    [21, `NIP. ${ks.nip ? formatNip(ks.nip) : '……………………'}`, {}],
+    [R(15), `${u.kota || 'Makassar'}, ${u.tanggal ? tanggalPanjang(u.tanggal) : '……………… ' + u.ta}`, {}],
+    [R(16), `Kepala ${u.unit_kerja}`, {}],
+    [R(20), ks.nama || '……………………………', { bold: true, underline: true }],
+    [R(21), `NIP. ${ks.nip ? String(ks.nip).replace(/\D/g, '') : '……………………'}`, {}],
   ]
   ttd.forEach(([r, t, f]) => {
     ws.getRow(r).height = 18.75

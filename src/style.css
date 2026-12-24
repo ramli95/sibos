@@ -249,3 +249,6 @@
 .batas-lembar::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 12px; background: linear-gradient(#e2e8f0aa, #e2e8f000); }
 .batas-lembar span { position: absolute; right: 6px; top: 2px; font: 600 10px/1.4 system-ui, sans-serif; color: #475569; background: #f1f5f9; border-radius: 4px; padding: 0 5px; }
 @media print { .batas-lembar { display: none !important; } }
+
+/* Saat PDF dibuat: jarak simulasi "lembar baru" pratinjau dihapus (ganti halaman diatur langsung oleh pembuat PDF) */
+.sedang-pdf .halaman-baru { margin-top: 0 !important; }

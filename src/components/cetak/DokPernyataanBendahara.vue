@@ -33,7 +33,7 @@ const identitas = computed(() => [
 
     <p class="par">Yang bertanda tangan di bawah ini:</p>
     <table class="id">
-      <tr v-for="[k, v] in identitas" :key="k"><td class="tt">&bull;</td><td class="k">{{ k }}</td><td class="t">:</td><td>{{ v }}</td></tr>
+      <tr v-for="[k, v] in identitas" :key="k"><td class="k">{{ k }}</td><td class="t">:</td><td>{{ v }}</td></tr>
     </table>
 
     <p class="par">Dengan ini menyatakan dengan sungguh-sungguh bahwa saya:</p>
@@ -56,9 +56,9 @@ const identitas = computed(() => [
 .tengah { text-align: center; } .tebal { font-weight: bold; } .u { text-decoration: underline; }
 .judul { margin-top: 0.4cm; font-size: 1.08em; }
 .par { margin: 0.35cm 0 0.15cm; }
-.id { border-collapse: collapse; margin-left: 0.5cm; }
+.id { border-collapse: collapse; margin-left: 1cm; }
 .id td { padding: 1px 4px 1px 0; vertical-align: top; }
-.id .tt { width: 0.6cm; } .id .k { width: 3.6cm; } .id .t { width: 0.4cm; }
+.id .k { width: 3.6cm; } .id .t { width: 0.4cm; }
 ol.butir { list-style: decimal; padding-left: 1.1cm; margin: 0.1cm 0; }
 ol.butir > li { display: list-item; margin-bottom: 0.08cm; }
 .ttd { width: 100%; table-layout: fixed; margin-top: 0.6cm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; text-align: left; }

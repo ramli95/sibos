@@ -51,6 +51,18 @@ export function pasangHalamanCetak(cetak, orientasi) {
   return () => el.remove()
 }
 
+/** Elemen yang di CSS-nya pindah halaman (break-before: page) diberi kelas .halaman-baru agar pratinjau & PDF mengikutinya */
+export function tandaiPindahHalaman(root) {
+  if (!root) return []
+  const paksa = ['page', 'always', 'left', 'right']
+  return [...root.querySelectorAll('*')].filter((x) => {
+    const cs = getComputedStyle(x)
+    const ya = x.classList.contains('halaman-baru') || paksa.includes(cs.breakBefore) || paksa.includes(cs.pageBreakBefore)
+    if (ya) x.classList.add('halaman-baru')
+    return ya
+  })
+}
+
 /**
  * Menambahkan isi satu elemen ke PDF (bisa lebih dari satu halaman), sama persis dengan pratinjau.
  * Halaman dipotong di batas baris/paragraf agar tidak ada baris yang terbelah.
@@ -62,66 +74,93 @@ async function tambahKePdf(pdf, el, { orientasi, margin, pertama }) {
   const lebarIsi = lebarKertas - mm(margin.kiri) - mm(margin.kanan)
   const tinggiIsi = tinggiKertas - mm(margin.atas) - mm(margin.bawah)
   const skala = 2
-  // Semua gaya halaman disalin langsung ke salinan dokumen agar hasil sama dengan pratinjau
-  const gaya = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join('\n') } catch { return '' } }).join('\n')
-  const kanvas = await html2canvas(el, {
-    scale: skala, useCORS: true, backgroundColor: '#ffffff', logging: false,
-    onclone: (d) => {
-      const st = d.createElement('style'); st.textContent = gaya; d.head.appendChild(st); d.documentElement.classList.remove('dark')
-      // html2canvas menggambar nomor/bullet daftar (ol/ul) tidak sejajar dengan teksnya → nomor diganti teks biasa
-      // yang diletakkan absolut di kiri tiap butir (tata letak tidak berubah, baris lanjutan tetap rata dengan teks).
-      d.querySelectorAll('ol, ul').forEach((daftar) => {
-        if (getComputedStyle(daftar).listStyleType === 'none') return
-        const bernomor = daftar.tagName === 'OL'
-        let n = Number(daftar.getAttribute('start')) || 1
-        ;[...daftar.children].filter((li) => li.tagName === 'LI').forEach((li) => {
-          const tanda = d.createElement('span')
-          tanda.textContent = bernomor ? `${n++}.` : '•'
-          tanda.setAttribute('style', 'position:absolute;left:-2em;width:1.6em;text-align:right;top:0')
-          li.style.listStyle = 'none'; li.style.position = 'relative'
-          li.insertBefore(tanda, li.firstChild)
+  // Jarak simulasi "lembar baru" di pratinjau tidak ikut ke PDF: .halaman-baru menjadi titik ganti halaman yang dipaksa
+  el.classList.add('sedang-pdf')
+  try {
+    // Semua gaya halaman disalin langsung ke salinan dokumen agar hasil sama dengan pratinjau
+    const gaya = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join('\n') } catch { return '' } }).join('\n')
+    const kanvas = await html2canvas(el, {
+      scale: skala, useCORS: true, backgroundColor: '#ffffff', logging: false,
+      onclone: (d) => {
+        const st = d.createElement('style'); st.textContent = gaya; d.head.appendChild(st); d.documentElement.classList.remove('dark')
+        // html2canvas menggambar nomor/bullet daftar (ol/ul) tidak sejajar dengan teksnya → nomor diganti teks biasa
+        // yang diletakkan absolut di kiri tiap butir (tata letak tidak berubah, baris lanjutan tetap rata dengan teks).
+        d.querySelectorAll('ol, ul').forEach((daftar) => {
+          if (getComputedStyle(daftar).listStyleType === 'none') return
+          const bernomor = daftar.tagName === 'OL'
+          let n = Number(daftar.getAttribute('start')) || 1
+          ;[...daftar.children].filter((li) => li.tagName === 'LI').forEach((li) => {
+            const tanda = d.createElement('span')
+            tanda.textContent = bernomor ? `${n++}.` : '•'
+            tanda.setAttribute('style', 'position:absolute;left:-2em;width:1.6em;text-align:right;top:0')
+            li.style.listStyle = 'none'; li.style.position = 'relative'
+            li.insertBefore(tanda, li.firstChild)
+          })
         })
-      })
-    },
-  })
-  const pxPerMm = el.offsetWidth / lebarIsi
-  const tinggiHalamanPx = tinggiIsi * pxPerMm
-  // Titik potong yang aman: bagian bawah setiap baris tabel, paragraf, dan blok
-  const atas = el.getBoundingClientRect().top
-  const titik = [...new Set([...el.querySelectorAll('tr, p, li, h1, h2, h3, table, .ttd, .potong, :scope > div > div')].filter((x) => x.classList.contains('ttd') || !x.closest('.ttd'))
-    .map((x) => Math.round(x.getBoundingClientRect().bottom - atas)))].sort((a, b) => a - b)
-  // Titik cadangan per baris teks (mis. isi notulen dalam satu kotak): dipakai bila titik blok membuang terlalu banyak
-  // ruang, sehingga teks panjang berlanjut ke halaman berikutnya baris demi baris (seperti cetak browser)
-  const baris = []
-  const jalan = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-  const r = document.createRange()
-  for (let n = jalan.nextNode(); n; n = jalan.nextNode()) {
-    if (!n.textContent.trim() || n.parentElement?.closest('.ttd, tr')) continue
-    r.selectNodeContents(n)
-    for (const k of r.getClientRects()) if (k.height) baris.push(Math.round(k.bottom - atas + 1))
-  }
-  const titikBaris = [...new Set(baris)].sort((a, b) => a - b)
-  const totalPx = el.scrollHeight
-  let mulai = 0, ke = 0
-  while (mulai < totalPx - 2) {
-    const batas = mulai + tinggiHalamanPx
-    let akhir = batas >= totalPx ? totalPx : Math.max(...titik.filter((t) => t > mulai + 20 && t <= batas), 0)
-    if (batas < totalPx && (!akhir || akhir - mulai < tinggiHalamanPx * 0.7)) {
-      const cadangan = Math.max(...titikBaris.filter((t) => t > mulai + 20 && t <= batas), 0)
-      if (cadangan > akhir) akhir = cadangan
+      },
+    })
+    const pxPerMm = el.offsetWidth / lebarIsi
+    const tinggiHalamanPx = tinggiIsi * pxPerMm
+    const atas = el.getBoundingClientRect().top
+    const kotak = (x) => { const r = x.getBoundingClientRect(); return { t: r.top - atas, b: r.bottom - atas } }
+    const totalPx = el.scrollHeight
+
+    // 1) Ganti halaman yang dipaksa (lampiran/telaah mulai di lembar baru)
+    const paksa = tandaiPindahHalaman(el).map((x) => Math.round(kotak(x).t)).filter((t) => t > 2).sort((a, b) => a - b)
+    // 2) Bagian yang tidak boleh terbelah: blok tanda tangan, baris tabel, gambar, kop.
+    //    Judul bagian (dan kepala tabel) tidak boleh menjadi baris terakhir halaman → zona sampai sedikit di bawahnya.
+    //    Baris tabel yang sangat tinggi (mis. "Mengingat" di SK) boleh terpotong per baris teks.
+    const zona = [
+      ...[...el.querySelectorAll('.ttd, .ttd-kanan, .ttd-ks, .jangan-potong, tr, img, .kop')].map(kotak).filter((z) => z.b - z.t < tinggiHalamanPx * 0.3),
+      ...[...el.querySelectorAll('h1, h2, h3, thead, li > b:first-child, .judul-bab')].map((x) => { const k = kotak(x); return { t: k.t, b: k.b + 3 } }),
+    ]
+    const sah = (p) => !zona.some((z) => z.t + 0.5 < p && p < z.b - 0.5)
+    // 3) Calon titik potong: bawah setiap baris teks, baris tabel, paragraf, butir, blok, gambar; atas setiap zona
+    const calon = new Set()
+    const tepiAtas = new Set() // awal isi berikutnya (untuk membuang ruang kosong di puncak halaman)
+    ;[...el.querySelectorAll('tr, p, li, div, table, img, h1, h2, h3, hr')].forEach((x) => { const k = kotak(x); if (k.b > k.t) { calon.add(Math.round(k.b)); tepiAtas.add(Math.round(k.t)) } })
+    zona.forEach((z) => calon.add(Math.round(z.t)))
+    const jalan = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    const r = document.createRange()
+    for (let n = jalan.nextNode(); n; n = jalan.nextNode()) {
+      if (!n.textContent.trim()) continue
+      r.selectNodeContents(n)
+      for (const k of r.getClientRects()) if (k.height) { calon.add(Math.round(k.bottom - atas + 1)); tepiAtas.add(Math.floor(k.top - atas)) }
     }
-    if (!akhir || akhir <= mulai) akhir = Math.min(batas, totalPx)
-    const potong = document.createElement('canvas')
-    potong.width = kanvas.width
-    potong.height = Math.ceil((akhir - mulai) * skala)
-    const ctx = potong.getContext('2d')
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, potong.width, potong.height)
-    ctx.drawImage(kanvas, 0, Math.floor(mulai * skala), kanvas.width, potong.height, 0, 0, potong.width, potong.height)
-    if (!(pertama && ke === 0)) pdf.addPage([215, 330], orientasi)
-    pdf.addImage(potong.toDataURL('image/jpeg', 0.92), 'JPEG', mm(margin.kiri), mm(margin.atas), lebarIsi, (akhir - mulai) / pxPerMm)
-    mulai = akhir
-    ke++
+    const titik = [...calon].filter(sah).sort((a, b) => a - b)
+    const awalIsi = [...tepiAtas].sort((a, b) => a - b)
+    // 4) Tabel berkepala: bila halaman dimulai di tengah tabel, kepala tabel digambar ulang di atasnya
+    const tabel = [...el.querySelectorAll('table')].map((t) => ({ ...kotak(t), kepala: t.tHead ? kotak(t.tHead) : null })).filter((t) => t.kepala && t.kepala.b > t.kepala.t)
+    const kepalaUntuk = (s) => tabel.find((t) => t.kepala.b <= s + 1 && s < t.b - 2)?.kepala || null
+
+    let mulai = 0, ke = 0
+    while (mulai < totalPx - 2) {
+      const kepala = kepalaUntuk(mulai)
+      const tinggiKepala = kepala ? kepala.b - kepala.t : 0
+      const batas = mulai + tinggiHalamanPx - tinggiKepala
+      const berikut = paksa.find((t) => t > mulai + 2)
+      let akhir
+      if (berikut && berikut <= batas) akhir = berikut
+      else if (batas >= totalPx) akhir = totalPx
+      else akhir = Math.max(...titik.filter((t) => t > mulai + 20 && t <= batas), 0) || Math.floor(batas)
+      const tinggiPotong = akhir - mulai
+      const potong = document.createElement('canvas')
+      potong.width = kanvas.width
+      potong.height = Math.ceil((tinggiPotong + tinggiKepala) * skala)
+      const ctx = potong.getContext('2d')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, potong.width, potong.height)
+      if (kepala) ctx.drawImage(kanvas, 0, Math.floor(kepala.t * skala), kanvas.width, Math.ceil(tinggiKepala * skala), 0, 0, kanvas.width, Math.ceil(tinggiKepala * skala))
+      ctx.drawImage(kanvas, 0, Math.floor(mulai * skala), kanvas.width, Math.ceil(tinggiPotong * skala), 0, Math.round(tinggiKepala * skala), kanvas.width, Math.ceil(tinggiPotong * skala))
+      if (!(pertama && ke === 0)) pdf.addPage([215, 330], orientasi)
+      pdf.addImage(potong.toDataURL('image/jpeg', 0.92), 'JPEG', mm(margin.kiri), mm(margin.atas), lebarIsi, (tinggiPotong + tinggiKepala) / pxPerMm)
+      // Halaman berikutnya dimulai tepat di awal isi (sisa jarak antarparagraf tidak menjadi ruang kosong di atas)
+      const lanjut = akhir < totalPx && !paksa.includes(akhir) ? awalIsi.find((t) => t >= akhir) : undefined
+      mulai = lanjut !== undefined && lanjut - akhir < 40 ? Math.max(akhir, lanjut) : akhir
+      ke++
+    }
+  } finally {
+    el.classList.remove('sedang-pdf')
   }
 }
 

@@ -60,20 +60,5 @@ export function samaOrang(a, b) {
   return pisahGelar(a.nama).nama.toLowerCase() === pisahGelar(b.nama).nama.toLowerCase()
 }
 
-// Kop lembar usulan (format dinas): PEMERINTAH KOTA … / DINAS PENDIDIKAN / UNIT / KECAMATAN / alamat lengkap
-export function kopUsulanBendahara(profil = {}, unitKerja = '') {
-  const kota = String(profil.kota || 'Makassar').trim()
-  const alamat = String(profil.alamat || '')
-  const jalan = alamat.split(',')[0].trim()
-  const kodePos = profil.kode_pos || (alamat.match(/\b\d{5}\b/) || [''])[0]
-  const bagian = [jalan, profil.kelurahan && `Kel. ${profil.kelurahan}`, kodePos && `Kode Pos: ${kodePos}`, profil.telepon && `Telp: ${profil.telepon}`].filter(Boolean)
-  return {
-    pemda: `PEMERINTAH ${/^(kota|kabupaten)\b/i.test(kota) ? kota.toUpperCase() : 'KOTA ' + kota.toUpperCase()}`,
-    unit: String(unitKerja || profil.nama_arkas || '').toUpperCase(),
-    kecamatan: profil.kecamatan ? `KECAMATAN ${String(profil.kecamatan).toUpperCase()}` : '',
-    alamat: bagian.join(',  '),
-  }
-}
-
 // "UPT SPF SMP Negeri 19 Makassar" → "UPTD SPF SMP Negeri 19 Makassar" (sebutan unit kerja pada surat dinas)
 export const unitKerjaDari = (profil = {}) => String(profil.nama_dokumen || 'UPT SPF SMP Negeri 19 Makassar').replace(/^UPT /, 'UPTD ')
