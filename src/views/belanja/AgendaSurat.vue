@@ -21,6 +21,7 @@ import Laci from '@/components/Laci.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import TabSkTim from '@/views/administrasi/TabSkTim.vue'
 import TabUsulan from '@/views/administrasi/TabUsulan.vue'
+import TabBendahara from '@/views/administrasi/TabBendahara.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -126,8 +127,8 @@ async function simpanPola() {
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Mailbox" :ukuran="24" /></span>
       <div class="min-w-[12rem] flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Administrasi</p>
-        <h1 class="truncate text-lg font-extrabold sm:text-xl">Surat, SK &amp; usulan anggaran {{ tahun }}</h1>
-        <p class="text-xs text-slate-500">Buku agenda &amp; penomoran, SK Tim BOS, serta surat usulan pergeseran/perubahan RKAS.</p>
+        <h1 class="truncate text-lg font-extrabold sm:text-xl">Surat, SK &amp; usulan {{ tahun }}</h1>
+        <p class="text-xs text-slate-500">Buku agenda &amp; penomoran, SK Tim BOS, usulan pergeseran/perubahan RKAS, dan usulan Bendahara Dana BOS.</p>
       </div>
       <div class="flex w-full gap-2 sm:w-auto">
         <PilihTahun id="tahun-agenda" v-model="tahun" />
@@ -135,12 +136,13 @@ async function simpanPola() {
       </div>
     </div>
 
-    <TabHalaman :daftar="TAB_AGENDA.filter((x) => !auth.hanyaTu || !['sk-tim', 'usulan'].includes(x.kunci))" :aktif="aktif" label="Bagian administrasi" @pilih="(k) => router.replace(`/agenda-surat/${k}`)" />
+    <TabHalaman :daftar="TAB_AGENDA.filter((x) => !auth.hanyaTu || !['sk-tim', 'usulan', 'bendahara'].includes(x.kunci))" :aktif="aktif" label="Bagian administrasi" @pilih="(k) => router.replace(`/agenda-surat/${k}`)" />
 
     <PitaArsip :tahun="tahun" />
 
     <TabSkTim v-if="aktif === 'sk-tim'" :tahun="Number(tahun)" />
     <TabUsulan v-if="aktif === 'usulan'" :tahun="Number(tahun)" />
+    <TabBendahara v-if="aktif === 'bendahara'" :tahun="Number(tahun)" />
 
     <template v-if="aktif === 'daftar'">
       <GridStat :daftar="statistik" :memuat="memuat" :bisa-klik="false" />

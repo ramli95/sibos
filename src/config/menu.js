@@ -173,6 +173,7 @@ export const TAB_AGENDA = [
   { kunci: 'pola', judul: 'Penomoran', ikon: 'Hash' },
   { kunci: 'sk-tim', judul: 'SK Tim BOS', ikon: 'UsersRound' },
   { kunci: 'usulan', judul: 'Pergeseran/Perubahan', ikon: 'ArrowRightLeft' },
+  { kunci: 'bendahara', judul: 'Usulan Bendahara', ikon: 'UserCheck' },
 ]
 
 // Tab Papan Informasi (rute /informasi/:tab) — Fase 7

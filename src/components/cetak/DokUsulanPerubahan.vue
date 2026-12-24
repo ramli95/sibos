@@ -73,7 +73,7 @@ const antar = computed(() => (props.modeRekap === 'komponen' ? 'antar-komponen' 
         <li><b>Dampak {{ Kata }}</b><p class="isi">{{ u.dampak }}</p></li>
         <li><b>Penutup</b><p class="isi">{{ u.penutup }}</p></li>
       </ol>
-      <table class="ttd"><tr><td /><td style="text-align: right">{{ u.kota || 'Makassar' }}, {{ tanggalPanjang(u.tanggal) }}<br />Kepala {{ unit }},<div class="ruang" /><b class="u nama-ttd">{{ nmKepsek }}</b><div v-if="kepsek?.nip">NIP. {{ kepsek.nip }}</div></td></tr></table>
+      <div class="ttd-kanan"><div>{{ u.kota || 'Makassar' }}, {{ tanggalPanjang(u.tanggal) }}<br />Kepala {{ unit }},<div class="ruang" /><b class="u nama-ttd">{{ nmKepsek }}</b><div v-if="kepsek?.nip">NIP. {{ kepsek.nip }}</div></div></div>
     </div>
   </div>
 </template>
@@ -90,6 +90,9 @@ ol { list-style: decimal; } ol[type='A' s] { list-style: upper-alpha; } ol > li 
 .par { text-indent: 1cm; margin: 0.15cm 0; }
 .ttd { width: 100%; margin-top: 0.5cm; border-collapse: collapse; page-break-inside: avoid; }
 .ttd td { vertical-align: top; } .ttd td:first-child { width: 52%; }
+/* blok menempel di kanan, baris kota/jabatan/nama/NIP mulai dari garis yang sama */
+.ttd-kanan { margin-top: 0.5cm; text-align: right; page-break-inside: avoid; break-inside: avoid; }
+.ttd-kanan > div { display: inline-block; text-align: left; }
 .ruang { height: 2.2cm; } .u { text-decoration: underline; }
 .halaman-baru { break-before: page; page-break-before: always; }
 .id { border-collapse: collapse; } .id td { padding: 0 5px 0 0; vertical-align: top; } .id td:first-child { width: 2.4cm; }

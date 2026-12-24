@@ -7,7 +7,8 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { modePratinjau } from '@/services/supabase'
 import { muatPegawai } from '@/services/master'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
-import { muatSemua, simpanSatu, hapusSatu } from '@/services/catatan'
+import { muatSemua, muatSatu, simpanSatu, hapusSatu } from '@/services/catatan'
+import { pisahGelar, samaOrang } from '@/config/usulanBendahara'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
@@ -105,6 +106,24 @@ async function hapus(x) {
   if (!(await konfirmasi(`Hapus Berita Acara per ${tanggalPanjang(x.tanggal)}?`))) return
   try { await hapusSatu('ba_serah_terima', x.id, `Menghapus Berita Acara serah terima per ${x.tanggal}`); riwayat.value = riwayat.value.filter((y) => y.id !== x.id); if (f.id === x.id) baru() } catch (e) { notif.kabari(e.message, 'galat') }
 }
+// Sinkron dengan Administrasi → Usulan Bendahara: calon bendahara TA berjalan/berikutnya mengisi Pihak Kedua
+const usulan = ref(null)
+watch(tahun, async (t) => {
+  const [a, b] = await Promise.all([muatSatu('sekolah', `usulan_bendahara_${t + 1}`).catch(() => null), muatSatu('sekolah', `usulan_bendahara_${t}`).catch(() => null)])
+  usulan.value = [a, b].find((x) => x?.bendahara?.nama) || null
+}, { immediate: true })
+const usulanBeda = computed(() => {
+  const b = usulan.value?.bendahara
+  if (!b?.nama) return false
+  const p1 = { nama: [f.pihak1.nama, f.pihak1.gelar].filter(Boolean).join(', '), nip: f.pihak1.nip }
+  const p2 = { nama: [f.pihak2.nama, f.pihak2.gelar].filter(Boolean).join(', '), nip: f.pihak2.nip }
+  return !samaOrang(p1, b) && !samaOrang(p2, b)
+})
+function isiDariUsulan() {
+  const b = usulan.value.bendahara
+  Object.assign(f.pihak2, { ...pisahGelar(b.nama), nip: b.nip || '', pangkat: b.pangkat || '' })
+  notif.kabari(`Pihak Kedua diisi dari Usulan Bendahara TA ${usulan.value.ta || ''}.`)
+}
 const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
 </script>
 
@@ -155,6 +174,10 @@ const tambahArsip = () => f.arsip.push({ nama: '', jumlah: '', ada: true })
             <input v-model="obj.nip" class="masukan kode py-1.5" placeholder="NIP" inputmode="numeric" maxlength="18" :aria-label="`NIP ${judul}`" />
             <input v-model="obj.jabatan" class="masukan py-1.5" placeholder="Jabatan" :aria-label="`Jabatan ${judul}`" />
           </div>
+        </div>
+        <div v-if="usulanBeda" class="flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 p-2.5 text-xs text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+          <Ikon nama="UserCheck" :ukuran="15" class="shrink-0" /><span class="flex-1">Usulan Bendahara TA {{ usulan.ta }}: <b>{{ usulan.bendahara.nama }}</b></span>
+          <button class="tombol-garis bg-white px-2.5 py-1 text-xs dark:bg-slate-900" @click="isiDariUsulan"><Ikon nama="UserPlus" :ukuran="14" class="text-biru" /> Jadikan Pihak Kedua</button>
         </div>
         <p class="text-xs text-slate-500">Mengetahui: Kepala Sekolah pada tanggal itu — <b>{{ kepsek ? kepsek.nama + (kepsek.gelar ? ', ' + kepsek.gelar : '') : 'belum diatur di Pengaturan → Pejabat' }}</b></p>
       </section>
