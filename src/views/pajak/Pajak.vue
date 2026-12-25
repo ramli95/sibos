@@ -13,6 +13,7 @@ import TabTerutang from './TabTerutang.vue'
 import TabBukuPajak from './TabBukuPajak.vue'
 import TabPenerima from './TabPenerima.vue'
 import TabAturan from './TabAturan.vue'
+import TabKalkulator from './TabKalkulator.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,6 +49,7 @@ onMounted(() => kas.muat())
     <TabBukuPajak v-else-if="aktif === 'buku'" />
     <TabPenerima v-else-if="aktif === 'penerima'" />
     <TabAturan v-else-if="aktif === 'aturan'" />
+    <TabKalkulator v-else-if="aktif === 'kalkulator'" />
     <TabTerutang v-else />
   </div>
 </template>

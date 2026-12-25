@@ -11,6 +11,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { jurnalDariStore, kirimJurnal, simpanInfoJurnal } from '@/services/jurnal'
 import { keadaanJurnal, muatKeadaanJurnal, useTambahanJurnal } from '@/composables/jurnal'
+import { VERSI_PENGHUBUNG } from '@/services/penghubung'
 import { formatWaktuRelatif } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
@@ -89,7 +90,7 @@ async function alihOtomatis() {
           <p class="flex items-center gap-2 font-semibold"><span :class="['relative inline-block h-5 w-9 rounded-full transition', info?.otomatis ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600']"><span :class="['absolute top-0.5 h-4 w-4 rounded-full bg-white transition', info?.otomatis ? 'left-[1.1rem]' : 'left-0.5']" /></span> {{ info?.otomatis ? 'Aktif' : 'Nonaktif' }}</p>
         </button>
       </div>
-      <p v-if="info && (info.versi_penghubung || 15) < 17" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> Lembar 🏪 Rekanan, 📦 Transaksi Rekanan dan 🛒 SIPLah memerlukan Kode.gs versi 17. Perbarui Kode.gs, Terapkan → Kelola deployment → Versi baru, lalu tekan Perbarui sekarang.</p>
+      <p v-if="info && (info.versi_penghubung || 15) < VERSI_PENGHUBUNG" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> Sebagian lembar memerlukan Kode.gs versi {{ VERSI_PENGHUBUNG }}. Perbarui Kode.gs, Terapkan → Kelola deployment → Versi baru, lalu tekan Perbarui sekarang.</p>
       <p v-if="keadaanJurnal.galat" class="flex gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"><Ikon nama="TriangleAlert" :ukuran="15" class="shrink-0" /> {{ keadaanJurnal.galat }}</p>
       <div class="flex flex-wrap gap-2">
         <button v-if="auth.isAdmin" class="tombol-utama" :disabled="sibuk || !isi" @click="perbarui"><Ikon :nama="sibuk ? 'RefreshCw' : info ? 'RefreshCcw' : 'FilePlus2'" :ukuran="17" :class="sibuk && 'animate-spin'" /> {{ info ? 'Perbarui sekarang' : 'Buat jurnal' }}</button>

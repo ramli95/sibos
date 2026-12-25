@@ -12,6 +12,8 @@ import GridStat from '@/components/GridStat.vue'
 import { daftarPengingat } from '@/utils/pengingat'
 import { useRingkasReviu } from '@/composables/reviu'
 import { kirimPengingatHarian } from '@/services/catatan'
+import { cekVersiPenghubung, VERSI_PENGHUBUNG } from '@/services/penghubung'
+import { modePratinjau } from '@/services/supabase'
 
 const auth = useAuth()
 const namaDepan = computed(() => (auth.pengguna?.nama || '').split(',')[0])
@@ -24,6 +26,7 @@ const gaji = useGaji()
 const siapPengingat = ref(false)
 onMounted(async () => {
   if (auth.isAdmin) gaji.muat().catch(() => {})
+  if (auth.isAdmin && !modePratinjau) cekVersiPenghubung().then((v) => { versiGs.value = v }).catch(() => {})
   await Promise.all([rkas.muat().catch(() => {}), kas.muat().catch(() => {})])
   if (auth.punyaPeran('bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos')) await reviu.muat().catch(() => {})
   siapPengingat.value = true
@@ -38,7 +41,11 @@ const pengingatReviu = computed(() => {
   return [{ kunci: 'reviu', nada: h.tinggi ? 'bahaya' : 'peringatan', ikon: 'ScanSearch', judul: h.tinggi ? `${h.tinggi} potensi temuan prioritas tinggi` : `${h.sedang} potensi temuan perlu dilengkapi`,
     isi: `Reviu SPJ: tinggi ${h.tinggi} · sedang ${h.sedang} · rendah ${h.rendah}. Tindak lanjuti sebelum SPJ diserahkan.`, ke: '/laporan/reviu' }]
 })
-const pengingat = computed(() => (siapPengingat.value ? [...pengingatReviu.value, ...daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun })] : []))
+// Kode.gs (Penghubung Google Drive) belum versi terbaru → fitur Drive/Jurnal baru tidak jalan
+const versiGs = ref(null)
+const pengingatGs = computed(() => (versiGs.value != null && versiGs.value < VERSI_PENGHUBUNG
+  ? [{ kunci: 'kode-gs', nada: 'peringatan', ikon: 'Code', judul: `Perbarui Kode.gs ke versi ${VERSI_PENGHUBUNG}`, isi: `Terpasang versi ${versiGs.value}. Tempel Kode.gs terbaru di Apps Script, lalu Terapkan → Kelola deployment → Versi baru.`, ke: '/pengaturan/drive' }] : []))
+const pengingat = computed(() => (siapPengingat.value ? [...pengingatGs.value, ...pengingatReviu.value, ...daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun })] : []))
 const semuaPengingat = ref(false)
 const NADA_P = {
   bahaya: { chip: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300', garis: 'border-l-rose-500' },

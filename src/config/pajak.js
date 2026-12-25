@@ -147,6 +147,7 @@ export const TAB_PAJAK = [
   { kunci: 'terutang', judul: 'Pajak Terutang', ikon: 'ReceiptText' },
   { kunci: 'buku', judul: 'Buku Pembantu Pajak', ikon: 'BookOpenText' },
   { kunci: 'penerima', judul: 'Rekap Penerima', ikon: 'UsersRound' },
+  { kunci: 'kalkulator', judul: 'Kalkulator Pajak', ikon: 'Calculator' },
   { kunci: 'aturan', judul: 'Aturan Tarif', ikon: 'Percent' },
 ]
 

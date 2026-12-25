@@ -11,6 +11,19 @@ async function ambilUrl() {
   return urlTersimpan
 }
 
+/** Versi Kode.gs yang dibutuhkan SIBOS saat ini (lihat apps-script/Kode.gs → VERSI) */
+export const VERSI_PENGHUBUNG = 17
+
+/** Versi penghubung terpasang, dicek paling sering sekali sehari (untuk pengingat di Dasbor). null = belum terpasang/gagal. */
+export async function cekVersiPenghubung() {
+  const hari = new Date().toISOString().slice(0, 10)
+  try { const c = JSON.parse(localStorage.getItem('sibos.versiPenghubung') || 'null'); if (c?.hari === hari) return c.versi } catch { /* abaikan */ }
+  const r = await panggilPenghubung('ping', {}).catch(() => null)
+  const versi = r ? Number(r.versi) || 1 : null
+  if (r) try { localStorage.setItem('sibos.versiPenghubung', JSON.stringify({ hari, versi })) } catch { /* abaikan */ }
+  return versi
+}
+
 export async function panggilPenghubung(aksi, data = {}, { url } = {}) {
   if (modePratinjau) throw new Error('Mode Pratinjau: penghubung tidak tersedia.')
   const tujuan = url || (await ambilUrl())
