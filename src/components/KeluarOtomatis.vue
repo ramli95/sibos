@@ -1,12 +1,12 @@
 <script setup>
-// Keluar otomatis setelah 30 menit tidak aktif (Fase 7). Peringatan muncul 1 menit sebelumnya.
+// Keluar otomatis setelah 60 menit tidak aktif (Fase 7). Peringatan muncul 1 menit sebelumnya.
 // Waktu aktivitas terakhir disimpan di localStorage agar beberapa tab SIBOS berbagi hitungan yang sama.
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import Ikon from './Ikon.vue'
 
-const BATAS = 30 * 60 * 1000
+const BATAS = 60 * 60 * 1000
 const PERINGATAN = 60 * 1000
 const KUNCI = 'sibos_aktif_terakhir'
 const auth = useAuth()
@@ -57,7 +57,7 @@ function tetap() { tulis(Date.now()); terakhirTulis = Date.now(); tampil.value =
       <div class="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl dark:bg-slate-900">
         <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl ikon-chip-peringatan"><Ikon nama="Timer" :ukuran="28" /></span>
         <h2 id="judul-diam" class="mt-3 text-lg font-extrabold">Masih di sana?</h2>
-        <p class="mt-1 text-sm text-slate-500">Demi keamanan data, SIBOS keluar otomatis setelah 30 menit tidak aktif.</p>
+        <p class="mt-1 text-sm text-slate-500">Demi keamanan data, SIBOS keluar otomatis setelah 60 menit tidak aktif.</p>
         <p class="angka mt-3 text-4xl font-extrabold text-[#B7820A]">{{ sisa }}<span class="text-base font-semibold"> detik</span></p>
         <div class="mt-5 flex justify-center gap-2">
           <button class="tombol-garis" @click="keluar"><Ikon nama="LogOut" :ukuran="17" class="text-rose-500" /> Keluar</button>

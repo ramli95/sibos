@@ -9,13 +9,9 @@ import { modePratinjau } from '@/services/supabase'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '@/components/Ikon.vue'
 import { defineAsyncComponent } from 'vue'
-import { useRoute } from 'vue-router'
-const TabMigrasi = defineAsyncComponent(() => import('@/views/kas/TabMigrasi.vue'))
 const PanelJurnal = defineAsyncComponent(() => import('@/components/PanelJurnal.vue'))
 
 const notif = useNotifikasi()
-const route = useRoute()
-const bukaJurnal = ref(route.query.bagian === 'jurnal')
 const semuaId = KOLEKSI_DATA.flatMap((k) => k.daftar.map((d) => d.id))
 const pilih = ref(new Set(semuaId))
 const alih = (id) => { const s = new Set(pilih.value); s.has(id) ? s.delete(id) : s.add(id); pilih.value = s }
@@ -178,15 +174,5 @@ const muatUlang = () => location.reload()
     <!-- Jurnal Dana BOS di Google Sheets, diperbarui otomatis dari SIBOS -->
     <PanelJurnal />
 
-    <!-- Alat lama: impor dari workbook Jurnal Dana BOS (dipakai sekali saat pindah ke SIBOS) -->
-    <section class="kartu overflow-hidden">
-      <button type="button" class="flex w-full items-center gap-3 p-4 text-left" :aria-expanded="bukaJurnal" @click="bukaJurnal = !bukaJurnal">
-        <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="DatabaseZap" :ukuran="19" /></span>
-        <span class="min-w-0 flex-1"><span class="judul-bagian block">Impor dari Jurnal Dana BOS (Excel lama)</span>
-          <span class="block text-xs text-slate-500">Alat sekali pakai untuk memindahkan transaksi dari workbook Jurnal Dana BOS ke SIBOS. Transaksi 2026 sudah dimigrasi; tahun berikutnya tidak perlu lagi — gunakan Pengaturan → Tahun Anggaran untuk pergantian tahun.</span></span>
-        <Ikon :nama="bukaJurnal ? 'ChevronUp' : 'ChevronDown'" :ukuran="18" class="text-slate-400" />
-      </button>
-      <div v-if="bukaJurnal" class="border-t border-slate-100 p-4 dark:border-slate-800"><TabMigrasi /></div>
-    </section>
   </div>
 </template>

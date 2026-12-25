@@ -2,6 +2,7 @@
 // Pembaruan otomatis Jurnal Dana BOS (Google Sheets): setiap kali data tahun berjalan berubah (belanja, pajak, kas, RKAS),
 // isi jurnal disusun ulang; bila berbeda dari yang terakhir dikirim, dikirim ke Penghubung setelah jeda 15 detik.
 // Hanya untuk Bendahara (Admin) dan hanya bila jurnal tahun itu sudah dibuat dengan pilihan "Perbarui otomatis".
+// Pergantian tahun anggaran: jurnal tahun baru dibuat otomatis bila jurnal tahun lalu diperbarui otomatis.
 import { computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useKas } from '@/stores/kas'
@@ -27,7 +28,7 @@ let gagalSidik = ''
 let sudahDikabari = false
 
 const muatInfo = (t) => muatKeadaanJurnal(t)
-const aktif = computed(() => !modePratinjau && auth.isAdmin && info.value?.otomatis && info.value?.url && tahunInfo.value === kas.tahun)
+const aktif = computed(() => !modePratinjau && auth.isAdmin && info.value?.otomatis && (info.value?.url || info.value?.lanjutan) && tahunInfo.value === kas.tahun)
 // Data harus satu tahun dan sudah termuat semua
 const siap = computed(() => aktif.value && !kas.memuat && !belanja.memuat && !rkas.memuat && belanja.tahun === kas.tahun && rkas.tahun === kas.tahun && kas.sudahDimuat() && rkas.sudahDimuat())
 const isi = computed(() => (siap.value ? jurnalDariStore({ kas, belanja, rkas }) : null))

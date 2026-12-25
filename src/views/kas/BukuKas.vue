@@ -20,8 +20,7 @@ const kas = useKas()
 const belanja = useBelanja()
 const aktif = computed(() => route.params.tab || 'bku')
 const tab = TAB_KAS
-// Migrasi dari Jurnal Dana BOS (alat sekali pakai) dipindah ke Ekspor & Impor
-onMounted(() => { if (route.params.tab === 'migrasi') router.replace('/data?bagian=jurnal'); kas.muat() })
+onMounted(() => { if (route.params.tab === 'migrasi') router.replace('/buku-kas/bku'); kas.muat() })
 </script>
 
 <template>

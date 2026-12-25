@@ -64,7 +64,7 @@ export const TUR = {
     judul: 'Buku Kas & tutup buku', ikon: 'BookOpenText', warna: '#22A08D', rute: '/buku-kas/bku', kelompok: 'Penatausahaan',
     ket: 'BKU otomatis, BNU ARKAS, penerimaan dana, rekening koran.',
     langkah: [
-      { pilih: [TAB], judul: 'Buku kas', isi: 'BKU, Buku Bank, Kas Tunai, Tutup Buku, Rekening Koran, Uji Paralel, dan Migrasi.' },
+      { pilih: [TAB], judul: 'Buku kas', isi: 'BKU, Buku Bank, Kas Tunai, Tutup Buku, Rekening Koran, dan Uji Paralel.' },
       { judul: 'BKU tersusun otomatis', isi: 'Belanja Lunas, pajak dipungut, dan setoran pajak masuk sendiri. Anda cukup mencatat penerimaan dana BOSP, bunga, pajak bunga, dan tarik/setor tunai.' },
       { judul: 'BNU sama dengan ARKAS', isi: 'Isi nomor BNU setiap baris agar urutannya sama dengan ARKAS dan SIMAKDA.' },
       { judul: 'Tutup buku bulanan', isi: 'Di tab Tutup Buku: periksa checklist, isi saldo ARKAS & SIMAKDA untuk dicocokkan, lalu tutup. Laporan Pemda bulanan disusun dari buku yang sudah ditutup.' },

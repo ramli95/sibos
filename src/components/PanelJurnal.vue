@@ -63,7 +63,6 @@ async function alihOtomatis() {
       <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Ikon nama="Sheet" :ukuran="22" /></span>
       <div class="min-w-[14rem] flex-1">
         <h3 class="judul-bagian">Jurnal Dana BOS {{ kas.tahun }} (Google Sheets)</h3>
-        <p class="text-xs text-slate-500">Lembar <b>🏆 SIMAKDA</b> (BKU per BNU, saldo, tanda pajak), <b>📈 TAX</b> (pajak per transaksi), <b>📈 Ototax</b> (rekap pajak otomatis berupa rumus) <b>📖 Ketentuan</b>, <b>🏪 Rekanan</b> (database penyedia + riwayat transaksinya), <b>📦 Transaksi Rekanan</b> dan <b>🛒 SIPLah</b> (penyedia, NPWP, pesanan s.d. BAST, nilai), diperbarui dari SIBOS. Satu spreadsheet per tahun anggaran di folder Drive SIBOS → Jurnal. Kolom yang Bapak tambahkan di kanan kolom <i>ID SIBOS</i> tidak ditimpa.</p>
       </div>
     </div>
 
