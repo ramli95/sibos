@@ -115,7 +115,7 @@ const LABEL_AMBANG = [
   ['batas_pecah', 'Batas nota (pemungutan PPN)', 'Rp'], ['jendela_pecah_hari', 'Rentang nota dianggap satu rangkaian', 'hari'],
   ['batas_pengadaan', 'Batas wajib perbandingan harga', 'Rp'], ['jendela_pengadaan_hari', 'Rentang paket dianggap berdekatan', 'hari'],
   ['harga_ssh_tinggi_persen', 'Di atas SSH dianggap prioritas tinggi', '%'], ['harga_rkas_persen', 'Harga di atas rencana RKAS dicatat', '%'],
-  ['dominasi_persen', 'Porsi satu penyedia dianggap dominan', '%'], ['saldo_tunai', 'Batas saldo kas tunai (kebijakan sekolah)', 'Rp'], ['saldo_tunai_hari', 'Lama saldo tunai di atas batas', 'hari'],
+  ['dominasi_persen', 'Porsi satu penyedia dianggap dominan', '%'], ['batas_meterai', 'Kuitansi wajib bermeterai di atas', 'Rp'], ['saldo_tunai', 'Batas saldo kas tunai (kebijakan sekolah)', 'Rp'], ['saldo_tunai_hari', 'Lama saldo tunai di atas batas', 'hari'],
 ]
 async function simpanAmbang() {
   const beda = Object.fromEntries(Object.entries(formAmbang).filter(([k, v]) => Number(v) !== Number(ambangAwal.value[k])).map(([k, v]) => [k, Number(v)]))

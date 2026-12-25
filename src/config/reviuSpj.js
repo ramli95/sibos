@@ -15,6 +15,7 @@ export const AMBANG_AWAL = {
   saldo_tunai_hari: 30,
   harga_ssh_tinggi_persen: 25, // di atas SSH sejauh ini → prioritas tinggi
   harga_rkas_persen: 10, // harga satuan di atas perencanaan RKAS sejauh ini → catatan
+  batas_meterai: 5_000_000, // UU 10/2020 Pasal 3 ayat (2) huruf g
 }
 
 export const KELOMPOK_TEMUAN = {
@@ -62,6 +63,8 @@ export const DASAR = {
   bukti_lengkap: 'Bendahara meneliti kelengkapan dokumen pembayaran beserta bukti transaksinya (Permendagri 3/2023, Pasal 30 ayat (1) huruf a); penutupan buku bulanan melampirkan bukti belanja yang sah dan lengkap (Pasal 32 ayat (2)).',
   harga_ssh: 'Standar Harga Satuan pemerintah daerah (SSH Pemkot Makassar, Perwali Makassar No. 22 Tahun 2025, sebagaimana tercatat di SIBOS) dipakai sebagai referensi harga tertinggi belanja.',
   harga_rkas: 'Bendahara menguji kebenaran perhitungan tagihan dan ketersediaan dana sebelum membayar (Permendagri 3/2023, Pasal 30 ayat (1) huruf b dan c); harga satuan mengacu pada perencanaan di RKAS.',
+  meterai: (b) => `Dokumen yang menyatakan jumlah uang dengan nilai nominal lebih dari ${b} dan menyebutkan penerimaan uang dikenai Bea Meterai dengan tarif tetap Rp10.000 (UU 10/2020 tentang Bea Meterai, Pasal 3 ayat (2) huruf g dan Pasal 5). Tanda terima pembayaran yang berkaitan dengan hubungan kerja (mis. honor) tidak dikenai (Pasal 7).`,
+  ttd_penyedia: 'Bendahara meneliti kelengkapan dokumen pembayaran beserta bukti transaksinya (Permendagri 3/2023, Pasal 30 ayat (1) huruf a); bukti belanja yang dilampirkan harus sah dan lengkap (Pasal 32 ayat (2)).',
   rekanan: 'Pelaku pengadaan wajib tidak saling mempengaruhi yang mengakibatkan persaingan usaha tidak sehat, serta menghindari pertentangan kepentingan (Permendikbud 18/2022, Pasal 10 huruf c dan e).',
   pecah_pengadaan: (b) => `Pengadaan bernilai di atas ${b} sampai Rp200.000.000 harus dilakukan melalui perbandingan harga dan kualitas paling sedikit dengan 2 calon penyedia (Permendikbud 18/2022, Pasal 16 ayat (1)).`,
 }

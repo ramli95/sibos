@@ -68,7 +68,7 @@ const f = reactive({
   pembanding: [], siplah: { nomor_sp: '', nomor_bast: '', nomor_invoice: '', berkas: {} }, catatan: '', notulen: '', ba_rapat: {},
   arsip: {}, jumlah_foto: 0,
   // Gelombang 3
-  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', biaya_admin: { ada: false, nilai: 2500 }, ongkir: { ada: false, nilai: 0, ditanggung: 'sekolah' }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
+  sumber_dana: '', tahap: '', cara_bayar: 'bank', cara_pajak: 'potong', bermeterai: null, ttd_penyedia: null, biaya_admin: { ada: false, nilai: 2500 }, ongkir: { ada: false, nilai: 0, ditanggung: 'sekolah' }, pembayaran: { bertahap: false, panjar: 0, tgl_panjar: '' }, pajak_pilih: {},
 })
 // Lengkapi data lama yang belum punya isian Gelombang 3
 function lengkapiBaru() {
@@ -706,6 +706,13 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         </template>
         <!-- Semua dokumen pendukung dalam ceklis berkelompok; isian tambahan dibuka lewat popup -->
         <CeklisDokumen :f="f" :profil="bahan?.profil || {}" :grup="grupCeklis" :ada-atur="ADA_ATUR" :ringkas="ringkasDok" @centang="centangDok" @atur="aturDok = $event" />
+        <!-- Keabsahan bukti (dipakai Reviu SPJ): tanda tangan/cap penyedia & meterai kuitansi > Rp5 juta (UU 10/2020) -->
+        <div v-if="!siplah && f.jenis !== 'honor'" class="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700" data-tur="belanja-keabsahan">
+          <p class="flex items-center gap-2 text-sm font-semibold"><Ikon nama="Stamp" :ukuran="15" class="text-violet-600" /> Keabsahan bukti</p>
+          <label class="flex cursor-pointer items-start gap-2 text-sm"><input v-model="f.ttd_penyedia" type="checkbox" class="mt-0.5 h-4 w-4 accent-biru" /> Nota/kuitansi asli sudah ditandatangani &amp; dicap penyedia</label>
+          <label v-if="total > 5_000_000" class="flex cursor-pointer items-start gap-2 text-sm"><input v-model="f.bermeterai" type="checkbox" class="mt-0.5 h-4 w-4 accent-biru" />
+            <span>Kuitansi bermeterai Rp10.000 <span class="block text-xs text-slate-500">Nilai {{ rupiah(total) }} &gt; Rp5.000.000 — dokumen penerimaan uang dikenai bea meterai (UU 10/2020 Pasal 3 ayat (2) huruf g, Pasal 5).</span></span></label>
+        </div>
         <!-- Banyak penerima honor/transpor → berkas Multi-Transaksi CMS Bank Sulselbar -->
         <PanelMultiTransaksi v-if="penerimaRapi.length && f.cara_bayar !== 'tunai'" :f="f" :penerima="penerimaRapi" :bahan="bahan" :daftar-belanja="belanja.daftar" :id-ubah="idUbah" />
       </section>

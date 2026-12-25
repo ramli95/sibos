@@ -503,6 +503,37 @@ function periksaHarga(d, A, out) {
   })
 }
 
+/* ---------------- 11) Keabsahan bukti: meterai kuitansi > Rp5 juta & tanda tangan/cap penyedia ---------------- */
+// id berawalan 'bukti:' (bukan 'dokumen:') agar ikut tampil di Reviu formulir belanja sebelum disimpan
+function periksaKeabsahan(d, A, out) {
+  const calon = d.belanja.filter((b) => b.status === 'lunas' && b.jenis !== 'honor' && b.cara !== 'siplah')
+  const meterai = calon.filter((b) => (Number(b.total) || 0) > A.batas_meterai && b.bermeterai !== true)
+  if (meterai.length) {
+    const tidak = meterai.filter((b) => b.bermeterai === false)
+    out.push({
+      id: 'bukti:meterai', kelompok: 'dokumen', prioritas: tidak.length ? 'sedang' : 'rendah',
+      judul: `${meterai.length} kuitansi > ${rupiah(A.batas_meterai)} belum dipastikan bermeterai`,
+      kondisi: `${meterai.slice(0, 6).map((b) => `${namaTransaksi(b)} (${rupiah(b.total)}${b.bermeterai === false ? ', ditandai tanpa meterai' : ''})`).join('; ')}${meterai.length > 6 ? `; dan ${meterai.length - 6} lainnya` : ''}. Centang "Kuitansi bermeterai" di formulir belanja (langkah 4) bila meterai memang sudah dibubuhkan.`,
+      kriteria: DASAR.meterai(rupiah(A.batas_meterai)),
+      akibat: 'Kuitansi tanpa meterai tetap sah sebagai bukti, tetapi bea meterainya terutang dan sering menjadi catatan pemeriksa; pemeteraian kemudian dikenai biaya.',
+      rekomendasi: ['Periksa kuitansi asli. Bila belum bermeterai, minta penyedia membubuhkan meterai Rp10.000 (atau lakukan pemeteraian kemudian). Dilakukan bendahara.', 'Setelah dipastikan, centang "Kuitansi bermeterai" pada transaksi.'],
+      tautan: meterai.map(tautan),
+    })
+  }
+  const ttd = calon.filter((b) => b.ttd_penyedia === false && b.rekanan?.nama_usaha)
+  if (ttd.length) {
+    out.push({
+      id: 'bukti:ttd', kelompok: 'dokumen', prioritas: 'sedang',
+      judul: `${ttd.length} nota/kuitansi belum ditandatangani & dicap penyedia`,
+      kondisi: ttd.slice(0, 6).map((b) => `${namaTransaksi(b)} (${b.rekanan.nama_usaha})`).join('; ') + (ttd.length > 6 ? `; dan ${ttd.length - 6} lainnya.` : '.'),
+      kriteria: DASAR.ttd_penyedia,
+      akibat: 'Nota tanpa tanda tangan dan cap penyedia mudah diragukan keasliannya dan dapat ditolak sebagai bukti belanja.',
+      rekomendasi: ['Mintakan tanda tangan dan cap penyedia pada nota/kuitansi asli, lalu centang di formulir belanja. Dilakukan bendahara.'],
+      tautan: ttd.map(tautan),
+    })
+  }
+}
+
 const URUT_PRIORITAS = { tinggi: 0, sedang: 1, rendah: 2 }
 
 /**
@@ -523,6 +554,7 @@ export function periksaSpj(d) {
   periksaKas(data, A, temuan)
   periksaBukti(data, temuan)
   periksaHarga(data, A, temuan)
+  periksaKeabsahan(data, A, temuan)
   temuan.sort((a, b) => URUT_PRIORITAS[a.prioritas] - URUT_PRIORITAS[b.prioritas])
   const lunas = data.belanja.filter((b) => b.status === 'lunas')
   const risiko = temuan.some((t) => t.prioritas === 'tinggi') ? 'tinggi' : temuan.some((t) => t.prioritas === 'sedang') ? 'sedang' : temuan.length ? 'rendah' : 'aman'
@@ -534,7 +566,7 @@ export function periksaSpj(d) {
     { kelompok: 'pecah', judul: `Nota ≤ ${rupiah(A.batas_pecah)}, paket ≤ ${rupiah(A.batas_pengadaan)} dari penyedia sama, penyedia ≥ ${A.dominasi_persen}%`, jumlah: lunas.filter((b) => b.cara !== 'siplah' && b.jenis !== 'honor').length },
     { kelompok: 'harga', judul: `Harga satuan di atas SSH dan di atas perencanaan RKAS > ${A.harga_rkas_persen}%`, jumlah: lunas.filter((b) => b.jenis !== 'honor').length },
     { kelompok: 'kas', judul: `Saldo tunai minus/mengendap > ${rupiah(A.saldo_tunai)}, penutupan buku bulanan`, jumlah: (data.baris || []).filter((x) => x.tunai).length, satuan: 'baris kas tunai' },
-    { kelompok: 'dokumen', judul: 'Paket bertanda tangan, nota asli, foto, PDF SIPLah, BNU, nomor dokumen ganda', jumlah: lunas.length },
+    { kelompok: 'dokumen', judul: `Paket bertanda tangan, nota asli, foto, PDF SIPLah, BNU, nomor ganda, meterai kuitansi > ${rupiah(A.batas_meterai)}, tanda tangan penyedia`, jumlah: lunas.length },
   ]
   return { temuan, risiko, diperiksa, ambang: A }
 }

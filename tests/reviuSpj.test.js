@@ -109,3 +109,22 @@ describe('reviu — kewajaran harga', () => {
     expect(h.temuan.find((t) => t.id === 'harga:rkas:h1')?.prioritas).toBe('rendah')
   })
 })
+
+describe('reviu — keabsahan bukti', () => {
+  const b = (id, total, extra = {}) => ({ id, status: 'lunas', jenis: 'barang', cara: 'luring', nama_pekerjaan: `B ${id}`, tgl_lunas: '2026-05-02', total, rekanan: { nama_usaha: 'Toko', npwp: '1' }, sumber: 'migrasi', item: [], ...extra })
+  const h = periksaSpj({ tahun: 2026, hariIni: new Date('2026-12-01T00:00:00'), belanja: [
+    b('m1', 6_000_000), b('m2', 7_000_000, { bermeterai: true }), b('m3', 8_000_000, { bermeterai: false, ttd_penyedia: false }), b('m4', 4_000_000),
+    b('hn', 9_000_000, { jenis: 'honor' }), b('sp', 9_000_000, { cara: 'siplah' }),
+  ] })
+  it('meterai > Rp5 juta (kecuali honor & SIPLah) dan tanda tangan penyedia', () => {
+    const m = h.temuan.find((t) => t.id === 'bukti:meterai')
+    expect(m.tautan.map((x) => x.id).sort()).toEqual(['m1', 'm3'])
+    expect(m.prioritas).toBe('sedang')
+    expect(h.temuan.find((t) => t.id === 'bukti:ttd').tautan.map((x) => x.id)).toEqual(['m3'])
+  })
+  it('ikut di reviu formulir', async () => {
+    const { reviuTransaksi } = await import('@/utils/reviuSpj')
+    const t = reviuTransaksi(b(undefined, 6_500_000, { tgl_lunas: '' }), { tahun: 2026, belanja: [], hariIni: new Date('2026-12-01T00:00:00') })
+    expect(t.some((x) => x.id === 'bukti:meterai')).toBe(true)
+  })
+})
