@@ -10,7 +10,7 @@ import { useRkas } from '@/stores/rkas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { jurnalDariStore, kirimJurnal, simpanInfoJurnal } from '@/services/jurnal'
-import { keadaanJurnal, muatKeadaanJurnal } from '@/composables/jurnal'
+import { keadaanJurnal, muatKeadaanJurnal, useTambahanJurnal } from '@/composables/jurnal'
 import { formatWaktuRelatif } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 
@@ -28,13 +28,15 @@ async function siapkan() {
     await kas.muat()
     if (rkas.tahun !== kas.tahun || !rkas.sudahDimuat()) await rkas.gantiTahun(kas.tahun)
     if (!modePratinjau) await muatKeadaanJurnal(kas.tahun)
+    await bahan.muat()
   } finally { memuat.value = false }
 }
 onMounted(siapkan)
 watch(() => kas.tahun, (t, l) => { if (l && t !== l) siapkan() })
 
 const info = computed(() => (keadaanJurnal.tahun === kas.tahun ? keadaanJurnal.info : null))
-const isi = computed(() => (memuat.value ? null : jurnalDariStore({ kas, belanja, rkas })))
+const bahan = useTambahanJurnal({ kas, belanja, rkas })
+const isi = computed(() => (memuat.value || !bahan.siap.value ? null : jurnalDariStore({ kas, belanja, rkas, tambahan: bahan.tambahan.value })))
 const sinkron = computed(() => !!info.value?.sidik && info.value.sidik === isi.value?.sidik)
 
 async function perbarui() {
@@ -44,7 +46,7 @@ async function perbarui() {
     keadaanJurnal.info = await kirimJurnal(kas.tahun, isi.value.j, isi.value.sidik, info.value || { otomatis: true })
     keadaanJurnal.tahun = kas.tahun
     keadaanJurnal.galat = ''
-    notif.kabari(`Jurnal ${kas.tahun} diperbarui: ${isi.value.j.jumlah.simakda} baris SIMAKDA, ${isi.value.j.jumlah.tax} baris TAX.`)
+    notif.kabari(`Jurnal ${kas.tahun} diperbarui: ${isi.value.j.jumlah.lembar} lembar.`)
   } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = false }
 }
 async function alihOtomatis() {
@@ -79,7 +81,8 @@ async function alihOtomatis() {
         </div>
         <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <p class="text-[11px] text-slate-500">Isi saat ini</p>
-          <p class="font-semibold"><span class="angka">{{ isi?.j.jumlah.simakda || 0 }}</span> baris SIMAKDA · <span class="angka">{{ isi?.j.jumlah.tax || 0 }}</span> baris TAX · <span class="angka">{{ isi?.j.jumlah.rekanan || 0 }}</span> rekanan · <span class="angka">{{ isi?.j.jumlah.siplah || 0 }}</span> SIPLah</p>
+          <p v-if="isi" class="font-semibold"><span class="angka">{{ isi.j.jumlah.lembar }}</span> lembar · <span class="angka">{{ isi.j.jumlah.simakda }}</span> baris SIMAKDA · <span class="angka">{{ isi.j.jumlah.tax }}</span> TAX · <span class="angka">{{ isi.j.jumlah.reviu }}</span> temuan reviu · <span class="angka">{{ isi.j.jumlah.rekon }}</span> temuan rekonsiliasi</p>
+          <p v-else class="text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" :ukuran="14" /> Menyusun…</p>
         </div>
         <button class="rounded-xl border border-slate-200 p-3 text-left dark:border-slate-700" :disabled="!info || !auth.isAdmin" @click="alihOtomatis">
           <p class="text-[11px] text-slate-500">Perbarui otomatis</p>
@@ -89,7 +92,7 @@ async function alihOtomatis() {
       <p v-if="info && (info.versi_penghubung || 15) < 17" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> Lembar 🏪 Rekanan, 📦 Transaksi Rekanan dan 🛒 SIPLah memerlukan Kode.gs versi 17. Perbarui Kode.gs, Terapkan → Kelola deployment → Versi baru, lalu tekan Perbarui sekarang.</p>
       <p v-if="keadaanJurnal.galat" class="flex gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"><Ikon nama="TriangleAlert" :ukuran="15" class="shrink-0" /> {{ keadaanJurnal.galat }}</p>
       <div class="flex flex-wrap gap-2">
-        <button v-if="auth.isAdmin" class="tombol-utama" :disabled="sibuk" @click="perbarui"><Ikon :nama="sibuk ? 'RefreshCw' : info ? 'RefreshCcw' : 'FilePlus2'" :ukuran="17" :class="sibuk && 'animate-spin'" /> {{ info ? 'Perbarui sekarang' : 'Buat jurnal' }}</button>
+        <button v-if="auth.isAdmin" class="tombol-utama" :disabled="sibuk || !isi" @click="perbarui"><Ikon :nama="sibuk ? 'RefreshCw' : info ? 'RefreshCcw' : 'FilePlus2'" :ukuran="17" :class="sibuk && 'animate-spin'" /> {{ info ? 'Perbarui sekarang' : 'Buat jurnal' }}</button>
         <a v-if="info?.url" :href="info.url" target="_blank" rel="noopener" class="tombol-garis"><Ikon nama="ExternalLink" :ukuran="17" class="text-emerald-600" /> Buka jurnal</a>
       </div>
     </template>

@@ -12,7 +12,7 @@ import { useTahun } from '@/stores/tahun'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { jurnalDariStore, kirimJurnal } from '@/services/jurnal'
-import { keadaanJurnal, muatKeadaanJurnal } from '@/composables/jurnal'
+import { keadaanJurnal, muatKeadaanJurnal, useTambahanJurnal } from '@/composables/jurnal'
 
 const auth = useAuth()
 const kas = useKas()
@@ -23,6 +23,7 @@ const notif = useNotifikasi()
 const info = computed({ get: () => keadaanJurnal.info, set: (v) => { keadaanJurnal.info = v } })
 const tahunInfo = computed(() => keadaanJurnal.tahun)
 let timer = null
+const bahan = useTambahanJurnal({ kas, belanja, rkas })
 let sedang = false
 let gagalSidik = ''
 let sudahDikabari = false
@@ -30,8 +31,10 @@ let sudahDikabari = false
 const muatInfo = (t) => muatKeadaanJurnal(t)
 const aktif = computed(() => !modePratinjau && auth.isAdmin && info.value?.otomatis && (info.value?.url || info.value?.lanjutan) && tahunInfo.value === kas.tahun)
 // Data harus satu tahun dan sudah termuat semua
-const siap = computed(() => aktif.value && !kas.memuat && !belanja.memuat && !rkas.memuat && belanja.tahun === kas.tahun && rkas.tahun === kas.tahun && kas.sudahDimuat() && rkas.sudahDimuat())
-const isi = computed(() => (siap.value ? jurnalDariStore({ kas, belanja, rkas }) : null))
+const siap = computed(() => aktif.value && !kas.memuat && !belanja.memuat && !rkas.memuat && belanja.tahun === kas.tahun && rkas.tahun === kas.tahun && kas.sudahDimuat() && rkas.sudahDimuat() && bahan.siap.value)
+const isi = computed(() => (siap.value ? jurnalDariStore({ kas, belanja, rkas, tambahan: bahan.tambahan.value }) : null))
+// Bahan lembar tambahan dimuat begitu data tahun berjalan siap
+watch(() => aktif.value && kas.tahun && kas.sudahDimuat() && rkas.tahun === kas.tahun, (ok) => { if (ok && !bahan.siap.value) bahan.muat() })
 
 async function kirim() {
   const x = isi.value

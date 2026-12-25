@@ -63,3 +63,25 @@ describe('jurnal — rekanan & SIPLah', () => {
     expect([s[4], s[6], s[11], s[16], s[18], s[19]]).toEqual(['SO-1', 'B-1', 4, 792_000, 8_100_000, 'Diterima (belum lunas)'])
   })
 })
+
+describe('jurnal — lembar tambahan', () => {
+  it('realisasi RKAS, rencana & realisasi, reviu, rekonsiliasi, monev', async () => {
+    const { susunJurnal, daftarLembar, sidikJurnal } = await import('@/utils/jurnal')
+    const uraian = [{ kode_kegiatan: '03.01.01', kode_rekening: '5.1.02.01.01.0024', uraian: 'Kertas', jumlah: 1_200_000, bulan: [600_000, 0, 0, 0, 0, 0, 600_000, 0, 0, 0, 0, 0] }]
+    const belanja = [{ id: 'b1', status: 'lunas', jenis: 'pengadaan', tgl_lunas: '2026-02-10', total: 500_000, item: [{ kode_kegiatan: '03.01.01', kode_rekening: '5.1.02.01.01.0024', uraian: 'Kertas', jumlah: 500_000 }] }]
+    const j = susunJurnal({ tahun: 2026, belanja, uraian, tambahan: {
+      reviu: { hasil: { temuan: [{ id: 'x1', prioritas: 'tinggi', kelompok: 'pajak', judul: 'PPh belum setor', kondisi: 'k', rekomendasi: ['a', 'b'], tautan: [{ id: 'b1', label: 'ATK' }] }] }, status: { x1: { status: 'selesai', catatan: 'sudah' } } },
+      monev: { t1: { tanggal: '2026-06-30', jawab: { sk_ks: { jawab: 'tidak', ket: 'belum' }, a1: { jawab: 'ya' } } } },
+    } })
+    const r = j.realisasi.baris[0]
+    expect([r[4], r[5], r[6], r[9]]).toEqual([1_200_000, 500_000, 700_000, 500_000])
+    const snp03 = j.rencana.baris.find((x) => x[0] === 'SNP' && x[1] === '03')
+    expect([snp03[3], snp03[4], snp03[6], snp03[9], snp03[10]]).toEqual([600_000, 500_000, 600_000, 1_200_000, 500_000])
+    expect(j.reviu.baris[0][9]).toBe('Sudah diperbaiki')
+    expect(j.reviu.baris[0][7]).toBe('1. a\n2. b')
+    expect(j.monev.baris.find((x) => x[1] === 'sk_ks').slice(3, 5)).toEqual(['Tidak Ada', 'belum'])
+    expect(j.rekon.baris).toEqual([])
+    expect(daftarLembar(j).map((L) => L.judul)).toHaveLength(14)
+    expect(sidikJurnal(j)).toMatch(/^\d+-/)
+  })
+})

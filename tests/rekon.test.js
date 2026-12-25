@@ -115,6 +115,16 @@ describe('rekonsiliasi lengkap', () => {
     expect(ba.selisih).toBe(5800)
     expect(ba.sisa).toBe(0)
   })
+  it('lembar jurnal rekonsiliasi, temuan & perbaikan', async () => {
+    const { susunRekonsiliasi } = await import('@/utils/jurnalTambahan')
+    const kunciAdmin = panduanArkas(h, '2026-01').baris.find((x) => x.aksi === 'admin').kunci
+    const r = susunRekonsiliasi({ tahun: 2026, hasil: h, selesai: [kunciAdmin], kecuali: [{ kunci: h.temuan[0].kunci, alasan: 'wajar' }] })
+    expect(r.rekon.baris[0].slice(0, 3)).toEqual(['Januari 2026', 694200, 694200])
+    expect(r.temuan.baris.length).toBe(h.temuan.length)
+    expect(r.temuan.baris[0][8]).toBe('Dikecualikan: wajar')
+    expect(r.perbaikan.baris.some((x) => x[2] === 'Periksa/hapus' && /Hapus BNU03/.test(x[7]))).toBe(true)
+    expect(r.perbaikan.baris.find((x) => x[9] === kunciAdmin)[8]).toBe(true)
+  })
   it('NIP penandatangan berbeda & saldo akhir bulan', () => {
     expect(h.temuan.some((x) => /NIP Bendahara berbeda/.test(x.pesan))).toBe(true)
     expect(h.saldo[0]).toMatchObject({ bulan: '2026-01', koran: 694200, arkas: 694200 })

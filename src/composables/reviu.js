@@ -27,5 +27,5 @@ export function useRingkasReviu({ kas, belanja, rkas }) {
   const hasil = computed(() => (siap.value ? periksaSpj({ tahun: kas.tahun, belanja: belanja.daftar, kewajiban: kas.kewajiban, uraian: rkas.uraian, pagu: Number(rkas.versiBerlaku?.pagu) || 0, pegawai: pegawai.value || [], baris: kas.baris, tutup: kas.tutup, ambang: ambang.value }) : null))
   const terbuka = computed(() => (hasil.value?.temuan || []).filter((t) => (simpan.value.status?.[t.id]?.status || 'perlu') === 'perlu'))
   const hitung = computed(() => ({ tinggi: terbuka.value.filter((t) => t.prioritas === 'tinggi').length, sedang: terbuka.value.filter((t) => t.prioritas === 'sedang').length, rendah: terbuka.value.filter((t) => t.prioritas === 'rendah').length }))
-  return { muat, siap, hasil, terbuka, hitung }
+  return { muat, siap, hasil, terbuka, hitung, simpan }
 }

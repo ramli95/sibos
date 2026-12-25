@@ -4,6 +4,7 @@
 // Jenis kolom: teks | angka | uang | tanggal | centang | persen.
 import { kelompokRekening, jenisTransaksi, pihakTransaksi } from './belanja'
 import { rupiah } from './format'
+import { susunRealisasiRkas, susunRencanaRealisasi, susunReviu, susunRekonsiliasi, susunMonev } from './jurnalTambahan'
 
 const jml = (a, f = (x) => x) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0)
 const nBnu = (s) => { const m = String(s || '').match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9 }
@@ -123,7 +124,9 @@ export function susunJurnal(d) {
 
   const rk = susunRekanan(d)
   const siplah = susunSiplah(d)
-  return {
+  const t = d.tambahan || {}
+  const rekon = susunRekonsiliasi({ tahun: d.tahun, ...(t.rekon || {}) })
+  const hasil = {
     simakda: { judul: '🏆 SIMAKDA', ringkas: ringkasSimakda, kolom: KOLOM_SIMAKDA, baris },
     tax: { judul: '📈 TAX', ringkas: ringkasTax, kolom: KOLOM_TAX, baris: tax },
     ototax: susunOtotax(d.tahun, d.aturan),
@@ -131,8 +134,16 @@ export function susunJurnal(d) {
     rekanan: rk.rekanan,
     transaksiRekanan: rk.transaksi,
     siplah,
-    jumlah: { simakda: baris.length, tax: tax.length, rekanan: rk.rekanan.baris.length, siplah: siplah.baris.length },
+    realisasi: susunRealisasiRkas({ tahun: d.tahun, belanja: d.belanja, uraian: d.uraian, namaKegiatan: t.namaKegiatan }),
+    rencana: susunRencanaRealisasi({ tahun: d.tahun, belanja: d.belanja, uraian: d.uraian }),
+    reviu: susunReviu({ tahun: d.tahun, ...(t.reviu || {}) }),
+    rekon: rekon.rekon,
+    temuanRekon: rekon.temuan,
+    perbaikan: rekon.perbaikan,
+    monev: susunMonev({ tahun: d.tahun, ...(t.monev || {}) }),
   }
+  hasil.jumlah = { simakda: baris.length, tax: tax.length, rekanan: rk.rekanan.baris.length, siplah: siplah.baris.length, reviu: hasil.reviu.baris.length, rekon: hasil.temuanRekon.baris.length, lembar: daftarLembar(hasil).length }
+  return hasil
 }
 
 /* ---------- 🏪 Rekanan, 📦 Transaksi Rekanan, 🛒 SIPLah ---------- */
@@ -295,9 +306,13 @@ export function susunKetentuan(aturan) {
   }
 }
 
+/** Urutan lembar di spreadsheet */
+export const URUT_LEMBAR = ['simakda', 'tax', 'ototax', 'ketentuan', 'rekanan', 'transaksiRekanan', 'siplah', 'realisasi', 'rencana', 'reviu', 'rekon', 'temuanRekon', 'perbaikan', 'monev']
+export const daftarLembar = (j) => URUT_LEMBAR.map((k) => j[k]).filter(Boolean)
+
 /** Sidik jari singkat isi jurnal — jurnal hanya dikirim ulang bila isinya berubah */
 export function sidikJurnal(j) {
-  const s = JSON.stringify([j.simakda.ringkas, j.simakda.baris, j.tax.ringkas, j.tax.baris, j.ketentuan?.baris || [], j.ototax?.blok || [], j.rekanan?.baris || [], j.transaksiRekanan?.baris || [], j.siplah?.baris || []])
+  const s = JSON.stringify(daftarLembar(j).map((L) => (L.jenis === 'rumus' ? L.blok : [L.ringkas, L.baris])))
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
   return `${s.length}-${(h >>> 0).toString(36)}`
