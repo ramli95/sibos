@@ -13,7 +13,7 @@ const digitPanjang = (v) => (typeof v === 'number' && v > 1e15 ? `!${v}` : hanya
 export const JENIS_IMPOR = {
   pegawai: {
     judul: 'Pegawai', ikon: 'Users', warna: 'from-sky-400 to-blue-600',
-    sumber: 'Templat SIBOS, sheet dB-SKPG (Jurnal Dana BOS 2026), atau ekspor Dapodik',
+    sumber: 'Templat SIBOS atau ekspor Dapodik',
     kunciGanda: 'NIP, lalu NIK, lalu nama',
     kolom: [
       { kunci: 'nama', judul: 'Nama', wajib: true, sinonim: ['nama', 'nama pegawai', 'nama lengkap', 'nama guru', 'nama ptk', 'nama tanpa gelar'], normal: teks },

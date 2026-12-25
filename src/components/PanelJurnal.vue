@@ -84,7 +84,6 @@ async function alihOtomatis() {
         <button class="rounded-xl border border-slate-200 p-3 text-left dark:border-slate-700" :disabled="!info || !auth.isAdmin" @click="alihOtomatis">
           <p class="text-[11px] text-slate-500">Perbarui otomatis</p>
           <p class="flex items-center gap-2 font-semibold"><span :class="['relative inline-block h-5 w-9 rounded-full transition', info?.otomatis ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600']"><span :class="['absolute top-0.5 h-4 w-4 rounded-full bg-white transition', info?.otomatis ? 'left-[1.1rem]' : 'left-0.5']" /></span> {{ info?.otomatis ? 'Aktif' : 'Nonaktif' }}</p>
-          <p class="text-[11px] text-slate-500">Terkirim ±15 detik setelah ada perubahan</p>
         </button>
       </div>
       <p v-if="info && (info.versi_penghubung || 15) < 17" class="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="Info" :ukuran="15" class="shrink-0" /> Lembar 🏪 Rekanan, 📦 Transaksi Rekanan dan 🛒 SIPLah memerlukan Kode.gs versi 17. Perbarui Kode.gs, Terapkan → Kelola deployment → Versi baru, lalu tekan Perbarui sekarang.</p>
@@ -93,7 +92,6 @@ async function alihOtomatis() {
         <button v-if="auth.isAdmin" class="tombol-utama" :disabled="sibuk" @click="perbarui"><Ikon :nama="sibuk ? 'RefreshCw' : info ? 'RefreshCcw' : 'FilePlus2'" :ukuran="17" :class="sibuk && 'animate-spin'" /> {{ info ? 'Perbarui sekarang' : 'Buat jurnal' }}</button>
         <a v-if="info?.url" :href="info.url" target="_blank" rel="noopener" class="tombol-garis"><Ikon nama="ExternalLink" :ukuran="17" class="text-emerald-600" /> Buka jurnal</a>
       </div>
-      <p class="text-[11px] text-slate-500">Memerlukan Penghubung Apps Script versi 17 (Pengaturan → Drive &amp; Cadangan). Jurnal lama Bapak tidak diubah — SIBOS membuat spreadsheet baru "📈 Jurnal SIBOS {{ kas.tahun }}".</p>
     </template>
   </section>
 </template>

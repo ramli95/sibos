@@ -1,16 +1,15 @@
 <script setup>
 // Dasar Gaji Pegawai: MKG, gaji pokok (tabel PP 5/2024 & Perpres 11/2024), tunjangan & potongan tetap.
-// Bisa diisi satu per satu atau diimpor dari sheet "dB-SKPG" (Jurnal Dana BOS).
+// Diisi per pegawai.
 import InputAngka from '@/components/InputAngka.vue'
 import { ref, reactive, computed } from 'vue'
 import { useGaji, namaLengkap } from '@/stores/gaji'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { simpanDasar, simpanDasarMassal, simpanAturanGaji, KOLOM_DASAR } from '@/services/gaji'
+import { simpanDasar, simpanAturanGaji, KOLOM_DASAR } from '@/services/gaji'
 import { hitungGaji } from '@/utils/gaji'
 import { gajiPokokTabel } from '@/config/tabelGaji'
 import { ATURAN_GAJI_AWAL } from '@/config/gaji'
-import { bacaBerkas } from '@/utils/excel'
-import { hanyaAngka, formatNip, normalTanggal, normalGolongan } from '@/utils/validasi'
+import { formatNip } from '@/utils/validasi'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
@@ -55,60 +54,6 @@ async function simpan() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 
-/* ---------- Impor dB-SKPG ---------- */
-const impor = ref(null) // { berkas, baris: [{ p, data, nama, nip, cocok }] }
-const masukan = ref(null)
-const angka = (v) => { const n = Number(String(v ?? '').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : null }
-async function pilihBerkas(e) {
-  const file = e.target.files?.[0]
-  e.target.value = ''
-  if (!file) return
-  try {
-    const lembar = await bacaBerkas(file, { tersembunyi: true })
-    let hasil = null
-    for (const l of lembar) {
-      const iJudul = l.baris.findIndex((r) => r.some((c) => /^nip$/i.test(String(c || '').trim())) && r.some((c) => /gaji\s*pokok/i.test(String(c || ''))))
-      if (iJudul < 0) continue
-      const kepala = l.baris[iJudul].map((c) => String(c || '').trim().toLowerCase())
-      const kol = (re) => kepala.findIndex((c) => re.test(c))
-      const k = { nip: kol(/^nip$/), nama: kol(/nama/), gol: kol(/^gol/), tmt: kol(/^tmt/), mkg: kol(/^mkg|masa kerja/), kawin: kol(/kawin/), anak: kol(/^anak/), jiwa: kol(/^jiwa/), gp: kol(/gaji\s*pokok/), tf: kol(/fungsional|tun\.?\s*f/) }
-      hasil = l.baris.slice(iJudul + 1).filter((r) => hanyaAngka(r[k.nip]).length === 18).map((r) => {
-        const nip = hanyaAngka(r[k.nip])
-        const p = gaji.pegawaiAsn.find((x) => hanyaAngka(x.nip) === nip)
-        const data = {
-          mkg: parseInt(String(r[k.mkg] ?? '')) || 0,
-          gaji_pokok: angka(r[k.gp]),
-          tj_fungsional: k.tf >= 0 ? angka(r[k.tf]) : null,
-          tunj_pasangan: k.kawin >= 0 ? /^k$/i.test(String(r[k.kawin] || '').trim()) : null,
-          anak_tunjangan: k.anak >= 0 ? Math.min(2, Number(r[k.anak]) || 0) : null,
-          jiwa_beras: k.jiwa >= 0 ? Number(r[k.jiwa]) || null : null,
-          ...(k.tmt >= 0 && normalTanggal(r[k.tmt]) ? { tmt_tugas: normalTanggal(r[k.tmt]) } : {}),
-        }
-        const gol = normalGolongan(String(r[k.gol] || '').replace('.', '/'))
-        const tab = p ? gajiPokokTabel(p.status_kepegawaian, p.golongan, data.mkg) : null
-        // MKG di sheet bisa belum diperbarui: cari MKG yang gaji pokoknya sama dengan angka sheet
-        let saran = null
-        if (p && tab && data.gaji_pokok && tab.gaji_pokok !== data.gaji_pokok) {
-          for (let m = 0; m <= 33; m++) { const t = gajiPokokTabel(p.status_kepegawaian, p.golongan, m); if (t?.gaji_pokok === data.gaji_pokok) { saran = t.mkg_tabel; break } }
-          if (saran != null) data.mkg = saran
-        }
-        return { p, data, nama: String(r[k.nama] || ''), nip, gol, golBeda: p && gol && gol !== p.golongan, saran }
-      })
-      if (hasil.length) break
-    }
-    if (!hasil?.length) throw new Error('Kolom NIP dan Gaji Pokok tidak ditemukan. Gunakan sheet dB-SKPG (unduh Jurnal Dana BOS sebagai .xlsx).')
-    impor.value = { berkas: file.name, baris: hasil }
-  } catch (err) { notif.kabari(err.message, 'galat') }
-}
-const siapImpor = computed(() => impor.value?.baris.filter((x) => x.p) || [])
-async function jalankanImpor() {
-  menyimpan.value = true
-  try {
-    await simpanDasarMassal(siapImpor.value.map((x) => ({ id_pegawai: x.p.id, data: Object.fromEntries(Object.entries(x.data).filter(([, v]) => v !== null)) })), `"${impor.value.berkas}"`)
-    notif.kabari(`${siapImpor.value.length} dasar gaji diimpor.`); impor.value = null; await gaji.segarkan()
-  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
-}
-
 /* ---------- Aturan ---------- */
 const aturanBuka = ref(false)
 const at = reactive({})
@@ -123,8 +68,6 @@ async function simpanAturan() {
     <div class="kartu flex flex-wrap items-center gap-3 p-3" data-tur="gaji-dasar-alat">
       <span class="grid h-10 w-10 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Calculator" :ukuran="19" /></span>
       <div class="min-w-0 flex-1"><p class="font-bold">{{ daftar.length }} pegawai ASN</p><p class="text-xs text-slate-500">{{ belum ? `${belum} belum ada gaji pokok/MKG` : 'Semua dasar gaji lengkap' }} · beras Rp{{ rupiah(gaji.aturan.harga_beras, { tanpaRp: true }) }}/kg</p></div>
-      <input ref="masukan" type="file" accept=".xlsx,.csv" class="hidden" @change="pilihBerkas" />
-      <button class="tombol-garis" @click="masukan.click()"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Impor dB-SKPG</button>
       <button class="tombol-garis" @click="bukaAturan"><Ikon nama="Percent" :ukuran="16" class="text-biru" /> Aturan</button>
     </div>
     <div class="kartu relative p-3">
@@ -200,28 +143,6 @@ async function simpanAturan() {
       </template>
     </Laci>
 
-    <!-- Pratinjau impor -->
-    <Laci v-if="impor" judul="Impor dasar gaji" :subjudul="impor.berkas" ikon="FileSpreadsheet" lebar="max-w-3xl" @tutup="impor = null">
-      <div class="space-y-3 p-5">
-        <p class="text-sm text-slate-600 dark:text-slate-300">{{ siapImpor.length }} dari {{ impor.baris.length }} baris cocok dengan Data Pegawai (berdasarkan NIP). Yang diimpor: MKG, gaji pokok, tunjangan fungsional, status kawin, anak, jiwa, dan TMT.</p>
-        <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-700">
-          <li v-for="x in impor.baris" :key="x.nip" class="flex items-start gap-3 p-3">
-            <Ikon :nama="x.p ? 'CircleCheck' : 'CircleX'" :ukuran="17" :class="x.p ? 'mt-0.5 text-emerald-500' : 'mt-0.5 text-rose-500'" />
-            <div class="min-w-0 flex-1">
-              <p class="font-semibold">{{ x.p ? namaLengkap(x.p) : x.nama }}</p>
-              <p class="kode text-xs text-slate-500">{{ formatNip(x.nip) }} · {{ x.gol }} · MKG {{ x.data.mkg }} · GP {{ rupiah(x.data.gaji_pokok) }}</p>
-              <p v-if="!x.p" class="text-xs text-rose-600">NIP tidak ada di Data Pegawai (atau bukan PNS/PPPK aktif)</p>
-              <p v-if="x.saran != null" class="text-xs text-amber-600">MKG di sheet belum sesuai gaji pokok — dipakai MKG {{ x.saran }} menurut tabel</p>
-              <p v-if="x.golBeda" class="text-xs text-amber-600">Golongan sheet {{ x.gol }} ≠ Data Pegawai {{ x.p.golongan }}</p>
-            </div>
-          </li>
-        </ul>
-      </div>
-      <template #kaki>
-        <button class="tombol-utama" :disabled="!siapImpor.length || menyimpan" @click="jalankanImpor"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Download'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Impor {{ siapImpor.length }} pegawai</button>
-        <button class="tombol-garis" @click="impor = null">Batal</button>
-      </template>
-    </Laci>
 
     <!-- Aturan -->
     <Laci v-if="aturanBuka" judul="Aturan perhitungan gaji" subjudul="Berlaku untuk semua pegawai" ikon="Percent" lebar="max-w-xl" @tutup="aturanBuka = false">

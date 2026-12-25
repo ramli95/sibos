@@ -130,7 +130,7 @@ export const TUR = {
     ket: 'Dasar gaji, hitungan per bulan, pembanding daftar resmi, cetak & Excel.',
     langkah: [
       { pilih: ['[data-tur="gaji-tab"]'], judul: 'Bagian Kepegawaian & Gaji', isi: 'Daftar Gaji, Dasar Gaji, SKPG, KGB, Impor Daftar Resmi, dan Tabel Gaji Pokok. Semua data gaji hanya bisa dibuka Bendahara.' },
-      { judul: 'Mulai dari Dasar Gaji', isi: 'Isi MKG tiap pegawai (atau impor sheet dB-SKPG). Gaji pokok diambil dari tabel PP 5/2024 / Perpres 11/2024; tunjangan keluarga dari status kawin & anak di Data Pegawai.' },
+      { judul: 'Mulai dari Dasar Gaji', isi: 'Isi MKG tiap pegawai. Gaji pokok diambil dari tabel PP 5/2024 / Perpres 11/2024; tunjangan keluarga dari status kawin & anak di Data Pegawai.' },
       { pilih: ['[data-tur="gaji-periode"]'], judul: 'Pilih bulan', isi: 'Daftar Gaji dihitung langsung dari Dasar Gaji. Tekan "Simpan bulan ini" agar angkanya tidak berubah lagi bila dasar gaji diubah kemudian.' },
       { pilih: ['[data-tur="gaji-cetak"]'], judul: 'Cetak & Excel', isi: 'Cetak F4 mendatar dengan tanda tangan Kepala Sekolah & Bendahara Gaji, atau unduh Excel.' },
       { judul: 'Bandingkan dengan daftar resmi', isi: 'Impor PDF Daftar Gaji dari aplikasi gaji di tab Impor. Pegawai yang angkanya berbeda ditandai kuning; klik barisnya untuk melihat komponen yang selisih.' },
