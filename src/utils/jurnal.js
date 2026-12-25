@@ -121,12 +121,110 @@ export function susunJurnal(d) {
   const sekolah = jml(tax.filter((r) => r[14] === 'Dibayar Sekolah'), (r) => r[13])
   const ringkasTax = [['', '', `Besaran Pajak Yang harus Dibayarkan ${rupiah(totalPajak)}`, '', '', '', `Tanggungan Sekolah ${rupiah(sekolah)}`, '', '', '', '', `Belum disetor ${rupiah(belumSetor)}`, '', '']]
 
+  const rk = susunRekanan(d)
+  const siplah = susunSiplah(d)
   return {
     simakda: { judul: '🏆 SIMAKDA', ringkas: ringkasSimakda, kolom: KOLOM_SIMAKDA, baris },
     tax: { judul: '📈 TAX', ringkas: ringkasTax, kolom: KOLOM_TAX, baris: tax },
     ototax: susunOtotax(d.tahun, d.aturan),
     ketentuan: susunKetentuan(d.aturan),
-    jumlah: { simakda: baris.length, tax: tax.length },
+    rekanan: rk.rekanan,
+    transaksiRekanan: rk.transaksi,
+    siplah,
+    jumlah: { simakda: baris.length, tax: tax.length, rekanan: rk.rekanan.baris.length, siplah: siplah.baris.length },
+  }
+}
+
+/* ---------- 🏪 Rekanan, 📦 Transaksi Rekanan, 🛒 SIPLah ---------- */
+const hanyaAngka = (x) => String(x || '').replace(/\D/g, '')
+const tglBelanja = (b) => b.tgl_lunas || b.tgl_terima || b.tgl_pesanan || ''
+const LABEL_STATUS = { lunas: 'Lunas', diterima: 'Diterima (belum lunas)', dipesan: 'Dipesan', draf: 'Draf' }
+const statusTeks = (b) => LABEL_STATUS[b.status] || (b.tgl_lunas ? 'Lunas' : b.tgl_terima ? 'Diterima (belum lunas)' : b.tgl_pesanan ? 'Dipesan' : 'Draf')
+const rincianBarang = (b) => (b.item || []).map((i) => `${i.nama || i.uraian || ''}${i.volume ? ` (${i.volume} ${i.satuan || ''})`.replace(/\s+\)/, ')') : ''}`).filter((x) => x.trim()).join('; ')
+const nilaiBarang = (b) => jml(b.item || [], (i) => i.jumlah ?? (Number(i.volume) || 0) * (Number(i.harga) || 0))
+const ongkirSekolah = (b) => (b.ongkir?.ada && b.ongkir.ditanggung === 'sekolah' ? Number(b.ongkir.nilai) || 0 : 0)
+const nilaiTransaksi = (b) => Number(b.siplah?.total_dokumen) || (Number(b.total) || nilaiBarang(b)) + ongkirSekolah(b)
+const caraTeks = (b) => (b.cara === 'siplah' ? `SIPLah${b.mitra_siplah ? ` (${b.mitra_siplah})` : ''}` : 'Luring')
+const tglPendek = (t) => { const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : '' }
+const hari = (a, b) => { if (!a || !b) return ''; const d = Math.round((new Date(b) - new Date(a)) / 864e5); return Number.isFinite(d) ? d : '' }
+
+export const KOLOM_REKANAN = [
+  ['No.', 'angka', 5], ['Nama Usaha/Toko', 'teks', 28], ['Pemilik/Penanggung Jawab', 'teks', 22], ['Alamat', 'teks', 34, true], ['Telepon/WA', 'teks', 16],
+  ['NPWP', 'teks', 21], ['PKP', 'teks', 6], ['Bank', 'teks', 12], ['No. Rekening', 'teks', 17], ['Atas Nama Rekening', 'teks', 20], ['Cara Belanja', 'teks', 18],
+  ['Jumlah Transaksi', 'angka', 10], ['Total Nilai', 'uang', 17], ['Transaksi Pertama', 'tanggal', 15], ['Transaksi Terakhir', 'tanggal', 15],
+  ['Rincian Transaksi', 'teks', 60, true], ['ID SIBOS', 'teks', 14],
+].map(([judul, jenis, lebar, bungkus]) => ({ judul, jenis, lebar, bungkus: !!bungkus }))
+
+export const KOLOM_TRANSAKSI_REKANAN = [
+  ['No.', 'angka', 5], ['Penyedia', 'teks', 26], ['Pemilik', 'teks', 20], ['Telepon/WA', 'teks', 15], ['NPWP', 'teks', 21], ['Alamat', 'teks', 30, true],
+  ['Cara', 'teks', 16], ['Tanggal Pesanan', 'tanggal', 15], ['Tanggal Serah Terima', 'tanggal', 15], ['Tanggal Lunas', 'tanggal', 15],
+  ['Nama Pekerjaan/Pesanan', 'teks', 40, true], ['Barang/Jasa (volume)', 'teks', 46, true], ['Nilai Transaksi', 'uang', 16], ['Status', 'teks', 14],
+  ['No. Bukti', 'teks', 10], ['Kode Rekening', 'teks', 19], ['ID SIBOS', 'teks', 14],
+].map(([judul, jenis, lebar, bungkus]) => ({ judul, jenis, lebar, bungkus: !!bungkus }))
+
+export const KOLOM_SIPLAH = [
+  ['No.', 'angka', 5], ['Mitra SIPLah', 'teks', 16], ['Penyedia', 'teks', 26], ['NPWP', 'teks', 21], ['No. Pesanan', 'teks', 20], ['Tanggal Pesanan', 'tanggal', 15],
+  ['No. BAST', 'teks', 20], ['Tanggal BAST/Terima', 'tanggal', 15], ['No. Invoice', 'teks', 20], ['Tanggal Invoice', 'tanggal', 15], ['Tanggal Lunas', 'tanggal', 15],
+  ['Lama Pesan s.d. BAST (hari)', 'angka', 11], ['Nama Pekerjaan', 'teks', 38, true], ['Barang (volume)', 'teks', 44, true], ['Nilai Barang', 'uang', 16], ['Ongkos Kirim', 'uang', 13],
+  ['PPN (dipungut SIPLah)', 'uang', 14], ['PPh 22 (dipungut SIPLah)', 'uang', 14], ['Nilai Transaksi', 'uang', 17], ['Status', 'teks', 14], ['No. Bukti', 'teks', 10], ['ID SIBOS', 'teks', 14],
+].map(([judul, jenis, lebar, bungkus]) => ({ judul, jenis, lebar, bungkus: !!bungkus }))
+
+function kunciRekanan(b) {
+  if (b.id_rekanan) return `id:${b.id_rekanan}`
+  const r = b.rekanan || {}
+  return `nm:${String(r.nama_usaha || '').trim().toLowerCase()}|${hanyaAngka(r.npwp)}`
+}
+
+/** Belanja dengan penyedia (bukan honor) pada tahun jurnal, semua tahap (pesanan s.d. lunas) */
+function belanjaPenyedia(d) {
+  const th = String(d.tahun)
+  return (d.belanja || []).filter((b) => b.jenis !== 'honor' && b.rekanan?.nama_usaha && String(tglBelanja(b)).startsWith(th))
+    .sort((a, b) => String(tglBelanja(a)).localeCompare(String(tglBelanja(b))))
+}
+
+export function susunRekanan(d) {
+  const daftar = belanjaPenyedia(d)
+  const grup = new Map()
+  daftar.forEach((b) => { const k = kunciRekanan(b); if (!grup.has(k)) grup.set(k, []); grup.get(k).push(b) })
+  const baris = [...grup.entries()].map(([k, bs]) => {
+    const r = bs[bs.length - 1].rekanan || {} // data penyedia paling baru
+    const cara = [...new Set(bs.map((b) => (b.cara === 'siplah' ? 'SIPLah' : 'Luring')))].join(' & ')
+    const rinci = bs.map((b) => `${tglPendek(tglBelanja(b))} ${b.nama_pekerjaan || b.uraian_pembayaran || ''} — ${rupiah(nilaiTransaksi(b))}${b.status !== 'lunas' && !b.tgl_lunas ? ' (belum lunas)' : ''}`).join('\n')
+    return ['', r.nama_usaha || '', [r.pemilik, r.jabatan_pemilik].filter(Boolean).join(' — '), r.alamat || '', [r.telepon, r.no_wa].filter(Boolean).join(' / '),
+      r.npwp || '', r.status_pkp ? 'Ya' : 'Tidak', r.bank || '', r.no_rekening || '', r.atas_nama_rekening || '', cara,
+      bs.length, jml(bs, nilaiTransaksi), tglBelanja(bs[0]), tglBelanja(bs[bs.length - 1]), rinci, k.replace(/^id:/, '')]
+  }).sort((a, b) => b[12] - a[12] || String(a[1]).localeCompare(String(b[1])))
+  baris.forEach((r, i) => { r[0] = i + 1 })
+  const ringkas = [[`Penyedia yang bertransaksi tahun ${d.tahun}: ${baris.length} penyedia, ${daftar.length} transaksi, total ${rupiah(jml(baris, (r) => r[12]))}. Diurutkan dari nilai transaksi terbesar.`]]
+
+  const trx = daftar.map((b, i) => {
+    const r = b.rekanan || {}
+    const kode = [...new Set((b.item || []).map((x) => x.kode_rekening).filter(Boolean))].join(', ')
+    return [i + 1, r.nama_usaha || '', r.pemilik || '', [r.telepon, r.no_wa].filter(Boolean).join(' / '), r.npwp || '', r.alamat || '', caraTeks(b),
+      b.tgl_pesanan || '', b.tgl_terima || '', b.tgl_lunas || '', b.nama_pekerjaan || b.uraian_pembayaran || '', rincianBarang(b), nilaiTransaksi(b), statusTeks(b),
+      bnuTeks(b), kode, b.id]
+  })
+  return {
+    rekanan: { judul: '🏪 Rekanan', ringkas, kolom: KOLOM_REKANAN, baris },
+    transaksi: { judul: '📦 Transaksi Rekanan', ringkas: [[`Semua transaksi dengan penyedia tahun ${d.tahun} (luring & SIPLah, tahap pesanan s.d. lunas), urut tanggal.`]], kolom: KOLOM_TRANSAKSI_REKANAN, baris: trx },
+  }
+}
+
+export function susunSiplah(d) {
+  const daftar = belanjaPenyedia(d).filter((b) => b.cara === 'siplah')
+  const baris = daftar.map((b, i) => {
+    const s = b.siplah || {}
+    const ppn = Number(s.ppn) || jml((b.pajak || []).filter((p) => p.jenis === 'PPN'), (p) => p.nilai)
+    const pph22 = Number(s.pph22) || jml((b.pajak || []).filter((p) => p.jenis === 'PPh 22'), (p) => p.nilai)
+    return [i + 1, b.mitra_siplah || b.rekanan?.mitra_siplah || '', b.rekanan?.nama_usaha || '', b.rekanan?.npwp || '', s.nomor_order || s.nomor_sp || '', b.tgl_pesanan || '',
+      s.nomor_bast || '', b.tgl_terima || '', s.nomor_invoice || '', b.tgl_invoice || '', b.tgl_lunas || '', hari(b.tgl_pesanan, b.tgl_terima),
+      b.nama_pekerjaan || '', rincianBarang(b), nilaiBarang(b), ongkirSekolah(b), ppn, pph22, nilaiTransaksi(b), statusTeks(b), bnuTeks(b), b.id]
+  })
+  const belum = baris.filter((r) => r[19] !== 'Lunas')
+  return {
+    judul: '🛒 SIPLah',
+    ringkas: [[`Belanja SIPLah tahun ${d.tahun}: ${baris.length} transaksi, total ${rupiah(jml(baris, (r) => r[18]))}${belum.length ? `; ${belum.length} belum lunas (${rupiah(jml(belum, (r) => r[18]))})` : ''}. PPN & PPh 22 dipungut dan disetor oleh mitra SIPLah.`]],
+    kolom: KOLOM_SIPLAH, baris,
   }
 }
 
@@ -199,7 +297,7 @@ export function susunKetentuan(aturan) {
 
 /** Sidik jari singkat isi jurnal — jurnal hanya dikirim ulang bila isinya berubah */
 export function sidikJurnal(j) {
-  const s = JSON.stringify([j.simakda.ringkas, j.simakda.baris, j.tax.ringkas, j.tax.baris, j.ketentuan?.baris || [], j.ototax?.blok || []])
+  const s = JSON.stringify([j.simakda.ringkas, j.simakda.baris, j.tax.ringkas, j.tax.baris, j.ketentuan?.baris || [], j.ototax?.blok || [], j.rekanan?.baris || [], j.transaksiRekanan?.baris || [], j.siplah?.baris || []])
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
   return `${s.length}-${(h >>> 0).toString(36)}`

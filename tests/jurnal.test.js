@@ -44,3 +44,22 @@ describe('jurnal spreadsheet', () => {
     expect(kelompokAnggaran('5.2.05.01')).toBe('Aset Tetap')
   })
 })
+
+describe('jurnal — rekanan & SIPLah', () => {
+  it('menyusun database penyedia, transaksi, dan rincian SIPLah', async () => {
+    const { susunJurnal } = await import('@/utils/jurnal')
+    const r1 = { nama_usaha: 'Toko A', npwp: '01.234', pemilik: 'Ali', alamat: 'Jl. X' }
+    const j = susunJurnal({ tahun: 2026, belanja: [
+      { id: 'a1', id_rekanan: 'R1', rekanan: r1, jenis: 'pengadaan', cara: 'non_siplah', status: 'lunas', tgl_pesanan: '2026-02-01', tgl_lunas: '2026-02-03', nama_pekerjaan: 'ATK', total: 1_000_000, item: [{ nama: 'Kertas', volume: 5, satuan: 'rim', jumlah: 1_000_000 }] },
+      { id: 'a2', id_rekanan: 'R1', rekanan: r1, jenis: 'pengadaan', cara: 'siplah', mitra_siplah: 'Blibli', status: 'diterima', tgl_pesanan: '2026-03-01', tgl_terima: '2026-03-05', nama_pekerjaan: 'Laptop', total: 8_000_000,
+        siplah: { nomor_order: 'SO-1', nomor_bast: 'B-1', total_dokumen: 8_100_000, ppn: 792_000 }, item: [{ nama: 'Laptop', volume: 1, satuan: 'unit', jumlah: 8_000_000 }] },
+      { id: 'h1', jenis: 'honor', status: 'lunas', tgl_lunas: '2026-02-03', total: 500_000, item: [] },
+    ] })
+    expect(j.rekanan.baris).toHaveLength(1)
+    expect(j.rekanan.baris[0][11]).toBe(2)
+    expect(j.rekanan.baris[0][12]).toBe(9_100_000)
+    expect(j.transaksiRekanan.baris).toHaveLength(2)
+    const s = j.siplah.baris[0]
+    expect([s[4], s[6], s[11], s[16], s[18], s[19]]).toEqual(['SO-1', 'B-1', 4, 792_000, 8_100_000, 'Diterima (belum lunas)'])
+  })
+})

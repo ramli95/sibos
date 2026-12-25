@@ -2,8 +2,11 @@
 // (doc, collection, getDoc, getDocs, query, where, orderBy, limit, writeBatch, runTransaction, onSnapshot, …).
 // Semua dokumen disimpan di tabel public.dokumen (jalur, koleksi, id, data jsonb, versi).
 // Pembacaan lewat REST + RLS; penulisan selalu lewat fungsi database sibos_tulis (satu transaksi, aturan akses diperiksa di sana).
-import { supabase } from './supabase'
+// Mode luring: setiap pembacaan disalin ke IndexedDB; tanpa jaringan, pembacaan dilayani dari salinan itu dan
+// penulisan masuk antrean (diterapkan ke salinan) lalu dikirim berurutan begitu online lagi.
+import { supabase, auth } from './supabase'
 import { pesanRamah } from '@/utils/pesanGalat'
+import * as L from './luring'
 
 /* ======================= Waktu ======================= */
 export class Timestamp {
@@ -166,7 +169,156 @@ function terapkanSaring(q, s) {
 
 const HALAMAN = 1000
 
-async function ambilBaris(q) {
+/* ======================= Luring ======================= */
+let luringSampai = 0 // jaringan dianggap putus sampai waktu ini (setelah permintaan gagal walau navigator.onLine)
+const onlineKah = () => typeof navigator === 'undefined' || navigator.onLine !== false
+export const luringAktif = () => !onlineKah() || Date.now() < luringSampai
+function tandaiLuring() { luringSampai = Date.now() + 20000; L.keadaanLuring.luring = true }
+function tandaiOnline() { if (luringSampai || L.keadaanLuring.luring) { luringSampai = 0; L.keadaanLuring.luring = !onlineKah() } }
+const amanCache = async (fn) => { try { return await fn() } catch { return undefined } }
+const uidKini = () => auth?.currentUser?.uid || null
+
+function galatLuring() {
+  const e = new Error('Sedang luring dan data ini belum tersimpan di perangkat. Buka SIBOS saat online sekali agar data tersedia luring.')
+  e.code = 'luring'
+  return e
+}
+
+async function barisLokal(q) {
+  const saring = q._saring.map((x) => ({ ...x, value: keDb(x.value) }))
+  const semua = (await amanCache(() => L.dokKoleksi(q.path))) || []
+  const baris = L.urutkanBaris(semua.filter((b) => L.cocokSaring(b.data, saring)), q._urut)
+  return q._batas == null ? baris : baris.slice(0, q._batas)
+}
+
+async function simpanHasil(q, baris) {
+  await amanCache(async () => {
+    await L.simpanDok(baris.map((b) => ({ ...b, koleksi: q.path })))
+    if (!q._saring.length && q._batas == null) { // seluruh koleksi → yang tidak ada lagi di database dibuang
+      const ada = new Set(baris.map((b) => b.jalur))
+      await L.hapusDok((await L.dokKoleksi(q.path)).map((d) => d.jalur).filter((j) => !ada.has(j)))
+    }
+  })
+}
+
+async function terapkanKeCache(ops) {
+  await amanCache(async () => {
+    for (const op of ops) {
+      const lama = await L.ambilDok(op.jalur)
+      const baru = L.terapkanOp(lama?.data ?? null, op)
+      if (baru === null) await L.hapusDok([op.jalur])
+      else await L.simpanDok([{ jalur: op.jalur, data: baru, versi: (lama?.versi || 0) + 1 }])
+    }
+  })
+}
+
+async function perbaruiKeadaan() {
+  const uid = uidKini()
+  const a = (await amanCache(() => L.daftarAntrean())) || []
+  L.keadaanLuring.antrean = a.filter((x) => !uid || x.uid === uid).length
+  L.keadaanLuring.gagal = ((await amanCache(() => L.daftarGagal())) || []).length
+}
+const adaAntrean = async () => { await perbaruiKeadaan(); return L.keadaanLuring.antrean > 0 }
+
+async function antrekan(ops) {
+  await L.tambahAntrean({ uid: uidKini(), ops, waktu: new Date().toISOString() })
+  await terapkanKeCache(ops)
+  await perbaruiKeadaan()
+}
+
+let janjiSinkron = null
+/** Kirim antrean penulisan luring ke database, berurutan. Hasil: jumlah yang terkirim. */
+export function sinkronAntrean() {
+  if (!supabase) return Promise.resolve(0)
+  return (janjiSinkron ??= (async () => {
+    let n = 0
+    L.keadaanLuring.menyinkron = true
+    try {
+      const uid = uidKini()
+      if (!uid || luringAktif()) return 0
+      for (;;) {
+        const e = ((await L.daftarAntrean()) || []).find((x) => x.uid === uid)
+        if (!e) break
+        const { error } = await supabase.rpc('sibos_tulis', { ops: e.ops, harap: null })
+        if (error) {
+          if (L.galatJaringan(error)) { tandaiLuring(); break }
+          await L.tambahGagal({ ...e, galat: pesanRamah(error.message || ''), waktu_gagal: new Date().toISOString() }) // ditolak database: disisihkan agar antrean tidak macet
+        } else n++
+        await L.hapusAntrean(e.no)
+        kabariLokal(e.ops)
+      }
+      if (n) { tandaiOnline(); L.keadaanLuring.terakhir = new Date().toISOString() }
+      return n
+    } catch { return n } finally {
+      L.keadaanLuring.menyinkron = false
+      janjiSinkron = null
+      await perbaruiKeadaan()
+    }
+  })())
+}
+
+const KOLEKSI_TANPA_SALIN = (k) => k === 'log_aktivitas' || /\/foto$/.test(k)
+let janjiHangat = null
+/** Salin data SIBOS (kecuali log & foto) ke perangkat agar siap dipakai luring. Bertahap: hanya yang berubah sejak terakhir. */
+export function hangatkan() {
+  if (!supabase) return Promise.resolve()
+  return (janjiHangat ??= (async () => {
+    try {
+      const uid = uidKini()
+      if (!uid || luringAktif()) return
+      if ((await L.bacaMeta('uid')) !== uid) { await L.kosongkanSemua({ kecualiAntrean: true }); await L.tulisMeta('uid', uid) }
+      const sejak = (await L.bacaMeta('sejak')) || '1970-01-01T00:00:00Z'
+      let maks = sejak
+      const tunda = new Set(((await L.daftarAntrean()) || []).flatMap((e) => e.ops.map((o) => o.jalur))) // perubahan luring yang belum terkirim tidak ditimpa
+      for (let dari = 0; ; dari += HALAMAN) {
+        const { data, error } = await supabase.from('dokumen').select('jalur,koleksi,data,versi,diperbarui').neq('koleksi', 'log_aktivitas').not('koleksi', 'like', '%/foto')
+          .gte('diperbarui', sejak).order('diperbarui', { ascending: true }).order('jalur', { ascending: true }).range(dari, dari + HALAMAN - 1)
+        if (error) throw error
+        await L.simpanDok(data.filter((b) => !tunda.has(b.jalur)))
+        data.forEach((b) => { if (b.diperbarui > maks) maks = b.diperbarui })
+        if (data.length < HALAMAN) break
+      }
+      // Dokumen yang sudah dihapus di database ikut dibuang dari perangkat
+      const ada = new Set()
+      for (let dari = 0; ; dari += HALAMAN) {
+        const { data, error } = await supabase.from('dokumen').select('jalur').neq('koleksi', 'log_aktivitas').not('koleksi', 'like', '%/foto').order('jalur').range(dari, dari + HALAMAN - 1)
+        if (error) throw error
+        data.forEach((b) => ada.add(b.jalur))
+        if (data.length < HALAMAN) break
+      }
+      await L.hapusDok(((await L.semuaJalur()) || []).filter((j) => !ada.has(j) && !tunda.has(j) && !KOLEKSI_TANPA_SALIN(L.koleksiDari(j))))
+      await L.tulisMeta('sejak', maks)
+      await L.tulisMeta('hangat', new Date().toISOString())
+      L.keadaanLuring.siap = true
+    } catch (e) {
+      if (L.galatJaringan(e)) tandaiLuring()
+    } finally { janjiHangat = null }
+  })())
+}
+
+/** Perubahan luring yang ditolak database saat disinkronkan */
+export const daftarGagalLuring = async () => ((await amanCache(() => L.daftarGagal())) || []).sort((a, b) => a.no - b.no)
+export async function ulangGagal(no) {
+  const e = (await daftarGagalLuring()).find((x) => x.no === no)
+  if (!e) return
+  await L.tambahAntrean({ uid: uidKini() || e.uid, ops: e.ops, waktu: e.waktu })
+  await L.hapusGagal(no)
+  await perbaruiKeadaan()
+  return sinkronAntrean()
+}
+export async function buangGagal(no) { await L.hapusGagal(no); await perbaruiKeadaan() }
+
+/** Hapus salinan luring di perangkat ini (saat keluar). Antrean yang belum terkirim tetap disimpan. */
+export const bersihkanLuring = () => amanCache(() => L.kosongkanSemua({ kecualiAntrean: true }))
+
+if (typeof window !== 'undefined' && supabase) {
+  window.addEventListener('online', () => { luringSampai = 0; L.keadaanLuring.luring = false; sinkronAntrean().then(() => hangatkan()) })
+  window.addEventListener('offline', () => { L.keadaanLuring.luring = true })
+  setInterval(() => { if (!luringAktif() && L.keadaanLuring.antrean > 0) sinkronAntrean() }, 30000)
+  amanCache(async () => { L.keadaanLuring.siap = !!(await L.bacaMeta('hangat')); await perbaruiKeadaan() })
+}
+
+async function ambilServer(q) {
   const hasil = []
   for (let dari = 0; ; dari += HALAMAN) {
     let r = supabase.from('dokumen').select('jalur,data,versi').eq('koleksi', q.path)
@@ -183,9 +335,39 @@ async function ambilBaris(q) {
   return hasil
 }
 
+/** Baca dari database bila online (salinan diperbarui); dari perangkat bila luring atau antrean belum terkirim */
+async function ambilBaris(q) {
+  if (!luringAktif() && (await adaAntrean())) await sinkronAntrean()
+  if (luringAktif() || L.keadaanLuring.antrean > 0) return barisLokal(q)
+  try {
+    const hasil = await ambilServer(q)
+    tandaiOnline()
+    simpanHasil(q, hasil)
+    return hasil
+  } catch (e) {
+    if (!L.galatJaringan(e.asli || e)) throw e
+    tandaiLuring()
+    return barisLokal(q)
+  }
+}
+
+async function dokLokal(ref) {
+  const d = await amanCache(() => L.ambilDok(ref.path))
+  if (!d && !L.keadaanLuring.siap) throw galatLuring()
+  return new DocumentSnapshot(ref, d)
+}
+
 export async function getDoc(ref) {
+  if (!luringAktif() && (await adaAntrean())) await sinkronAntrean()
+  if (luringAktif() || L.keadaanLuring.antrean > 0) return dokLokal(ref)
   const { data, error } = await supabase.from('dokumen').select('jalur,data,versi').eq('jalur', ref.path).maybeSingle()
-  if (error) throw salahDb(error)
+  if (error) {
+    if (!L.galatJaringan(error)) throw salahDb(error)
+    tandaiLuring()
+    return dokLokal(ref)
+  }
+  tandaiOnline()
+  amanCache(() => (data ? L.simpanDok([data]) : L.hapusDok([ref.path])))
   return new DocumentSnapshot(ref, data)
 }
 
@@ -237,9 +419,17 @@ export function onSnapshot(q, berikut, galat) {
 /* ======================= Penulisan ======================= */
 async function kirim(ops, harap) {
   if (!ops.length) return
-  const { error } = await supabase.rpc('sibos_tulis', { ops, harap: harap || null })
-  if (error) throw salahDb(error)
+  if (!luringAktif() && !(await adaAntrean())) {
+    const { error } = await supabase.rpc('sibos_tulis', { ops, harap: harap || null })
+    if (!error) { tandaiOnline(); await terapkanKeCache(ops); kabariLokal(ops); return }
+    if (!L.galatJaringan(error)) throw salahDb(error)
+    tandaiLuring()
+  }
+  // Luring (atau masih ada antrean): simpan di perangkat, kirim berurutan saat online.
+  // Pemeriksaan versi (runTransaction) tidak bisa dilakukan tanpa jaringan → dilewati.
+  await antrekan(ops)
   kabariLokal(ops)
+  if (!luringAktif()) sinkronAntrean()
 }
 
 function opSet(ref, data, opsi) {

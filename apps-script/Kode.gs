@@ -16,6 +16,7 @@
  *   Drive satu transaksi.
  * v15: aksi 'jurnal' — Jurnal Dana BOS di Google Sheets (satu spreadsheet per tahun anggaran, lembar "🏆 SIMAKDA" dan
  *   "📈 TAX") diperbarui otomatis dari SIBOS. Kolom di kanan "ID SIBOS" milik Bendahara dan tidak ditimpa.
+ * v17: jurnal menerima daftar 'lembar' (urut) → lembar "🏪 Rekanan", "📦 Transaksi Rekanan", "🛒 SIPLah"; kolom panjang dibungkus.
  * v16: jurnal + lembar "📈 Ototax" (rekap pajak otomatis berupa rumus atas lembar TAX: per Dibayar Oleh, per bulan,
  *   ketentuan, perlu dilengkapi) dan "📖 Ketentuan" (Aturan Tarif SIBOS).
  */
@@ -27,7 +28,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 16;
+const VERSI = 17;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -223,7 +224,8 @@ function tulisJurnal(m) {
       prop.setProperty(kunciProp, ss.getId());
     }
     const waktu = Utilities.formatDate(new Date(), KONFIG.ZONA, 'dd MMM yyyy HH:mm');
-    [m.simakda, m.tax, m.ototax, m.ketentuan].forEach(function (L, i) {
+    const daftar = Array.isArray(m.lembar) && m.lembar.length ? m.lembar : [m.simakda, m.tax, m.ototax, m.ketentuan];
+    daftar.forEach(function (L, i) {
       if (!L || !L.judul) return;
       if (L.jenis === 'rumus') tulisLembarRumus(ss, L, i, waktu);
       else tulisLembarJurnal(ss, L, i, waktu);
@@ -304,12 +306,12 @@ function tulisLembarJurnal(ss, L, urutan, waktu) {
       sh.getRange(awal, nK + 1, n, lebar).setValues(balik);
     }
   }
+  // Kolom teks panjang (alamat, rincian) dibungkus; ditulis setiap pembaruan agar baris baru ikut
+  L.kolom.forEach(function (k, j) { if (k.bungkus || (baru && /^Kegiatan/.test(k.judul))) sh.getRange(awal, j + 1, Math.max(n, 1), 1).setWrap(true).setVerticalAlignment('top'); });
   if (baru) {
     L.kolom.forEach(function (k, j) { sh.setColumnWidth(j + 1, Math.max(40, Math.round((k.lebar || 12) * 7.5))); });
     sh.setFrozenRows(kepala);
     sh.setRowHeight(kepala, 42);
-    const idx = L.kolom.findIndex(function (k) { return /^Kegiatan/.test(k.judul); });
-    if (idx >= 0) sh.getRange(awal, idx + 1, Math.max(n, 1), 1).setWrap(true);
     sh.hideColumns(nK);
   }
 }

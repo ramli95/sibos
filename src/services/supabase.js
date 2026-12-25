@@ -14,15 +14,25 @@ export const supabase = modePratinjau
   : createClient(url, kunci, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'sibos-auth' } })
 
 let sesi = null
-if (supabase) supabase.auth.onAuthStateChange((_e, s) => { sesi = s })
+// Sesi kosong karena token gagal diperbarui tanpa jaringan tidak menghapus sesi yang ada (mode luring);
+// keluar sungguhan (SIGNED_OUT) selalu dihapus.
+if (supabase) supabase.auth.onAuthStateChange((e, s) => setelSesi(s, e === 'SIGNED_OUT'))
+
+const tanpaJaringan = () => typeof navigator !== 'undefined' && navigator.onLine === false
+/** Sesi terakhir yang tersimpan di perangkat (dipakai saat luring: token kedaluwarsa tetapi akun tetap dikenali) */
+function sesiTersimpan() {
+  try { const s = JSON.parse(localStorage.getItem('sibos-auth') || 'null'); return s?.user ? s : null } catch { return null }
+}
 
 /** Muat sesi tersimpan (dipanggil sekali saat aplikasi mulai) */
 export async function muatSesi() {
   if (!supabase) return null
-  sesi = (await supabase.auth.getSession()).data.session
+  const { data, error } = await supabase.auth.getSession().catch((e) => ({ data: {}, error: e }))
+  sesi = data?.session || null
+  if (!sesi && (tanpaJaringan() || /Retryable|fetch|network/i.test(`${error?.name || ''} ${error?.message || ''}`))) sesi = sesiTersimpan()
   return sesi
 }
-export const setelSesi = (s) => { sesi = s }
+export const setelSesi = (s, paksa = false) => { if (s || paksa || !tanpaJaringan()) sesi = s }
 
 /** UID SIBOS: UID lama dari Firebase (app_metadata.uid_sibos) atau id akun Supabase untuk akun baru */
 export const uidDari = (user) => user?.app_metadata?.uid_sibos || user?.id || null

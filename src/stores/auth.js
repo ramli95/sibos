@@ -1,7 +1,7 @@
 import { keIso } from '@/utils/format'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi } from '@/services/basisdata'
+import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi, bersihkanLuring, hangatkan } from '@/services/basisdata'
 import { supabase, db, modePratinjau, DOMAIN_AKUN, muatSesi, setelSesi, uidDari } from '@/services/supabase'
 import { catatAktivitas } from '@/services/log'
 import { PEMILIK_AWAL } from '@/config/sekolahAwal'
@@ -47,9 +47,11 @@ export const useAuth = defineStore('auth', () => {
   async function muatProfil(userSupabase) {
     const user = { uid: uidDari(userSupabase), email: (userSupabase.email || '').toLowerCase() }
     akunFirebase.value = user
-    const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch(() => null)
+    // Luring dan profil belum ada di perangkat: jangan keluarkan akun, cukup gagal muat
+    const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch((e) => { if (e?.code === 'luring') throw e; return null })
     if (snap?.exists() && snap.data().aktif !== false) {
       pengguna.value = { uid: user.uid, ...snap.data(), ...(pemulihan.value ? { wajib_ganti_password: true } : {}) }
+      setTimeout(() => hangatkan(), 4000) // salin data ke perangkat untuk dipakai luring
       if ((pengguna.value.peran || []).includes('bendahara')) segarkanTabelHarian()
       return
     }
@@ -65,12 +67,12 @@ export const useAuth = defineStore('auth', () => {
     if (modePratinjau) { siap.value = true; return Promise.resolve() }
     if (mulaiJanji) return mulaiJanji
     supabase.auth.onAuthStateChange((e, s) => {
-      setelSesi(s)
+      setelSesi(s, e === 'SIGNED_OUT')
       if (e === 'PASSWORD_RECOVERY') {
         pemulihan.value = true
         if (pengguna.value) pengguna.value = { ...pengguna.value, wajib_ganti_password: true }
       }
-      if (e === 'SIGNED_OUT') { pengguna.value = null; akunFirebase.value = null }
+      if (e === 'SIGNED_OUT') { pengguna.value = null; akunFirebase.value = null; bersihkanLuring() }
     })
     mulaiJanji = (async () => {
       try {

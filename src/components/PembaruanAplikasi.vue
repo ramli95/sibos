@@ -6,6 +6,9 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { registerSW } from 'virtual:pwa-register'
 import Ikon from './Ikon.vue'
+import { useAuth } from '@/stores/auth'
+
+const auth = useAuth()
 
 const adaPembaruan = ref(false)
 const siap = ref(false)
@@ -36,8 +39,9 @@ onBeforeUnmount(() => { lepasRute(); clearTimeout(pemberitahu); removeEventListe
 </script>
 
 <template>
-  <div v-if="luring" class="tanpa-cetak fixed left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-arang px-4 py-2 text-sm font-medium text-white shadow-lg">
-    <Ikon nama="WifiOff" :ukuran="16" /> Sedang luring — perubahan disinkronkan saat online
+  <!-- Indikator luring/sinkron: StatusLuring.vue (pengguna masuk); di sini hanya untuk halaman login -->
+  <div v-if="luring && !auth.pengguna" class="tanpa-cetak fixed left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-arang px-4 py-2 text-sm font-medium text-white shadow-lg">
+    <Ikon nama="WifiOff" :ukuran="16" /> Sedang luring — login pertama kali memerlukan jaringan
   </div>
   <div v-if="adaPembaruan" class="tanpa-cetak fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-50 flex items-center gap-3 rounded-2xl bg-navy lg:bottom-4 px-4 py-3 text-sm text-white shadow-xl">
     <Ikon nama="RefreshCw" :ukuran="18" class="text-biru" />
