@@ -1,7 +1,8 @@
 // Pembaca dokumen pajak (e-billing, bukti bayar, bukti potong) & pencocokan ke kewajiban — data tiruan
 import { describe, it, expect } from 'vitest'
-import { uraiDokumenPajak, cocokkanDokumen, uang, rapiNtpn } from '@/utils/bacaPajak'
-import { keAbu, kumpulanBentuk, periksaKode, potongGlif } from '@/utils/ocrGlif'
+import { uraiDokumenPajak, cocokkanDokumen, uang, rapiNtpn, bacaTerbilang, tebakPajak } from '@/utils/bacaPajak'
+import { keAbu, kumpulanBentuk, bacaKode, bukaBaku, kemasBaku, bentuk, potongGlif } from '@/utils/ocrGlif'
+import hurufBaku from '@/utils/hurufBaku'
 
 const EBILLING = (kode, nominal, uraian, kap = '411618-100 01122026') => `K O D E B I L L I N G
 KEMENTERIAN KEUANGAN RI
@@ -132,17 +133,80 @@ function gambar(barisTeks, skala = 4) {
   return { c: keAbu(rgba, w, h), kotak }
 }
 describe('pemeriksa bentuk huruf NTPN', () => {
-  const { c, kotak } = gambar(['4151', 'KASA', '4A15K'])
+  const { c, kotak } = gambar(['4151', 'KASA', '4A154K'])
   const peta = kumpulanBentuk(c, [{ teks: '4151', ...kotak[0] }, { teks: 'KASA', ...kotak[1] }])
   it('memotong huruf & mengumpulkan contoh', () => {
-    expect(potongGlif(c, kotak[2])).toHaveLength(5)
+    expect(potongGlif(c, kotak[2])).toHaveLength(6)
     expect([...peta.keys()].sort().join('')).toBe('145AKS')
   })
-  it('"A" hasil OCR dikoreksi menjadi "4" menurut bentuknya, dan tetap ditandai', () => {
-    const r = periksaKode(c, kotak[2], 'AA15K', peta)
-    expect(r.teks).toBe('4A15K')
-    expect(r.koreksi).toEqual([{ i: 0, dari: 'A', jadi: '4' }])
-    expect(r.ragu).toContain(0)
+  // kumpulan huruf baku dari gambar yang sama, seperti hurufBaku.js
+  const baku = bukaBaku({ titik: kemasBaku(new Map(['4151', 'KASA'].flatMap((t, b) => potongGlif(c, kotak[b]).map((g, i) => [t[i], bentuk(c, g)])))) })
+  it('"A" hasil OCR dikoreksi menjadi "4" menurut bentuknya', () => { expect(bacaKode(c, kotak[2], ['AA154K'], peta, baku, 6).teks).toBe('4A154K') })
+  it('tanpa contoh huruf sama sekali: bacaan OCR dipertahankan dan semuanya ditandai', () => { expect(bacaKode(c, kotak[2], ['4A154K'], new Map(), [], 6)).toEqual({ teks: '4A154K', ragu: [0, 1, 2, 3, 4, 5] }) })
+  it('bacaan yang benar tidak diubah dan tidak ditandai', () => { expect(bacaKode(c, kotak[2], ['4A154K'], peta, baku, 6)).toEqual({ teks: '4A154K', ragu: [] }) })
+  it('hasil OCR yang kelebihan satu huruf tetap sejajar', () => { expect(bacaKode(c, kotak[2], ['4A1I54K'], peta, baku, 6).teks).toBe('4A154K') })
+  it('kumpulan huruf baku lengkap & bisa dibuka', () => {
+    const b = bukaBaku(hurufBaku)
+    expect(b.length).toBeGreaterThan(15)
+    b.forEach((x) => expect(x.m.size).toBeGreaterThanOrEqual(31))
   })
-  it('bacaan yang benar tidak diubah', () => { expect(periksaKode(c, kotak[2], '4A15K', peta).teks).toBe('4A15K') })
+})
+
+describe('bukti setor bank lain', () => {
+  // titik dua yang terbaca "1"/"2 §", dua kolom dalam satu baris, nominal bertitik ganda
+  const KB = `BANK CONTOH INDONESIA BUKTI PENERIMAAN NEGARA Kementerian Keuangan
+Tanggal dan Jam Bayar  : 21/09/2026 09:01:02 NTB  : 102300001111
+Tanggal Buku : 21/09/2026 NTPN : 01A9C3E720KJNMB5
+Kode Billing 1 042490000111222
+Jumlah Setoran 2 § 881,982.00 Mata Uang : IDR
+Terbilang : DELAPAN RATUS DELAPAN PULUH SATU RIBU SEMBILAN.RATUS DELAPAN PULUH DUA`
+  it('dua kolom & angka sisipan dari titik dua', () => {
+    expect(uraiDokumenPajak(KB)).toMatchObject({ jenis: 'bukti_bayar', kode_billing: '042490000111222', ntpn: '01A9C3E720KJNMB5', tanggal: '2026-09-21', nominal: 881982, ntb: '102300001111' })
+  })
+  it('terbilang dibaca walau ada salah huruf & turun baris', () => {
+    expect(bacaTerbilang('Sepuluh Ribu Dua Puluh Dua')).toBe(10022)
+    expect(bacaTerbilang('satu juta seratus tiga pu1uh sembilan')).toBe(null)
+    expect(bacaTerbilang('DELAPAN RATUS DELAPAN PULUH SATU RlBU SEMBILAN RATUS DELAPAN PULUH DUA')).toBe(881982)
+    expect(bacaTerbilang('dua belas ribu lima ratus rupiah')).toBe(12500)
+    expect(uraiDokumenPajak('Kode Billing 042390000001477\nNTPN 3AC7B9150JRHU4TL\nTerbilang seratus lima ribu\nsembilan ratus rupiah').nominal).toBe(105900)
+  })
+  it('angka yang berbeda dengan terbilangnya diberi catatan', () => {
+    const h = uraiDokumenPajak('Kode Billing 042390000001477\nNTPN 3AC7B9150JRHU4TL\nJumlah Setoran Rp46.300\nTerbilang empat puluh enam ribu delapan ratus rupiah')
+    expect(h).toMatchObject({ nominal: 46300, terbilang: 46800 })
+    expect(cocokkanDokumen([{ id: 'a', h }])[0].catatan.join()).toMatch(/terbilangnya Rp46\.800/)
+  })
+})
+
+describe('mencocokkan ke setoran & transaksi yang sudah ada', () => {
+  const bukti = (id, kode, ntpn, nominal, tanggal, uraian = '') => ({ id, h: { jenis: 'bukti_bayar', kode_billing: kode, ntpn, nominal, tanggal, jenis_pajak: '', uraian } })
+  const k = (id, jenis, nilai, uraian, lain = {}) => ({ id, id_belanja: `b${id}`, jenis, nilai, uraian, pihak: '', tgl_pungut: '2026-04-16', cara: 'luar', status: 'disetor', ...lain })
+  it('setoran tanpa NTPN dilengkapi; nominal kembar dibedakan dari uraian', () => {
+    const kw = [k('1', 'PPh 21', 360000, 'Honor Proktor TKA', { id_setoran: 's1' }), k('2', 'PPh 23', 360000, 'Konsumsi Panitia SPMB', { id_setoran: 's2' })]
+    const st = [{ id: 's1', butir: [{ id_pajak: '1' }] }, { id: 's2', butir: [{ id_pajak: '2' }] }]
+    const r = cocokkanDokumen([bukti('a', '1'.repeat(15), 'A'.repeat(15) + '1', 360000, '2026-08-20', 'Jasa Konsumsi Panitia SPMB 2026'), bukti('b', '2'.repeat(15), 'B'.repeat(15) + '1', 360000, '2026-08-20', 'Honor Proktor Pelaksanaan TKA')], kw, st)
+    expect(r.map((g) => [g.cara, g.setoran.id])).toEqual([['lengkapi', 's2'], ['lengkapi', 's1']])
+  })
+  it('setoran gabungan dipisah bila buktinya hanya untuk satu pajak', () => {
+    const kw = [k('1', 'PPN', 1000000, 'Laptop', { id_setoran: 's1' }), k('2', 'PPh 23', 15000, 'Laptop', { id_setoran: 's1' })]
+    const [g] = cocokkanDokumen([bukti('a', '1'.repeat(15), '', 15000, '2026-06-04', 'PPh 23 Laptop')], kw, [{ id: 's1', butir: [{ id_pajak: '1' }, { id_pajak: '2' }] }])
+    expect(g).toMatchObject({ cara: 'lengkapi', pisah: true })
+    expect(g.butir.map((p) => p.id)).toEqual(['2'])
+  })
+  it('pajak tidak dibayar sebelum dipungut', () => {
+    const [g] = cocokkanDokumen([bukti('a', '1'.repeat(15), '', 22500, '2026-08-22')], [k('1', 'PPh 21', 22500, 'Honor', { status: 'terutang', cara: 'potong', tgl_pungut: '2026-11-05' })])
+    expect(g.butir).toEqual([])
+  })
+  it('tercatat dipotong SIPLah padahal ada bukti setor sendiri', () => {
+    const [g] = cocokkanDokumen([bukti('a', '1'.repeat(15), '', 36000, '2026-08-20', 'Pemeliharaan Pohon')], [k('1', 'PPh 23', 36000, 'Pemeliharaan Pohon Sekolah', { cara: 'mitra' })])
+    expect(g).toMatchObject({ cara: 'mitra', setoran: null })
+  })
+  it('pajak yang belum tercatat → usul transaksi yang persentasenya pas', () => {
+    const b = [{ id: 'x', status: 'lunas', nama_pekerjaan: 'Pembelian AC', tgl_lunas: '2026-09-08', total: 8900000, pajak: [] }, { id: 'y', status: 'lunas', nama_pekerjaan: 'Lain', tgl_lunas: '2026-09-08', total: 5000000 }]
+    const [g] = cocokkanDokumen([bukti('a', '1'.repeat(15), '', 881982, '2026-09-21')], [], [], b)
+    expect(g.usulTransaksi).toHaveLength(1)
+    expect(g.usulTransaksi[0]).toMatchObject({ id: 'x', jenis: 'PPN', dasar: 8018018 })
+    expect(tebakPajak(5500000, 110000)).toMatchObject({ jenis: 'PPh 23', tarif: 2 })
+    expect(tebakPajak(700000, 105000, '', true)).toMatchObject({ jenis: 'PPh 21', tarif: 15 })
+    expect(tebakPajak(700000, 123)).toBe(null)
+  })
 })

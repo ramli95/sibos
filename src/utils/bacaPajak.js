@@ -16,6 +16,39 @@ export function uang(s) {
   return Number(t.replace(/[.,]/g, '')) || 0
 }
 
+const BILANGAN = { nol: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10, sebelas: 11, seratus: 100, seribu: 1000, sejuta: 1e6 }
+const PENGALI = { belas: 10, puluh: 10, ratus: 100, ribu: 1000, juta: 1e6, miliar: 1e9, milyar: 1e9 }
+const KATA_BILANGAN = [...Object.keys(BILANGAN), ...Object.keys(PENGALI), 'rupiah']
+/** Beda ejaan paling banyak satu huruf (salah baca OCR) */
+function hampirSama(a, b) {
+  if (a === b) return true
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false
+  let i = 0; while (i < a.length && a[i] === b[i]) i++
+  return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1)
+}
+const kataBilangan = (k) => (KATA_BILANGAN.includes(k) ? k : (() => { const m = KATA_BILANGAN.filter((x) => hampirSama(x, k)); return m.length === 1 ? m[0] : null })())
+const pecahKata = (s) => String(s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ').filter(Boolean)
+/** "delapan ratus ribu rupiah" → 800000; null bila ada kata yang bukan bilangan */
+export function bacaTerbilang(s) {
+  const kata = pecahKata(s).map(kataBilangan)
+  if (!kata.length || kata.includes(null)) return null
+  let total = 0, ratusan = 0, satuan = 0
+  for (const k of kata) {
+    if (k === 'rupiah') break
+    if (k in BILANGAN) { if (BILANGAN[k] >= 1000) total += BILANGAN[k]; else if (BILANGAN[k] === 100) ratusan += 100; else satuan += BILANGAN[k] } else if (k === 'belas') satuan += 10
+    else if (k === 'puluh') { ratusan += satuan * 10; satuan = 0 } else if (k === 'ratus') { ratusan += satuan * 100; satuan = 0 } else { total += (ratusan + satuan || 1) * PENGALI[k]; ratusan = satuan = 0 }
+  }
+  return total + ratusan + satuan || null
+}
+/** Terbilang bisa turun ke baris berikutnya */
+function cariTerbilang(baris) {
+  const i = baris.findIndex((b) => /terbi[l1i]ang/i.test(b))
+  if (i < 0) return null
+  let s = baris[i].replace(/^.*?terbi[l1i]ang\s*[:.=+-]*\s*/i, '')
+  for (let j = i + 1; j <= i + 3 && j < baris.length && !/rupiah/i.test(s); j++) { const k = pecahKata(baris[j]); if (!k.length || k.some((x) => !kataBilangan(x))) break; s += ` ${baris[j]}` }
+  return bacaTerbilang(s)
+}
+
 /** Semua tanggal di satu baris → ['yyyy-mm-dd'] */
 function tanggalDi(baris) {
   const out = []
@@ -112,7 +145,7 @@ export function uraiDokumenPajak(teks) {
   }
 
   /* e-Billing & bukti bayar */
-  const digit15 = (c) => (c.replace(/[\s.-]/g, '').match(/(?<!\d)\d{15}(?!\d)/) || [])[0]
+  const digit15 = (c) => (c.match(/(?<!\d)\d{15}(?!\d)/) || c.replace(/[\s.-]/g, '').match(/(?<!\d)\d{15}(?!\d)/) || [])[0]
   h.kode_billing = setelahLabel(baris, /(?:Kode|ID|No\.?|Nomor)\s*Billing/i, digit15) || setelahLabel(baris, /MPN|Penerimaan\s+Negara/i, digit15) || ''
   h.ntpn = cariNtpn(baris)
   h.ntb = setelahLabel(baris, /\bNT[BP]\b(?!N)/i, (c) => (c.match(/^[A-Z0-9]{6,20}\b/i) || [])[0]) || ''
@@ -127,6 +160,10 @@ export function uraiDokumenPajak(teks) {
   const adaUang = (c) => { const m = c.match(/(?:Rp\.?|IDR)?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{3,})/i); return m ? uang(m[1]) : 0 }
   h.nominal = setelahLabel(baris, /(?:Jumlah\s+Setor(?:an)?|Nominal(?:\s+Setoran)?|Jumlah\s+(?:Bayar|Pembayaran|Tagihan)|Nilai\s+Setoran|Total\s+(?:Bayar|Pembayaran|Setoran))\b/i, adaUang)
     || setelahLabel(baris, /^Total\b|^Jumlah\b(?!\s*Det)/i, adaUang) || setelahLabel(baris, /\bRp\.?\s?(?=\d)/i, adaUang) || 0
+  // nominal hasil OCR disilang dengan terbilangnya
+  const huruf = cariTerbilang(baris)
+  if (huruf && !h.nominal) h.nominal = huruf
+  else if (huruf && huruf !== h.nominal) h.terbilang = huruf
   const cetakan = /(GUNAKANKODEBILLING|MASAAKTIF|DETAILBILLING)/.test(rapat) && !h.ntpn
   const berhasil = /(TRANSAKSIBERHASIL|PEMBAYARANBERHASIL|BUKTIPENERIMAANNEGARA|BUKTIPEMBAYARAN|BUKTISETOR|NTPN|NTB)/.test(rapat)
   if (cetakan) {
@@ -171,12 +208,30 @@ function kombinasi(calon, total) {
   return hasil
 }
 
+/** Setoran yang sudah dicatat tetapi belum punya NTPN & kode billing (mis. pindahan dari Jurnal) */
+export const belumBerbukti = (s) => !rapiNtpn(s?.ntpn) && !String(s?.kode_billing || '').trim()
+const selisihHari = (a, b) => (a && b ? Math.round((new Date(a) - new Date(b)) / 864e5) : 0)
+
+/** Nilai pajak ini berapa persen dari belanjanya? → { jenis, tarif, dasar, kap, kjs } atau null */
+export function tebakPajak(total, nilai, jenis = '', honor = false) {
+  const dpp = total * 100 / 111
+  const calon = [
+    { jenis: 'PPN', tarif: 11, dasar: dpp, kap: '411211', kjs: '900' }, { jenis: 'PPh 22', tarif: 1.5, dasar: dpp, kap: '411122', kjs: '910' },
+    ...(honor ? [2.5, 5, 6, 15] : []).map((tarif) => ({ jenis: 'PPh 21', tarif, dasar: total, kap: '411121', kjs: '100' })),
+    ...(honor ? [] : [{ jenis: 'PPh 23', tarif: 2, dasar: total, kap: '411124', kjs: '104' }, { jenis: 'PPh 23', tarif: 2, dasar: dpp, kap: '411124', kjs: '104' }]),
+  ]
+  const x = calon.find((c) => (!jenis || c.jenis === jenis) && Math.abs(c.dasar * c.tarif / 100 - nilai) < 1.5)
+  return x ? { ...x, dasar: Math.round(x.dasar) } : null
+}
+
 /**
- * dokumen: [{ id, h: hasil uraiDokumenPajak }] · kewajiban: daftarKewajiban · setoran: setoran_pajak yang sudah ada
+ * dokumen: [{ id, h: hasil uraiDokumenPajak }] · kewajiban: daftarKewajiban · setoran: setoran_pajak yang sudah ada · belanja: transaksi (untuk pajak yang belum tercatat)
  * Hasil: [{ kunci, kode_billing, ntpn, tanggal, masa, nominal, jenis_pajak, uraian, dokumen:{ faktur, ebilling, bukti_bayar, bupot }(id), setoran|null,
- *           butir:[kewajiban], cara:'setoran'|'nilai'|'uraian'|'gabungan'|null, catatan:[], no_bupot:{} }]
+ *           butir:[kewajiban], cara:'setoran'|'lengkapi'|'mitra'|'nilai'|'uraian'|'gabungan'|null, pisah, catatan:[], no_bupot, usulTransaksi:[{ id, uraian, tanggal, total, jenis, tarif, dasar, kap, kjs }] }]
+ *   lengkapi = setoran sudah dicatat tanpa NTPN; mitra = tercatat dipotong SIPLah padahal ada bukti setor sendiri;
+ *   pisah = setoran lama memuat beberapa pajak, tetapi bukti ini hanya untuk sebagian.
  */
-export function cocokkanDokumen(dokumen, kewajiban = [], setoran = []) {
+export function cocokkanDokumen(dokumen, kewajiban = [], setoran = [], belanja = []) {
   const grup = new Map()
   const ke = (k, h) => { if (!grup.has(k)) grup.set(k, { kunci: k, kode_billing: '', ntpn: '', tanggal: '', masa: '', nominal: 0, jenis_pajak: '', uraian: '', dokumen: {}, no_bupot: '', catatan: [] }); const g = grup.get(k); for (const f of ['kode_billing', 'ntpn', 'masa', 'uraian', 'jenis_pajak']) if (!g[f] && h[f]) g[f] = h[f]; return g }
   const utama = dokumen.filter((d) => ['ebilling', 'bukti_bayar'].includes(d.h?.jenis))
@@ -194,7 +249,8 @@ export function cocokkanDokumen(dokumen, kewajiban = [], setoran = []) {
     g.dokumen[d.h.jenis] = d.id
     if (d.h.jenis === 'bukti_bayar') { g.tanggal = d.h.tanggal; if (d.h.masa_sampai && d.h.masa !== d.h.masa_sampai) g.masa = '' }
     if (g.nominal && d.h.nominal && g.nominal !== d.h.nominal) g.catatan.push('Nominal e-billing dan bukti bayar berbeda.')
-    g.nominal = d.h.nominal || g.nominal
+    if (d.h.terbilang) g.catatan.push(`Angka terbaca Rp${d.h.nominal.toLocaleString('id-ID')}, tetapi terbilangnya Rp${d.h.terbilang.toLocaleString('id-ID')} — pastikan nominalnya.`)
+    g.nominal = (d.h.terbilang && d.h.terbilang === g.nominal ? g.nominal : d.h.nominal) || g.nominal
     if (d.h.jenis === 'ebilling' && (d.h.jenis_pajak === 'Deposit' || d.h.masa !== d.h.masa_sampai)) g.masa = ''
   })
   const terpakai = new Set()
@@ -205,26 +261,61 @@ export function cocokkanDokumen(dokumen, kewajiban = [], setoran = []) {
     if (lama && terkait.length) return { ...g, setoran: lama, butir: terkait, cara: 'setoran' }
     // setoran lama yang pajaknya sudah tidak ada (jenis pajak transaksinya berubah) → ditautkan ulang ke kewajiban yang sekarang
     if (lama) g.catatan.push('Setoran ini sudah tercatat, tetapi pajak transaksinya berubah sehingga tautannya lepas. Pilih pajaknya lagi.')
-    const milikLama = new Set((lama?.butir || []).map((x) => x.id_belanja))
-    const jenis = g.jenis_pajak && g.jenis_pajak !== 'Deposit' ? g.jenis_pajak : ''
-    const calon = bisa.filter((p) => !terpakai.has(p.id) && (!jenis || p.jenis === jenis))
-    const skor = (p) => (milikLama.has(p.id_belanja) ? 2 : 0) + kemiripan(g.uraian, `${p.uraian} ${p.pihak}`)
-    const pas = calon.filter((p) => p.nilai === g.nominal).sort((a, b) => skor(b) - skor(a) || String(b.tgl_pungut).localeCompare(String(a.tgl_pungut)))
-    let butir = [], cara = null
-    if (pas.length === 1 || (pas.length > 1 && skor(pas[0]) > skor(pas[1]))) { butir = [pas[0]]; cara = 'nilai' } else if (pas.length > 1) { butir = [pas[0]]; cara = 'nilai'; g.catatan.push(`${pas.length} kewajiban bernilai sama — pastikan transaksinya benar.`) } else {
-      // satu kode billing untuk beberapa kewajiban: jenis & bulan pungut sama
-      for (const k of [...new Set(calon.map((p) => `${p.jenis}|${String(p.tgl_pungut).slice(0, 7)}`))].sort().reverse()) {
-        const isi = kombinasi(calon.filter((p) => `${p.jenis}|${String(p.tgl_pungut).slice(0, 7)}` === k), g.nominal)
-        if (isi) { butir = isi; cara = 'gabungan'; break }
-      }
-      if (!cara) {
-        const mirip = calon.map((p) => ({ p, s: skor(p) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
-        if (mirip) { butir = [mirip.p]; cara = 'uraian'; g.catatan.push('Uraian cocok, tetapi nominalnya berbeda dengan pajak di SIBOS.') }
-      }
-    }
-    butir.forEach((p) => terpakai.add(p.id))
-    return { ...g, setoran: lama, lepas: !!lama, butir, cara }
+    return { ...g, setoran: lama, lepas: !!lama, butir: [], cara: null, milikLama: new Set((lama?.butir || []).map((x) => x.id_belanja)) }
   })
+
+  /* Pajak bernilai sama: yang masih terutang, setoran yang belum berbukti, lalu pajak SIPLah yang ternyata disetor sendiri */
+  const paket = bisa.map((p) => ({ butir: [p], nilai: p.nilai, cara: 'nilai' }))
+  setoran.filter(belumBerbukti).forEach((s) => {
+    const isi = kewajiban.filter((p) => p.id_setoran === s.id)
+    if (!isi.length) return
+    paket.push({ butir: isi, nilai: isi.reduce((n, p) => n + p.nilai, 0), cara: 'lengkapi', setoran: s })
+    if (isi.length > 1) isi.forEach((p) => paket.push({ butir: [p], nilai: p.nilai, cara: 'lengkapi', setoran: s, pisah: true }))
+  })
+  kewajiban.filter((p) => p.cara === 'mitra' && /^PPh/.test(p.jenis)).forEach((p) => paket.push({ butir: [p], nilai: p.nilai, cara: 'mitra' }))
+  const kosong = () => hasil.filter((g) => !g.butir.length)
+  const cocokJenis = (g, j) => !g.jenis_pajak || g.jenis_pajak === 'Deposit' || g.jenis_pajak === j
+  const mirip = (g, p) => (g.milikLama?.has(p.id_belanja) ? 1 : 0) + kemiripan(g.uraian, `${p.uraian} ${p.pihak || ''}`)
+  const pasangan = kosong().flatMap((g) => paket.filter((k) => k.nilai === g.nominal && k.butir.every((p) => cocokJenis(g, p.jenis))).map((k) => {
+    const m = Math.max(...k.butir.map((p) => mirip(g, p))), pungut = k.butir.map((p) => p.tgl_pungut).sort().at(-1) || ''
+    const hari = selisihHari(g.tanggal, pungut) // pajak tidak mungkin dibayar jauh sebelum dipungut
+    if ((hari < -3 && m < 0.6) || (k.cara === 'mitra' && m < 0.6)) return null
+    return { g, k, skor: m * 2 + (g.tanggal ? Math.max(0, 0.3 - Math.max(0, hari) / 1000) : 0) - (k.cara === 'mitra' ? 0.3 : 0), pungut }
+  }).filter(Boolean)).sort((a, b) => b.skor - a.skor || b.pungut.localeCompare(a.pungut))
+  for (const { g, k, skor } of pasangan) {
+    if (g.butir.length || k.butir.some((p) => terpakai.has(p.id))) continue
+    const lain = pasangan.filter((x) => x.g === g && x.k !== k && !x.k.butir.some((p) => terpakai.has(p.id)) && skor - x.skor < 0.1).length
+    Object.assign(g, { butir: k.butir, cara: k.cara, pisah: !!k.pisah }, k.setoran && !g.setoran ? { setoran: k.setoran } : {})
+    if (lain) g.catatan.push(`${lain + 1} kewajiban bernilai sama — pastikan transaksinya benar.`)
+    if (k.cara === 'mitra') g.catatan.push('Di SIBOS pajak ini tercatat dipotong SIPLah. Saat disimpan, diubah menjadi disetor sendiri (di luar kas BOSP).')
+    if (k.pisah) g.catatan.push('Setoran lamanya memuat beberapa pajak; bagian ini dipisahkan karena kode billingnya sendiri.')
+    k.butir.forEach((p) => terpakai.add(p.id))
+  }
+
+  /* Satu kode billing untuk beberapa pajak (jenis & bulan pungut sama), lalu yang uraiannya mirip walau nominalnya beda */
+  kosong().forEach((g) => {
+    const calon = bisa.filter((p) => !terpakai.has(p.id) && cocokJenis(g, p.jenis) && (!g.tanggal || selisihHari(g.tanggal, p.tgl_pungut) >= -3))
+    for (const k of [...new Set(calon.map((p) => `${p.jenis}|${String(p.tgl_pungut).slice(0, 7)}`))].sort().reverse()) {
+      const isi = kombinasi(calon.filter((p) => `${p.jenis}|${String(p.tgl_pungut).slice(0, 7)}` === k), g.nominal)
+      if (isi) { g.butir = isi; g.cara = 'gabungan'; break }
+    }
+    if (!g.cara) {
+      const m = calon.map((p) => ({ p, s: mirip(g, p) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
+      if (m) { g.butir = [m.p]; g.cara = 'uraian'; g.catatan.push('Uraian cocok, tetapi nominalnya berbeda dengan pajak di SIBOS.') }
+    }
+    g.butir.forEach((p) => terpakai.add(p.id))
+  })
+
+  /* Pajaknya belum tercatat di transaksi mana pun: cari belanja yang persentasenya pas */
+  kosong().filter((g) => g.nominal && g.dokumen.bukti_bayar).forEach((g) => {
+    const jenis = g.jenis_pajak === 'Deposit' ? '' : g.jenis_pajak
+    g.usulTransaksi = belanja.filter((b) => b.status === 'lunas' && (!g.tanggal || selisihHari(g.tanggal, b.tgl_lunas) >= -3)).map((b) => {
+      const t = tebakPajak(Number(b.total) || 0, g.nominal, jenis, b.jenis === 'honor')
+      if (!t || (b.pajak || []).some((p) => p.jenis === t.jenis && p.nilai)) return null
+      return { id: b.id, uraian: b.nama_pekerjaan, tanggal: b.tgl_lunas, total: Number(b.total) || 0, ...t, skor: kemiripan(g.uraian, b.nama_pekerjaan) - Math.max(0, selisihHari(g.tanggal, b.tgl_lunas)) / 1000 }
+    }).filter(Boolean).sort((a, b) => b.skor - a.skor).slice(0, 5)
+  })
+
   // Bukti potong & faktur: menempel ke kelompok yang nilai/jenisnya sama
   dokumen.filter((d) => ['bupot', 'faktur'].includes(d.h?.jenis)).forEach((d) => {
     const g = hasil.find((x) => !x.dokumen[d.h.jenis] && x.butir.some((p) => p.nilai === d.h.nominal && (!d.h.jenis_pajak || p.jenis === d.h.jenis_pajak)))

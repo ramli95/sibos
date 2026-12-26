@@ -116,19 +116,28 @@ const hasilBaca = ref('')
 watch(form, (f, l) => { if (!f || f?.id !== l?.id) { infoNtpn.value = null; ntpnCocok.value = false; hasilBaca.value = '' } })
 async function bacaIsi(file, d) {
   const f = form.value
-  const { h, ntpn } = await bacaDokumenPajak(file, { kemajuan: (t) => { hasilBaca.value = t } })
-  if (!h.jenis || form.value !== f) { hasilBaca.value = ''; return }
+  const semua = await bacaDokumenPajak(file, { kemajuan: (t) => { hasilBaca.value = t }, henti: () => form.value !== f })
+  if (!semua.length || form.value !== f) { hasilBaca.value = ''; return [] }
+  // PDF gabungan: ambil hanya halaman untuk setoran ini
+  const hal = [...new Set(semua.map((x) => x.halaman))]
+  const kode = String(f.kode_billing || '').replace(/\D/g, '')
+  const pas = hal.length < 2 ? hal[0] : hal.find((n) => semua.some((x) => x.halaman === n && kode && x.h.kode_billing === kode)) || hal.find((n) => !kode && semua.some((x) => x.halaman === n && x.h.nominal === totalForm.value))
+  if (!pas) { hasilBaca.value = `Berkas ini memuat ${hal.length} setoran. Pakai tombol "Baca e-billing/NTPN" agar terbagi sendiri.`; return [] }
+  const isiHalaman = semua.filter((x) => x.halaman === pas)
   const terisi = [], beda = []
   const isi = (k, v, nama) => { if (!v) return; const kini = k === 'ntpn' ? rapiNtpn(f[k]) : String(f[k] || ''); if (!kini) { f[k] = v; terisi.push(nama) } else if (kini !== v) beda.push(nama) }
-  if (['ebilling', 'bukti_bayar'].includes(h.jenis)) isi('kode_billing', h.kode_billing, 'kode billing')
-  if (h.jenis === 'bukti_bayar') {
-    if (h.ntpn && !rapiNtpn(f.ntpn)) { infoNtpn.value = ntpn; ntpnCocok.value = false }
-    isi('ntpn', h.ntpn, 'NTPN')
-    if (h.tanggal && h.tanggal !== f.tanggal && !f.id) { f.tanggal = h.tanggal; terisi.push('tanggal setor') } else if (h.tanggal && h.tanggal !== f.tanggal) beda.push('tanggal setor')
+  for (const { h, ntpn } of isiHalaman) {
+    if (['ebilling', 'bukti_bayar'].includes(h.jenis)) isi('kode_billing', h.kode_billing, 'kode billing')
+    if (h.jenis === 'bukti_bayar') {
+      if (h.ntpn && !rapiNtpn(f.ntpn)) { infoNtpn.value = ntpn; ntpnCocok.value = false }
+      isi('ntpn', h.ntpn, 'NTPN')
+      if (h.tanggal && h.tanggal !== f.tanggal && !f.id) { f.tanggal = h.tanggal; terisi.push('tanggal setor') } else if (h.tanggal && h.tanggal !== f.tanggal) beda.push('tanggal setor')
+    }
+    if (h.jenis === 'bupot' && h.no_bupot) { const x = f.butir.find((b) => !b.no_bupot && !['PPN', 'PPh 22'].includes(b.jenis) && (b.nilai === h.nominal || f.butir.length === 1)); if (x) { x.no_bupot = h.no_bupot; terisi.push('nomor bukti potong') } }
+    if (h.nominal && ['ebilling', 'bukti_bayar'].includes(h.jenis) && h.nominal !== totalForm.value) beda.push(`nominal (${rupiah(h.nominal)})`)
   }
-  if (h.jenis === 'bupot' && h.no_bupot) { const x = f.butir.find((b) => !b.no_bupot && !['PPN', 'PPh 22'].includes(b.jenis) && (b.nilai === h.nominal || f.butir.length === 1)); if (x) { x.no_bupot = h.no_bupot; terisi.push('nomor bukti potong') } }
-  if (h.nominal && ['ebilling', 'bukti_bayar'].includes(h.jenis) && h.nominal !== totalForm.value) beda.push(`nominal (${rupiah(h.nominal)})`)
-  hasilBaca.value = [terisi.length && `Terisi dari ${d.label}: ${terisi.join(', ')}.`, beda.length && `Berbeda dengan isian: ${beda.join(', ')}.`].filter(Boolean).join(' ')
+  hasilBaca.value = [terisi.length && `Terisi dari ${d.label}: ${[...new Set(terisi)].join(', ')}.`, beda.length && `Berbeda dengan isian: ${[...new Set(beda)].join(', ')}.`].filter(Boolean).join(' ')
+  return isiHalaman
 }
 const lihatBukti = ref(null)
 async function unggahDok(e, d) {
@@ -136,11 +145,14 @@ async function unggahDok(e, d) {
   e.target.value = ''
   if (!file || !form.value) return
   mengunggah.value = d.kunci
-  await bacaIsi(file, d).catch(() => { hasilBaca.value = '' }) // gagal baca tidak menghalangi unggah
+  const terbaca = await bacaIsi(file, d).catch(() => { hasilBaca.value = ''; return [] }) // gagal baca tidak menghalangi unggah
   try {
     const th = String(form.value.tanggal || keIso()).slice(0, 4)
     const h = await unggahBerkas(file, [th, 'Pajak', d.folder], `${d.label} ${form.value.ntpn || form.value.kode_billing || ''} ${file.name}`.replace(/\s+/g, ' ').trim())
-    form.value.dokumen = { ...(form.value.dokumen || {}), [d.kunci]: { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama || file.name } }
+    const simpanan = { id_berkas_drive: h.id_berkas_drive, tautan: h.tautan, nama: h.nama || file.name }
+    // e-billing dan bukti bayar dalam satu berkas: keduanya memakai berkas yang sama
+    const ikut = terbaca.map((x) => x.h.jenis).filter((k) => k !== d.kunci && !dokSetoran(form.value)[k]?.tautan)
+    form.value.dokumen = { ...(form.value.dokumen || {}), ...Object.fromEntries(ikut.map((k) => [k, simpanan])), [d.kunci]: simpanan }
     notif.kabari(`${d.label} terunggah. Tekan Simpan setoran.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { mengunggah.value = '' }
 }

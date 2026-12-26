@@ -1,13 +1,20 @@
 // Pemeriksa huruf demi huruf untuk kode acak (NTPN) hasil OCR.
 // OCR biasa menebak dari konteks kata sehingga pada kode acak "4" bisa terbaca "A", "0" terbaca "O", dan seterusnya.
-// Di sini tiap huruf NTPN dibandingkan dengan BENTUK huruf yang sama di dokumen itu sendiri (kode billing, nominal,
-// NPWP, nama wajib pajak: hurufnya sejenis), jadi tidak bergantung pada tebakan. Modul murni: bekerja pada citra abu-abu.
+// Di sini tiap huruf NTPN dibandingkan dengan BENTUK huruf dari dua sumber, jadi tidak bergantung pada tebakan:
+//   1. huruf yang sama di dokumen itu sendiri (kode billing, nominal, NPWP, nama wajib pajak: hurufnya sejenis);
+//   2. kumpulan huruf baku (hurufBaku.js): jenis huruf wondr BNI, BRImo, dan huruf umum — dipilih yang paling mirip dokumen.
+// Modul murni: bekerja pada citra abu-abu.
 // citra: { w, h, d: Uint8Array/Uint8ClampedArray abu-abu (0 hitam … 255 putih) }
 
 const GW = 16, GH = 24 // ukuran baku satu glif
-// Ambang hasil penalaan pada 216 struk uji (2 struk asli dalam 8 kondisi + 200 struk buatan, 13 jenis huruf):
-// tidak ada huruf salah yang lolos tanpa tanda; rata-rata ± 6 huruf ditandai, jauh lebih sedikit pada struk yang memuat nama & alamat.
-const SETEL = { rasio: 0.5, ganti: 0.75, nol: 0.06, asing: 0.22, dekat: 1.25, jauh: 0.14 }
+// Ambang hasil penalaan pada 44 bukti setor asli (BNI, BRI, Bank Sulselbar, KB, CIMB) + 216 struk buatan dengan 13 jenis huruf.
+// Pada bukti wondr BNI diuji dengan huruf dari struk itu sendiri dikeluarkan dulu dari kumpulan: 38 dari 38 NTPN tepat.
+// Tidak ada huruf salah yang lolos tanpa tanda, juga bila jenis hurufnya tidak ada di kumpulan; rata-rata ± 1 huruf ditandai.
+const SETEL = { rasio: 0.5, set: 3, dokumen: 0.06, banding: 1.12, pasti: 0.055, maks: 0.2, nolO: 1.25, ikut: 1.35, celah: 0.22 }
+
+// NTPN: 5 huruf pertama selalu 0–9 atau A–F, sisanya 0–9 atau A–V (tidak pernah W, X, Y, Z)
+const HURUF = '0123456789ABCDEFGHIJKLMNOPQRSTUV'
+export const hurufNtpn = (i) => (i < 5 ? HURUF.slice(0, 16) : HURUF)
 
 /** RGBA → abu-abu; latar gelap dibalik agar tulisan selalu gelap di atas terang */
 export function keAbu(rgba, w, h) {
@@ -100,7 +107,7 @@ export function potongGlif(c, kotak, n = 0) {
 }
 
 /** Bentuk baku satu glif: abu-abu dinormalkan ke GW×GH + rasio lebar/tinggi */
-function bentuk(c, g) {
+export function bentuk(c, g) {
   const w = g.x1 - g.x0, h = g.y1 - g.y0
   let min = 255, maks = 0
   for (let y = g.y0; y < g.y1; y++) for (let x = g.x0; x < g.x1; x++) { const v = c.d[y * c.w + x]; if (v < min) min = v; if (v > maks) maks = v }
@@ -137,63 +144,95 @@ export function kumpulanBentuk(c, kata) {
   return peta
 }
 
-// Huruf yang bentuknya mirip dan sering tertukar
-const MIRIP = ['4A', '0ODQ', '1ILT7', '5S', '8B3', '2Z7', '6G', '9G', 'UV', 'CG', 'EF', 'PF', 'KX', 'HN', 'MN', 'VY', '9S', '3J']
-const kerabat = (ch) => new Set(MIRIP.filter((m) => m.includes(ch)).join('').split('').filter((x) => x !== ch))
-
-/**
- * Periksa ulang kode hasil OCR. kotak = kotak kata kode di citra; peta = kumpulanBentuk().
- * Hasil: { teks, ragu: [indeks huruf yang perlu dicocokkan mata], koreksi: [{ i, dari, jadi }] }
- */
-export function periksaKode(c, kotak, kode, peta) {
-  const huruf = kode.split('')
-  const g = potongGlif(c, kotak, huruf.length)
-  const ragu = new Set(), koreksi = []
-  if (g.length !== huruf.length) return { teks: kode, ragu: huruf.map((_, i) => i).filter((i) => kerabat(huruf[i]).size), koreksi, terpotong: g.length }
-  const rinci = []
-  const hasil = huruf.map((ch, i) => {
-    const b = bentuk(c, g[i])
-    const nilai = new Map()
-    for (const [k, daftar] of peta) nilai.set(k, Math.min(...daftar.map((x) => jarak(b, x))))
-    const urut = [...nilai.entries()].filter(([k]) => k !== ch).sort((x, y) => x[1] - y[1])
-    const mirip = kerabat(ch)
-    const sendiri = nilai.get(ch) ?? null
-    const [lawan, dL] = urut[0] || [null, Infinity]
-    rinci.push({ ch, sendiri, lawan, dL })
-    const ganti = () => { koreksi.push({ i, dari: ch, jadi: lawan }); ragu.add(i); return lawan }
-    if (sendiri == null) { // tidak ada contoh huruf ini di dokumen
-      if (dL < SETEL.nol) return ganti()
-      if (mirip.size && dL < SETEL.asing) ragu.add(i)
-      return ch
-    }
-    if (dL < 0.1 && dL < sendiri * SETEL.ganti) return ganti()
-    if (dL < sendiri * SETEL.dekat || sendiri > SETEL.jauh) ragu.add(i)
-    return ch
+/** Buka kumpulan huruf baku: { nama: base64 } → [{ nama, m: Map(huruf → bentuk) }] */
+export function bukaBaku(kumpulan) {
+  return Object.entries(kumpulan).map(([nama, b64]) => {
+    const b = Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)), m = new Map(), n = GW * GH / 2 + 1
+    ;[...HURUF].forEach((h, i) => {
+      const o = i * n
+      if (!b[o]) return // huruf ini tidak ada contohnya
+      const px = new Float32Array(GW * GH)
+      for (let k = 0; k < px.length; k++) { const v = b[o + 1 + (k >> 1)]; px[k] = (k & 1 ? v & 15 : v >> 4) / 15 }
+      m.set(h, { px, rasio: b[o] / 100 })
+    })
+    return { nama, m }
   })
-  return { teks: hasil.join(''), ragu: [...ragu].sort((a, b) => a - b), koreksi, rinci }
+}
+/** Kebalikan bukaBaku untuk satu jenis huruf (dipakai saat menyusun hurufBaku.js) */
+export function kemasBaku(m) {
+  const n = GW * GH / 2 + 1, b = new Uint8Array(HURUF.length * n)
+  ;[...HURUF].forEach((h, i) => {
+    const x = m.get(h); if (!x) return
+    b[i * n] = Math.max(1, Math.min(255, Math.round(x.rasio * 100)))
+    x.px.forEach((v, k) => { b[i * n + 1 + (k >> 1)] |= Math.round(Math.max(0, Math.min(1, v)) * 15) << (k & 1 ? 0 : 4) })
+  })
+  let s = ''; b.forEach((v) => { s += String.fromCharCode(v) })
+  return btoa(s)
+}
+
+const terdekat = (b, daftar) => Math.min(...daftar.map((x) => jarak(b, x)))
+
+/** Sejajarkan hasil OCR (bisa kelebihan/kekurangan huruf) dengan n potongan huruf → larik n berisi huruf atau '' */
+function sejajarkan(teks, n, biaya) {
+  if (teks.length === n) return [...teks]
+  const m = teks.length, D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity)), dari = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1))
+  D[0][0] = 0
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    if (i && j && D[i - 1][j - 1] + biaya(i - 1, teks[j - 1]) < D[i][j]) { D[i][j] = D[i - 1][j - 1] + biaya(i - 1, teks[j - 1]); dari[i][j] = 1 }
+    if (i && D[i - 1][j] + SETEL.celah < D[i][j]) { D[i][j] = D[i - 1][j] + SETEL.celah; dari[i][j] = 2 }
+    if (j && D[i][j - 1] + SETEL.celah < D[i][j]) { D[i][j] = D[i][j - 1] + SETEL.celah; dari[i][j] = 3 }
+  }
+  const out = Array(n).fill('')
+  for (let i = n, j = m; i || j;) { const d = dari[i][j]; if (d === 1) { out[i - 1] = teks[j - 1]; i--; j-- } else if (d === 2) i--; else j-- }
+  return out
 }
 
 /**
- * Baca ulang kode dari bentuk hurufnya bila panjang hasil OCR tidak sesuai (mis. satu huruf terbaca dua).
- * n = jumlah huruf seharusnya. Hasil sama dengan periksaKode, atau null bila potongannya tidak tepat n.
+ * Baca NTPN dari bentuk hurufnya. kotak = kotak kata di citra; bacaan = hasil OCR (satu atau beberapa bacaan);
+ * peta = kumpulanBentuk(); baku = bukaBaku(). Hasil: { teks, ragu: [indeks huruf yang perlu dicocokkan mata] },
+ * atau null bila potongan hurufnya tidak tepat n.
  */
-export function bacaGlif(c, kotak, n, peta, ocr = '') {
+export function bacaKode(c, kotak, bacaan, peta, baku = [], n = 16) {
   const g = potongGlif(c, kotak, n)
-  if (g.length !== n || !peta.size) return null
+  if (g.length !== n) return null
+  const f = g.map((x) => bentuk(c, x))
+  // jenis huruf baku yang paling mirip huruf-huruf pasti di dokumen ini
+  const set = baku.map((s) => {
+    let j = 0, k = 0
+    for (const [h, d] of peta) if (s.m.has(h)) { j += Math.min(...d.map((x) => jarak(x, s.m.get(h)))); k++ }
+    return { m: s.m, r: k ? j / k : 9 }
+  }).sort((a, b) => a.r - b.r).slice(0, SETEL.set)
+  const semua = f.map((b, i) => {
+    const izin = hurufNtpn(i), dok = new Map(), umum = new Map()
+    for (const h of izin) {
+      if (peta.has(h)) dok.set(h, terdekat(b, peta.get(h)))
+      const d = Math.min(9, ...set.filter((s) => s.m.has(h)).map((s) => jarak(b, s.m.get(h))))
+      umum.set(h, d < 9 ? d : dok.get(h) ?? 9)
+    }
+    return { dok, umum }
+  })
+  const saran = bacaan.filter((t) => t && Math.abs(t.length - n) <= 3).map((t) => sejajarkan(t, n, (i, h) => semua[i].umum.get(h) ?? 0.6))
   const ragu = []
-  // sejajarkan dengan hasil OCR dari kiri dan dari kanan (sisipan hanya di satu tempat)
-  const kiri = (i) => ocr[i], kanan = (i) => ocr[ocr.length - n + i]
-  const teks = g.map((x, i) => {
-    const b = bentuk(c, x)
-    const urut = [...peta].map(([k, d]) => [k, Math.min(...d.map((y) => jarak(b, y)))]).sort((p, q) => p[1] - q[1])
-    const [k1, d1] = urut[0], d2 = urut[1]?.[1] ?? 1
-    const saran = [kiri(i), kanan(i)].filter(Boolean)
-    // huruf yang tak punya contoh di dokumen (mis. F, H, V): pakai tebakan OCR
-    const tanpaContoh = saran.find((s) => !peta.has(s))
-    const pilih = d1 < 0.1 || !tanpaContoh ? k1 : tanpaContoh
-    // daerah tempat OCR berselisih jumlah huruf selalu ditandai untuk dicocokkan mata
-    if (pilih !== k1 || kiri(i) !== kanan(i) || d1 > 0.08 || d2 < d1 * 1.25 || !saran.includes(pilih)) ragu.push(i)
-    return pilih
+  const teks = semua.map(({ dok, umum }, i) => {
+    const urut = (m) => [...m].sort((a, b) => a[1] - b[1])
+    const U = urut(umum), [A, dA] = U[0], beda = U[1][1] / Math.max(dA, 1e-3)
+    const K = urut(dok), [B, dB] = K[0] || ['', 9], dokA = dok.get(A)
+    const ocr = [...new Set(saran.map((s) => s[i]).filter((h) => umum.has(h)))]
+    let hasil = A, yakin
+    if (dB < SETEL.dokumen && B === A) yakin = beda >= 1.03
+    else if (dB < SETEL.dokumen && dokA != null && (K[1]?.[1] ?? 9) > dB * 1.6) { hasil = B; yakin = false }
+    else if (ocr.length === 1 && ocr[0] === A) yakin = beda >= SETEL.banding && (dokA == null ? dB >= 0.03 : A === B || dokA < dB * 1.15)
+    else yakin = dA < SETEL.pasti && beda >= 1.6
+    if (dA > SETEL.maks) yakin = false
+    if ('0O'.includes(hasil) && Math.max(umum.get('0'), umum.get('O') ?? 9) < dA * SETEL.nolO) yakin = false
+    if (!yakin) {
+      ragu.push(i)
+      // beda pendapat: utamakan huruf hasil OCR yang bentuknya paling dekat (dibanding huruf dokumen itu sendiri bila ada contohnya)
+      const nilai = ocr.every((h) => dok.has(h)) ? dok : umum
+      const c1 = ocr.map((h) => [h, nilai.get(h)]).sort((a, b) => a[1] - b[1])[0]
+      if (c1 && umum.get(c1[0]) < dA * SETEL.ikut) hasil = c1[0]
+    }
+    return hasil
   }).join('')
-  return { teks, ragu, koreksi: [] }
+  return { teks, ragu }
 }

@@ -33,6 +33,16 @@ export async function gabungPdf(daftar, { kemajuan = () => {} } = {}) {
   return { blob: new Blob([await hasil.save()], { type: 'application/pdf' }), gagal }
 }
 
+/** Ambil satu halaman PDF menjadi berkas sendiri (berkas satu halaman dikembalikan apa adanya) */
+export async function ambilHalaman(file, halaman) {
+  const { PDFDocument } = await import('pdf-lib')
+  const sumber = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
+  if (sumber.getPageCount() < 2) return file
+  const hasil = await PDFDocument.create()
+  hasil.addPage((await hasil.copyPages(sumber, [halaman - 1]))[0])
+  return new File([await hasil.save()], `${String(file.name || 'berkas').replace(/\.pdf$/i, '')} hal ${halaman}.pdf`, { type: 'application/pdf' })
+}
+
 let urlCetak = ''
 let bingkai = null
 export function bersihkanCetakGabung() { if (urlCetak) URL.revokeObjectURL(urlCetak); urlCetak = ''; bingkai?.remove(); bingkai = null }
