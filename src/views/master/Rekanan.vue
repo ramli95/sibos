@@ -122,7 +122,7 @@ async function ekspor() {
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.bisa('belanja')">
-          <RouterLink to="/impor?jenis=rekanan" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
+          <RouterLink to="/data/format-lain?jenis=rekanan" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="Plus" :ukuran="17" /> Tambah</button>
         </template>
       </div>
@@ -132,7 +132,7 @@ async function ekspor() {
     <div v-else-if="!hasil.length" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon nama="Store" :ukuran="26" /></span>
       <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada data rekanan.' }}</p>
-      <RouterLink v-if="!daftar.length && auth.bisa('belanja')" to="/impor?jenis=rekanan" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
+      <RouterLink v-if="!daftar.length && auth.bisa('belanja')" to="/data/format-lain?jenis=rekanan" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
     </div>
     <div v-else-if="tampilan === 'baris'" class="kartu overflow-x-auto">
       <table class="w-full text-sm">

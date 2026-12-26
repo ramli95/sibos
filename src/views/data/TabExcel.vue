@@ -1,6 +1,6 @@
 <script setup>
 import { konfirmasi } from '@/utils/konfirmasi'
-// Ekspor & Impor Data: ekspor seluruh data ke Excel, perbaiki di Excel, lalu impor kembali.
+// Ekspor & Impor → Excel SIBOS: ekspor seluruh data ke Excel, perbaiki di Excel, lalu impor kembali.
 // SIBOS menampilkan dulu apa yang akan berubah (baru / diubah / tetap / tidak ada di berkas) sebelum menyimpan.
 import { ref, reactive, computed } from 'vue'
 import { KOLEKSI_DATA, DEF_KOLEKSI } from '@/config/dataSibos'
@@ -8,8 +8,6 @@ import { eksporData, bacaBerkasData, rencanakan, terapkan, waktuInfo } from '@/s
 import { modePratinjau } from '@/services/supabase'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '@/components/Ikon.vue'
-import { defineAsyncComponent } from 'vue'
-const PanelJurnal = defineAsyncComponent(() => import('@/components/PanelJurnal.vue'))
 
 const notif = useNotifikasi()
 const semuaId = KOLEKSI_DATA.flatMap((k) => k.daftar.map((d) => d.id))
@@ -65,16 +63,6 @@ const muatUlang = () => location.reload()
 
 <template>
   <div class="space-y-5">
-    <div class="kepala-halaman nada-langit flex flex-wrap items-center gap-3 p-4 sm:p-5">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="ArrowDownUp" :ukuran="24" /></span>
-      <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Ekspor & Impor Data</p>
-        <h1 class="text-lg font-extrabold sm:text-xl">Ekspor → perbaiki di Excel → impor kembali</h1>
-        <p class="text-xs text-slate-500">SIBOS mengikuti isi berkas yang Bapak impor. Perubahan ditampilkan dulu sebelum disimpan.</p>
-      </div>
-      <RouterLink to="/impor" class="tombol-garis"><Ikon nama="FileUp" :ukuran="16" class="text-[#E3A414]" /> Impor dari format lain</RouterLink>
-    </div>
-
     <div v-if="sibuk" class="kartu flex items-center gap-3 p-4 text-sm"><Ikon nama="RefreshCw" class="animate-spin text-biru" /> {{ sibuk }}</div>
 
     <!-- Hasil impor -->
@@ -170,9 +158,5 @@ const muatUlang = () => location.reload()
         </div>
       </section>
     </div>
-
-    <!-- Jurnal Dana BOS di Google Sheets, diperbarui otomatis dari SIBOS -->
-    <PanelJurnal />
-
   </div>
 </template>

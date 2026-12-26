@@ -1,7 +1,7 @@
 <script setup>
 import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
-// Daftar Gaji per bulan: hitungan SIBOS dari Dasar Gaji, dibandingkan dengan Daftar Gaji resmi (bila sudah diimpor).
+// Daftar Gaji per bulan: hitungan SIBOS dari Dasar Gaji, dibandingkan dengan Ampra Gaji (bila sudah diimpor).
 // Bisa disimpan (dikunci) per bulan, diekspor ke Excel, dan dicetak F4 mendatar.
 import { ref, computed } from 'vue'
 import { useGaji } from '@/stores/gaji'
@@ -38,7 +38,7 @@ const statistik = computed(() => [
   { judul: 'Gaji kotor', nilai: rupiahRingkas(jml.value.kotor), ikon: 'Banknote', sub: rupiah(jml.value.kotor) },
   { judul: 'Potongan', nilai: rupiahRingkas(jml.value.potongan), ikon: 'Scissors', sub: rupiah(jml.value.potongan) },
   { judul: 'Gaji bersih', nilai: rupiahRingkas(jml.value.bersih), ikon: 'Wallet', nada: 'sukses', sub: rupiah(jml.value.bersih) },
-  ...(adaResmi.value ? [{ judul: 'Selisih vs resmi', nilai: jmlSelisih.value, ikon: jmlSelisih.value ? 'TriangleAlert' : 'CircleCheck', nada: jmlSelisih.value ? 'peringatan' : 'sukses', sub: jmlSelisih.value ? 'pegawai berbeda dengan daftar resmi' : 'Semua cocok dengan daftar resmi' }] : []),
+  ...(adaResmi.value ? [{ judul: 'Selisih vs ampra', nilai: jmlSelisih.value, ikon: jmlSelisih.value ? 'TriangleAlert' : 'CircleCheck', nada: jmlSelisih.value ? 'peringatan' : 'sukses', sub: jmlSelisih.value ? 'pegawai berbeda dengan ampra' : 'Semua cocok dengan ampra' }] : []),
 ])
 
 const tunjangan = (b) => (b.tj_istri || 0) + (b.tj_anak || 0) + (b.tj_fungsional || 0) + (b.tj_beras || 0) + (b.tj_pph || 0)
@@ -94,8 +94,9 @@ async function excel() {
       <PilihBulan id="periode-gaji" class="!w-auto" :model-value="gaji.periode" @change="gaji.gantiPeriode($event)" />
       <span v-if="gaji.terkunci" class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Ikon nama="Lock" :ukuran="13" /> Tersimpan</span>
       <span v-else class="lencana bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"><Ikon nama="Calculator" :ukuran="13" /> Dihitung langsung</span>
-      <span v-if="adaResmi" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"><Ikon nama="FileCheck" :ukuran="13" /> Ada daftar resmi</span>
+      <span v-if="adaResmi" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"><Ikon nama="FileCheck" :ukuran="13" /> Ada ampra gaji</span>
       <div class="ml-auto flex flex-wrap gap-2">
+        <RouterLink to="/data/ampra-gaji" class="tombol-garis"><Ikon nama="FileUp" :ukuran="16" class="text-[#E3A414]" /> Impor Ampra Gaji</RouterLink>
         <button v-if="!gaji.terkunci" class="tombol-garis" :disabled="sibuk || !gaji.baris.length" @click="kunci"><Ikon nama="Lock" :ukuran="16" class="text-[#22A08D]" /> Simpan bulan ini</button>
         <button v-else class="tombol-garis" :disabled="sibuk" @click="lepas"><Ikon nama="LockOpen" :ukuran="16" class="text-amber-500" /> Buka kembali</button>
         <button class="tombol-garis" :disabled="!gaji.baris.length" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /> Excel</button>

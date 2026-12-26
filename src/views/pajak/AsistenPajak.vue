@@ -7,7 +7,7 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { ubahBelanjaKas } from '@/services/kas'
-import { hitungPajak, peringatanPajak, aturan } from '@/utils/pajak'
+import { hitungPajak, peringatanPajak } from '@/utils/pajak'
 import { salin } from '@/utils/belanja'
 import { CARA_PAJAK, WARNA_PAJAK } from '@/config/pajak'
 import { rupiah, tanggalPanjang } from '@/utils/format'
@@ -60,7 +60,7 @@ const hitungUlang = (p) => { if (p.tarif !== '' && p.tarif != null) p.nilai = Ma
       <div v-for="w in peringatan" :key="w" class="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="17" class="mt-0.5 shrink-0" /> {{ w }}</div>
 
       <section>
-        <h3 class="judul-bagian mb-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Wand2" :ukuran="15" /></span> Menurut aturan tarif (versi {{ aturan().versi || 1 }})</h3>
+        <h3 class="judul-bagian mb-2"><span class="grid h-7 w-7 place-items-center rounded-lg ikon-chip-tosca"><Ikon nama="Wand2" :ukuran="15" /></span> Menurut Aturan Tarif <RouterLink to="/pajak/aturan" class="ml-auto text-xs font-semibold text-biru hover:underline">Lihat aturan</RouterLink></h3>
         <p v-if="!usulan.length" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">Tidak ada pajak yang dipungut/dipotong untuk transaksi ini.</p>
         <div v-else class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
           <div v-for="p in usulan" :key="p.kunci" class="flex items-start gap-3 p-3">

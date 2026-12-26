@@ -2,6 +2,7 @@
 // Alur yang benar: Rekening Koran → BKU ARKAS (tanggal & nilai mengikuti bank) → BKU SIMAKDA (mengikuti ARKAS).
 // Catatan manual bendahara dibandingkan dengan rekening koran & ARKAS; realisasi ARKAS dibandingkan dengan pagu RKAS.
 import { belanjaNota, normalBukti } from './baca'
+import { bandingBarang } from './barang'
 
 const bulanDari = (iso) => String(iso || '').slice(0, 7)
 const hariAntara = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000)
@@ -433,10 +434,17 @@ export function rekonsiliasi(dok, pilihBulan = null, atur = {}) {
   let bmd = null
   if (dok.bmd && (dok.arkas || dok.simakda)) bmd = bandingBmd(dok.bmd, dok.arkas, dok.simakda, tambah)
 
+  /* --- 8. Rekap barang ARKAS (BHM/BHP) ↔ BKU ARKAS, rekap BMD SIMAKDA & belanja modal SIBOS --- */
+  let barang = null
+  if (dok.bhm || dok.bhp) {
+    const pakai = (d) => { if (!d || !pilihBulan?.length) return d; const b = d.bulan.filter((x) => pilihBulan.includes(x)); return b.length ? { ...d, bulan: b, baris: d.baris.filter((x) => b.includes(x.tanggal.slice(0, 7))) } : null }
+    barang = bandingBarang({ bhm: pakai(dok.bhm), bhp: pakai(dok.bhp), arkas: dok.arkas, bmd: dok.bmd }, dok.sibosBarang || null, tambah)
+  }
+
   temuan.forEach((t) => { t.kunci = kunciTemuan(t) })
   const urutTingkat = { penting: 0, periksa: 1, info: 2 }
   temuan.sort((a, b) => urutTingkat[a.tingkat] - urutTingkat[b.tingkat] || String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
-  return { bulan, cakup, saldo, pasang, rkas, bmd, temuan, pajakTertahanArkas: AA?.pajakTertahan || [], arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
+  return { bulan, cakup, saldo, pasang, rkas, bmd, barang, temuan, pajakTertahanArkas: AA?.pajakTertahan || [], arus: { koran: K, arkas: A, simakda: S, jurnal: J } }
 }
 
 /* ---------------- Komposisi akun ---------------- */

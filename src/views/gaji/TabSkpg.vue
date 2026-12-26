@@ -2,7 +2,7 @@
 import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // SKPG — Surat Keterangan Perincian Gaji untuk PNS, PPPK, dan Honorer.
-// ASN: angka Daftar Gaji resmi bulan terpilih (bila sudah diimpor), selebihnya hitungan SIBOS.
+// ASN: angka Ampra Gaji bulan terpilih (bila sudah diimpor), selebihnya hitungan SIBOS.
 // Honorer: honor bulanan dari menu Honor & Transpor (Dana BOSP) pada bulan terpilih.
 import { ref, reactive, computed, watch } from 'vue'
 import { useGaji, namaLengkap } from '@/stores/gaji'
@@ -52,7 +52,7 @@ const hasil = computed(() => {
   return { angka, sumber: 'honor', lengkap: h.bruto > 0, transaksi: h.transaksi, g: {} }
 })
 const SUMBER = {
-  resmi: ['Daftar Gaji resmi', 'FileCheck', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'],
+  resmi: ['Ampra Gaji', 'FileCheck', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'],
   simpanan: ['Daftar Gaji SIBOS (tersimpan)', 'Lock', 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'],
   hitung: ['Hitungan SIBOS', 'Calculator', 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'],
   honor: ['Honor bulanan BOSP', 'Wallet', 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300'],

@@ -2,7 +2,7 @@
 import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Pajak Terutang: kewajiban dari belanja Lunas, centang beberapa → satu kode billing/NTPN.
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
@@ -17,6 +17,12 @@ import Laci from '@/components/Laci.vue'
 import AsistenPajak from './AsistenPajak.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import RekapBuktiPajak from '@/components/pajak/RekapBuktiPajak.vue'
+import BacaBuktiPajak from '@/components/pajak/BacaBuktiPajak.vue'
+import SalinNtpn from '@/components/pajak/SalinNtpn.vue'
+import IsianNtpn from '@/components/pajak/IsianNtpn.vue'
+import TombolSalin from '@/components/TombolSalin.vue'
+import { bacaDokumenPajak } from '@/services/bacaDokumenPajak'
+import { rapiNtpn } from '@/utils/bacaPajak'
 import { unggahBerkas } from '@/services/penghubung'
 import { ASAL_SETORAN, DOKUMEN_SETORAN, dokSetoran, asalDariCara } from '@/config/setoranPajak'
 
@@ -81,12 +87,13 @@ async function simpan() {
   if (!f.tanggal) { notif.kabari('Isi tanggal setor.', 'galat'); return }
   if (f.ntpn && f.ntpn.replace(/\s/g, '').length !== 16) { if (!(await konfirmasi('NTPN biasanya 16 karakter. Tetap simpan?'))) return }
   if (f.kode_billing && f.kode_billing.replace(/\D/g, '').length !== 15) { if (!(await konfirmasi('Kode billing biasanya 15 digit. Tetap simpan?'))) return }
+  if (infoNtpn.value?.ragu?.length && !ntpnCocok.value && rapiNtpn(f.ntpn) === infoNtpn.value.teks) { if (!(await konfirmasi('Huruf NTPN yang ditandai kuning belum dicocokkan dengan gambar. Tetap simpan?'))) return }
   menyimpan.value = true
   try {
     const { id, uraian: _u, bukti: _b, ...isi } = f
     isi.bukti = null // digantikan dokumen.bukti_bayar
     isi.butir = f.butir.map(({ uraian: _x, ...b }) => b)
-    isi.ntpn = String(f.ntpn || '').replace(/\s/g, '').toUpperCase()
+    isi.ntpn = rapiNtpn(f.ntpn)
     isi.kode_billing = String(f.kode_billing || '').replace(/\D/g, '')
     await simpanSetoran(id || null, isi)
     notif.kabari(id ? 'Setoran diperbarui.' : `Setoran ${rupiah(totalForm.value)} tercatat.`)
@@ -101,13 +108,35 @@ async function hapus() {
 }
 
 // Dokumen setoran (Coretax): Faktur Pajak, E-Billing, Bukti Bayar (NTPN), Bukti Potong — diunggah ke Drive
+// Isinya dibaca di perangkat: kode billing, NTPN, tanggal & nomor bukti potong terisi sendiri bila masih kosong.
 const mengunggah = ref('')
+const infoNtpn = ref(null)
+const ntpnCocok = ref(false)
+const hasilBaca = ref('')
+watch(form, (f, l) => { if (!f || f?.id !== l?.id) { infoNtpn.value = null; ntpnCocok.value = false; hasilBaca.value = '' } })
+async function bacaIsi(file, d) {
+  const f = form.value
+  const { h, ntpn } = await bacaDokumenPajak(file, { kemajuan: (t) => { hasilBaca.value = t } })
+  if (!h.jenis || form.value !== f) { hasilBaca.value = ''; return }
+  const terisi = [], beda = []
+  const isi = (k, v, nama) => { if (!v) return; const kini = k === 'ntpn' ? rapiNtpn(f[k]) : String(f[k] || ''); if (!kini) { f[k] = v; terisi.push(nama) } else if (kini !== v) beda.push(nama) }
+  if (['ebilling', 'bukti_bayar'].includes(h.jenis)) isi('kode_billing', h.kode_billing, 'kode billing')
+  if (h.jenis === 'bukti_bayar') {
+    if (h.ntpn && !rapiNtpn(f.ntpn)) { infoNtpn.value = ntpn; ntpnCocok.value = false }
+    isi('ntpn', h.ntpn, 'NTPN')
+    if (h.tanggal && h.tanggal !== f.tanggal && !f.id) { f.tanggal = h.tanggal; terisi.push('tanggal setor') } else if (h.tanggal && h.tanggal !== f.tanggal) beda.push('tanggal setor')
+  }
+  if (h.jenis === 'bupot' && h.no_bupot) { const x = f.butir.find((b) => !b.no_bupot && !['PPN', 'PPh 22'].includes(b.jenis) && (b.nilai === h.nominal || f.butir.length === 1)); if (x) { x.no_bupot = h.no_bupot; terisi.push('nomor bukti potong') } }
+  if (h.nominal && ['ebilling', 'bukti_bayar'].includes(h.jenis) && h.nominal !== totalForm.value) beda.push(`nominal (${rupiah(h.nominal)})`)
+  hasilBaca.value = [terisi.length && `Terisi dari ${d.label}: ${terisi.join(', ')}.`, beda.length && `Berbeda dengan isian: ${beda.join(', ')}.`].filter(Boolean).join(' ')
+}
 const lihatBukti = ref(null)
 async function unggahDok(e, d) {
   const file = e.target.files?.[0]
   e.target.value = ''
   if (!file || !form.value) return
   mengunggah.value = d.kunci
+  await bacaIsi(file, d).catch(() => { hasilBaca.value = '' }) // gagal baca tidak menghalangi unggah
   try {
     const th = String(form.value.tanggal || keIso()).slice(0, 4)
     const h = await unggahBerkas(file, [th, 'Pajak', d.folder], `${d.label} ${form.value.ntpn || form.value.kode_billing || ''} ${file.name}`.replace(/\s+/g, ' ').trim())
@@ -122,6 +151,8 @@ const asisten = ref(null)
 const buka = (p) => { asisten.value = belanja.daftar.find((b) => b.id === p.id_belanja) || null }
 const semuaSetoran = ref(false)
 const rekapBukti = ref(false)
+const bacaBerkas = ref(false)
+const salinNtpn = ref(false)
 const setoranUrut = computed(() => [...kas.setoran].sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))))
 const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : setoranUrut.value.slice(0, 9)))
 </script>
@@ -144,6 +175,10 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       <select v-model="jenis" class="masukan w-auto py-2.5" aria-label="Jenis pajak"><option value="">Semua jenis</option><option v-for="j in ['PPN', 'PPh 21', 'PPh 22', 'PPh 23', 'PPh 4(2)']" :key="j">{{ j }}</option></select>
       <select v-model="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option value="">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
       <button v-if="auth.bisa('belanja') && status === 'terutang' && hasil.some(bisaPilih)" class="tombol-garis" @click="pilihSemua"><Ikon nama="CopyCheck" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Pilih semua</span></button>
+      <div class="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+        <button class="tombol-garis flex-1 px-3 sm:flex-none" @click="salinNtpn = true"><Ikon nama="Copy" :ukuran="17" class="text-[#22A08D]" /> Salin NTPN</button>
+        <button v-if="auth.bisa('belanja')" class="tombol-utama flex-1 px-3 sm:flex-none" data-tur="pajak-baca" @click="bacaBerkas = true"><Ikon nama="ScanSearch" :ukuran="17" /> <span class="sm:hidden">Baca berkas</span><span class="hidden sm:inline">Baca e-billing/NTPN</span></button>
+      </div>
     </div>
 
     <div v-if="kas.memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Memuat pajak…</div>
@@ -158,16 +193,17 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
           <Ikon v-if="pilih.has(p.id)" nama="Check" :ukuran="14" />
         </button>
         <span v-else :class="['mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg', p.cara === 'mitra' ? 'ikon-chip-kuning' : 'ikon-chip-sukses']"><Ikon :nama="p.cara === 'mitra' ? 'ShoppingBag' : 'BadgeCheck'" :ukuran="15" /></span>
-        <button type="button" class="min-w-0 flex-1 text-left" @click="buka(p)">
+        <div role="button" tabindex="0" class="min-w-0 flex-1 cursor-pointer text-left" @click="buka(p)" @keydown.enter.self="buka(p)">
           <p class="flex flex-wrap items-center gap-1.5"><span :class="['lencana', WARNA_PAJAK[p.jenis]]">{{ p.jenis }}</span>
             <span class="text-xs text-slate-500">{{ CARA_PAJAK[p.cara]?.label }}<template v-if="p.tarif != null"> · {{ p.tarif }}%</template></span>
             <span v-if="p.sumber === 'migrasi'" class="lencana bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Migrasi</span></p>
           <p class="mt-0.5 line-clamp-2 text-sm font-semibold">{{ p.uraian }}</p>
           <p class="truncate text-xs text-slate-500">{{ tanggalPendek(p.tgl_pungut) }}<template v-if="p.pihak"> · {{ p.pihak }}</template>
-            <template v-if="p.status === 'disetor' && p.cara !== 'mitra'"> · disetor {{ tanggalPendek(p.tgl_setor) }}<template v-if="p.ntpn"> · NTPN {{ p.ntpn }}</template></template>
+            <template v-if="p.status === 'disetor' && p.cara !== 'mitra'"> · disetor {{ tanggalPendek(p.tgl_setor) }}</template>
             <template v-if="p.cara === 'mitra'"> · dibayar SIPLah {{ tanggalPendek(p.tgl_setor) }} · bukti: invoice</template></p>
+          <p v-if="p.ntpn && p.cara !== 'mitra'" class="mt-0.5"><TombolSalin label="NTPN" :teks="p.ntpn" nama="NTPN" /></p>
           <p v-if="p.status === 'terutang'" :class="['text-xs font-semibold', jatuhTempo(p) < hariIni ? 'text-rose-600' : 'text-amber-600']"><Ikon nama="Clock" :ukuran="12" class="inline" /> Jatuh tempo {{ tanggalPendek(jatuhTempo(p)) }}{{ jatuhTempo(p) < hariIni ? ' — terlambat' : '' }}</p>
-        </button>
+        </div>
         <div class="shrink-0 text-right">
           <p class="angka font-bold">{{ rupiah(p.nilai) }}</p>
           <span :class="['lencana', p.status === 'terutang' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300']">{{ p.status === 'terutang' ? 'Terutang' : 'Disetor' }}</span>
@@ -191,13 +227,13 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
       </div>
       <p v-if="!setoranUrut.length" class="text-sm text-slate-500">Belum ada setoran. Centang kewajiban terutang lalu “Catat setoran”.</p>
       <div v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        <button v-for="s in setoranTampil" :key="s.id" type="button" class="rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru/40 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40" @click="auth.bisa('belanja') && ubahSetoran(s)">
+        <div v-for="s in setoranTampil" :key="s.id" role="button" tabindex="0" class="cursor-pointer rounded-xl border border-slate-200 p-3 text-left transition hover:border-biru/40 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/40" @click="auth.bisa('belanja') && ubahSetoran(s)" @keydown.enter.self="auth.bisa('belanja') && ubahSetoran(s)">
           <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-500">{{ tanggalPendek(s.tanggal) }} · masa {{ s.masa }}</span><b class="angka text-sm">{{ rupiah(s.total) }}</b></div>
-          <p class="kode mt-1 truncate text-sm font-bold">{{ s.ntpn || 'NTPN belum diisi' }}</p>
+          <p class="mt-1 flex items-center gap-1"><span :class="['kode truncate text-sm font-bold', !s.ntpn && 'text-amber-600']">{{ s.ntpn || 'NTPN belum diisi' }}</span><TombolSalin v-if="s.ntpn" ikon-saja :teks="s.ntpn" nama="NTPN" :ukuran="14" /></p>
           <p class="kode truncate text-xs text-slate-500">Billing {{ s.kode_billing || '-' }}<template v-if="s.bnu"> · {{ s.bnu }}</template></p>
           <p :class="['mt-1 flex items-center gap-1 text-xs font-semibold', jumlahDok(s) >= 3 ? 'text-emerald-600' : jumlahDok(s) ? 'text-sky-600' : 'text-amber-600']"><Ikon :nama="jumlahDok(s) ? 'FileCheck2' : 'FileX'" :ukuran="13" /> {{ jumlahDok(s) }}/4 dokumen · {{ ASAL_SETORAN.find((a) => a.nilai === (s.dari || 'bank'))?.label || 'Kas tunai' }}</p>
           <p class="mt-1 flex flex-wrap gap-1"><span v-for="j in [...new Set((s.butir || []).map((x) => x.jenis))]" :key="j" :class="['lencana', WARNA_PAJAK[j]]">{{ j }}</span><span class="text-xs text-slate-500">{{ (s.butir || []).length }} kewajiban</span></p>
-        </button>
+        </div>
       </div>
       <button v-if="setoranUrut.length > 9" class="tombol-garis mt-3" @click="semuaSetoran = !semuaSetoran"><Ikon :nama="semuaSetoran ? 'ChevronsDownUp' : 'ChevronsUpDown'" :ukuran="16" class="text-biru" /> {{ semuaSetoran ? 'Ringkas' : `Tampilkan semua (${setoranUrut.length})` }}</button>
     </section>
@@ -208,7 +244,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
           <div><label class="label" for="st-tgl">Tanggal setor</label><input id="st-tgl" v-model="form.tanggal" type="date" class="masukan" /></div>
           <div><label class="label" for="st-masa">Masa pajak</label><PilihBulan id="st-masa" v-model="form.masa" /></div>
           <div><label class="label" for="st-bil">Kode billing (15 digit)</label><input id="st-bil" v-model="form.kode_billing" inputmode="numeric" class="masukan kode" placeholder="0xxxxxxxxxxxxxx" /></div>
-          <div><label class="label" for="st-ntpn">NTPN (16 karakter)</label><input id="st-ntpn" v-model="form.ntpn" class="masukan kode uppercase" /></div>
+          <IsianNtpn id="st-ntpn" v-model="form.ntpn" v-model:cocok="ntpnCocok" :info="infoNtpn" />
           <div><label class="label" for="st-bnu">BNU ARKAS setor pajak</label><input id="st-bnu" v-model="form.bnu" class="masukan kode" placeholder="BNU …" />
             <p v-if="jenisForm.length > 1" class="mt-1 text-xs text-slate-500">Beberapa jenis pajak: BNU per jenis bisa diisi di bawah.</p></div>
           <div><label class="label" for="st-sim">No. Terima SIMAKDA (opsional)</label><input id="st-sim" v-model="form.no_terima_simakda" class="masukan kode" placeholder="00016-1.01.0.00.0.00.01.0047-2026" /></div>
@@ -240,6 +276,7 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
               </div>
             </div>
           </div>
+          <p v-if="hasilBaca" class="mt-2 flex items-start gap-1.5 rounded-lg bg-blue-50 p-2 text-xs font-semibold text-blue-900 dark:bg-blue-950/40 dark:text-blue-200"><Ikon nama="ScanSearch" :ukuran="14" class="mt-px shrink-0" /> {{ hasilBaca }}</p>
           <p class="mt-2 text-xs text-slate-500">Alur Coretax: e-billing → bayar (terbit NTPN) → bukti potong. Semua dokumen ikut tampil di rincian transaksi yang pajaknya disetor.</p>
         </div>
         <div v-if="jenisForm.length > 1" class="grid gap-2 sm:grid-cols-2">
@@ -266,6 +303,8 @@ const setoranTampil = computed(() => (semuaSetoran.value ? setoranUrut.value : s
 
     <PratinjauDrive v-if="lihatBukti" :berkas="lihatBukti" :judul="lihatBukti.judul || 'Dokumen setoran pajak'" @tutup="lihatBukti = null" />
     <AsistenPajak v-if="asisten" :belanja="asisten" @tutup="asisten = null" />
+    <BacaBuktiPajak v-if="bacaBerkas" @tutup="bacaBerkas = false" @tersimpan="pilih = new Set()" />
+    <SalinNtpn v-if="salinNtpn" @tutup="salinNtpn = false" @baca="salinNtpn = false; bacaBerkas = true" />
     <RekapBuktiPajak v-if="rekapBukti" :setoran="kas.setoran" :tahun="kas.tahun" @tutup="rekapBukti = false" />
   </div>
 </template>

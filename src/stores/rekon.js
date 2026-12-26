@@ -11,6 +11,7 @@ import { JENIS_DOK, bacaDokumen, ringkasDok, gabungDok, koranDariBukuKas, peranB
 import { rekonsiliasi, kunciPasangan } from '@/utils/rekon/cocok'
 import { rekonPajak } from '@/utils/rekon/pajak'
 import { indeksSibos, tautTemuan } from '@/utils/rekon/sibos'
+import { itemSibos } from '@/utils/rekon/barang'
 import { tanggalRealisasi } from '@/utils/belanja'
 
 export const useRekon = defineStore('rekon', () => {
@@ -51,19 +52,25 @@ export const useRekon = defineStore('rekon', () => {
   const rkasSibos = computed(() => (rkasStore.uraian?.length ? { uraian: rkasStore.uraian, total: rkasStore.uraian.reduce((s, u) => s + (Number(u.jumlah) || 0), 0) } : null))
   const isiBerkas = (j) => berkasJenis(j).map((b) => ({ ...b.hasil, _id: b.id, _diunggah: b.diunggah }))
   /** { [id berkas]: { dipakai:[bulan], diganti:[bulan] } } */
-  const peran = computed(() => Object.assign({}, ...['koran', 'arkas', 'simakda', 'jurnal'].map((j) => peranBerkas(j, isiBerkas(j)))))
+  const peran = computed(() => Object.assign({}, ...['koran', 'arkas', 'simakda', 'jurnal', 'bhm', 'bhp'].map((j) => peranBerkas(j, isiBerkas(j)))))
+  /** Item belanja lunas tahun ini (untuk cek barang modal tiga arah) */
+  const sibosBarang = computed(() => {
+    const thn = String(tahun.value ?? kas.tahun)
+    const b = (belanja.daftar || []).filter((x) => String(tanggalRealisasi(x)).startsWith(thn))
+    return b.length ? itemSibos(b, tanggalRealisasi) : null
+  })
   const dok = computed(() => {
     const g = (j) => gabungDok(j, isiBerkas(j))
     return {
       koran: g('koran') || (pakaiBukuKas.value ? koranBukuKas.value : null),
-      arkas: g('arkas'), simakda: g('simakda'), jurnal: g('jurnal'), bmd: g('bmd'),
+      arkas: g('arkas'), simakda: g('simakda'), jurnal: g('jurnal'), bmd: g('bmd'), bhm: g('bhm'), bhp: g('bhp'), sibosBarang: sibosBarang.value,
       rkas: g('rkas') || (pakaiRkasSibos.value ? rkasSibos.value : null),
     }
   })
   /** Hasil untuk semua bulan (dipakai ringkasan) dan untuk bulan terpilih */
   const hasilSemua = computed(() => {
     const d = dok.value
-    if (!d.koran && !d.arkas && !d.simakda && !d.jurnal) return null
+    if (!d.koran && !d.arkas && !d.simakda && !d.jurnal && !d.bhm && !d.bhp) return null
     try { return rekonsiliasi(d, null, atur.value) } catch (e) { console.error(e); return null }
   })
   const hasil = computed(() => {

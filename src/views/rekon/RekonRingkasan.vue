@@ -22,6 +22,7 @@ const alur = computed(() => [
 const lain = computed(() => [
   { k: 'rkas', judul: 'RKAS', ikon: 'ClipboardList', ada: !!r.dok.rkas, ket: H.value?.rkas ? `${H.value.rkas.baris.filter((b) => b.status !== 'aman').length} melebihi/tidak ada` : '' },
   { k: 'bmd', judul: 'Rekap BMD', ikon: 'Package', ada: !!r.dok.bmd, ket: H.value?.bmd ? `${H.value.bmd.barang.filter((b) => b.status !== 'cocok').length + H.value.bmd.sisaArkas.length} belum cocok` : '' },
+  { k: 'bhm', judul: 'BHM & BHP ARKAS', ikon: 'Boxes', ada: !!(r.dok.bhm || r.dok.bhp), ket: H.value?.barang ? ((n) => (n ? `${n} perlu diperiksa` : 'Sesuai'))((H.value.barang.modal?.ringkas.periksa || 0) + (H.value.barang.bhp?.beda?.length || 0) + (H.value.barang.bhm?.beda?.length || 0)) : '' },
   { k: 'jurnal', judul: 'Catatan manual', ikon: 'NotebookPen', ada: !!r.dok.jurnal, ket: persen('koranJurnal') != null ? `${persen('koranJurnal')}% cocok persis dengan bank` : '' },
   { k: 'pajak', judul: 'Cek Pajak', ikon: 'Percent', ada: !!r.pajak, ke: 'pajak', ket: r.pajak ? (r.pajak.temuan.filter((t) => t.tingkat !== 'info').length ? `${r.pajak.temuan.filter((t) => t.tingkat !== 'info').length} perlu dicek` : 'Pungut & setor sesuai') : '' },
 ])
@@ -98,7 +99,7 @@ const beres = computed(() => (H.value?.temuan || []).filter((t) => r.selesai.has
           <span v-if="i < 2" class="hidden items-center justify-center text-slate-300 lg:flex"><Ikon nama="ArrowRight" :ukuran="22" /></span>
         </template>
       </section>
-      <section class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <section class="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         <button v-for="a in lain" :key="a.k" type="button" class="kartu flex items-center gap-2.5 p-3 text-left" @click="emit('ke', a.ke || (a.k === 'jurnal' ? 'pencocokan' : a.ada ? 'anggaran' : 'dokumen'))">
           <span :class="['grid h-9 w-9 place-items-center rounded-xl', a.ada ? 'ikon-chip-sukses' : 'bg-slate-100 text-slate-400 dark:bg-slate-800']"><Ikon :nama="a.ikon" :ukuran="17" /></span>
           <span class="min-w-0 flex-1"><b class="block text-sm">{{ a.judul }}</b><span class="text-xs text-slate-500">{{ a.ada ? a.ket || 'Terunggah' : 'Belum diunggah' }}</span></span>

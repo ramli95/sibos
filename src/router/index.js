@@ -9,6 +9,7 @@ const routes = [
   // Halaman publik tanpa login (QR di papan pengumuman)
   { path: '/info-bos', component: () => import('@/views/PublikBos.vue'), meta: { terbuka: true, judul: 'Informasi Dana BOSP' } },
   { path: '/info-kas', component: () => import('@/views/PublikKas.vue'), meta: { terbuka: true, judul: 'Laporan Kas Iuran' } },
+  { path: '/kalkulator-pajak', component: () => import('@/views/PublikPajak.vue'), meta: { terbuka: true, judul: 'Kalkulator Pajak' } },
   { path: '/buat-password', name: 'buat-password', component: () => import('@/views/akun/BuatPassword.vue'), meta: { judul: 'Buat Password' } },
   {
     path: '/',
@@ -42,12 +43,14 @@ const routes = [
       { path: 'barang/aset/:id', component: () => import('@/views/aset/LihatAset.vue'), meta: { judul: 'Rincian Barang', ikon: 'Boxes' } },
       { path: 'barang/:tab', component: () => import('@/views/aset/Aset.vue'), meta: { judul: 'Barang & Aset', ikon: 'Boxes', peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] } },
       { path: 'gaji', redirect: '/gaji/daftar' },
+      { path: 'gaji/impor', redirect: '/data/ampra-gaji' }, // dipindah ke Ekspor & Impor
       { path: 'gaji/:tab', component: () => import('@/views/gaji/Gaji.vue'), meta: { judul: 'Kepegawaian & Gaji', ikon: 'Banknote', peran: ['bendahara'] } },
       // Panduan Input kini di Pengaturan (Bendahara); peran lain tetap bisa membuka daftar tur di /panduan
       { path: 'panduan', component: () => import('@/views/Panduan.vue'), meta: { judul: 'Panduan', ikon: 'Compass' }, beforeEnter: () => (useAuth().isAdmin ? '/pengaturan/panduan' : true) },
-      { path: 'data', component: () => import('@/views/DataSibos.vue'), meta: { judul: 'Ekspor & Impor Data', ikon: 'ArrowDownUp', peran: ['bendahara'] } },
+      { path: 'data', redirect: '/data/excel' },
+      { path: 'data/:tab', component: () => import('@/views/data/DataSibos.vue'), meta: { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', peran: ['bendahara'] } },
       { path: 'standar-harga', component: () => import('@/views/master/StandarHarga.vue'), meta: { judul: 'Standar Harga Satuan', ikon: 'Tags' } },
-      { path: 'impor', component: () => import('@/views/Impor.vue'), meta: { judul: 'Impor Data', ikon: 'FileUp', peran: ['bendahara'] } },
+      { path: 'impor', redirect: (ke) => ({ path: '/data/format-lain', query: ke.query }) },
       { path: 'log', component: () => import('@/views/LogAktivitas.vue'), meta: { judul: 'Log Aktivitas', ikon: 'History', peran: ['bendahara', 'kepala_sekolah'] } },
       { path: 'pengaturan/:tab?', component: () => import('@/views/pengaturan/Pengaturan.vue'), meta: { judul: 'Pengaturan', ikon: 'Settings', peran: ['bendahara'] } },
       { path: 'serah-terima', redirect: '/serah-terima/berita-acara' },

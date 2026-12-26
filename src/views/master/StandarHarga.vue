@@ -215,7 +215,7 @@ async function ekspor() {
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
         <template v-if="auth.isAdmin">
           <button class="tombol-garis" @click="siapkanDariRkas"><Ikon nama="ClipboardList" :ukuran="17" class="text-biru" /> Ambil dari RKAS</button>
-          <RouterLink to="/impor?jenis=standar_harga" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor Excel</RouterLink>
+          <RouterLink to="/data/format-lain?jenis=standar_harga" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor Excel</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="Plus" :ukuran="17" /> Tambah</button>
         </template>
       </div>

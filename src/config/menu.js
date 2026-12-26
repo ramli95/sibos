@@ -119,7 +119,6 @@ export const MENU = [
       { judul: 'Dasar Gaji', ikon: 'Calculator', ke: '/gaji/dasar', fase: 6, peran: ['bendahara'] },
       { judul: 'SKPG', ikon: 'FileSignature', ke: '/gaji/skpg', fase: 6, peran: ['bendahara'] },
       { judul: 'KGB', ikon: 'TrendingUp', ke: '/gaji/kgb', fase: 6, peran: ['bendahara'] },
-      { judul: 'Impor Daftar Resmi', ikon: 'FileUp', ke: '/gaji/impor', fase: 6, peran: ['bendahara'] },
       { judul: 'Tabel Gaji Pokok', ikon: 'Table2', ke: '/gaji/tabel', fase: 6, peran: ['bendahara'] },
     ],
   },
@@ -134,7 +133,15 @@ export const MENU = [
   { judul: 'Administrasi', ikon: 'FolderKanban', ke: '/agenda-surat/daftar', nada: 'tosca', fase: 3, peran: ['bendahara', 'bendahara_pembantu', 'tim_bos', 'kepala_sekolah', 'komite', 'pengurus_barang', 'tata_usaha'] },
   { judul: 'WhatsApp', ikon: 'MessageCircle', ke: '/whatsapp/kirim', nada: 'hijau', fase: 7, peran: ['bendahara'] },
   { judul: 'Serah Terima', ikon: 'Repeat', ke: '/serah-terima/berita-acara', nada: 'kuning', fase: 7, peran: ['bendahara', 'kepala_sekolah'] },
-  { judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', ke: '/data', nada: 'langit', fase: 1, peran: ['bendahara'] },
+  {
+    judul: 'Ekspor & Impor', ikon: 'ArrowDownUp', nada: 'langit', fase: 1, peran: ['bendahara'],
+    anak: [
+      { judul: 'Excel SIBOS', ikon: 'FileSpreadsheet', ke: '/data/excel', fase: 1 },
+      { judul: 'Impor Ampra Gaji', ikon: 'Banknote', ke: '/data/ampra-gaji', fase: 6 },
+      { judul: 'Impor Format Lain', ikon: 'FileUp', ke: '/data/format-lain', fase: 1 },
+      { judul: 'Jurnal Google Sheets', ikon: 'Sheet', ke: '/data/jurnal', fase: 1 },
+    ],
+  },
   { judul: 'Log Aktivitas', ikon: 'History', ke: '/log', nada: 'abu', fase: 1, peran: ['bendahara', 'kepala_sekolah'] },
   { judul: 'Pengaturan', ikon: 'Settings', ke: '/pengaturan', nada: 'abu', fase: 1, peran: ['bendahara'] },
 ]
@@ -216,6 +223,13 @@ export const TAB_KAS_LAIN = [
   { kunci: 'laporan', judul: 'Laporan', ikon: 'FileBarChart' },
 ]
 
+// Tab halaman Ekspor & Impor (urutannya sama dengan submenu di sidebar)
+export const TAB_DATA = [
+  { kunci: 'excel', judul: 'Excel SIBOS', ikon: 'FileSpreadsheet', kepala: 'Ekspor → perbaiki di Excel → impor kembali' },
+  { kunci: 'ampra-gaji', judul: 'Impor Ampra Gaji', ikon: 'Banknote', kepala: 'Impor Ampra Gaji (PDF)' },
+  { kunci: 'format-lain', judul: 'Impor Format Lain', ikon: 'FileUp', kepala: 'Impor pegawai, rekanan & standar harga' },
+  { kunci: 'jurnal', judul: 'Jurnal Google Sheets', ikon: 'Sheet', kepala: 'Jurnal Dana BOS di Google Sheets' },
+]
 export const TAB_REKON = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },
   { kunci: 'dokumen', judul: 'Dokumen', ikon: 'FileUp' },

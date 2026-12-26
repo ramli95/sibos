@@ -13,6 +13,7 @@ export const PASANGAN = {
   simakda: { label: 'Dokumen SIMAKDA', ikon: 'Building2', kelas: 'text-emerald-700 dark:text-emerald-300' },
   jurnal: { label: 'Catatan manual', ikon: 'NotebookPen', kelas: 'text-rose-700 dark:text-rose-300' },
   koran: { label: 'Rekening koran', ikon: 'Landmark', kelas: 'text-sky-700 dark:text-sky-300' },
+  barang: { label: 'BHM/BHP ARKAS', ikon: 'Boxes', kelas: 'text-indigo-700 dark:text-indigo-300' },
   bmd: { label: 'Rekap BMD', ikon: 'Package', kelas: 'text-teal-700 dark:text-teal-300' },
 }
 export const STATUS = {
@@ -25,7 +26,7 @@ export const STATUS = {
   hanya_b: { label: 'Hanya kanan', kelas: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300', ikon: 'CircleX' },
 }
 export const JUDUL_PASANG = { koranArkas: ['Rekening koran', 'BKU ARKAS'], arkasSimakda: ['BKU ARKAS', 'BKU SIMAKDA'], koranJurnal: ['Rekening koran', 'Catatan manual'] }
-export const WARNA_DOK = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orange-500', emerald: 'from-emerald-500 to-teal-500', violet: 'from-violet-500 to-fuchsia-500', rose: 'from-rose-500 to-pink-500', teal: 'from-teal-500 to-emerald-600' }
+export const WARNA_DOK = { sky: 'from-sky-500 to-cyan-500', amber: 'from-amber-500 to-orange-500', emerald: 'from-emerald-500 to-teal-500', violet: 'from-violet-500 to-fuchsia-500', rose: 'from-rose-500 to-pink-500', teal: 'from-teal-500 to-emerald-600', indigo: 'from-indigo-500 to-blue-600', lime: 'from-lime-600 to-green-600' }
 
 /** Teks singkat dari sidik transaksi (lihat cocok.js → sidik) untuk daftar pasangan manual */
 export function teksSidik(sd) {

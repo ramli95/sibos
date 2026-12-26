@@ -55,9 +55,10 @@ export const TUR = {
     judul: 'Menyetor pajak', ikon: 'ReceiptText', warna: '#E3A414', rute: '/pajak/terutang', kelompok: 'Pelaksanaan',
     ket: 'Pajak terutang, kode billing, NTPN, Buku Pembantu Pajak.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), dan Aturan Tarif.' },
+      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), Kalkulator Pajak, dan Aturan Tarif.' },
       { pilih: ['[aria-label="Status"]'], judul: 'Pajak terutang', isi: 'Pajak muncul otomatis dari belanja yang Lunas, lengkap dengan jatuh tempo (PPh tanggal 15, PPN akhir bulan berikutnya).' },
-      { judul: 'Catat setoran', isi: 'Centang beberapa pajak, lalu isi kode billing, NTPN, dan BNU setor. Pajak berpindah ke status disetor dan Buku Pembantu Pajak terisi.' },
+      { pilih: ['[data-tur="pajak-baca"]'], judul: 'Baca e-billing/NTPN', isi: 'Unggah e-billing, bukti bayar, dan bukti potong (PDF, tangkapan layar, atau foto). Kode billing, NTPN, dan tanggal terisi sendiri lalu dicocokkan ke pajak terutang. Cocokkan huruf yang ditandai kuning sebelum menyimpan.' },
+      { judul: 'Catat manual', isi: 'Centang beberapa pajak, lalu isi kode billing, NTPN, dan BNU setor. Pajak berpindah ke status disetor dan Buku Pembantu Pajak terisi.' },
     ],
   },
   bukukas: {
@@ -127,20 +128,20 @@ export const TUR = {
   },
   gaji: {
     judul: 'Daftar Gaji PNS & PPPK', ikon: 'Wallet', warna: '#E3A414', rute: '/gaji/daftar', kelompok: 'Kepegawaian', peran: ['bendahara'],
-    ket: 'Dasar gaji, hitungan per bulan, pembanding daftar resmi, cetak & Excel.',
+    ket: 'Dasar gaji, hitungan per bulan, pembanding ampra gaji, cetak & Excel.',
     langkah: [
-      { pilih: ['[data-tur="gaji-tab"]'], judul: 'Bagian Kepegawaian & Gaji', isi: 'Daftar Gaji, Dasar Gaji, SKPG, KGB, Impor Daftar Resmi, dan Tabel Gaji Pokok. Semua data gaji hanya bisa dibuka Bendahara.' },
+      { pilih: ['[data-tur="gaji-tab"]'], judul: 'Bagian Kepegawaian & Gaji', isi: 'Daftar Gaji, Dasar Gaji, SKPG, KGB, dan Tabel Gaji Pokok. Semua data gaji hanya bisa dibuka Bendahara.' },
       { judul: 'Mulai dari Dasar Gaji', isi: 'Isi MKG tiap pegawai. Gaji pokok diambil dari tabel PP 5/2024 / Perpres 11/2024; tunjangan keluarga dari status kawin & anak di Data Pegawai.' },
       { pilih: ['[data-tur="gaji-periode"]'], judul: 'Pilih bulan', isi: 'Daftar Gaji dihitung langsung dari Dasar Gaji. Tekan "Simpan bulan ini" agar angkanya tidak berubah lagi bila dasar gaji diubah kemudian.' },
       { pilih: ['[data-tur="gaji-cetak"]'], judul: 'Cetak & Excel', isi: 'Cetak F4 mendatar dengan tanda tangan Kepala Sekolah & Bendahara Gaji, atau unduh Excel.' },
-      { judul: 'Bandingkan dengan daftar resmi', isi: 'Impor PDF Daftar Gaji dari aplikasi gaji di tab Impor. Pegawai yang angkanya berbeda ditandai kuning; klik barisnya untuk melihat komponen yang selisih.' },
+      { judul: 'Bandingkan dengan ampra gaji', isi: 'Impor PDF Ampra Gaji dari aplikasi gaji di menu Ekspor & Impor → Impor Ampra Gaji. Pegawai yang angkanya berbeda ditandai kuning; klik barisnya untuk melihat komponen yang selisih.' },
     ],
   },
   skpg: {
     judul: 'Membuat SKPG', ikon: 'FileSignature', warna: '#22A08D', rute: '/gaji/skpg', kelompok: 'Kepegawaian', peran: ['bendahara'],
     ket: 'Surat Keterangan Perincian Gaji untuk PNS, PPPK, dan Honorer.',
     langkah: [
-      { pilih: ['[data-tur="skpg-form"]'], judul: 'Isi permintaan', isi: 'Pilih pegawai, bulan gaji, dan keperluan (bank, mutasi, administrasi, pensiun). Angka diambil dari Daftar Gaji resmi bila sudah diimpor; Honorer dari honor bulanan BOSP.' },
+      { pilih: ['[data-tur="skpg-form"]'], judul: 'Isi permintaan', isi: 'Pilih pegawai, bulan gaji, dan keperluan (bank, mutasi, administrasi, pensiun). Angka diambil dari Ampra Gaji bila sudah diimpor; Honorer dari honor bulanan BOSP.' },
       { judul: 'Nomor otomatis', isi: 'Saat diterbitkan, nomor surat diambil dari penghitung surat sekolah dan tercatat di Agenda Surat. Ditandatangani Kepala Sekolah & Bendahara Gaji.' },
       { pilih: ['[data-tur="skpg-riwayat"]'], judul: 'Cetak ulang', isi: 'SKPG yang sudah diterbitkan tersimpan di sini dan bisa dicetak ulang kapan saja.' },
     ],
@@ -271,6 +272,6 @@ export const ALUR_BULANAN = [
   { ikon: 'CalendarCheck', judul: 'Tutup buku', isi: 'Isi saldo ARKAS & SIMAKDA, cocokkan, lalu tutup bulan.', ke: '/buku-kas/tutup' },
   { ikon: 'FileBarChart', judul: 'Laporan Pemda (tgl 5)', isi: 'Cetak LRPB, SPTJM, dan rekap pembelian BMD.', ke: '/laporan/format-simakda?bagian=bulanan' },
   { ikon: 'Gauge', judul: 'Periksa kesiapan SPJ', isi: 'Lengkapi transaksi berwarna merah/kuning.', ke: '/laporan/kesiapan' },
-  { ikon: 'Wallet', judul: 'Daftar Gaji & KGB', isi: 'Impor Daftar Gaji resmi, periksa selisih, simpan bulan ini; tindak lanjuti KGB ≤ 30 hari.', ke: '/gaji/daftar' },
+  { ikon: 'Wallet', judul: 'Daftar Gaji & KGB', isi: 'Impor Ampra Gaji, periksa selisih, simpan bulan ini; tindak lanjuti KGB ≤ 30 hari.', ke: '/gaji/daftar' },
   { ikon: 'Boxes', judul: 'Catat barang', isi: 'Kelompokkan barang belanja, catat ke KIB, buat BAST ke Pengurus Barang.', ke: '/barang/klasifikasi' },
 ]

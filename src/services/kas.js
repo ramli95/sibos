@@ -38,12 +38,23 @@ export async function muatAturanPajak() {
   return hasil
 }
 
+/** Alamat kalkulator publik (halaman public/kalkulator-pajak/ meneruskan ke #/kalkulator-pajak) */
+export const URL_KALKULATOR = () => new URL(`${import.meta.env.BASE_URL}kalkulator-pajak/`, location.origin).href
+
+/** Tarif untuk kalkulator publik (tanpa login). null = belum pernah diubah Bendahara → tarif bawaan. */
+export async function muatAturanPublik() {
+  if (modePratinjau) return null
+  const s = await getDoc(doc(db, 'publik', 'aturan_pajak')).catch(() => null)
+  return s?.exists() ? s.data() : null
+}
+
 export async function simpanAturanPajak(a, ringkas) {
   const data = bersih({ versi: (Number(a.versi) || 1) + 1, batas: a.batas, tarif: a.tarif, ter_bulanan: a.ter_bulanan, pasal17: a.pasal17 })
   pasangAturan(data)
   if (modePratinjau) { (await dataContoh()).aturan.isi = data; return }
   const b = writeBatch(db)
   b.set(doc(db, 'referensi', 'aturan_pajak'), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  b.set(doc(db, 'publik', 'aturan_pajak'), { ...data, diperbarui: serverTimestamp() }) // dipakai kalkulator publik (hanya tarif, tanpa data sekolah)
   log(b, 'ubah', `Mengubah aturan tarif pajak${ringkas ? ': ' + ringkas : ''}`, 'referensi', 'aturan_pajak', null, data)
   await b.commit()
 }

@@ -9,6 +9,9 @@ import './style.css'
 
 import { pasangPenyegar } from './services/penyegar'
 
+// Alamat pendek /kalkulator-pajak/ (dibagikan ke luar) → halaman #/kalkulator-pajak
+if (/\/kalkulator-pajak\/?$/.test(location.pathname)) location.replace(`${import.meta.env.BASE_URL}#/kalkulator-pajak`)
+
 const pinia = createPinia()
 createApp(App).use(pinia).use(router).mount('#app')
 

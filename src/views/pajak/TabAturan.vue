@@ -65,7 +65,7 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
     </section>
 
     <section class="kartu space-y-4 p-4 sm:p-5">
-      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Scale" :ukuran="17" /></span> Batas nilai <span class="text-sm font-normal text-slate-500">· versi aturan {{ a.versi || 1 }}</span></h2>
+      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="Scale" :ukuran="17" /></span> Batas nilai</h2>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="[k, l, ket, uang] in BATAS" :key="k">
           <label class="label" :for="`batas-${k}`">{{ l }}</label>

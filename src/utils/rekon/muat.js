@@ -1,5 +1,6 @@
 // Membaca berkas dokumen rekonsiliasi di peramban: kenali jenisnya, baca, ringkas, dan gabungkan beberapa berkas sejenis
 // (mis. BKU bulanan Januari–Juni). Pembacaan isi ada di baca.js (modul murni).
+import { bacaBarangArkas } from './barang'
 import { bacaBkuArkas, bacaBkuSimakda, bacaJurnal, bacaBmd, teksBaris, jenisBarisArkas, jenisNotaSimakda } from './baca'
 
 export const JENIS_DOK = {
@@ -7,6 +8,8 @@ export const JENIS_DOK = {
   arkas: { judul: 'BKU ARKAS', ket: 'Buku Kas Umum dari ARKAS (tahunan/bulanan)', ikon: 'BookOpenText', warna: 'amber' },
   simakda: { judul: 'BKU SIMAKDA', ket: 'Buku Kas Umum dari SIMAKDA', ikon: 'Building2', warna: 'emerald' },
   rkas: { judul: 'RKAS', ket: 'Kertas Kerja RKAS per Tahap (ARKAS)', ikon: 'ClipboardList', warna: 'violet' },
+  bhm: { judul: 'Barang Modal (BHM)', ket: 'Rekapitulasi Barang Modal/Aset dari ARKAS', ikon: 'Boxes', warna: 'indigo' },
+  bhp: { judul: 'Barang Habis Pakai (BHP)', ket: 'Rekapitulasi Barang Habis Pakai dari ARKAS', ikon: 'PackageSearch', warna: 'lime' },
   bmd: { judul: 'Rekap BMD', ket: 'Rekapitulasi Pembelian Barang Milik Daerah (SIMAKDA)', ikon: 'Package', warna: 'teal' },
   jurnal: { judul: 'Catatan Manual', ket: 'Jurnal/catatan bendahara (ekspor PDF Google Sheets)', ikon: 'NotebookPen', warna: 'rose' },
 }
@@ -16,6 +19,8 @@ export function kenaliDokumen(teks) {
   const r = String(teks || '').replace(/\s+/g, '').toUpperCase() // tahan judul berhuruf renggang ("B U K U  K A S")
   if (/REKENINGKORAN/.test(r) && /SALDO/.test(r)) return 'koran'
   if (/KERTASKERJA/.test(r) && /RKAS|RENCANAKEGIATAN/.test(r)) return 'rkas'
+  if (/REKAPITULASIREALISASIBELANJA/.test(r) && /BARANGMODAL/.test(r)) return 'bhm'
+  if (/REKAPITULASIREALISASIBELANJA/.test(r) && /HABISPAKAI/.test(r)) return 'bhp'
   if (/REKAPITULASIPEMBELIANBARANG/.test(r)) return 'bmd'
   if (/BUKUKASUMUM/.test(r) && /(KODEKODE|KODEKEGIATAN|KEGIATANREKENING|NO\.BUKTI|NPSN)/.test(r)) return 'arkas'
   if (/BUKUKASUMUM/.test(r)) return 'simakda'
@@ -23,6 +28,7 @@ export function kenaliDokumen(teks) {
   return null
 }
 
+const akhirBulan = (ym) => `${ym}-${String(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()).padStart(2, '0')}`
 const rentang = (tgl) => { const t = tgl.filter(Boolean).sort(); return t.length ? { dari: t[0], sampai: t.at(-1) } : { dari: null, sampai: null } }
 
 /** Ringkasan satu hasil baca untuk ditampilkan di kartu dokumen */
@@ -32,6 +38,7 @@ export function ringkasDok(jenis, h) {
   if (jenis === 'arkas') return { ...rentang(h.baris.filter((b) => b.jenis !== 'saldo').map((b) => b.tanggal)), baris: h.baris.length, saldo: h.saldo_akhir, peringatan: h.peringatan?.length || 0, draft: h.draft }
   if (jenis === 'simakda') return { ...rentang(h.nota.map((n) => n.tanggal)), baris: h.nota.length, saldo: h.saldo_akhir, peringatan: h.peringatan?.length || 0 }
   if (jenis === 'jurnal') return { ...rentang(h.baris.map((b) => b.lunas || b.tanggal)), baris: h.baris.length, saldo: h.saldo_akhir, peringatan: h.peringatan?.length || 0 }
+  if (jenis === 'bhm' || jenis === 'bhp') { const b = [...(h.bulan || [])].sort(); return { dari: b.length ? `${b[0]}-01` : null, sampai: b.length ? akhirBulan(b.at(-1)) : null, baris: h.baris.length, saldo: h.total, peringatan: h.peringatan?.length || 0 } }
   if (jenis === 'bmd') return { dari: h.periode?.dari || null, sampai: h.periode?.sampai || null, baris: h.kelompok.reduce((s, k) => s + k.barang.length, 0), saldo: h.total, peringatan: 0 }
   if (jenis === 'rkas') return { dari: null, sampai: null, baris: h.uraian.length, saldo: h.total ?? h.uraian.reduce((s, u) => s + (Number(u.jumlah) || 0), 0), peringatan: h.galat?.length || 0 }
   return null
@@ -71,6 +78,10 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
   } else if (jenis === 'jurnal') {
     hasil = bacaJurnal(halaman)
     if (!hasil.baris.length) throw new Error('Baris catatan tidak terbaca. Pastikan kolomnya: Lunas Bayar, Tanggal, Rekening, No. Bukti, Kegiatan, Pemasukan, Pengeluaran, Saldo.')
+  } else if (jenis === 'bhm' || jenis === 'bhp') {
+    hasil = bacaBarangArkas(halaman)
+    if (!hasil.bulan.length) throw new Error('Bulan rekap barang ARKAS tidak terbaca.')
+    if (paksa) hasil.jenis = paksa
   } else if (jenis === 'bmd') {
     hasil = bacaBmd(halaman)
     if (!hasil.kelompok.length) throw new Error('Daftar barang tidak terbaca dari Rekapitulasi Pembelian Barang.')
@@ -86,9 +97,9 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
 }
 
 /* ---------------- Penggabungan berkas sejenis ---------------- */
-const BARIS = { koran: (h) => h.mutasi, arkas: (h) => h.baris.filter((b) => b.jenis !== 'saldo'), simakda: (h) => h.nota, jurnal: (h) => h.baris }
+const BARIS = { koran: (h) => h.mutasi, arkas: (h) => h.baris.filter((b) => b.jenis !== 'saldo'), simakda: (h) => h.nota, jurnal: (h) => h.baris, bhm: (h) => h.baris, bhp: (h) => h.baris }
 const tglBaris = (jenis, b) => (jenis === 'jurnal' ? b.lunas || b.tanggal : b.tanggal) || ''
-const bulanBerkas = (jenis, h) => new Set((BARIS[jenis]?.(h) || []).map((b) => tglBaris(jenis, b).slice(0, 7)).filter(Boolean))
+const bulanBerkas = (jenis, h) => (Array.isArray(h.bulan) ? new Set(h.bulan) : new Set((BARIS[jenis]?.(h) || []).map((b) => tglBaris(jenis, b).slice(0, 7)).filter(Boolean)))
 /** Prioritas berkas: BKU bulanan > tahunan/periode, lalu yang paling baru diunggah */
 const prioritas = (h) => `${h.bulan_cetak ? 1 : 0}|${h._diunggah || ''}`
 
@@ -137,6 +148,10 @@ export function gabungDok(jenis, daftar) {
   const terawal = [...ada].sort((a, b) => [...bulanBerkas(jenis, a)].sort()[0]?.localeCompare([...bulanBerkas(jenis, b)].sort()[0] || '') || 0)[0]
   const terakhir = [...ada].sort((a, b) => ([...bulanBerkas(jenis, b)].sort().at(-1) || '').localeCompare([...bulanBerkas(jenis, a)].sort().at(-1) || '') || prioritas(b).localeCompare(prioritas(a)))[0]
   const pr = [...catatan, ...ada.flatMap((h) => h.peringatan || [])]
+  if (jenis === 'bhm' || jenis === 'bhp') { // satu berkas per bulan: baris kembar dalam satu berkas adalah barang yang memang dibeli dua kali
+    const baris = semua.sort(urut)
+    return { ...terakhir, bulan_cetak: null, bulan: [...per.keys()].sort(), baris, total: baris.reduce((s, b) => s + b.jumlah, 0), peringatan: pr }
+  }
   if (jenis === 'koran') {
     const mutasi = unik(semua, (m) => [m.tanggal, m.uraian, m.debit, m.kredit, m.saldo].join('|')).sort(urut).map((m, i) => ({ ...m, no: i + 1 }))
     return { ...terakhir, mutasi, saldo_awal: terawal.saldo_awal, saldo_akhir: mutasi.at(-1)?.saldo ?? terakhir.saldo_akhir, peringatan: pr }

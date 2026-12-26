@@ -11,7 +11,6 @@ export const TAB_GAJI = [
   { kunci: 'dasar', judul: 'Dasar Gaji', ikon: 'Calculator' },
   { kunci: 'skpg', judul: 'SKPG', ikon: 'FileSignature' },
   { kunci: 'kgb', judul: 'KGB', ikon: 'TrendingUp' },
-  { kunci: 'impor', judul: 'Impor Daftar Resmi', ikon: 'FileUp' },
   { kunci: 'tabel', judul: 'Tabel Gaji Pokok', ikon: 'Table2' },
 ]
 

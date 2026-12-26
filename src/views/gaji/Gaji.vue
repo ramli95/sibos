@@ -1,5 +1,5 @@
 <script setup>
-// Menu Kepegawaian & Gaji (Fase 6): Daftar Gaji, Dasar Gaji, SKPG, KGB, Impor Daftar Resmi, Tabel Gaji Pokok.
+// Menu Kepegawaian & Gaji (Fase 6): Daftar Gaji, Dasar Gaji, SKPG, KGB, Tabel Gaji Pokok. (Impor Ampra Gaji ada di Ekspor & Impor.)
 // Data gaji hanya untuk Bendahara.
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,7 +12,6 @@ import TabDaftar from './TabDaftar.vue'
 import TabDasar from './TabDasar.vue'
 import TabSkpg from './TabSkpg.vue'
 import TabKgb from './TabKgb.vue'
-import TabImpor from './TabImpor.vue'
 import TabTabel from './TabTabel.vue'
 
 const route = useRoute()
@@ -53,7 +52,6 @@ const jumlahTab = (k) => (k === 'kgb' ? gaji.kgbH30.length : k === 'dasar' ? bel
       <TabDasar v-if="aktif === 'dasar'" />
       <TabSkpg v-else-if="aktif === 'skpg'" />
       <TabKgb v-else-if="aktif === 'kgb'" />
-      <TabImpor v-else-if="aktif === 'impor'" />
       <TabTabel v-else-if="aktif === 'tabel'" />
       <TabDaftar v-else />
     </template>

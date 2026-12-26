@@ -26,6 +26,7 @@ import { panggilPenghubung } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { rupiah, tanggalPanjang, tanggalPendek } from '@/utils/format'
 import { pilihanPaket, grupKwitansiBesar } from '@/components/spj/paket'
+import TombolSalin from '@/components/TombolSalin.vue'
 import Ikon from '@/components/Ikon.vue'
 import { salinTeks } from '@/utils/salin'
 import PaketSpj from '@/components/spj/PaketSpj.vue'
@@ -591,7 +592,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <p v-if="!setoranPajak.length" class="text-xs text-amber-600">Belum disetor — catat di <RouterLink to="/pajak/terutang" class="font-semibold underline">Pajak Terutang</RouterLink>.</p>
               <div v-for="st in setoranPajak" :key="st.id" class="flex flex-wrap items-center gap-2 py-1 text-xs">
                 <span v-for="j in [...new Set((st.butir || []).filter((x) => x.id_belanja === b.id).map((x) => x.jenis))]" :key="j" :class="['lencana', WARNA_PAJAK[j]]">{{ j }}</span>
-                <span class="kode min-w-0 flex-1 truncate">{{ st.ntpn || 'NTPN —' }} · {{ tanggalPendek(st.tanggal) }}</span>
+                <span class="flex min-w-0 flex-1 items-center gap-1"><TombolSalin v-if="st.ntpn" :teks="st.ntpn" nama="NTPN" /><span v-else class="text-amber-600">NTPN —</span><span class="shrink-0 text-slate-500">· {{ tanggalPendek(st.tanggal) }}</span></span>
                 <template v-for="d in DOKUMEN_SETORAN" :key="d.kunci">
                   <button v-if="dokSetoran(st)[d.kunci]?.tautan" class="tombol-garis px-2 py-0.5 text-xs" @click="pratinjauArsip(dokSetoran(st)[d.kunci], d.label)"><Ikon :nama="d.ikon" :ukuran="13" class="text-biru" /> {{ d.label }}</button>
                 </template>

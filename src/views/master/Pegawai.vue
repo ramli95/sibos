@@ -6,10 +6,11 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { muatPegawai, simpanPegawai, hapusPegawai, sinkronDariPegawai } from '@/services/master'
 import { eksporExcel } from '@/utils/excel'
-import { formatNip, formatWa, STATUS_KEPEGAWAIAN } from '@/utils/validasi'
+import { formatNip, formatNpwp, formatWa, hanyaAngka, STATUS_KEPEGAWAIAN } from '@/utils/validasi'
 import Ikon from '@/components/Ikon.vue'
 import PilihTampilan from '@/components/PilihTampilan.vue'
 import GridStat from '@/components/GridStat.vue'
+import TombolSalin from '@/components/TombolSalin.vue'
 import FormPegawai from './FormPegawai.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import KirimWaKas from '@/views/kaslain/KirimWaKas.vue'
@@ -35,8 +36,8 @@ const terpilih = ref(null) // objek pegawai atau {} untuk baru
 const menyimpan = ref(false)
 
 const CONTOH = [
-  { id: 'c1', nama: 'Ramli', gelar: 'S.Pd., M.Pd., Gr.', nip: '199511152020121007', jenis_kelamin: 'L', status_kepegawaian: 'PNS', golongan: 'III/b', pangkat: 'Penata Muda Tingkat I', jabatan: 'Guru BK', terima_tpg: true, no_wa: '6281234567890', aktif: true },
-  { id: 'c2', nama: 'Contoh Guru PPPK', gelar: 'S.Pd.', nip: '198803122023212011', jenis_kelamin: 'P', status_kepegawaian: 'PPPK', golongan: 'IX', jabatan: 'Guru Matematika', terima_tpg: false, aktif: true },
+  { id: 'c1', nama: 'Ramli', gelar: 'S.Pd., M.Pd., Gr.', nip: '199511152020121007', npwp: '00.000.000.0-805.000', jenis_kelamin: 'L', status_kepegawaian: 'PNS', golongan: 'III/b', pangkat: 'Penata Muda Tingkat I', jabatan: 'Guru BK', terima_tpg: true, no_wa: '6281234567890', aktif: true },
+  { id: 'c2', nama: 'Contoh Guru PPPK', gelar: 'S.Pd.', nip: '198803122023212011', nik: '7371000000000002', jenis_kelamin: 'P', status_kepegawaian: 'PPPK', golongan: 'IX', jabatan: 'Guru Matematika', terima_tpg: false, aktif: true },
   { id: 'c3', nama: 'Contoh Tenaga Honorer', gelar: 'S.Kom.', nip: '', jenis_kelamin: 'L', status_kepegawaian: 'Honorer', jabatan: 'Operator Sekolah', aktif: true },
   { id: 'c4', nama: 'Contoh Penjaga Sekolah', nip: '', jenis_kelamin: 'L', status_kepegawaian: 'Honorer', jabatan: 'Penjaga Sekolah', aktif: true },
 ]
@@ -50,13 +51,23 @@ async function muat() {
 onMounted(() => { muat(); if (auth.isAdmin && !modePratinjau) gaji.muat().catch(() => {}) })
 
 const namaLengkap = (p) => [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? `, ${p.gelar}` : '')
+// Salin untuk ARKAS: nama dengan/tanpa gelar (diingat di perangkat ini), NIP & NPWP angka saja.
+// Pegawai tanpa NPWP memakai NIK 16 digit (NIK = NPWP orang pribadi).
+const pakaiGelar = ref((() => { try { return localStorage.getItem('sibos.salinNama') !== 'tanpa' } catch { return true } })())
+function alihGelar(v) { pakaiGelar.value = v; try { localStorage.setItem('sibos.salinNama', v ? 'dengan' : 'tanpa') } catch { /* abaikan */ } }
+const namaSalin = (p) => (pakaiGelar.value ? namaLengkap(p) : p.nama)
+const npwpDari = (p) => {
+  const n = hanyaAngka(p.npwp), k = hanyaAngka(p.nik)
+  if (n) return { label: 'NPWP', teks: n, tampil: formatNpwp(n) }
+  return k.length === 16 ? { label: 'NIK', teks: k, tampil: k } : null
+}
 const nonaktifList = computed(() => daftar.value.filter((p) => p.aktif === false))
 const aktifSaja = computed(() => daftar.value.filter((p) => (kelompok.value === 'nonaktif' ? p.aktif === false : p.aktif !== false)))
 const hasil = computed(() => {
   const q = cari.value.trim().toLowerCase()
   return aktifSaja.value.filter((p) =>
     (saring.value === 'Semua' || p.status_kepegawaian === saring.value) &&
-    (!q || [p.nama, p.nip, p.jabatan, p.nuptk].some((v) => String(v || '').toLowerCase().includes(q))))
+    (!q || [p.nama, p.nip, p.jabatan, p.nuptk, p.npwp, hanyaAngka(p.npwp)].some((v) => String(v || '').toLowerCase().includes(q))))
 })
 
 const warnaStatus = {
@@ -183,7 +194,7 @@ async function ekspor() {
     <div class="kartu flex flex-wrap items-center gap-2 p-3">
       <div class="relative min-w-[14rem] flex-1">
         <Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input v-model="cari" class="masukan pl-9" placeholder="Cari nama, NIP, jabatan…" />
+        <input v-model="cari" class="masukan pl-9" placeholder="Cari nama, NIP, NPWP, jabatan…" />
       </div>
       <div class="flex flex-wrap gap-1">
         <button v-for="s in ['Semua', ...STATUS_KEPEGAWAIAN]" :key="s" @click="saring = s"
@@ -193,11 +204,16 @@ async function ekspor() {
         <button v-for="[k, l, ik] in [['aktif', 'Aktif', 'UserCheck'], ['nonaktif', `Nonaktif (${nonaktifList.length})`, 'UserMinus']]" :key="k" type="button" @click="kelompok = k"
                 :class="['flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold', kelompok === k ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']"><Ikon :nama="ik" :ukuran="14" /> {{ l }}</button>
       </div>
+      <div class="flex items-center gap-0.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Cara menyalin nama">
+        <span class="flex items-center gap-1 pl-2 pr-1 text-xs text-slate-500"><Ikon nama="Copy" :ukuran="13" class="text-biru" /> <span class="hidden sm:inline">Salin nama</span></span>
+        <button v-for="[v, l] in [[true, 'Dengan gelar'], [false, 'Tanpa gelar']]" :key="l" type="button" :aria-pressed="pakaiGelar === v" @click="alihGelar(v)"
+                :class="['rounded-lg px-2.5 py-1.5 text-xs font-semibold', pakaiGelar === v ? 'bg-white text-biru shadow dark:bg-slate-700 dark:text-blue-300' : 'text-slate-500']">{{ l }}</button>
+      </div>
       <PilihTampilan v-model="tampilan" kunci="pegawai" />
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <template v-if="auth.isAdmin">
-          <RouterLink to="/impor?jenis=pegawai" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
+          <RouterLink to="/data/format-lain?jenis=pegawai" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="UserPlus" :ukuran="17" /> Tambah</button>
         </template>
       </div>
@@ -209,44 +225,50 @@ async function ekspor() {
       <div v-else-if="!hasil.length" class="flex flex-col items-center gap-3 p-10 text-center">
         <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip"><Ikon nama="Users" :ukuran="26" /></span>
         <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada data pegawai.' }}</p>
-        <RouterLink v-if="!daftar.length && auth.isAdmin" to="/impor?jenis=pegawai" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
+        <RouterLink v-if="!daftar.length && auth.isAdmin" to="/data/format-lain?jenis=pegawai" class="tombol-utama"><Ikon nama="FileUp" :ukuran="17" /> Impor dari Excel</RouterLink>
       </div>
       <div v-else-if="tampilan === 'kartu'" class="grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-3 dark:bg-slate-900/40">
-        <button v-for="p in hasil" :key="p.id" type="button" :class="['kartu flex flex-col gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md', p.aktif === false && 'opacity-55']" @click="terpilih = p">
+        <div v-for="p in hasil" :key="p.id" role="button" tabindex="0" :class="['kartu flex cursor-pointer flex-col gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md', p.aktif === false && 'opacity-55']" @click="terpilih = p" @keydown.enter.self="terpilih = p">
           <div class="flex items-start gap-3">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-base font-bold ikon-chip">{{ p.nama?.[0] }}</span>
-            <div class="min-w-0 flex-1"><p class="truncate font-bold">{{ namaLengkap(p) }}</p><p class="truncate text-xs text-slate-500">{{ p.jabatan || '—' }}</p></div>
+            <div class="min-w-0 flex-1"><p class="flex items-center gap-1"><span class="truncate font-bold">{{ namaLengkap(p) }}</span><TombolSalin ikon-saja :teks="namaSalin(p)" :nama="`Nama ${p.nama}`" /></p><p class="truncate text-xs text-slate-500">{{ p.jabatan || '—' }}</p></div>
             <span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian || '—' }}</span>
           </div>
           <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <span class="flex items-center gap-1.5 truncate"><Ikon nama="IdCard" :ukuran="13" class="text-biru" /><span class="kode truncate">{{ formatNip(p.nip) || 'NIP —' }}</span></span>
+            <span class="col-span-2"><TombolSalin v-if="p.nip" label="NIP" :teks="hanyaAngka(p.nip)" :tampil="formatNip(p.nip)" :nama="`NIP ${p.nama}`" /><span v-else class="text-slate-400">NIP —</span></span>
+            <span v-if="npwpDari(p)" class="col-span-2"><TombolSalin v-bind="npwpDari(p)" :nama="`${npwpDari(p).label} ${p.nama}`" /></span>
             <span class="flex items-center gap-1.5 truncate"><Ikon nama="Award" :ukuran="13" class="text-[#E3A414]" />{{ p.golongan || 'Gol. —' }}</span>
-            <span class="col-span-2 flex items-center gap-1.5 truncate"><Ikon nama="Phone" :ukuran="13" class="text-emerald-500" /><span class="kode">{{ formatWa(p.no_wa) || '—' }}</span></span>
+            <span class="flex items-center gap-1.5 truncate"><Ikon nama="Phone" :ukuran="13" class="text-emerald-500" /><span class="kode">{{ formatWa(p.no_wa) || '—' }}</span></span>
           </div>
-        </button>
+        </div>
       </div>
       <template v-else>
         <!-- Tabel (layar lebar) -->
         <table class="hidden w-full text-sm md:table">
           <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900/50">
-            <tr><th class="px-4 py-3">Nama</th><th class="px-3 py-3">NIP</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Jabatan</th><th class="px-3 py-3">Gol.</th><th class="px-3 py-3">WhatsApp</th><th class="w-24"></th></tr>
+            <tr><th class="px-4 py-3">Nama</th><th class="px-3 py-3">{{ auth.isAdmin ? 'NIP & NPWP' : 'NIP' }}</th><th class="px-3 py-3">Status</th><th class="px-3 py-3">Jabatan</th><th class="hidden px-3 py-3 xl:table-cell">WhatsApp</th><th class="w-24"></th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="p in hasil" :key="p.id" class="cursor-pointer transition hover:bg-blue-50/50 dark:hover:bg-slate-800/50" :class="p.aktif === false && 'opacity-50'" @click="terpilih = p">
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ikon-chip']">{{ p.nama?.[0] }}</span>
-                  <div><p class="font-semibold">{{ namaLengkap(p) }}</p>
+                  <div class="min-w-0"><p class="flex items-center gap-1 font-semibold">{{ namaLengkap(p) }}<TombolSalin ikon-saja :teks="namaSalin(p)" :nama="`Nama ${p.nama}`" /></p>
                     <p v-if="p.aktif === false" class="text-xs text-rose-600">{{ STATUS_AKTIF[p.status_aktif]?.label || 'Nonaktif' }}{{ p.tanggal_nonaktif ? ` sejak ${tanggalPanjang(p.tanggal_nonaktif)}` : '' }}</p>
                     <p v-else-if="!gajiDiSekolah(p)" class="text-xs text-biru">{{ INSTANSI[p.instansi_induk] }}</p>
                     <p v-else-if="p.terima_tpg" class="text-xs text-amber-700 dark:text-amber-300">Penerima TPG</p></div>
                 </div>
               </td>
-              <td class="kode px-3 py-3 text-xs">{{ formatNip(p.nip) || '—' }}</td>
-              <td class="px-3 py-3"><span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian || '—' }}</span></td>
+              <td class="px-3 py-2">
+                <div class="flex flex-col items-start whitespace-nowrap">
+                  <TombolSalin v-if="p.nip" utuh label="NIP" :teks="hanyaAngka(p.nip)" :tampil="formatNip(p.nip)" :nama="`NIP ${p.nama}`" />
+                  <TombolSalin v-if="npwpDari(p)" utuh v-bind="npwpDari(p)" :nama="`${npwpDari(p).label} ${p.nama}`" />
+                  <span v-if="!p.nip && !npwpDari(p)" class="text-slate-400">—</span>
+                </div>
+              </td>
+              <td class="px-3 py-3"><span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian || '—' }}</span><span v-if="p.golongan" class="mt-0.5 block text-xs text-slate-500">Gol. {{ p.golongan }}</span></td>
               <td class="px-3 py-3">{{ p.jabatan || '—' }}</td>
-              <td class="px-3 py-3">{{ p.golongan || '—' }}</td>
-              <td class="kode px-3 py-3 text-xs">{{ formatWa(p.no_wa) || '—' }}</td>
+              <td class="kode hidden whitespace-nowrap px-3 py-3 text-xs xl:table-cell">{{ formatWa(p.no_wa) || '—' }}</td>
               <td class="px-3"><div class="flex items-center justify-end gap-1">
                 <button v-if="auth.isAdmin" type="button" class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${p.nama}`" @click.stop="bukaWa(p)"><Ikon nama="MessageCircle" :ukuran="16" /></button>
                 <Ikon :nama="auth.isAdmin ? 'Pencil' : 'Eye'" :ukuran="16" class="text-slate-400" /></div></td>
@@ -260,6 +282,11 @@ async function ekspor() {
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold">{{ namaLengkap(p) }}</p>
               <p class="kode truncate text-xs text-slate-500">{{ formatNip(p.nip) || p.jabatan }}</p>
+              <div class="mt-1.5 flex flex-wrap gap-1">
+                <TombolSalin chip label="Nama" :teks="namaSalin(p)" :nama="`Nama ${p.nama}`" />
+                <TombolSalin v-if="p.nip" chip label="NIP" :teks="hanyaAngka(p.nip)" :nama="`NIP ${p.nama}`" />
+                <TombolSalin v-if="npwpDari(p)" chip :label="npwpDari(p).label" :teks="npwpDari(p).teks" :nama="`${npwpDari(p).label} ${p.nama}`" />
+              </div>
             </div>
             <span :class="['lencana', warnaStatus[p.status_kepegawaian]]">{{ p.status_kepegawaian }}</span>
             <button v-if="auth.isAdmin" type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40" :aria-label="`WhatsApp ${p.nama}`" @click.stop="bukaWa(p)"><Ikon nama="MessageCircle" :ukuran="17" /></button>

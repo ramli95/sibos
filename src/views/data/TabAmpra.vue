@@ -1,7 +1,7 @@
 <script setup>
 import PilihBulan from '@/components/PilihBulan.vue'
 import { konfirmasi } from '@/utils/konfirmasi'
-// Impor Daftar Gaji resmi (PDF dari aplikasi gaji) sebagai pembanding & data awal.
+// Ekspor & Impor → Impor Ampra Gaji: daftar gaji resmi (PDF dari aplikasi gaji) sebagai pembanding & data awal.
 // Cara baca: setiap NIP 18 digit menjadi patokan satu pegawai; angka rupiah sesudahnya (sampai NIP berikutnya)
 // dicocokkan dengan komponen hitungan SIBOS. Gaji pokok dikenali dari tabel gaji (sekaligus menebak MKG).
 // Gaji pokok & gaji bersih resmi bisa dikoreksi manual sebelum disimpan.
@@ -87,14 +87,14 @@ async function simpan() {
     })
     await simpanResmi(hasil.value.periode, resmi, { nama: hasil.value.berkas })
     const awal = hasil.value.baris.filter((b) => b.pakaiDasar && b.gp).map((b) => ({ id_pegawai: b.p.id, data: { gaji_pokok: b.gp, mkg: b.mkg } }))
-    if (awal.length) await simpanDasarMassal(awal, `Daftar Gaji resmi ${hasil.value.periode}`)
-    notif.kabari(`Daftar Gaji resmi ${hasil.value.periode} tersimpan${awal.length ? `; ${awal.length} gaji pokok diperbarui` : ''}.`)
+    if (awal.length) await simpanDasarMassal(awal, `Ampra Gaji ${hasil.value.periode}`)
+    notif.kabari(`Ampra Gaji ${hasil.value.periode} tersimpan${awal.length ? `; ${awal.length} gaji pokok diperbarui` : ''}.`)
     hasil.value = null
     await gaji.segarkan()
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 async function hapus() {
-  if (!(await konfirmasi(`Hapus Daftar Gaji resmi ${gaji.periode}?`))) return
+  if (!(await konfirmasi(`Hapus Ampra Gaji ${gaji.periode}?`))) return
   try { await hapusResmi(gaji.periode); await gaji.muatUlangBulan() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length)
@@ -106,20 +106,20 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
       <div class="flex flex-wrap items-center gap-3">
         <span class="grid h-11 w-11 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="FileUp" :ukuran="20" /></span>
         <div class="min-w-0 flex-1">
-          <h3 class="judul-bagian">Impor Daftar Gaji resmi (PDF)</h3>
+          <h3 class="judul-bagian">Impor Ampra Gaji (PDF)</h3>
           <p class="text-xs text-slate-500">PDF dari aplikasi gaji: NIP dicocokkan ke Data Pegawai, angkanya dibandingkan dengan hitungan SIBOS.</p>
         </div>
         <input ref="masukan" type="file" accept="application/pdf,.pdf" class="hidden" @change="pilih" />
         <button class="tombol-utama" :disabled="!!membaca" @click="masukan.click()"><Ikon :nama="membaca ? 'RefreshCw' : 'Upload'" :ukuran="17" :class="membaca && 'animate-spin'" /> {{ membaca || 'Pilih PDF' }}</button>
       </div>
       <div v-if="resmiBulanIni" class="flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-        <Ikon nama="FileCheck" :ukuran="16" /> Bulan {{ gaji.periode }} sudah ada daftar resmi ({{ resmiBulanIni }} pegawai) dari "{{ gaji.bulan?.berkas?.nama }}".
+        <Ikon nama="FileCheck" :ukuran="16" /> Bulan {{ gaji.periode }} sudah ada ampra gaji ({{ resmiBulanIni }} pegawai) dari "{{ gaji.bulan?.berkas?.nama }}".
         <button class="ml-auto text-xs font-semibold text-rose-600 hover:underline" @click="hapus">Hapus</button>
       </div>
       <ul class="grid gap-2 text-xs text-slate-600 sm:grid-cols-3 dark:text-slate-300">
         <li class="flex gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><Ikon nama="Hash" :ukuran="15" class="text-biru" /> Setiap NIP 18 digit menjadi patokan satu pegawai.</li>
         <li class="flex gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><Ikon nama="Table2" :ukuran="15" class="text-[#22A08D]" /> Gaji pokok dikenali dari tabel gaji, sekaligus menebak MKG.</li>
-        <li class="flex gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><Ikon nama="Pencil" :ukuran="15" class="text-[#E3A414]" /> Gaji bersih resmi bisa diisi/dikoreksi sebelum disimpan.</li>
+        <li class="flex gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50"><Ikon nama="Pencil" :ukuran="15" class="text-[#E3A414]" /> Gaji bersih ampra bisa diisi/dikoreksi sebelum disimpan.</li>
       </ul>
     </section>
 
@@ -132,7 +132,7 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
       <div class="kartu overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/60">
-            <tr><th class="p-3">Pegawai</th><th class="p-3 text-right">GP resmi</th><th class="p-3">Komponen cocok</th><th class="p-3 text-right">Bersih SIBOS</th><th class="p-3">Bersih resmi</th><th class="p-3">Data awal</th></tr>
+            <tr><th class="p-3">Pegawai</th><th class="p-3 text-right">GP ampra</th><th class="p-3">Komponen cocok</th><th class="p-3 text-right">Bersih SIBOS</th><th class="p-3">Bersih ampra</th><th class="p-3">Data awal</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="b in hasil.baris" :key="b.p.id">
@@ -140,7 +140,7 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
               <td class="angka p-3 text-right">{{ b.gp ? rupiah(b.gp, { tanpaRp: true }) : '—' }}<p v-if="b.mkg != null" class="text-[11px] text-slate-500">MKG {{ b.mkg }}</p></td>
               <td class="p-3"><div class="flex flex-wrap gap-1"><span v-for="k in Object.keys(b.resmi)" :key="k" class="lencana bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{{ judulKomp[k] || k }}</span><span v-if="!Object.keys(b.resmi).length" class="text-xs text-slate-400">tidak ada</span></div></td>
               <td class="angka p-3 text-right">{{ rupiah(b.h.bersih, { tanpaRp: true }) }}</td>
-              <td class="p-3"><InputAngka v-model="b.bersih" class="masukan angka w-32 py-1.5 text-sm" :aria-label="`Gaji bersih resmi ${b.p.nama}`" /></td>
+              <td class="p-3"><InputAngka v-model="b.bersih" class="masukan angka w-32 py-1.5 text-sm" :aria-label="`Gaji bersih ampra ${b.p.nama}`" /></td>
               <td class="p-3"><label v-if="b.gp && b.gp !== b.g.gaji_pokok" class="flex items-center gap-1.5 text-xs"><input v-model="b.pakaiDasar" type="checkbox" class="h-4 w-4 accent-[#22A08D]" /> Pakai GP & MKG ini</label><span v-else-if="b.gp" class="text-xs text-emerald-600">Sudah sama</span></td>
             </tr>
           </tbody>
@@ -151,7 +151,7 @@ const resmiBulanIni = computed(() => Object.keys(gaji.bulan?.resmi || {}).length
         <p v-if="belumAda.length"><Ikon nama="CircleHelp" :ukuran="14" class="inline" /> Pegawai ASN yang tidak ada di PDF: {{ belumAda.map((p) => p.nama).join(', ') }}</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button class="tombol-utama" :disabled="menyimpan || !hasil.baris.length" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan sebagai Daftar Gaji resmi {{ hasil.periode }}</button>
+        <button class="tombol-utama" :disabled="menyimpan || !hasil.baris.length" @click="simpan"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Save'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Simpan sebagai Ampra Gaji {{ hasil.periode }}</button>
         <button class="tombol-garis" @click="hasil = null">Batal</button>
       </div>
     </section>
