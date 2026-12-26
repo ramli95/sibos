@@ -31,8 +31,10 @@ export function susunRealisasiRkas({ tahun, belanja, uraian, namaKegiatan }) {
   lunasTahun(belanja, tahun).forEach((b) => {
     const m = Number(String(tanggalRealisasi(b)).slice(5, 7)) - 1
     ;(b.item || []).forEach((i) => {
-      const k = kunciUraian(i)
-      if (!peta.has(k)) peta.set(k, { kode_kegiatan: i.kode_kegiatan, kode_rekening: i.kode_rekening, uraian: `${i.uraian_rkas || i.uraian || i.nama || ''} (di luar RKAS)`, anggaran: 0, bulan: Array(12).fill(0) })
+      // transaksi migrasi yang belum dirinci (tanpa kode rekening) dikumpulkan dalam satu baris berlabel jelas
+      const kosong = !String(i.kode_rekening || '').replace(/[-\s]/g, '') && !String(i.kode_kegiatan || '').replace(/[-\s]/g, '')
+      const k = kosong ? 'belum-dirinci' : kunciUraian(i)
+      if (!peta.has(k)) peta.set(k, kosong ? { kode_kegiatan: '', kode_rekening: '-', uraian: 'Belum dirinci ke uraian RKAS (transaksi hasil migrasi)', anggaran: 0, bulan: Array(12).fill(0) } : { kode_kegiatan: i.kode_kegiatan, kode_rekening: i.kode_rekening, uraian: `${i.uraian_rkas || i.uraian || i.nama || ''} (di luar RKAS)`, anggaran: 0, bulan: Array(12).fill(0) })
       if (m >= 0 && m < 12) peta.get(k).bulan[m] += Number(i.jumlah) || 0
     })
   })

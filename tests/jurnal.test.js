@@ -30,11 +30,13 @@ describe('jurnal spreadsheet', () => {
   })
   it('Ototax: rumus rekap atas lembar TAX; Ketentuan dari aturan', () => {
     const o = j.ototax.blok.find((b) => b.a1 === 'B5').nilai[0]
-    expect(o[0]).toBe("=COUNTIF('📈 TAX'!$O$3:$O,$A5)")
+    expect(o[0]).toBe("=COUNTIF('📈 TAX'!$O$3:$O;$A5)")
     expect(o[6]).toMatch(/SUMIFS\('📈 TAX'!\$N\$3:\$N,.*"Belum"/)
     const bulan = j.ototax.blok.find((b) => b.a1 === 'B12').nilai
     expect(bulan).toHaveLength(12)
-    expect(bulan[0][1]).toMatch(/DATE\(2026,1,1\).*DATE\(2026,2,1\)/)
+    // jurnal berlokal Indonesia: rumus berpemisah koma menjadi #ERROR!
+    j.ototax.blok.filter((b) => b.rumus).flatMap((b) => b.nilai.flat()).forEach((f) => expect(f).not.toContain(','))
+    expect(bulan[0][1]).toMatch(/DATE\(2026;1;1\).*DATE\(2026;2;1\)/)
     const k = susunJurnal({ tahun: 2026, belanja: [], aturan: { tarif: [{ kunci: 'ppn', jenis: 'PPN', judul: 'PPN', tarif: 11, cara: 'pungut', aktif: true }], batas: { ppn_instansi: 2_000_000 } } }).ketentuan
     expect(k.baris[0][3]).toBeCloseTo(0.11)
   })

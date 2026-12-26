@@ -242,20 +242,21 @@ export function susunSiplah(d) {
 /* ---------- 📈 Ototax: rekap pajak otomatis berupa rumus atas lembar 📈 TAX ---------- */
 // Huruf kolom TAX: B Lunas Bayar, F Sudah Setor, H PPN, J PPh 21, L PPh 23, M PPh lain, N Total, O Dibayar Oleh, P Perlu Dilengkapi, D Kegiatan
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+// Pemisah argumen memakai ";": jurnal berlokal Indonesia (koma = desimal), rumus berkoma menjadi #ERROR!. ";" juga diterima di lokal lain.
 export function susunOtotax(tahun, aturan) {
   const T = (k) => `'📈 TAX'!$${k}$3:$${k}`
   const kol = [['C', 'H'], ['D', 'J'], ['E', 'L'], ['F', 'M'], ['G', 'N']] // kolom rekap → kolom TAX
   const pihak = ['Belanja SIPLAH', 'Dibayar Rekanan', 'Dibayar Sekolah']
   const rumusPihak = pihak.map((_, i) => {
     const r = 5 + i
-    return [`=COUNTIF(${T('O')},$A${r})`, ...kol.map(([, t]) => `=SUMIF(${T('O')},$A${r},${T(t)})`), `=SUMIFS(${T('N')},${T('O')},$A${r},${T('F')},"Belum")`]
+    return [`=COUNTIF(${T('O')};$A${r})`, ...kol.map(([, t]) => `=SUMIF(${T('O')};$A${r};${T(t)})`), `=SUMIFS(${T('N')};${T('O')};$A${r};${T('F')};"Belum")`]
   })
   const jumlah = (r1, r2) => ['B', 'C', 'D', 'E', 'F', 'G', 'H'].map((c) => `=SUM(${c}${r1}:${c}${r2})`)
-  const antara = (m) => `${T('B')},">="&DATE(${tahun},${m},1),${T('B')},"<"&DATE(${tahun},${m + 1},1)`
+  const antara = (m) => `${T('B')};">="&DATE(${tahun};${m};1);${T('B')};"<"&DATE(${tahun};${m + 1};1)`
   const rumusBulan = BULAN.map((_, i) => [
-    `=COUNTIFS(${T('O')},"Dibayar Sekolah",${antara(i + 1)})`,
-    ...kol.map(([, t]) => `=SUMIFS(${T(t)},${T('O')},"Dibayar Sekolah",${antara(i + 1)})`),
-    `=SUMIFS(${T('N')},${T('O')},"Dibayar Sekolah",${T('F')},"Belum",${antara(i + 1)})`,
+    `=COUNTIFS(${T('O')};"Dibayar Sekolah";${antara(i + 1)})`,
+    ...kol.map(([, t]) => `=SUMIFS(${T(t)};${T('O')};"Dibayar Sekolah";${antara(i + 1)})`),
+    `=SUMIFS(${T('N')};${T('O')};"Dibayar Sekolah";${T('F')};"Belum";${antara(i + 1)})`,
   ])
   const t = (aturan?.tarif || [])
   const tarif = (k, awal) => { const x = t.find((r) => r.kunci === k); return x ? Number(x.tarif) / 100 : awal }
@@ -283,7 +284,7 @@ export function susunOtotax(tahun, aturan) {
       { a1: 'K8', nilai: [[Number(aturan?.batas?.ppn_instansi) || 2_000_000]], uang: 'K8' },
       { a1: 'J10', nilai: [['Perlu Dilengkapi']], tebal: true },
       { a1: 'J11', nilai: [['Lunas Bayar', 'Kegiatan', 'Perlu Dilengkapi']], kepala: true },
-      { a1: 'J12', nilai: [[`=IFERROR(FILTER({${T('B')},${T('D')},${T('P')}},${T('P')}<>""),"Tidak ada")`]], rumus: true, tanggal: 'J12:J500' },
+      { a1: 'J12', nilai: [[`=IFERROR(CHOOSECOLS(FILTER('📈 TAX'!$B$3:$P;${T('P')}<>"");1;3;15);"Tidak ada")`]], rumus: true, tanggal: 'J12:J500' },
     ],
     lebar: { A: 260, B: 90, C: 120, D: 110, E: 110, F: 110, G: 120, H: 120, I: 24, J: 230, K: 360, L: 260 },
   }
