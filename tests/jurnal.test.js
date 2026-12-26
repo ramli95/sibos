@@ -31,7 +31,7 @@ describe('jurnal spreadsheet', () => {
   it('Ototax: rumus rekap atas lembar TAX; Ketentuan dari aturan', () => {
     const o = j.ototax.blok.find((b) => b.a1 === 'B5').nilai[0]
     expect(o[0]).toBe("=COUNTIF('📈 TAX'!$O$3:$O;$A5)")
-    expect(o[6]).toMatch(/SUMIFS\('📈 TAX'!\$N\$3:\$N,.*"Belum"/)
+    expect(o[6]).toMatch(/SUMIFS\('📈 TAX'!\$N\$3:\$N;.*"Belum"/)
     const bulan = j.ototax.blok.find((b) => b.a1 === 'B12').nilai
     expect(bulan).toHaveLength(12)
     // jurnal berlokal Indonesia: rumus berpemisah koma menjadi #ERROR!
