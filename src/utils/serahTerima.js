@@ -2,7 +2,7 @@
 // Modul murni: saldo bank & tunai menurut BKU, pajak dipungut/dipotong yang belum disetor, transaksi
 // belum lunas dan belum lengkap, serta daftar arsip yang diserahkan.
 import { saldoSampai } from './bku'
-import { kelengkapan, persenLengkap, tanggalRealisasi } from './belanja'
+import { kelengkapan, persenLengkap, tanggalRealisasi, itemRealisasi } from './belanja'
 import { penerimaanDana } from './laporan'
 import { luarBku } from './pajak'
 
@@ -32,7 +32,7 @@ export function keadaanSerahTerima({ tanggal, baris = [], kewajiban = [], belanj
   const saldoTunai = saldoSampai(baris, tanggal, 'tunai')
   const { saldoAwal } = penerimaanDana(kas)
   const terima = jumlah(kas.filter((k) => k.jenis === 'terima_dana' && k.tanggal <= tanggal), (k) => k.nilai)
-  const realisasi = jumlah(belanja.filter((b) => b.status === 'lunas' && b.tgl_lunas && b.tgl_lunas <= tanggal).flatMap((b) => b.item || []), (i) => i.jumlah)
+  const realisasi = jumlah(belanja.filter((b) => b.status === 'lunas' && b.tgl_lunas && b.tgl_lunas <= tanggal).flatMap(itemRealisasi), (i) => i.jumlah)
 
   // Pajak sudah dipungut/dipotong (tanggal lunas ≤ tanggal) tetapi belum disetor per tanggal itu
   const pajak = kewajiban

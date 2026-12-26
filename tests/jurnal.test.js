@@ -16,10 +16,10 @@ describe('jurnal spreadsheet', () => {
     expect(j.simakda.baris).toHaveLength(3)
     const [t, b1, b2] = j.simakda.baris
     expect(t[6]).toBe(10_000_000)
-    expect(b1[0]).toBe(1); expect(b1[3]).toBe('Operasional'); expect(b1[8]).toBe(7_000_000); expect(b1[13]).toBe(2500)
+    expect(b1[0]).toBe(1); expect(b1[3]).toBe('Operasional'); expect(b1[8]).toBe(6_997_500); expect(b1[13]).toBe(2500)
     expect(b2[3]).toBe('Alat Mesin'); expect(b2[9]).toBe(true); expect(b2[17]).toBe('Belanja SIPLAH'); expect(b2[18]).toBe(true)
     expect(b2[19]).toMatch(/PPN 11% \(dipungut SIPLah\)/)
-    expect(j.simakda.ringkas[0][8]).toBe(2_000_000) // pagu - belanja
+    expect(j.simakda.ringkas[0][8]).toBe(1_997_500) // pagu - belanja
     expect(j.simakda.ringkas[2][4]).toMatch(/terbelanjakan Rp2\.000\.000/)
   })
   it('TAX: satu baris per transaksi berpajak', () => {

@@ -12,12 +12,14 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabDaftar from './TabDaftar.vue'
 import TabArsip from './TabArsip.vue'
 import TabMassal from './TabMassal.vue'
+import TabTautkan from './TabTautkan.vue'
 
 const route = useRoute()
 const router = useRouter()
 const belanja = useBelanja()
 const auth = useAuth()
 const aktif = computed(() => route.params.tab || 'semua')
+const tab = computed(() => TAB_BELANJA.filter((t) => !t.hak || auth.bisa(t.hak)))
 onMounted(() => belanja.muat())
 </script>
 
@@ -42,13 +44,14 @@ onMounted(() => belanja.muat())
       </div>
     </div>
 
-    <TabHalaman :daftar="TAB_BELANJA" :aktif="aktif" label="Bagian belanja" @pilih="(k) => router.replace(`/belanja/${k}`)" />
+    <TabHalaman :daftar="tab" :aktif="aktif" label="Bagian belanja" @pilih="(k) => router.replace(`/belanja/${k}`)" />
 
     <PitaArsip :tahun="belanja.tahun" />
 
     <div v-if="belanja.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ belanja.galat }}</div>
     <TabArsip v-else-if="aktif === 'arsip'" />
     <TabMassal v-else-if="aktif === 'massal'" />
+    <TabTautkan v-else-if="aktif === 'tautkan' && auth.bisa('belanja')" />
     <TabDaftar v-else :key="aktif" :jenis="aktif === 'honor' ? 'honor' : aktif === 'semua' ? 'semua' : 'pengadaan'" />
   </div>
 </template>

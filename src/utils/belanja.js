@@ -139,6 +139,12 @@ export const CARA_BAYAR = { bank: { label: 'Non-tunai (bank)', ikon: 'Landmark' 
 export const biayaAdmin = (b) => (b.biaya_admin?.ada ? Math.round(Number(b.biaya_admin.nilai) || 0) : 0)
 /** Biaya pengiriman: ditanggung sekolah → ikut dibayar (masuk nilai transaksi); ditanggung toko → hanya dicantumkan */
 export const biayaKirim = (b) => (b?.ongkir?.ada && b.ongkir.ditanggung === 'sekolah' ? Math.round(Number(b.ongkir.nilai) || 0) : 0)
+/** Item + biaya admin bank yang sudah punya uraian RKAS sendiri: untuk realisasi & laporan, bukan untuk dokumen SPJ */
+export function itemRealisasi(b) {
+  const item = b?.item || [], u = b?.biaya_admin?.uraian, n = biayaAdmin(b || {})
+  if (!n || !u) return item
+  return [...item, { id: 'admin', nama: 'Biaya admin bank', jenis: 'admin', volume: 1, satuan: 'kali', harga: n, jumlah: n, kategori: kategoriRekening(u.kode_rekening), ...u }]
+}
 /** Jumlah uang keluar transaksi = nilai belanja + biaya pengiriman (sekolah) + biaya admin transfer (sesuai rekening koran) */
 export const jumlahKeluar = (b) => (b?.total || 0) + biayaKirim(b) + biayaAdmin(b || {})
 /** Syarat pembayaran sebelum transaksi boleh disimpan (belanja & honor) */

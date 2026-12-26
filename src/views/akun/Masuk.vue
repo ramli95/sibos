@@ -74,6 +74,5 @@ async function masuk() {
         {{ memuat ? 'Memeriksa…' : 'Masuk' }}
       </button>
     </form>
-    <RouterLink to="/kalkulator-pajak" class="mt-5 flex items-center justify-center gap-2 text-sm font-semibold text-biru hover:underline dark:text-blue-300"><Ikon nama="Calculator" :ukuran="16" /> Kalkulator Pajak (tanpa login)</RouterLink>
   </TataLetakAkun>
 </template>

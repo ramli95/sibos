@@ -1,6 +1,6 @@
 // Lembar tambahan Jurnal Dana BOS (Google Sheets): Realisasi RKAS, Rencana & Realisasi (Papan Informasi), Reviu SPJ,
 // Rekonsiliasi (saldo per bulan, temuan, perbaikan ARKAS) dan Monev. Fungsi murni: data disiapkan composable jurnal.
-import { kunciUraian, tanggalRealisasi } from './belanja'
+import { kunciUraian, tanggalRealisasi, itemRealisasi } from './belanja'
 import { rupiah } from './format'
 import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_TEMUAN, STATUS_TEMUAN, PRIORITAS } from '@/config/reviuSpj'
@@ -30,7 +30,7 @@ export function susunRealisasiRkas({ tahun, belanja, uraian, namaKegiatan }) {
   })
   lunasTahun(belanja, tahun).forEach((b) => {
     const m = Number(String(tanggalRealisasi(b)).slice(5, 7)) - 1
-    ;(b.item || []).forEach((i) => {
+    ;itemRealisasi(b).forEach((i) => {
       // transaksi migrasi yang belum dirinci (tanpa kode rekening) dikumpulkan dalam satu baris berlabel jelas
       const kosong = !String(i.kode_rekening || '').replace(/[-\s]/g, '') && !String(i.kode_kegiatan || '').replace(/[-\s]/g, '')
       const k = kosong ? 'belum-dirinci' : kunciUraian(i)
@@ -66,7 +66,7 @@ export function susunRencanaRealisasi({ tahun, belanja, uraian }) {
     lunasTahun(belanja, tahun).forEach((b) => {
       const bl = Number(String(tanggalRealisasi(b)).slice(5, 7))
       const t = b.tahap ? Number(b.tahap) : bl && bl <= 6 ? 1 : 2
-      ;(b.item || []).forEach((i) => { const k = kunci(i.kode_kegiatan, mode); if (k === '00') return; (R[k] ||= [0, 0])[t === 1 ? 0 : 1] += Number(i.jumlah) || 0 })
+      ;itemRealisasi(b).forEach((i) => { const k = kunci(i.kode_kegiatan, mode); if (k === '00') return; (R[k] ||= [0, 0])[t === 1 ? 0 : 1] += Number(i.jumlah) || 0 })
     })
     ;(uraian || []).forEach((u) => {
       const k = kunci(u.kode_kegiatan, mode); if (k === '00') return

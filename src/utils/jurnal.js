@@ -66,7 +66,7 @@ export function susunJurnal(d) {
     kelompokRekening(b.item || []).forEach((g, i) => {
       const bnu = b.bnu?.[g.kunci] || ''
       mentah.push({ t: b.tgl_lunas, bnu, row: [
-        '', b.tgl_lunas, tanggalTransaksi(b), kelompokAnggaran(g.kode_rekening), bnu, b.uraian_pembayaran || b.nama_pekerjaan || '', 0, g.jumlah, 0,
+        '', b.tgl_lunas, tanggalTransaksi(b), kelompokAnggaran(g.kode_rekening), bnu, b.uraian_pembayaran || b.nama_pekerjaan || '', 0, g.jumlah + (i === 0 ? admin : 0), 0,
         i === 0 && ada('PPN'), i === 0 && ada('PPh 21'), i === 0 && ada('PPh 23'), i === 0 && pajak.length ? 'Pajak' : '', i === 0 ? admin : 0,
         i === 0 ? b.catatan_pembayaran || '' : '', i === 0 && p21?.tarif != null ? `${String(p21.tarif).replace('.', ',')}%` : '', 0,
         i === 0 && pajak.length ? caraPajak(b) : '', i === 0 && setor, i === 0 ? rekom || 'Tidak perlu ditandai' : '', i === 0 ? jml(pajak, (p) => p.nilai) : 0,

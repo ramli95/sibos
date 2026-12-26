@@ -6,7 +6,7 @@
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_BELANJA } from '@/config/laporan'
 import { NAMA_REKENING } from '@/services/rkas'
-import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu } from './belanja'
+import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, itemRealisasi } from './belanja'
 import { dariIso } from './format'
 
 const jumlah = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0)
@@ -45,7 +45,7 @@ export function itemLunas(belanja) {
     if (b.status !== 'lunas') return
     const m = bulanBelanja(b)
     if (m == null) return
-    ;(b.item || []).forEach((i) => out.push({ ...i, bulan: m, id_belanja: b.id }))
+    ;itemRealisasi(b).forEach((i) => out.push({ ...i, bulan: m, id_belanja: b.id }))
   })
   return out
 }
@@ -207,7 +207,7 @@ export function barisSimakda({ belanja = [], kas = [], bulan = null, sertakanPen
     if (b.status !== 'lunas' || !cocokBulan(b.tgl_lunas)) return
     const pajak = {}
     ;(b.pajak || []).forEach((p) => { if (p.nilai && p.cara !== 'luar') pajak[p.jenis] = (pajak[p.jenis] || 0) + p.nilai })
-    kelompokRekening(b.item || []).forEach((g, i) => out.push({
+    kelompokRekening(itemRealisasi(b)).forEach((g, i) => out.push({
       id: `${b.id}|${g.kunci}`, tanggal: b.tgl_lunas, bnu: b.bnu?.[g.kunci] || '', jenis: 'Belanja', kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening,
       uraian: b.uraian_pembayaran || b.nama_pekerjaan, penyedia: b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '', npwp: b.jenis === 'honor' ? '' : b.rekanan?.npwp || '',
       nilai: g.jumlah, PPN: i === 0 ? pajak.PPN || 0 : 0, 'PPh 21': i === 0 ? pajak['PPh 21'] || 0 : 0, 'PPh 22': i === 0 ? pajak['PPh 22'] || 0 : 0,
@@ -257,7 +257,7 @@ export function bukuObjek({ uraian = [], belanja = [], kategori = null, rekening
   belanja.forEach((b) => {
     if (b.status !== 'lunas' || !b.tgl_lunas) return
     const m = bulanIso(b.tgl_lunas)
-    kelompokRekening(b.item || []).filter((g) => cocok(g.kode_rekening)).forEach((g) => semua.push({
+    kelompokRekening(itemRealisasi(b)).filter((g) => cocok(g.kode_rekening)).forEach((g) => semua.push({
       id: `${b.id}|${g.kunci}`, id_belanja: b.id, bulan: m, tanggal: b.tgl_lunas, bnu: b.bnu?.[g.kunci] || '',
       uraian: b.uraian_pembayaran || b.nama_pekerjaan || '', kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening,
       realisasi: g.jumlah, siplah: b.cara === 'siplah',
@@ -278,7 +278,7 @@ export function ringkasRekening({ uraian = [], belanja = [], sampai = 11, nama }
   const ambil = (k) => { if (!peta.has(k)) peta.set(k, { kode: k, nama: nama?.rekening?.(k) || NAMA_REKENING[k] || '', kategori: katKode(k), anggaran: 0, realisasi: 0, transaksi: 0 }); return peta.get(k) }
   uraian.forEach((u) => { ambil(u.kode_rekening).anggaran += u.jumlah || 0 })
   itemLunas(belanja).filter((i) => i.bulan <= sampai).forEach((i) => { const r = ambil(i.kode_rekening || '-'); r.realisasi += i.jumlah || 0 })
-  belanja.filter((b) => b.status === 'lunas' && (bulanIso(b.tgl_lunas) ?? 99) <= sampai).forEach((b) => new Set((b.item || []).map((i) => i.kode_rekening)).forEach((k) => { if (peta.has(k)) peta.get(k).transaksi++ }))
+  belanja.filter((b) => b.status === 'lunas' && (bulanIso(b.tgl_lunas) ?? 99) <= sampai).forEach((b) => new Set(itemRealisasi(b).map((i) => i.kode_rekening)).forEach((k) => { if (peta.has(k)) peta.get(k).transaksi++ }))
   return [...peta.values()].map((r) => ({ ...r, sisa: r.anggaran - r.realisasi, persen: r.anggaran ? r.realisasi / r.anggaran : 0 })).sort((a, b) => a.kode.localeCompare(b.kode))
 }
 

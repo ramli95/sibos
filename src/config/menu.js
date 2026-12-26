@@ -24,6 +24,7 @@ export const MENU = [
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
       { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
+      { judul: 'Tautkan RKAS', ikon: 'Link2', ke: '/belanja/tautkan', fase: 9, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
       { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
     ],
@@ -139,7 +140,7 @@ export const MENU = [
       { judul: 'Excel SIBOS', ikon: 'FileSpreadsheet', ke: '/data/excel', fase: 1 },
       { judul: 'Impor Ampra Gaji', ikon: 'Banknote', ke: '/data/ampra-gaji', fase: 6 },
       { judul: 'Impor Format Lain', ikon: 'FileUp', ke: '/data/format-lain', fase: 1 },
-      { judul: 'Jurnal Google Sheets', ikon: 'Sheet', ke: '/data/jurnal', fase: 1 },
+      { judul: 'Jurnal', ikon: 'Sheet', ke: '/data/jurnal', fase: 1 },
     ],
   },
   { judul: 'Log Aktivitas', ikon: 'History', ke: '/log', nada: 'abu', fase: 1, peran: ['bendahara', 'kepala_sekolah'] },
@@ -177,6 +178,7 @@ export const TAB_BELANJA = [
   { kunci: 'daftar', judul: 'Daftar Belanja', ikon: 'ListChecks' },
   { kunci: 'honor', judul: 'Honor & Transpor', ikon: 'Wallet' },
   { kunci: 'arsip', judul: 'Kelengkapan', ikon: 'Archive' },
+  { kunci: 'tautkan', judul: 'Tautkan RKAS', ikon: 'Link2', hak: 'belanja' },
   { kunci: 'massal', judul: 'Cetak Massal SPJ', ikon: 'Files' },
 ]
 
@@ -228,7 +230,7 @@ export const TAB_DATA = [
   { kunci: 'excel', judul: 'Excel SIBOS', ikon: 'FileSpreadsheet', kepala: 'Ekspor → perbaiki di Excel → impor kembali' },
   { kunci: 'ampra-gaji', judul: 'Impor Ampra Gaji', ikon: 'Banknote', kepala: 'Impor Ampra Gaji (PDF)' },
   { kunci: 'format-lain', judul: 'Impor Format Lain', ikon: 'FileUp', kepala: 'Impor pegawai, rekanan & standar harga' },
-  { kunci: 'jurnal', judul: 'Jurnal Google Sheets', ikon: 'Sheet', kepala: 'Jurnal Dana BOS di Google Sheets' },
+  { kunci: 'jurnal', judul: 'Jurnal', ikon: 'Sheet', kepala: 'Jurnal Dana BOS di Google Sheets' },
 ]
 export const TAB_REKON = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },

@@ -5,7 +5,7 @@ import { pesanRamah } from '@/utils/pesanGalat'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { muatDaftarBelanja } from '@/services/belanja'
-import { kunciUraian, tanggalRealisasi, jumlahKeluar } from '@/utils/belanja'
+import { kunciUraian, tanggalRealisasi, jumlahKeluar, itemRealisasi } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
 import { useTahun } from './tahun'
 
@@ -34,7 +34,7 @@ export const useBelanja = defineStore('belanja', () => {
     daftar.value.forEach((b) => {
       if (b.id === kecualiId) return
       const m = bulanDari(b)
-      ;(b.item || []).forEach((i) => {
+      ;itemRealisasi(b).forEach((i) => {
         const k = kunciUraian(i)
         if (!peta.has(k)) peta.set(k, { lunas: 0, komitmen: 0, bulan: Array(12).fill(0), bulanKomitmen: Array(12).fill(0) })
         const x = peta.get(k)
@@ -56,7 +56,7 @@ export const useBelanja = defineStore('belanja', () => {
   })
   const realisasiKategori = computed(() => {
     const r = { operasional: 0, alat_mesin: 0, aset_lain: 0 }
-    lunas.value.forEach((b) => (b.item || []).forEach((i) => { r[i.kategori] = (r[i.kategori] || 0) + i.jumlah }))
+    lunas.value.forEach((b) => itemRealisasi(b).forEach((i) => { r[i.kategori] = (r[i.kategori] || 0) + i.jumlah }))
     return r
   })
 

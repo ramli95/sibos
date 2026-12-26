@@ -16,6 +16,7 @@ import { unggahBerkas } from './penghubung'
 import { idTergantikan } from '@/utils/gabungSiplah'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
 import { salin, rapikanItem, totalItem, terapkanDiskon, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
+import { cadanganTautan } from '@/utils/tautRkas'
 import { kecilkanGambar, dataUrlKeBerkas } from '@/utils/gambar'
 import { NAMA_BULAN, dariIso } from '@/utils/format'
 
@@ -460,4 +461,33 @@ export async function simpanPenggunaAnggaran(b, p) {
   log(bt, 'ubah', `Pengguna anggaran "${b.nama_pekerjaan}": ${nilai?.nama || '-'}`, 'belanja', b.id)
   await bt.commit()
   return { ...b, pengguna_anggaran: nilai }
+}
+
+/* ---------------- Tautkan RKAS: simpan usulan yang disetujui ---------------- */
+
+/** daftar: [{ b, data }] — data dari terapkanTautan(). Keadaan sebelumnya disimpan di taut_rkas agar bisa dibatalkan. Hasil: transaksi terbaru */
+export async function simpanTautanRkas(daftar) {
+  const waktu = new Date().toISOString()
+  const isi = daftar.map(({ b, data }) => ({ b, data: salin({ ...data, taut_rkas: { waktu, sebelum: b.taut_rkas?.sebelum || cadanganTautan(b) } }) }))
+  if (modePratinjau) { const c = await dataContoh(); isi.forEach(({ b, data }) => { const x = c.daftar.find((y) => y.id === b.id); if (x) Object.assign(x, salin(data)) }) } else {
+    for (let i = 0; i < isi.length; i += 100) {
+      const bt = writeBatch(db), bagian = isi.slice(i, i + 100)
+      bagian.forEach(({ b, data }) => bt.update(doc(db, 'belanja', b.id), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }))
+      log(bt, 'ubah', `Menautkan ${bagian.length} transaksi ke uraian RKAS`, 'belanja', bagian.length === 1 ? bagian[0].b.id : null)
+      await bt.commit()
+    }
+  }
+  return isi.map(({ b, data }) => ({ ...b, ...data }))
+}
+
+/** Kembalikan satu transaksi ke keadaan sebelum ditautkan */
+export async function batalkanTautanRkas(b) {
+  const data = { ...salin(b.taut_rkas?.sebelum || {}), taut_rkas: null }
+  if (modePratinjau) { const x = (await dataContoh()).daftar.find((y) => y.id === b.id); if (x) Object.assign(x, salin(data)) } else {
+    const bt = writeBatch(db)
+    bt.update(doc(db, 'belanja', b.id), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+    log(bt, 'ubah', `Membatalkan tautan RKAS "${b.nama_pekerjaan}"`, 'belanja', b.id)
+    await bt.commit()
+  }
+  return { ...b, ...data }
 }

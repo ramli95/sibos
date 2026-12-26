@@ -8,7 +8,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { muatDaftarBelanja } from '@/services/belanja'
 import { muatDaftarVersi, muatUraian } from '@/services/rkas'
 import { muatSatu, simpanSatu } from '@/services/catatan'
-import { tanggalRealisasi } from '@/utils/belanja'
+import { tanggalRealisasi, itemRealisasi } from '@/utils/belanja'
 import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
 import { rupiah, keIso, tanggalPanjang } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
@@ -55,7 +55,7 @@ function realisasiDari(t) {
   ;(sumber[t]?.belanja || []).forEach((b) => {
     const bl = Number(String(tanggalRealisasi(b)).slice(5, 7))
     const tahap = b.tahap ? Number(b.tahap) : bl && bl <= 6 ? 1 : 2
-    ;(b.item || []).forEach((i) => { const k = kunciKelompok(i.kode_kegiatan); if (!k || k === '00') return; (m[k] ||= [0, 0])[tahap - 1] += i.jumlah || 0 })
+    ;itemRealisasi(b).forEach((i) => { const k = kunciKelompok(i.kode_kegiatan); if (!k || k === '00') return; (m[k] ||= [0, 0])[tahap - 1] += i.jumlah || 0 })
   })
   return m
 }
