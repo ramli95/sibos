@@ -16,14 +16,29 @@ const rapi = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
    kode kegiatan + kode rekening + teks uraian (lalu harga bila teks sama). */
 export const kunciUraian = (x) => `${x.kode_kegiatan}|${x.kode_rekening}|${rapi(x.uraian_rkas ?? x.uraian)}`
 
-/** Usulan uraian RKAS untuk item Standar Harga: rekening sama, nama paling mirip */
-export function usulanUraian(nama, kodeRekening, daftar) {
-  const kata = String(nama || '').toLowerCase().split(/[^a-z0-9]+/).filter((k) => k.length > 2)
+const KATA_SAMBUNG = new Set(['dan', 'untuk', 'dari', 'dengan', 'isi', 'ukuran', 'biaya', 'pembelian'])
+/** Usulan uraian RKAS untuk item Standar Harga: nama paling mirip dulu, kode rekening & harga sebagai penentu bila seri */
+export function usulanUraian(nama, kodeRekening, daftar, { harga = 0, batas = 12 } = {}) {
+  const n = rapi(nama)
+  const kata = [...new Set(String(nama || '').toLowerCase().split(/[^a-z0-9]+/).filter((k) => k.length > 2 && !KATA_SAMBUNG.has(k)))]
   const skor = (u) => {
     const t = u.uraian.toLowerCase()
-    return kata.reduce((s, k) => s + (t.includes(k) ? 2 : 0), 0) + (kodeRekening && u.kode_rekening === kodeRekening ? 3 : 0)
+    return kata.reduce((s, k) => s + (t.includes(k) ? 2 : 0), 0) + (n && rapi(u.uraian) === n ? 6 : 0) + (kodeRekening && u.kode_rekening === kodeRekening ? 1 : 0) + (harga && Number(u.harga) === Number(harga) ? 0.5 : 0)
   }
-  return daftar.map((u) => ({ u, s: skor(u) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 8).map((x) => x.u)
+  const semua = daftar.map((u) => ({ u, s: skor(u) })).filter((x) => x.s >= 1).sort((a, b) => b.s - a.s)
+  const mirip = semua.filter((x) => x.s >= 2) // yang hanya sama kode rekeningnya baru dipakai bila tak ada nama yang mirip
+  return (mirip.length ? mirip : semua).slice(0, batas).map((x) => x.u)
+}
+/** Uraian RKAS yang namanya persis sama; hanya bila tepat satu (nama sama di beberapa kegiatan harus dipilih sendiri) */
+export function uraianPersis(nama, daftar, harga = 0) {
+  const n = rapi(nama), d = n ? daftar.filter((u) => rapi(u.uraian) === n) : []
+  const h = d.filter((u) => Number(u.harga) === Number(harga))
+  return d.length === 1 ? d[0] : h.length === 1 ? h[0] : null
+}
+/** Item bertanda "di luar RKAS" yang uraiannya kini sudah ada di RKAS berlaku: tandanya dilepas */
+export function lepasTandaLuar(item = [], uraian = []) {
+  const ada = new Set(uraian.map(kunciUraian))
+  return item.map((i) => (i.luar_rkas && i.kode_rekening && ada.has(kunciUraian(i)) ? { ...i, luar_rkas: false } : i))
 }
 
 /* ---------------- Item & total ---------------- */

@@ -68,7 +68,8 @@ function keLangkah(n) { langkah.value = n; window.scrollTo({ top: 0, behavior: '
 
 onMounted(async () => {
   try {
-    const [b] = await Promise.all([muatBahan({ rahasia: true }), rkas.muat(), belanja.muat()])
+    // RKAS berlaku terbaru dulu, lalu standar harganya, baru bahan formulir (agar item baru ikut tampil)
+    const [b] = await Promise.all([rkas.pastikanBerlaku().then(() => rkas.sinkronHarga()).then(() => muatBahan({ rahasia: true })), belanja.muat()])
     bahan.value = b
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
@@ -123,7 +124,7 @@ const komponenAda = computed(() => {
   return [...m.values()].sort((a, b) => a.kode.localeCompare(b.kode))
 })
 watch(komponenAda, (d) => { if (saringKomponen.value && !d.some((x) => x.kode === saringKomponen.value)) saringKomponen.value = '' })
-const daftarUraian = computed(() => uraianCalon.value.filter((u) => !saringKomponen.value || infoKegiatan(u.kode_kegiatan).kodeKomponen === saringKomponen.value).slice(0, 80))
+const daftarUraian = computed(() => uraianCalon.value.filter((u) => !saringKomponen.value || infoKegiatan(u.kode_kegiatan).kodeKomponen === saringKomponen.value))
 // dikelompokkan per kegiatan (urut kode) dengan kepala: komponen BOSP, SNP, nama kegiatan
 const kelompokUraian = computed(() => {
   const peta = new Map()

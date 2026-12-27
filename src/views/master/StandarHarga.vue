@@ -1,5 +1,4 @@
 <script setup>
-import { bersihSpesifikasi } from '@/utils/belanja'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Standar Harga Satuan: katalog harga tetap (satu harga per item per tahun). Hanya Bendahara yang mengubah.
 import { ref, computed, onMounted } from 'vue'
@@ -9,6 +8,7 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { useRkas } from '@/stores/rkas'
 import { modePratinjau } from '@/services/supabase'
 import { muatStandarHarga, simpanHarga, hapusHarga, simpanHargaMassal, tebakKelompok } from '@/services/rkas'
+import { susunUsulanHarga, itemDariUsulan, kodeHargaBaru, kunciNama } from '@/utils/hargaRkas'
 import { KATEGORI } from '@/utils/arkas'
 import { eksporExcel } from '@/utils/excel'
 import { rupiah } from '@/utils/format'
@@ -66,6 +66,10 @@ async function muat() {
 }
 onMounted(async () => {
   await muat()
+  // RKAS berlaku yang baru diimpor: item & harganya langsung disamakan di sini
+  await rkas.pastikanBerlaku().catch(() => {})
+  const r = await rkas.sinkronHarga()
+  if (r?.tambah || r?.ubah) await muat()
   if (route.query.dari === 'rkas' && auth.isAdmin) siapkanDariRkas()
 })
 
@@ -79,9 +83,13 @@ const statistik = computed(() => {
     ...['Konsumsi', 'Honor', 'ATK'].map((k) => ({ judul: k, nilai: n(k), ikon: IKON_KELOMPOK[k], k, sub: k === 'Konsumsi' ? 'Makan, snack, air' : k === 'Honor' ? 'Narasumber, panitia, tenaga' : 'Alat tulis kantor' })),
   ]
 })
+// Perbandingan dengan RKAS berlaku
+const saringRkas = ref('semua') // semua | ada | tidak
+const diRkas = computed(() => new Set(rkas.uraian.map((u) => kunciNama(u.uraian, u.satuan))))
+const adaDiRkas = (h) => diRkas.value.has(kunciNama(h.nama_item, h.satuan))
 const hasil = computed(() => {
   const q = cari.value.trim().toLowerCase()
-  return daftar.value.filter((h) => (kelompok.value === 'semua' || h.kelompok === kelompok.value) &&
+  return daftar.value.filter((h) => (saringRkas.value === 'semua' || adaDiRkas(h) === (saringRkas.value === 'ada')) && (kelompok.value === 'semua' || h.kelompok === kelompok.value) &&
     (!q || [h.nama_item, h.spesifikasi, h.kode_item, h.kode_rekening, h.satuan].some((v) => String(v || '').toLowerCase().includes(q))))
 })
 const kelompokTampil = computed(() => {
@@ -90,15 +98,11 @@ const kelompokTampil = computed(() => {
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
 })
 
-function kodeBaru(isi) {
-  const n = Math.max(0, ...isi.map((h) => Number(String(h.kode_item || '').replace(/\D/g, '')) || 0)) + 1
-  return `SH-${String(n).padStart(4, '0')}`
-}
 async function simpan(data) {
   if (modePratinjau) { notif.kabari('Mode Pratinjau: data tidak disimpan.', 'info'); terpilih.value = null; return }
   menyimpan.value = true
   try {
-    if (!data.kode_item) data.kode_item = kodeBaru(daftar.value)
+    if (!data.kode_item) data.kode_item = kodeHargaBaru(daftar.value)
     await simpanHarga(terpilih.value?.id || null, data, terpilih.value?.id ? terpilih.value : null)
     notif.kabari(`${data.nama_item} tersimpan.`); terpilih.value = null; await muat()
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
@@ -110,34 +114,11 @@ async function hapus() {
 
 /* ---------- Ambil dari RKAS ---------- */
 const usulan = ref(null)
-const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
 async function siapkanDariRkas() {
-  await rkas.muat()
+  await rkas.pastikanBerlaku()
   const versi = rkas.versiBerlaku
   if (!versi) { notif.kabari('Belum ada RKAS. Impor RKAS dulu.', 'galat'); return }
-  if (rkas.idVersi !== versi.id) await rkas.pilihVersi(versi.id)
-  // Satu item per (nama, satuan, harga). Nama sama dengan harga berbeda = varian (item terpisah).
-  const peta = new Map()
-  for (const u of rkas.uraian) {
-    const k = `${norm(u.uraian)}|${norm(u.satuan)}|${u.harga}`
-    if (!peta.has(k)) peta.set(k, { ...u, kegiatan: new Set() })
-    peta.get(k).kegiatan.add(rkas.nama.kegiatan(u.kode_kegiatan) || u.kode_kegiatan)
-  }
-  const varian = new Map()
-  for (const x of peta.values()) { const k = `${norm(x.uraian)}|${norm(x.satuan)}`; varian.set(k, (varian.get(k) || 0) + 1) }
-  const ada = new Map(daftar.value.map((h) => [`${norm(h.nama_item)}|${norm(h.satuan)}|${h.harga}`, h]))
-  const adaNama = new Map(); daftar.value.forEach((h) => { const k = `${norm(h.nama_item)}|${norm(h.satuan)}`; adaNama.set(k, [...(adaNama.get(k) || []), h]) })
-  const baris = [...peta.values()].map((x) => {
-    const kNama = `${norm(x.uraian)}|${norm(x.satuan)}`
-    const sama = ada.get(`${kNama}|${x.harga}`)
-    const lama = !sama && varian.get(kNama) === 1 && adaNama.get(kNama)?.length === 1 ? adaNama.get(kNama)[0] : null
-    const status = sama ? 'sama' : lama ? 'berubah' : 'baru'
-    const tebak = tebakKelompok(x)
-    return {
-      pilih: status !== 'sama', status, lama, sama, nama_item: x.uraian, satuan: x.satuan, harga: x.harga, kode_rekening: x.kode_rekening, kategori: x.kategori,
-      ...tebak, varian: varian.get(kNama) > 1, kegiatan: [...x.kegiatan].slice(0, 3).join('; '),
-    }
-  }).sort((a, b) => ({ baru: 0, berubah: 1, sama: 2 }[a.status] - { baru: 0, berubah: 1, sama: 2 }[b.status]) || a.kelompok.localeCompare(b.kelompok) || a.nama_item.localeCompare(b.nama_item))
+  const baris = susunUsulanHarga(rkas.uraian, daftar.value, { tebak: tebakKelompok, namaKegiatan: rkas.nama.kegiatan })
   usulan.value = { versi, baris }
 }
 const ringkasUsulan = computed(() => usulan.value ? ['baru', 'berubah', 'sama'].map((s) => [s, usulan.value.baris.filter((b) => b.status === s).length]) : [])
@@ -147,22 +128,9 @@ async function terapkanUsulan() {
   if (!pilih.length) return
   menyimpan.value = true
   try {
-    const kumpulan = [...daftar.value]
-    const tahun = usulan.value.versi.tahun
-    const item = pilih.map((b) => {
-      const sebelum = b.lama
-      const kode = sebelum?.kode_item || kodeBaru(kumpulan)
-      if (!sebelum) kumpulan.push({ kode_item: kode })
-      return {
-        id: sebelum?.id || null, sebelum,
-        data: {
-          ...(sebelum || {}), kode_item: kode, kelompok: sebelum?.kelompok || b.kelompok, nama_item: b.nama_item, spesifikasi: bersihSpesifikasi(sebelum?.spesifikasi), kegiatan_rkas: b.varian ? b.kegiatan : sebelum?.kegiatan_rkas || '',
-          satuan: b.satuan, harga: b.harga, jenis: sebelum?.jenis || b.jenis, kode_rekening: b.kode_rekening, kategori: b.kategori, pajak_bawaan: sebelum?.pajak_bawaan ?? b.pajak_bawaan,
-          tahun, aktif: true, sumber: `RKAS ${tahun} ${usulan.value.versi.nama}`,
-        },
-      }
-    })
-    const r = await simpanHargaMassal(item, `Standar harga dari RKAS ${tahun} ${usulan.value.versi.nama}`)
+    const { versi } = usulan.value
+    const item = itemDariUsulan(pilih, daftar.value, versi)
+    const r = await simpanHargaMassal(item, `Standar harga dari RKAS ${versi.tahun} ${versi.nama}`)
     notif.kabari(`${r.tambah} item baru, ${r.ubah} harga diperbarui.`)
     usulan.value = null
     await muat()
@@ -210,6 +178,7 @@ async function ekspor() {
         <input v-model="cari" class="masukan pl-9" placeholder="Cari item, spesifikasi, kode rekening…" />
       </div>
       <select v-model="kelompok" class="masukan w-auto"><option value="semua">Semua kelompok</option><option v-for="k in daftarKelompok" :key="k" :value="k">{{ k }}</option></select>
+      <select v-if="rkas.uraian.length" v-model="saringRkas" class="masukan w-auto" aria-label="Saring menurut RKAS"><option value="semua">Semua item</option><option value="ada">Ada di RKAS berlaku</option><option value="tidak">Tidak ada di RKAS</option></select>
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>

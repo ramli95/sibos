@@ -38,7 +38,7 @@ async function hitung() {
   memuat.value = true; galat.value = ''
   const n = ++nomor
   try {
-    await Promise.all([belanja.muat(), rkas.muat()])
+    await Promise.all([belanja.muat(), rkas.pastikanBerlaku()])
     await rekon.muat(belanja.tahun).catch(() => null)
     const v = rkas.versiBerlaku
     if (!v) throw new Error('RKAS tahun ini belum ada. Impor dulu di menu RKAS.')

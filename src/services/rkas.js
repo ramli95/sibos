@@ -8,12 +8,13 @@
 // Semua angka uang disimpan sebagai bilangan bulat rupiah.
 import { keIso } from '@/utils/format'
 import {
-  collection, doc, getDocs, writeBatch, serverTimestamp, query, where, orderBy,
+  collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, query, where, orderBy,
 } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 import { muatReferensi, simpanReferensi } from './referensi'
 import { kategoriRekening, pecahKode } from '@/utils/arkas'
 import { NAMA_REKENING } from '@/config/rekening'
+import { susunUsulanHarga, itemDariUsulan } from '@/utils/hargaRkas'
 
 export const JENIS_VERSI = {
   murni: { nama: 'Murni', ikon: 'FileCheck', warna: 'from-sky-400 to-blue-600', lencana: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
@@ -125,7 +126,7 @@ export async function simpanVersi({ id, meta, uraian, induk = [], namaBerkas }) 
     semua.docs.filter((d) => d.id !== ref.id && d.data().berlaku).forEach((d) => b.update(d.ref, { berlaku: false }))
   }
   b.set(ref, {
-    ...meta, tahun: Number(meta.tahun), ...ringkas, snp,
+    ...meta, tahun: Number(meta.tahun), ...ringkas, snp, harga_disinkron: null,
     diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid, ...(id ? {} : { dibuat: serverTimestamp() }),
   }, { merge: true })
   log(b, 'impor', `Impor RKAS ${meta.tahun} versi ${meta.nama} dari "${namaBerkas || '-'}": ${butir.length} uraian, total Rp ${ringkas.total.toLocaleString('id-ID')}`,
@@ -161,7 +162,7 @@ async function isiReferensiArkas(induk, uraian) {
 export async function jadikanBerlaku(versi, semua) {
   const b = writeBatch(db)
   semua.filter((v) => v.tahun === versi.tahun && v.berlaku && v.id !== versi.id).forEach((v) => b.update(doc(db, 'rkas', v.id), { berlaku: false }))
-  b.update(doc(db, 'rkas', versi.id), { berlaku: true, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  b.update(doc(db, 'rkas', versi.id), { berlaku: true, harga_disinkron: null, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
   log(b, 'ubah', `Menetapkan RKAS ${versi.tahun} versi ${versi.nama} sebagai versi berlaku`, 'rkas', versi.id)
   await b.commit()
 }
@@ -250,7 +251,7 @@ export async function tetapkanDraf(versi, semuaVersi, { tanggal } = {}) {
   if (modePratinjau) { drafPratinjau.forEach((d) => { d.berlaku = d.id === versi.id; if (d.id === versi.id) d.draf = false }); return }
   const b = writeBatch(db)
   semuaVersi.filter((v) => v.tahun === versi.tahun && v.berlaku && v.id !== versi.id).forEach((v) => b.update(doc(db, 'rkas', v.id), { berlaku: false }))
-  b.update(doc(db, 'rkas', versi.id), { draf: false, berlaku: true, tanggal_dokumen_iso: tanggal || keIso(), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  b.update(doc(db, 'rkas', versi.id), { draf: false, berlaku: true, harga_disinkron: null, tanggal_dokumen_iso: tanggal || keIso(), diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
   log(b, 'ubah', `Menetapkan draf ${versi.nama} sebagai RKAS berlaku (sudah disahkan di ARKAS)`, 'rkas', versi.id)
   await b.commit()
 }
@@ -320,25 +321,60 @@ export async function simpanHargaMassal(daftar, keterangan) {
   return { tambah, ubah }
 }
 
-/** Kelompok & jenis item ditebak dari kode rekening dan nama uraian */
+/**
+ * Standar Harga mengikuti RKAS berlaku: item baru ditambahkan, harga yang berubah diperbarui (harga lama tetap di riwayat).
+ * Berjalan sekali per versi RKAS (ditandai harga_disinkron). Item yang diisi/diubah dari SSH tidak disentuh, item lama tidak dihapus.
+ * Hasil: { tambah, ubah } atau null bila tidak ada yang perlu dikerjakan.
+ */
+let penyinkronHarga = null
+export function sinkronHargaRkas(versi, { namaKegiatan } = {}) {
+  if (modePratinjau || !versi?.id || versi.draf || !versi.berlaku || versi.harga_disinkron || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.resolve(null)
+  penyinkronHarga ??= (async () => {
+    const ref = doc(db, 'rkas', versi.id), s = await getDoc(ref)
+    if (!s.exists() || s.data().harga_disinkron) return null // sudah dikerjakan di perangkat lain
+    const [uraian, daftar] = await Promise.all([muatUraian(versi.id), muatStandarHarga()])
+    if (!uraian.length) return null
+    const baris = susunUsulanHarga(uraian, daftar, { tebak: tebakKelompok, namaKegiatan }).filter((b) => b.status === 'baru' || (b.status === 'berubah' && /^RKAS/.test(b.lama.sumber || '')))
+    const r = baris.length ? await simpanHargaMassal(itemDariUsulan(baris, daftar, versi), `Standar harga mengikuti RKAS ${versi.tahun} ${versi.nama}`) : { tambah: 0, ubah: 0 }
+    const b = writeBatch(db)
+    b.update(ref, { harga_disinkron: serverTimestamp() })
+    await b.commit()
+    return r
+  })().finally(() => { penyinkronHarga = null })
+  return penyinkronHarga
+}
+
+/** Kelompok & jenis item ditebak dari kode rekening, nama uraian, dan satuannya (kata utuh, agar "Kartu Pelajar" tidak dianggap alat pel) */
+const RE = (kata) => new RegExp(`\\b(${kata})\\b`)
+const K = {
+  konsumsi: RE('konsumsi|makan|snack|kudapan|nasi|kue|bosara|air (gelas|dos|mineral|minum)'), transpor: /transpor|perjalanan dinas/,
+  honor: RE('honor|honorarium|narasumber|insentif|pengawas|panitia|pustakawan|pramubersih|satpam|tenaga (kebersihan|keamanan|administrasi)'),
+  langganan: RE('langganan|retribusi|tagihan|surat kabar|majalah|media berita'), daftar: /^(biaya )?(pendaftaran|registrasi)|^pelatihan/, admin: RE('admin|administrasi|materai|meterai'),
+  jasa: /^(jasa|sewa|service|servis|cetak|foto|fotocopy|bongkar|tambah freon|pembuatan|perubahan daya)\b|\b(tukang|pekerja|pasang|rias|pelatih|cetak|foto|jasa)\b/,
+  atk: RE('kertas|map|stopmap|spidol|pulpen|bolpoin|ballpoint|stapler|staples|lakban|binder|tinta|amplop|stempel|sticky|stabilo|penghapus|penggaris|gunting|lem kertas|buku (nilai|absen|agenda|notebook|tamu)'),
+  pemeliharaan: /^(perbaikan|pemeliharaan|instalasi|bahan pemeliharaan|bahan partisi|taman|urban farming|kaca jendela|besi pengaman|air kolam)/,
+  bangunan: RE('semen|pasir|besi|baja|spandek|kanal|triplek|cat|gypsum|seng|baut|dinabol|keramik|tanah'),
+  kebersihan: RE('sapu|pel|sabun|pembersih|kemoceng|tiss?u|kamper|sikat|obat nyamuk|kantong sampah|ember|gentong|serbet|kanebo|keset|sekop'),
+  listrik: RE('lampu|kabel|baterai|stop kontak|steker|fitting'), komputer: RE('mouse|keyboard|hardisk|ram|sparepart|printer|charger'),
+}
 export function tebakKelompok(u) {
-  const n = u.uraian.toLowerCase()
-  const r = u.kode_rekening
-  if (/konsumsi|makan|snack|kudapan|air gelas|bosara/.test(n) || r.endsWith('.0052')) return { kelompok: 'Konsumsi', jenis: 'konsumsi', pajak_bawaan: 'PPh 23' }
-  if (/transport|transpor/.test(n) || r.startsWith('5.1.02.04')) return { kelompok: 'Transpor', jenis: 'transpor', pajak_bawaan: '' }
-  if (/honor|narasumber|insentif|tenaga (kebersihan|keamanan|administrasi)|pengawas|panitia/.test(n) || r.endsWith('.0013') || r === '5.1.02.02.01.0003') return { kelompok: 'Honor', jenis: 'honor', pajak_bawaan: 'PPh 21' }
-  if (/^jasa|sewa|service|servis|tukang|pekerja|pasang|rias|pelatih|cetak|foto/.test(n)) return { kelompok: 'Jasa', jenis: 'jasa', pajak_bawaan: 'PPh 23' }
-  if (/listrik|internet|langganan|retribusi|surat kabar|majalah/.test(n)) return { kelompok: 'Langganan', jenis: 'langganan', pajak_bawaan: '' }
-  if (/admin|materai|meterai/.test(n)) return { kelompok: 'Administrasi', jenis: 'administrasi', pajak_bawaan: '' }
-  if (/buku|splash|mahir|matematika|bahasa|ilmu pengetahuan|pancasila|seni budaya|interactive/.test(n) && r.includes('05.02') === false && /^5\.2\.05/.test(r)) return { kelompok: 'Buku', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (/^5\.2\.05/.test(r)) return { kelompok: 'Buku', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (/^5\.2\.02/.test(r)) return { kelompok: 'Peralatan & Mesin', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (r.endsWith('.0024') || r.endsWith('.0025') || /kertas|map|spidol|pulpen|bolpoin|stapler|staples|lakban|binder|tinta|amplop|stempel|sticky|stabilo|penghapus/.test(n)) return { kelompok: 'ATK', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (r.endsWith('.0001') || /semen|pasir|besi|baja|spandek|kanal|triplek|cat |gypsum|seng|baut|dinabol|keramik|tanah/.test(n)) return { kelompok: 'Bahan Bangunan', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (r.endsWith('.0030') || /sapu|pel|sabun|pembersih|kemoceng|tissu|kamper|sikat|obat nyamuk|kantong sampah/.test(n)) return { kelompok: 'Kebersihan', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (r.endsWith('.0031') || /lampu|kabel|baterai|stop kontak|steker|fitting/.test(n)) return { kelompok: 'Alat Listrik', jenis: 'barang', pajak_bawaan: 'PPN' }
-  if (r.endsWith('.0029') || /mouse|keyboard|hardisk|ram|sparepart|printer/.test(n)) return { kelompok: 'Bahan Komputer', jenis: 'barang', pajak_bawaan: 'PPN' }
-  return { kelompok: 'Barang Lainnya', jenis: 'barang', pajak_bawaan: 'PPN' }
+  const n = String(u.uraian || '').toLowerCase(), r = String(u.kode_rekening || ''), jadi = (kelompok, jenis, pajak_bawaan) => ({ kelompok, jenis, pajak_bawaan })
+  if (K.konsumsi.test(n) || r.endsWith('.0052')) return jadi('Konsumsi', 'konsumsi', 'PPh 23')
+  if (K.transpor.test(n) || r.startsWith('5.1.02.04')) return jadi('Transpor', 'transpor', '')
+  if (K.honor.test(n) || r.endsWith('.0013') || r === '5.1.02.02.01.0003') return jadi('Honor', 'honor', 'PPh 21')
+  if (K.langganan.test(n)) return jadi('Langganan', 'langganan', '')
+  if (K.daftar.test(n)) return jadi('Pendaftaran', 'administrasi', '')
+  if (/^(buku|eksemplar)$/.test(String(u.satuan || '').trim().toLowerCase()) || r.startsWith('5.2.05.01.01')) return jadi('Buku', 'barang', 'PPN')
+  if (/^5\.2/.test(r)) return jadi('Peralatan & Mesin', 'barang', 'PPN')
+  if (K.jasa.test(n) || r.startsWith('5.1.02.03')) return jadi('Jasa', 'jasa', 'PPh 23')
+  if (K.admin.test(n)) return jadi('Administrasi', 'administrasi', '')
+  if (r.endsWith('.0024') || r.endsWith('.0025') || K.atk.test(n)) return jadi('ATK', 'barang', 'PPN')
+  if (K.pemeliharaan.test(n)) return jadi('Pemeliharaan', 'barang', 'PPN')
+  if (r.endsWith('.0001') || K.bangunan.test(n)) return jadi('Bahan Bangunan', 'barang', 'PPN')
+  if (r.endsWith('.0030') || K.kebersihan.test(n)) return jadi('Kebersihan', 'barang', 'PPN')
+  if (r.endsWith('.0031') || K.listrik.test(n)) return jadi('Alat Listrik', 'barang', 'PPN')
+  if (r.endsWith('.0029') || K.komputer.test(n)) return jadi('Bahan Komputer', 'barang', 'PPN')
+  return jadi('Barang Lainnya', 'barang', 'PPN')
 }
 
 export { NAMA_REKENING }

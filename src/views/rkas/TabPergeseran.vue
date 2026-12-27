@@ -181,7 +181,7 @@ const bulanBeda = (a, b) => NAMA_BULAN.map((n, i) => ({ n: n.slice(0, 3), lama: 
 async function tetapkan() {
   if (alasanTolak.value.length) return notif.kabari('Belum bisa disahkan: ' + alasanTolak.value.join(' '), 'galat')
   if (!(await konfirmasi(`Draf "${draf.value.nama}" sudah disahkan di ARKAS? Draf akan menjadi RKAS berlaku dan dipakai belanja & laporan.`))) return
-  try { await tetapkanDraf(draf.value, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari('Draf ditetapkan sebagai RKAS berlaku.') } catch (e) { notif.kabari(e.message, 'galat') }
+  try { await tetapkanDraf(draf.value, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari('Draf ditetapkan sebagai RKAS berlaku.'); await rkas.sinkronHarga() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
 // Riwayat pergeseran lama (sebelum mode draf)

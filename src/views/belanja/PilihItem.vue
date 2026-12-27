@@ -3,8 +3,9 @@
 import InputAngka from '@/components/InputAngka.vue'
 import { reactive, ref, computed } from 'vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
-import { usulanUraian, kunciUraian, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
+import { usulanUraian, uraianPersis, kunciUraian, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { kategoriRekening, KATEGORI } from '@/utils/arkas'
+import { kunciNama } from '@/utils/hargaRkas'
 import { useBelanja } from '@/stores/belanja'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
@@ -36,8 +37,11 @@ const ringkasKategori = computed(() => Object.keys(KODE_KAT).map((k) => {
   const pakai = (belanjaStore.daftar || []).flatMap((b) => b.item || []).filter((i) => (i.kategori || kategoriRekening(i.kode_rekening)) === k).reduce((s, i) => s + (Number(i.jumlah) || 0), 0)
   return { k, kode: KODE_KAT[k], nama: k === 'operasional' ? 'Barang & Jasa' : KATEGORI[k]?.nama || k, pagu, sisa: pagu - pakai }
 }))
+// Uraian disaring per rekening hanya bila rekeningnya sengaja dipilih: uraian bisa pindah rekening saat pergeseran RKAS
+const saringKat = ref(false)
 function pilihKategori(k) {
   f.kategori = f.kategori === k ? '' : k
+  saringKat.value = !!f.kategori
   // Uraian/rekening yang sudah dipilih tetapi beda kategori dilepas
   if (f.kategori && f.kode_rekening && kategoriRekening(f.kode_rekening) !== f.kategori) Object.assign(f, { kode_kegiatan: f.luar_rkas ? f.kode_kegiatan : '', kode_rekening: '', uraian_rkas: f.luar_rkas ? f.uraian_rkas : '', harga_rkas: 0 })
 }
@@ -47,7 +51,7 @@ const WARNA_KAT = {
   alat_mesin: { kartu: 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30', pilih: 'border-amber-500 ring-2 ring-amber-300 dark:ring-amber-700', teks: 'text-amber-700 dark:text-amber-300' },
   aset_lain: { kartu: 'border-teal-200 bg-teal-50/70 dark:border-teal-900 dark:bg-teal-950/30', pilih: 'border-teal-500 ring-2 ring-teal-300 dark:ring-teal-700', teks: 'text-teal-700 dark:text-teal-300' },
 }
-const cocokKat = (kode) => !f.kategori || kategoriRekening(kode) === f.kategori
+const cocokKat = (kode) => !saringKat.value || !f.kategori || kategoriRekening(kode) === f.kategori
 
 /* ---------- Di luar RKAS: belanja dulu, uraiannya ditambahkan di ARKAS saat pergeseran/perubahan ---------- */
 const rkasStore = useRkas()
@@ -72,30 +76,36 @@ const cariUraian = ref('')
 const lihatSemuaUraian = ref(false)
 
 const jenisDariHarga = (h) => (h.jenis === 'jasa' ? 'jasa' : h.jenis === 'konsumsi' ? 'konsumsi' : 'barang')
-const hasilHarga = computed(() => {
-  const q = cariHarga.value.trim().toLowerCase()
-  const d = props.harga.filter((h) => h.aktif !== false && h.jenis !== 'honor' && h.jenis !== 'transpor')
-  return (q ? d.filter((h) => [h.nama_item, h.kelompok, h.kode_item, h.spesifikasi].some((v) => String(v || '').toLowerCase().includes(q))) : d).slice(0, 30)
+// Semua kata harus ada, urutannya bebas
+const cocokKata = (q, ...isi) => { const t = isi.join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).filter(Boolean).every((k) => t.includes(k)) }
+const diRkas = computed(() => new Set(props.uraian.map((u) => kunciNama(u.uraian, u.satuan))))
+const adaDiRkas = (h) => diRkas.value.has(kunciNama(h.nama_item, h.satuan))
+const BATAS_HARGA = 150
+const cocokHarga = computed(() => {
+  const d = props.harga.filter((h) => h.aktif !== false && h.jenis !== 'honor' && h.jenis !== 'transpor' && cocokKata(cariHarga.value, h.nama_item, h.kelompok, h.kode_item, h.spesifikasi))
+  return [...d.filter(adaDiRkas), ...d.filter((h) => !adaDiRkas(h))] // yang ada di RKAS berlaku tampil lebih dulu
 })
+const hasilHarga = computed(() => cocokHarga.value.slice(0, BATAS_HARGA))
 function pilihHarga(h) {
   Object.assign(f, {
     id_harga: h.id, nama: rapikanNamaItem(h.nama_item, jenisDariHarga(h)), spesifikasi: bersihSpesifikasi(h.spesifikasi), jenis: jenisDariHarga(h), satuan: h.satuan,
     harga: h.harga, harga_ssh: h.harga_ssh || 0,
   })
-  // Uraian RKAS otomatis bila hanya satu yang cocok rekening & nama
-  const u = usulanUraian(h.nama_item, h.kode_rekening, props.uraian)
-  if (u[0] && !f.kode_rekening) pilihUraian(u[0])
+  // Uraian RKAS otomatis hanya bila namanya sama dan tidak ada kembarannya di kegiatan lain
+  const u = uraianPersis(h.nama_item, props.uraian, h.harga)
+  if (u && (!f.kode_rekening || takAda.value)) pilihUraian(u)
   buka.value = 2 // lanjut ke Rincian item
 }
 const terpilihHarga = computed(() => props.harga.find((h) => h.id === f.id_harga))
 
-const usulan = computed(() => usulanUraian(f.nama, terpilihHarga.value?.kode_rekening, props.uraian))
+const usulan = computed(() => usulanUraian(terpilihHarga.value?.nama_item || f.nama, terpilihHarga.value?.kode_rekening, props.uraian, { harga: f.harga }))
 const daftarUraian = computed(() => {
-  const q = cariUraian.value.trim().toLowerCase()
+  const q = cariUraian.value.trim()
   if (!q && !lihatSemuaUraian.value) return usulan.value.filter((u) => cocokKat(u.kode_rekening))
-  return props.uraian.filter((u) => cocokKat(u.kode_rekening)).filter((u) => !q || [u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 300)
+  return props.uraian.filter((u) => cocokKat(u.kode_rekening)).filter((u) => cocokKata(q, u.uraian, u.kode_kegiatan, u.kode_rekening, props.namaKegiatan(u.kode_kegiatan)))
 })
 function pilihUraian(u) {
+  if (saringKat.value && kategoriRekening(u.kode_rekening) !== f.kategori) saringKat.value = false
   Object.assign(f, { kode_kegiatan: u.kode_kegiatan, kode_rekening: u.kode_rekening, uraian_rkas: u.uraian, harga_rkas: u.harga, kategori: u.kategori || kategoriRekening(u.kode_rekening) })
   f.kategori = f.kategori || kategoriRekening(u.kode_rekening)
   if (!f.satuan) f.satuan = u.satuan
@@ -112,12 +122,15 @@ const kelompokUraian = computed(() => {
   return [...peta.values()]
 })
 const WARNA_KEG = ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200']
-// Tiga bagian buka-tutup: hanya satu terbuka; mulai dari Standar Harga
-const buka = ref(1)
 const ringkas1 = computed(() => f.id_harga ? `Dipilih: ${f.nama}` : 'Belum dipilih (boleh diisi manual)')
 const ringkas2 = computed(() => f.nama ? `${f.nama} · ${f.volume || 0} ${f.satuan || ''} × ${rupiah(f.harga)} = ${rupiah(jumlah.value)}` : 'Belum diisi')
 const ringkas3 = computed(() => f.luar_rkas ? `Diluar ARKAS · ${f.kode_kegiatan || 'kegiatan belum dipilih'}` : f.kode_rekening ? `${f.kode_kegiatan} · ${f.kode_rekening} · ${f.uraian_rkas}` : 'Belum dikaitkan')
 const uraianTerpilih = computed(() => props.uraian.find((u) => kunciUraian(u) === kunciUraian(f) && u.harga === f.harga_rkas) || props.uraian.find((u) => kunciUraian(u) === kunciUraian(f)))
+
+// Tautan lama ke uraian yang sudah dihapus/diganti di RKAS berlaku
+const takAda = computed(() => !!f.kode_rekening && !f.luar_rkas && props.uraian.length > 0 && !uraianTerpilih.value)
+// Tiga bagian buka-tutup: hanya satu terbuka; mulai dari Standar Harga, atau langsung Kaitkan ARKAS bila itu yang perlu dibetulkan
+const buka = ref(props.item && props.uraian.length && !f.luar_rkas && (!f.kode_rekening || takAda.value) ? 3 : 1)
 
 const jumlah = computed(() => Math.round((Number(f.volume) || 0) * (Number(f.harga) || 0)))
 const info = computed(() => {
@@ -133,6 +146,7 @@ const info = computed(() => {
 const peringatan = computed(() => {
   const w = []
   if (f.luar_rkas) w.push({ nada: 'info', teks: 'Item di luar RKAS: jangan lupa tambahkan uraiannya di ARKAS saat pergeseran/perubahan (lihat RKAS → Pergeseran).' })
+  if (takAda.value) w.push({ nada: 'peringatan', teks: `Uraian "${f.uraian_rkas}" (${f.kode_kegiatan}) tidak ada di RKAS ${rkasStore.versiBerlaku?.nama || 'berlaku'}. Pilih uraian penggantinya.` })
   if (info.value?.lewat) w.push({ nada: 'bahaya', teks: `Melebihi sisa pagu uraian (${rupiah(info.value.sisa)}). Perlu pergeseran di ARKAS.` })
   else if (info.value?.lewatBulan) w.push({ nada: 'peringatan', teks: `Melebihi sisa rencana ${NAMA_BULAN[props.bulan]} (${rupiah(info.value.sisaBulan)}).` })
   if (f.harga_ssh && f.harga > f.harga_ssh) w.push({ nada: 'peringatan', teks: `Harga di atas SSH (${rupiah(f.harga_ssh)}). Siapkan alasan/pembanding harga.` })
@@ -168,9 +182,10 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <button v-for="h in hasilHarga" :key="h.id" type="button" @click="pilihHarga(h)"
                   :class="['flex w-full items-center gap-3 rounded-xl border p-2.5 text-left text-sm transition', f.id_harga === h.id ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="h.jenis === 'jasa' ? 'Wrench' : h.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
-            <span class="min-w-0 flex-1"><b class="block truncate">{{ h.nama_item }}</b><span class="text-xs text-slate-500">{{ h.kelompok }} · {{ h.satuan }}</span></span>
+            <span class="min-w-0 flex-1"><b class="block truncate">{{ h.nama_item }}</b><span class="text-xs text-slate-500">{{ h.kelompok }} · {{ h.satuan }}<template v-if="props.uraian.length && !adaDiRkas(h)"> · tidak ada di RKAS</template></span></span>
             <span class="text-right"><b class="angka block">{{ rupiah(h.harga) }}</b><span v-if="h.harga_ssh" :class="['text-[11px]', h.harga > h.harga_ssh ? 'text-rose-600' : 'text-slate-500']">SSH {{ rupiah(h.harga_ssh) }}</span></span>
           </button>
+          <p v-if="cocokHarga.length > BATAS_HARGA" class="p-2 text-center text-xs text-slate-500">{{ cocokHarga.length - BATAS_HARGA }} item lagi — ketik namanya untuk mencari.</p>
           <p v-if="!hasilHarga.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan. Isi item secara manual di bawah, atau tambahkan dulu ke Standar Harga.</p>
         </div>
         </div>
@@ -238,10 +253,11 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
             <Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input v-model="cariUraian" class="masukan pl-9" placeholder="Cari uraian, kode kegiatan, kode rekening…" />
           </div>
-          <button type="button" class="tombol-garis px-3" @click="lihatSemuaUraian = !lihatSemuaUraian"><Ikon :nama="lihatSemuaUraian ? 'Sparkles' : 'ListTree'" :ukuran="16" class="text-biru" /> <span class="hidden sm:inline">{{ lihatSemuaUraian ? 'Usulan' : 'Semua' }}</span></button>
+          <button type="button" class="tombol-garis px-3" @click="lihatSemuaUraian = !lihatSemuaUraian"><Ikon :nama="lihatSemuaUraian ? 'Sparkles' : 'ListTree'" :ukuran="16" class="text-biru" /> {{ lihatSemuaUraian ? 'Usulan' : `Semua (${props.uraian.length})` }}</button>
         </div>
         <template v-if="!f.luar_rkas">
-        <p v-if="!cariUraian && !lihatSemuaUraian" class="text-xs text-slate-500">Usulan berdasarkan nama item & kode rekening Standar Harga.</p>
+        <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500"><Ikon nama="ClipboardList" :ukuran="13" class="text-emerald-600" /> RKAS <b class="text-slate-700 dark:text-slate-200">{{ rkasStore.versiBerlaku?.nama || '—' }}</b> · {{ !cariUraian && !lihatSemuaUraian ? 'usulan yang mirip nama item' : `${daftarUraian.length} uraian` }}
+          <button v-if="saringKat && f.kategori" type="button" class="lencana bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300" @click="saringKat = false">{{ ringkasKategori.find((r) => r.k === f.kategori)?.nama }} <Ikon nama="X" :ukuran="11" /></button></p>
         <p v-if="kelompokUraian.length > 1" class="text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="13" class="inline" /> Uraian ini ada di {{ kelompokUraian.length }} kegiatan — pastikan memilih kegiatan yang benar (menentukan kwitansi & sampul).</p>
         <div class="gulir-halus max-h-[26rem] space-y-2 overflow-y-auto overscroll-contain rounded-xl pr-1">
           <div v-for="(g, gi) in kelompokUraian" :key="g.kode" class="space-y-1.5">

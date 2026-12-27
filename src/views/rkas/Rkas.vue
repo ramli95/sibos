@@ -28,8 +28,8 @@ const aktif = computed(() => route.params.tab || 'ringkasan')
 const komponen = { ringkasan: TabRingkasan, 'kertas-kerja': TabKertasKerja, 'lembar-kerja': TabLembarKerja, 'per-bulan': TabPerBulan, 'per-tahap': TabPerTahap, pergeseran: TabPergeseran, grafik: TabGrafik, versi: TabVersi, rapor: TabRapor }
 const tab = computed(() => TAB_RKAS.find((t) => t.kunci === aktif.value) || TAB_RKAS[0])
 onMounted(() => rkas.muat())
-// Draf hanya dipakai di halaman RKAS: saat keluar, kembali ke versi berlaku agar belanja & laporan tidak memakai draf
-onBeforeUnmount(() => { if (rkas.versi?.draf && rkas.versiBerlaku) rkas.pilihVersi(rkas.versiBerlaku.id) })
+// Draf & versi lama hanya dilihat di halaman RKAS: saat keluar, kembali ke versi berlaku agar belanja & laporan memakai uraian yang benar
+onBeforeUnmount(() => { if (rkas.versiBerlaku && rkas.idVersi !== rkas.versiBerlaku.id) rkas.pilihVersi(rkas.versiBerlaku.id) })
 
 const v = computed(() => rkas.versi)
 const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.value.pagu)

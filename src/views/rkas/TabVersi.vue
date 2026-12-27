@@ -23,7 +23,7 @@ const router = useRouter()
 /* ---------- daftar versi ---------- */
 async function berlaku(v) {
   if (modePratinjau) return notif.kabari('Mode Pratinjau: tidak disimpan.', 'info')
-  try { await jadikanBerlaku(v, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari(`${v.nama} sekarang versi berlaku.`) } catch (e) { notif.kabari(e.message, 'galat') }
+  try { await jadikanBerlaku(v, rkas.daftarVersi); await rkas.muat({ segar: true }); notif.kabari(`${v.nama} sekarang versi berlaku.`); await rkas.sinkronHarga() } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus(v) {
   if (!(await konfirmasi(`Hapus RKAS ${v.tahun} versi ${v.nama}? Data uraiannya ikut terhapus (tercatat di log).`))) return
@@ -218,6 +218,7 @@ async function simpanImpor() {
     await rkas.pilihVersi(id, { segar: true })
     notif.kabari(`RKAS ${meta.nama} tersimpan: ${uraian.length} uraian, ${rupiah(ringkasImpor.value.total)}.`)
     impor.value = { ...I, langkah: 3, idTersimpan: id }
+    if (meta.berlaku) await rkas.sinkronHarga()
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 // Untuk uraian yang belum pas: taruh Tahap I di Januari dan Tahap II di Juli (bisa digeser kemudian)

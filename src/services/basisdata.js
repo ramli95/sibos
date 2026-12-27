@@ -384,7 +384,13 @@ function kabariLokal(ops) {
   pendengarLokal.forEach((f) => f(kol))
   const akar = new Set(ops.map((o) => o.jalur.split('/')[0]))
   pendengarAkar.forEach((f) => { try { f(akar) } catch { /* abaikan */ } })
+  const bersama = [...akar].filter((k) => ANTAR_TAB.includes(k))
+  if (bersama.length) kanalTab?.postMessage(bersama)
 }
+// RKAS & Standar Harga yang diubah di satu tab langsung dipakai tab SIBOS lain yang sedang terbuka (data besar seperti belanja tidak)
+const ANTAR_TAB = ['rkas', 'standar_harga', 'referensi']
+const kanalTab = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new window.BroadcastChannel('sibos-perubahan') : null
+if (kanalTab) kanalTab.onmessage = (e) => { const akar = new Set(e.data); pendengarAkar.forEach((f) => { try { f(akar) } catch { /* abaikan */ } }) }
 
 /** Dengar setiap penulisan dari perangkat ini: fn(Set nama koleksi akar). Hasil: fungsi berhenti. */
 export function padaPerubahan(fn) { pendengarAkar.add(fn); return () => pendengarAkar.delete(fn) }

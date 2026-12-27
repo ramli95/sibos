@@ -35,6 +35,7 @@ import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEG
 import {
   rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
+  lepasTandaLuar,
 } from '@/utils/belanja'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
@@ -115,7 +116,8 @@ function keLangkah(n) { langkah.value = n; window.scrollTo({ top: 0, behavior: '
 
 onMounted(async () => {
   try {
-    const [b] = await Promise.all([muatBahan({ rahasia: true }), rkas.muat(), belanja.muat()])
+    // RKAS berlaku terbaru dulu, lalu standar harganya, baru bahan formulir (agar item baru ikut tampil)
+    const [b] = await Promise.all([rkas.pastikanBerlaku().then(() => rkas.sinkronHarga()).then(() => muatBahan({ rahasia: true })), belanja.muat()])
     bahan.value = b
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
@@ -124,6 +126,7 @@ onMounted(async () => {
       sebelum.value = x
       Object.assign(f, salin(x))
       lengkapiBaru()
+      f.item = lepasTandaLuar(f.item, rkas.uraian)
     } else {
       const pb = pejabatPada(b.pejabat, 'pengurus_barang', hariIni)
       if (pb) f.pemeriksa = { nama: pb.nama, gelar: pb.gelar, nip: pb.nip, jabatan: 'Pengurus Barang' }
@@ -583,6 +586,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               <span v-if="it.luar_rkas" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span>
               <span v-if="lewatPagu[i]?.lewat" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" :title="`Sisa pagu ${rupiah(lewatPagu[i].sisa)}`">melebihi pagu</span>
               <span v-if="!it.kode_rekening" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">belum dikaitkan</span>
+              <span v-else-if="rkas.uraian.length && lewatPagu[i]?.tidakAda" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">uraian tidak ada di RKAS</span>
             </span>
             <span class="flex justify-end gap-0.5 sm:order-last">
               <button type="button" class="grid h-8 w-8 place-items-center rounded-lg text-biru hover:bg-biru/10" title="Ubah item" :aria-label="`Ubah ${it.nama}`" @click="itemDiubah = { indeks: i, item: { ...f.item[i] } }"><Ikon nama="Pencil" :ukuran="15" /></button>
