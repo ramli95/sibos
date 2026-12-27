@@ -14,6 +14,8 @@ import {
 import { db, auth, modePratinjau } from './supabase'
 import { unggahBerkas } from './penghubung'
 import { idTergantikan } from '@/utils/gabungSiplah'
+import { JENIS_DOK_PAJAK, PAJAK_DI_SIPLAH, jenisArsipPajak, lepasBerkasPajak, berkasSama, idBerkas, berkasSetoran } from '@/utils/dokPajak'
+import { dokSetoran } from '@/config/setoranPajak'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
 import { salin, rapikanItem, totalItem, terapkanDiskon, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
 import { cadanganTautan } from '@/utils/tautRkas'
@@ -283,7 +285,8 @@ export async function hapusFoto(b, foto) {
 /** kelompok: 'arsip' (kunci ARSIP) atau 'siplah' (kunci DOKUMEN_SIPLAH).
  *  kunci boleh berupa array (PDF gabungan SIPLah: satu berkas untuk beberapa dokumen).
  *  Dokumen yang sama tidak ganda: SIPLah menggantikan berkas jenis yang sama, arsip menggantikan berkas bernama sama;
- *  berkas lama dipindah ke Sampah Drive. opsi.siplah: kolom SIPLah tambahan (nomor dari PDF) yang ikut disimpan. */
+ *  berkas lama dipindah ke Sampah Drive. opsi.siplah: kolom SIPLah tambahan (nomor dari PDF) yang ikut disimpan;
+ *  opsi.setoran: setoran pajak transaksi ini (bila berkas yang digantikan dipakai di sana). */
 export async function unggahArsip(b, kelompok, kunci, file, opsi = {}) {
   const daftarKunci = Array.isArray(kunci) ? kunci : [kunci]
   const pasang = (x, entri) => {
@@ -299,20 +302,28 @@ export async function unggahArsip(b, kelompok, kunci, file, opsi = {}) {
   }
   if (modePratinjau) {
     const x = (await dataContoh()).daftar.find((y) => y.id === b.id)
-    const entri = { nama: file.name, tautan: '#', id: 'contoh', waktu: new Date().toISOString() }
+    const entri = { nama: file.name, tautan: '#', id: `contoh-${idAcak()}`, waktu: new Date().toISOString() }
     pasang(x, entri)
     x.persen_lengkap = persenLengkap(kelengkapan(x))
     return entri
   }
   const jalur = [...namaFolder(b), ...(kelompok === 'siplah' ? ['SIPLah'] : [])]
+  // Berkas bernama sama di jenis lain (mis. e-billing yang sama diunggah di dua jenis) tidak ikut dibuang ke Sampah Drive
+  const namaLain = kelompok !== 'siplah' && Object.entries(b.arsip || {}).some(([k, d]) => k !== daftarKunci[0] && (d || []).some((y) => y.nama === file.name))
   const ganti = kelompok === 'siplah'
-    ? idTergantikan(b.siplah?.berkas, daftarKunci)
+    ? idTergantikan(b.siplah?.berkas, daftarKunci).filter((id) => !Object.values(b.arsip || {}).flat().some((y) => y?.id === id))
     : (b.arsip?.[daftarKunci[0]] || []).filter((y) => y.nama === file.name).map((y) => y.id)
-  const h = await unggahBerkas(file, jalur, undefined, { ganti, timpa: true })
+  const h = await unggahBerkas(file, jalur, undefined, { ganti, timpa: !namaLain })
   const entri = { nama: h.nama, tautan: h.tautan, id: h.id_berkas_drive, waktu: new Date().toISOString() }
-  const baru = salin(b)
+  // Disusun dari isi terbaru di server, bukan dari salinan di layar (yang bisa sudah usang)
+  const baru = salin(await muatBelanja(b.id).catch(() => null) || b)
   pasang(baru, entri)
   const bt = writeBatch(db)
+  // Berkas lama yang digantikan juga dipakai di Catat setoran pajak → setorannya menunjuk ke berkas baru
+  ;(opsi.setoran || []).forEach((s) => {
+    const d = dokSetoran(s), kena = Object.keys(d).filter((k) => ganti.includes(idBerkas(d[k])))
+    if (kena.length) bt.update(doc(db, 'setoran_pajak', s.id), { bukti: null, dokumen: { ...d, ...Object.fromEntries(kena.map((k) => [k, berkasSetoran(entri)])) }, diperbarui: serverTimestamp() })
+  })
   bt.update(doc(db, 'belanja', b.id), {
     ...(kelompok === 'siplah' ? { siplah: baru.siplah } : { arsip: baru.arsip }),
     ...(kelompok !== 'siplah' && h.tautan_folder && !b.folder_drive ? { folder_drive: h.tautan_folder } : {}),
@@ -323,15 +334,56 @@ export async function unggahArsip(b, kelompok, kunci, file, opsi = {}) {
   return entri
 }
 
-export async function hapusArsip(b, kelompok, kunci, entri) {
-  const baru = salin(b)
-  if (kelompok === 'siplah') delete baru.siplah.berkas[kunci]
-  else baru.arsip[kunci] = (baru.arsip[kunci] || []).filter((x) => x.id !== entri.id || x.waktu !== entri.waktu)
-  if (modePratinjau) { const x = (await dataContoh()).daftar.find((y) => y.id === b.id); Object.assign(x, { siplah: baru.siplah, arsip: baru.arsip }); x.persen_lengkap = persenLengkap(kelengkapan(x)); return }
+/** Lepas satu berkas. Dokumen pajak (e-billing, bukti setor, faktur, bukti potong) dilepas dari semua tempatnya:
+ *  Arsip ke Drive, Dokumen SIPLah, dan Catat setoran pajak — setoran: daftar setoran transaksi ini.
+ *  Hasil: setoran yang ikut berubah [{ id, dokumen, bukti }]. */
+export async function hapusArsip(b, kelompok, kunci, entri, { setoran = [] } = {}) {
+  const baru = salin(await muatBelanja(b.id).catch(() => null) || b)
+  if (kelompok === 'siplah') { if (baru.siplah?.berkas) delete baru.siplah.berkas[kunci] }
+  else if (kelompok === 'arsip') baru.arsip = { ...(baru.arsip || {}), [kunci]: (baru.arsip?.[kunci] || []).filter((x) => !berkasSama(x, entri)) }
+  let ikut = []
+  if (kelompok === 'setoran' || PAJAK_DI_SIPLAH[kunci] || jenisArsipPajak(baru, kunci)) {
+    const h = lepasBerkasPajak(baru, entri, setoran)
+    baru.arsip = h.arsip; baru.siplah = h.siplah; ikut = h.setoran
+  }
+  if (modePratinjau) {
+    const x = (await dataContoh()).daftar.find((y) => y.id === b.id)
+    Object.assign(x, { siplah: baru.siplah, arsip: baru.arsip }); x.persen_lengkap = persenLengkap(kelengkapan(x))
+    const c = await import('./contohKas')
+    ikut.forEach((s) => Object.assign(c.setoran.find((y) => y.id === s.id) || {}, s))
+    return ikut
+  }
   const bt = writeBatch(db)
-  bt.update(doc(db, 'belanja', b.id), { ...(kelompok === 'siplah' ? { siplah: baru.siplah } : { arsip: baru.arsip }), persen_lengkap: persenLengkap(kelengkapan(baru)), diperbarui: serverTimestamp() })
-  log(bt, 'hapus', `Melepas arsip "${entri.nama}" dari belanja "${b.nama_pekerjaan}" (berkas di Drive tidak dihapus)`, 'belanja', b.id)
+  bt.update(doc(db, 'belanja', b.id), { ...(baru.siplah ? { siplah: baru.siplah } : {}), arsip: baru.arsip || {}, persen_lengkap: persenLengkap(kelengkapan(baru)), diperbarui: serverTimestamp() })
+  ikut.forEach(({ id, ...isi }) => bt.update(doc(db, 'setoran_pajak', id), { ...isi, diperbarui: serverTimestamp() }))
+  log(bt, 'hapus', `Melepas arsip "${entri.nama}" dari belanja "${b.nama_pekerjaan}"${ikut.length ? ' dan setoran pajaknya' : ''} (berkas di Drive tidak dihapus)`, 'belanja', b.id)
   await bt.commit()
+  return ikut
+}
+
+/** Dokumen pajak yang diunggah dari menu Pajak ikut tercatat di Arsip ke Drive transaksinya (satu berkas Drive, tanpa unggah ulang).
+ *  berkas: { nama, tautan, id } · ganti: berkas lama yang digantikan. Hasil: belanja terbaru. */
+export async function catatArsipPajak(daftarId, jenis, berkas, { ganti = null } = {}) {
+  const kunci = JENIS_DOK_PAJAK[jenis].arsip
+  const entri = { nama: berkas.nama || '', tautan: berkas.tautan || '', id: idBerkas(berkas), waktu: new Date().toISOString() }
+  const bt = modePratinjau ? null : writeBatch(db)
+  const hasil = []
+  for (const id of new Set(daftarId)) {
+    const b = await muatBelanja(id)
+    if (!b) continue
+    const baru = salin(b)
+    baru.arsip = { ...(baru.arsip || {}) }
+    baru.arsip[kunci] = [...(baru.arsip[kunci] || []).filter((x) => !berkasSama(x, entri) && !(ganti && berkasSama(x, ganti))), entri]
+    baru.persen_lengkap = persenLengkap(kelengkapan(baru))
+    if (modePratinjau) Object.assign((await dataContoh()).daftar.find((y) => y.id === id), { arsip: baru.arsip, persen_lengkap: baru.persen_lengkap })
+    else {
+      bt.update(doc(db, 'belanja', id), { arsip: baru.arsip, persen_lengkap: baru.persen_lengkap, diperbarui: serverTimestamp() })
+      log(bt, 'unggah', `Mengarsipkan ${JENIS_DOK_PAJAK[jenis].label} "${entri.nama}" untuk belanja "${b.nama_pekerjaan}" dari menu Pajak`, 'belanja', id)
+    }
+    hasil.push({ ...b, arsip: baru.arsip, persen_lengkap: baru.persen_lengkap })
+  }
+  if (bt && hasil.length) await bt.commit()
+  return hasil
 }
 
 /* ---------------- Agenda Surat ---------------- */

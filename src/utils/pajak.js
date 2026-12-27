@@ -11,6 +11,7 @@
 //  • PPh 21: PNS final PP 80/2010; pegawai/ tidak tetap TER; bukan pegawai 50% × Ps 17; peserta 100% × Ps 17 (PMK 168/2023).
 //  • PPh 4(2): sewa tanah/bangunan, jasa konstruksi (final). Penyedia ber-Suket PP 55/2022: PPh final 0,5%.
 import { ATURAN_PAJAK_AWAL, KATEGORI_TER, PASAL_17 } from '@/config/pajak'
+import { dokSetoran } from '@/config/setoranPajak'
 
 let aktif = ATURAN_PAJAK_AWAL
 export const salinAturan = (a) => JSON.parse(JSON.stringify(a))
@@ -369,35 +370,88 @@ export const idPajak = (idBelanja, p) => `${idBelanja}_${slug(p.kunci || p.jenis
 /** Kewajiban yang tidak lewat rekening BOSP (SIPLah, atau ditanggung/disetor dari luar) */
 export const luarBku = (p) => p.cara === 'mitra' || p.cara === 'luar'
 
-/** Daftar kewajiban pajak tahun berjalan dari belanja Lunas + data setoran */
+/** Daftar kewajiban pajak tahun berjalan dari belanja Lunas + data setoran.
+ *  Setoran dicocokkan lewat id pajak; bila jenis/aturan pajak di transaksinya diubah (id berganti), dicocokkan lewat
+ *  transaksi yang sama dengan jenis atau nilai yang sama, supaya pajak yang sudah dibayar tidak kembali terutang. */
 export function daftarKewajiban(belanja, setoran) {
   const peta = new Map()
-  setoran.forEach((s) => (s.butir || []).forEach((x) => peta.set(x.id_pajak, { ...x, setoran: s })))
+  // Satu pajak tercatat di dua setoran: yang ber-NTPN dipakai
+  setoran.forEach((s) => (s.butir || []).forEach((x) => { const l = peta.get(x.id_pajak); if (!l || s.ntpn || !l.setoran.ntpn) peta.set(x.id_pajak, { ...x, setoran: s }) }))
   const hasil = []
   belanja.forEach((b) => {
     if (b.status !== 'lunas') return
     ;(b.pajak || []).forEach((p) => {
       if (!p.nilai) return
       const id = idPajak(b.id, p)
-      const st = peta.get(id)
       const cara = p.cara === 'luar' ? 'luar' : (p.cara === 'mitra' || (b.cara === 'siplah' && !p.cara)) ? 'mitra' : p.cara || (/PPN|PPh 22/.test(p.jenis) ? 'pungut' : 'potong')
       const mitra = cara === 'mitra'
-      hasil.push({
+      const k = {
         id, id_belanja: b.id, jenis: p.jenis, kunci: p.kunci || slug(p.jenis), cara,
         dasar: p.dasar || 0, tarif: p.tarif, nilai: p.nilai, kap: p.kap || '', kjs: p.kjs || '', ket: p.ket || '', dasar_hukum: p.dasar_hukum || '',
         tgl_pungut: b.tgl_lunas, bnu: Object.values(b.bnu || {})[0] || '', bnu_terima: p.bnu_terima || '',
         uraian: b.nama_pekerjaan, pihak: b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '',
         npwp: b.rekanan?.npwp || '', sumber: b.sumber || 'sibos', cara_pajak: b.cara_pajak || 'potong',
         kode_kegiatan: (b.item || [])[0]?.kode_kegiatan || b.uraian_honor?.kode_kegiatan || '', siplah: b.cara === 'siplah', uraian_pembayaran: b.uraian_pembayaran || '',
-        status: mitra || st ? 'disetor' : 'terutang',
         // SIPLah: PPN & PPh 22 dipotong sistem saat pembayaran invoice → tanggal setor = tanggal invoice, bukti = invoice
-        tgl_setor: mitra ? b.tgl_invoice || b.tgl_lunas : st?.setoran.tanggal || '',
-        bukti_mitra: mitra ? b.siplah?.berkas?.invoice || b.siplah?.berkas?.kwitansi || null : null, ntpn: st?.setoran.ntpn || '', kode_billing: st?.setoran.kode_billing || '',
-        id_setoran: st?.setoran.id || null, no_terima_simakda: st?.setoran.no_terima_simakda || '', bnu_setor: st?.setoran.bnu_jenis?.[p.jenis] || st?.setoran.bnu || '', no_bupot: st?.no_bupot || '',
-      })
+        bukti_mitra: mitra ? buktiMitra(b) : null, tgl_mitra: mitra ? b.tgl_invoice || b.tgl_lunas : '',
+      }
+      hasil.push(pasangSetoran(k, peta.get(id)))
     })
   })
+  const ada = new Set(hasil.map((p) => p.id))
+  const lepas = [...peta.values()].filter((x) => !ada.has(x.id_pajak)).sort((a, b) => !!b.setoran.ntpn - !!a.setoran.ntpn)
+  for (const cocok of [(x, p) => x.jenis === p.jenis, (x, p) => Number(x.nilai) === p.nilai]) {
+    lepas.forEach((x) => {
+      if (x.terpasang) return
+      const p = hasil.find((k) => k.id_belanja === x.id_belanja && k.cara !== 'mitra' && !k.id_setoran && cocok(x, k))
+      if (p) { pasangSetoran(p, x); x.terpasang = true }
+    })
+  }
   return hasil.sort((a, b) => String(a.tgl_pungut).localeCompare(String(b.tgl_pungut)))
+}
+/** Bukti bayar pajak yang dipotong SIPLah: invoice, kuitansi, atau tanda bukti pembayaran mitra */
+export const buktiMitra = (b) => ['invoice', 'kwitansi', 'bukti_bayar'].map((k) => b.siplah?.berkas?.[k]).find((x) => x?.tautan || x?.id) || null
+/** Lengkapi kewajiban dengan setorannya (x = butir setoran + .setoran) */
+function pasangSetoran(k, x) {
+  const s = x?.setoran, mitra = k.cara === 'mitra'
+  return Object.assign(k, {
+    status: mitra || s ? 'disetor' : 'terutang', tgl_setor: mitra ? k.tgl_mitra : s?.tanggal || '', ntpn: s?.ntpn || '', kode_billing: s?.kode_billing || '',
+    id_setoran: s?.id || null, id_butir: x?.id_pajak || null, nilai_setor: s ? Number(x.nilai) || 0 : null, berbukti: mitra ? !!k.bukti_mitra : !!(s && (s.ntpn || dokSetoran(s).bukti_bayar?.tautan)),
+    no_terima_simakda: s?.no_terima_simakda || '', bnu_setor: s?.bnu_jenis?.[k.jenis] || s?.bnu || '', no_bupot: x?.no_bupot || '',
+  })
+}
+/** Kelompok tampil: belum (belum dibayar) · tanpa_bukti (tercatat disetor, belum ada NTPN/bukti) · lunas · siplah */
+export const kelompokPajak = (p) => (p.cara === 'mitra' ? 'siplah' : p.status === 'terutang' ? 'belum' : p.berbukti ? 'lunas' : 'tanpa_bukti')
+/** Butir setoran yang pajaknya tidak ada lagi di transaksi mana pun (pajak dihapus dari belanja, atau setoran ganda) */
+export function setoranLepas(kewajiban, setoran) {
+  const pakai = new Set(kewajiban.filter((p) => p.id_setoran).map((p) => `${p.id_setoran}|${p.id_butir}`))
+  return setoran.flatMap((s) => (s.butir || []).filter((x) => !pakai.has(`${s.id}|${x.id_pajak}`)).map((x) => ({
+    setoran: s, butir: x, ganda: kewajiban.find((p) => p.id_belanja === x.id_belanja && p.id_setoran && p.id_setoran !== s.id && (p.jenis === x.jenis || p.nilai === Number(x.nilai))) || null,
+  })))
+}
+const tandaPajak = (d) => JSON.stringify((d || []).filter((p) => p.nilai > 0).map((p) => [p.jenis, Math.round(p.nilai)]).sort())
+/** Transaksi yang centang pajaknya di Belanja berbeda dengan pajak yang tersimpan (jadi tidak tampil di menu Pajak) */
+export const pajakBelumSama = (belanja) => belanja.filter((b) => {
+  if (b.pajak_manual) return false
+  const dicentang = Object.keys(b.pajak_pilih || {}).length > 0 || Object.keys(b.pajak_nilai || {}).length > 0
+  if (!dicentang && (b.sumber === 'migrasi' || b.jenis === 'honor' || b.status !== 'lunas')) return false
+  return tandaPajak(pajakTerpilih(b)) !== tandaPajak(b.pajak)
+})
+/** Pajak hasil centang; BNU penerimaan pajak (Buku Kas) dipertahankan */
+export const susunPajak = (b, lama = b.pajak || []) => pajakTerpilih(b).map((p) => { const l = lama.find((x) => (x.kunci || x.jenis) === (p.kunci || p.jenis)); return l?.bnu_terima ? { ...p, bnu_terima: l.bnu_terima } : p })
+/** Pajak hasil migrasi/penyesuaian manual → centang + nilai, supaya Belanja dan menu Pajak memakai catatan yang sama.
+ *  sisa: pajak yang tidak punya pasangan di daftar centang (tetap disimpan apa adanya). */
+export function centangDariManual(f) {
+  const k = kandidatPajak({ ...f, item: f.item || [], pajak_pilih: {}, pajak_nilai: {} })
+  const pilih = Object.fromEntries(k.map((c) => [c.kunci, false]))
+  const nilai = {}, dipakai = new Set(), sisa = []
+  ;(f.pajak || []).filter((p) => p.nilai > 0).forEach((p) => {
+    const c = k.find((x) => x.kunci === p.kunci && !dipakai.has(x.kunci)) || k.find((x) => x.jenis === p.jenis && !dipakai.has(x.kunci))
+    if (!c) { sisa.push(p); return }
+    dipakai.add(c.kunci); pilih[c.kunci] = true
+    if (Math.round(p.nilai) !== Math.round(c.nilai)) nilai[c.kunci] = Math.round(p.nilai)
+  })
+  return { pajak_pilih: pilih, pajak_nilai: nilai, sisa }
 }
 
 /** Tanggal jatuh tempo setor (PMK 81/2024): PPh tanggal 15 bulan berikutnya; PPN pungut akhir bulan berikutnya */

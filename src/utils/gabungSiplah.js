@@ -48,5 +48,5 @@ export function idTergantikan(berkas, kunciBaru) {
   const ids = new Set()
   for (const k of kunciBaru) if (berkas?.[k]?.id) ids.add(berkas[k].id)
   for (const [k, e] of Object.entries(berkas || {})) if (!kunciBaru.includes(k) && e?.id) ids.delete(e.id)
-  return [...ids].filter((x) => x && x !== 'contoh')
+  return [...ids].filter((x) => x && !String(x).startsWith('contoh'))
 }

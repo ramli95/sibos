@@ -17,6 +17,8 @@ import { tautanPratinjau, tautanUnduh, cetakBerkasDrive, bersihkanCetak, idDrive
 import { gabungPdf, cetakPdf, bersihkanCetakGabung } from '@/utils/gabungPdf'
 import { ambilBerkas } from '@/services/penghubung'
 import { bnuTransaksi, bersihSpesifikasi } from '@/utils/belanja'
+import { useKas } from '@/stores/kas'
+import { dokPajakTransaksi, berkasSama, JENIS_DOK_PAJAK } from '@/utils/dokPajak'
 import Ikon from '@/components/Ikon.vue'
 import Halaman from './Halaman.vue'
 import './gaya-spj.css'
@@ -37,6 +39,7 @@ const props = defineProps({
 const emit = defineEmits(['tutup'])
 const notif = useNotifikasi()
 const auth = useAuth()
+const kas = useKas()
 
 const cetak = ref(structuredClone(CETAK_AWAL))
 const daftarB = computed(() => props.massal || [{ b: props.b, foto: props.foto }])
@@ -81,6 +84,8 @@ function unggahanDari(b, lampiran = []) {
   })
   lampiran.forEach((x) => { if (x.berkas?.tautan) hasil.push({ judul: x.judul, kelompok: 'Lampiran', berkas: x.berkas }) })
   ;[...ARSIP, ...(b.arsip_lain || [])].forEach((a) => (b.arsip?.[a.kunci] || []).forEach((e) => { if (e?.tautan) hasil.push({ judul: a.judul, kelompok: 'Arsip', kunci: a.kunci, berkas: e }) }))
+  // Dokumen pajak yang diunggah lewat menu Pajak (Catat setoran) dan belum ada di atas
+  Object.entries(dokPajakTransaksi(b, kas.setoran)).forEach(([j, d]) => d.filter((x) => x.sumber === 'setoran' && x.tautan && !hasil.some((h) => berkasSama(h.berkas, x))).forEach((x) => hasil.push({ judul: JENIS_DOK_PAJAK[j].label, kelompok: 'Setoran pajak', berkas: x })))
   return hasil
 }
 const berkasUnggah = computed(() => (props.massal || !props.b ? [] : unggahanDari(props.b, props.lampiranDrive)))

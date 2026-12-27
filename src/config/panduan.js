@@ -55,10 +55,10 @@ export const TUR = {
     judul: 'Menyetor pajak', ikon: 'ReceiptText', warna: '#E3A414', rute: '/pajak/terutang', kelompok: 'Pelaksanaan',
     ket: 'Pajak terutang, kode billing, NTPN, Buku Pembantu Pajak.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang, Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), Kalkulator Pajak, dan Aturan Tarif.' },
-      { pilih: ['[aria-label="Status"]'], judul: 'Pajak terutang', isi: 'Pajak muncul otomatis dari belanja yang Lunas, lengkap dengan jatuh tempo (PPh tanggal 15, PPN akhir bulan berikutnya).' },
-      { pilih: ['[data-tur="pajak-baca"]'], judul: 'Baca e-billing/NTPN', isi: 'Unggah e-billing, bukti bayar, dan bukti potong (PDF, tangkapan layar, atau foto). Kode billing, NTPN, dan tanggal terisi sendiri lalu dicocokkan ke pajak terutang. Cocokkan huruf yang ditandai kuning sebelum menyimpan.' },
-      { judul: 'Catat manual', isi: 'Centang beberapa pajak, lalu isi kode billing, NTPN, dan BNU setor. Pajak berpindah ke status disetor dan Buku Pembantu Pajak terisi.' },
+      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang (tagihan), Riwayat Setoran (yang sudah dibayar), Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), Kalkulator Pajak, dan Aturan Tarif.' },
+      { pilih: ['[aria-label="Status"]'], judul: 'Belum & sudah dibayar', isi: 'Pajak yang dicentang di belanja menjadi tagihan "Belum dibayar" setelah transaksi lunas, lengkap dengan jatuh temponya. Ketik nama transaksi di pencarian untuk menemukannya di semua status.' },
+      { pilih: ['[data-tur="pajak-baca"]'], judul: 'Baca e-billing/NTPN', isi: 'Unggah e-billing, bukti bayar, dan bukti potong (PDF, tangkapan layar, atau foto). Kode billing, NTPN, dan tanggal terisi sendiri lalu dicocokkan ke pajak terutang. Huruf NTPN yang meragukan cukup dicocokkan sekali.' },
+      { judul: 'Catat setoran', isi: 'Tekan Catat setoran di barisnya. Berkas yang sudah diunggah di Arsip ke Drive dipakai dan dibaca otomatis; yang diunggah di sini juga masuk ke arsip transaksinya. Beberapa pajak dengan satu kode billing: centang lalu catat sekaligus.' },
     ],
   },
   bukukas: {

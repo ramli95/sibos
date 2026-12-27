@@ -2,7 +2,7 @@
 // (isi berkas diambil lewat penghubung Apps Script v12, lalu dicetak dari bingkai tersembunyi).
 import { ambilBerkas } from '@/services/penghubung'
 
-export const idDrive = (berkas) => berkas?.id_berkas_drive || (String(berkas?.tautan || '').match(/\/d\/([^/]+)/) || [])[1] || (berkas?.id && berkas.id !== 'contoh' ? berkas.id : '')
+export const idDrive = (berkas) => berkas?.id_berkas_drive || (String(berkas?.tautan || '').match(/\/d\/([^/]+)/) || [])[1] || (berkas?.id && !String(berkas.id).startsWith('contoh') ? berkas.id : '')
 export const tautanPratinjau = (berkas) => { const id = idDrive(berkas); return id ? `https://drive.google.com/file/d/${id}/preview` : berkas?.tautan || '' }
 export const tautanUnduh = (berkas) => { const id = idDrive(berkas); return id ? `https://drive.google.com/uc?export=download&id=${id}` : berkas?.tautan || '' }
 

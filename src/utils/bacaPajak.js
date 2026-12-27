@@ -257,7 +257,7 @@ export function cocokkanDokumen(dokumen, kewajiban = [], setoran = [], belanja =
   const bisa = kewajiban.filter((p) => p.cara !== 'mitra' && p.status === 'terutang')
   const hasil = [...grup.values()].map((g) => {
     const lama = setoran.find((s) => (g.kode_billing && s.kode_billing === g.kode_billing) || (g.ntpn && s.ntpn === g.ntpn)) || null
-    const terkait = lama ? kewajiban.filter((p) => (lama.butir || []).some((x) => x.id_pajak === p.id)) : []
+    const terkait = lama ? kewajiban.filter((p) => p.id_setoran === lama.id || (lama.butir || []).some((x) => x.id_pajak === p.id)) : []
     if (lama && terkait.length) return { ...g, setoran: lama, butir: terkait, cara: 'setoran' }
     // setoran lama yang pajaknya sudah tidak ada (jenis pajak transaksinya berubah) → ditautkan ulang ke kewajiban yang sekarang
     if (lama) g.catatan.push('Setoran ini sudah tercatat, tetapi pajak transaksinya berubah sehingga tautannya lepas. Pilih pajaknya lagi.')

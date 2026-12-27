@@ -12,6 +12,7 @@ import { unggahBerkas, ambilBerkas } from '@/services/penghubung'
 import { bacaDokumenPajak } from '@/services/bacaDokumenPajak'
 import { cocokkanDokumen, rapiNtpn, belumBerbukti } from '@/utils/bacaPajak'
 import { ambilHalaman } from '@/utils/gabungPdf'
+import { dokPajakTransaksi, idBerkas } from '@/utils/dokPajak'
 import { idPajak } from '@/utils/pajak'
 import { DOKUMEN_SETORAN, dokSetoran, asalDariCara } from '@/config/setoranPajak'
 import { WARNA_PAJAK } from '@/config/pajak'
@@ -38,18 +39,15 @@ const LABEL = Object.fromEntries(DOKUMEN_SETORAN.map((d) => [d.kunci, d]))
 onBeforeUnmount(() => { ditutup = true; berkas.value.forEach((d) => d.pratinjau && URL.revokeObjectURL(d.pratinjau)) })
 
 /* ---------- Berkas e-billing/bukti setor yang sudah ada di arsip transaksi ---------- */
-const RE_JUDUL = /billing|setor|ntpn|bukti\s*bayar|bukti\s*potong|bupot|bppu|bp\s?21/i
 const RE_NAMA = /billing|ntpn|_BPU_|bppu|bp21|bukti[ _-]?(bayar|setor|potong)/i
 const tanpaBukti = computed(() => new Set(kas.setoran.filter(belumBerbukti).map((s) => s.id)))
 const arsipPajak = computed(() => {
   const perlu = new Set(kas.kewajiban.filter((p) => p.cara !== 'mitra' && (p.status === 'terutang' || tanpaBukti.value.has(p.id_setoran))).map((p) => p.id_belanja))
   const out = []
   belanja.daftar.filter((b) => perlu.has(b.id)).forEach((b) => {
-    const judul = Object.fromEntries((b.arsip_lain || []).map((x) => [x.kunci, x.judul]))
-    Object.entries(b.arsip || {}).forEach(([k, isiArsip]) => (Array.isArray(isiArsip) ? isiArsip : []).forEach((f) => {
-      const id = f.id || f.id_berkas_drive
-      if (id && (['e_billing', 'bukti_setor'].includes(k) || RE_JUDUL.test(judul[k] || '') || RE_NAMA.test(f.nama || ''))) out.push({ id, nama: f.nama, tautan: f.tautan, id_belanja: b.id })
-    }))
+    const tambah = (f) => { const id = idBerkas(f); if (id && !out.some((x) => x.id === id)) out.push({ id, nama: f.nama, tautan: f.tautan, id_belanja: b.id }) }
+    Object.entries(dokPajakTransaksi(b)).forEach(([j, d]) => { if (j !== 'faktur') d.forEach(tambah) })
+    Object.entries(b.arsip || {}).forEach(([k, d]) => { if (k !== 'faktur_pajak') (Array.isArray(d) ? d : []).filter((f) => RE_NAMA.test(f.nama || '')).forEach(tambah) })
   })
   return out.filter((f) => !berkas.value.some((d) => d.drive?.id_berkas_drive === f.id))
 })
@@ -202,7 +200,7 @@ async function simpan() {
         belanja.ganti({ ...b, pajak, pajak_manual: true })
       }
       const butirLama = asal?.butir || []
-      const butir = lama && !g.diubah && !g.lepas ? butirLama : g.butir.map((p) => ({ ...(butirLama.find((x) => x.id_pajak === p.id) || { id_pajak: p.id, id_belanja: p.id_belanja, no_bupot: '' }), jenis: p.jenis, nilai: p.nilai }))
+      const butir = lama && !g.diubah && !g.lepas ? butirLama : g.butir.map((p) => ({ ...(butirLama.find((x) => [p.id, p.id_butir].includes(x.id_pajak)) || { no_bupot: '' }), id_pajak: p.id, id_belanja: p.id_belanja, jenis: p.jenis, nilai: p.nilai }))
       if (g.no_bupot) butir.forEach((x) => { if (!x.no_bupot && x.nilai === g.nominal && !['PPN', 'PPh 22'].includes(x.jenis)) x.no_bupot = g.no_bupot })
       const { id, ...sisa } = lama || {}
       const dari = asal?.dari || (g.butir.some((p) => p.tambah || ['mitra', 'luar'].includes(p.cara)) ? 'luar' : asalDariCara(g.butir[0]?.cara_pajak))
@@ -210,7 +208,7 @@ async function simpan() {
         bnu: g.pisah ? asal.bnu_jenis?.[g.butir[0].jenis] || asal.bnu || '' : '', no_terima_simakda: '', catatan: '', dari, ...sisa,
         bukti: null, tanggal: g.tanggal, masa: g.masa, ntpn, kode_billing: kode, dokumen, butir,
       })
-      if (g.pisah) { const { id: idLama, ...isiLama } = asal; const baru = { ...isiLama, butir: butirLama.filter((x) => !butir.some((y) => y.id_pajak === x.id_pajak)) }; await simpanSetoran(idLama, baru); terbaru.set(idLama, { id: idLama, ...baru }) }
+      if (g.pisah) { const { id: idLama, ...isiLama } = asal; const baru = { ...isiLama, butir: butirLama.filter((x) => !g.butir.some((p) => [p.id, p.id_butir].includes(x.id_pajak))) }; await simpanSetoran(idLama, baru); terbaru.set(idLama, { id: idLama, ...baru }) }
       n++
     }
     notif.kabari(`${n} setoran pajak tersimpan dari berkas.`)

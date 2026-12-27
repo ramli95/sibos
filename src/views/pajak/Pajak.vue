@@ -10,6 +10,7 @@ import TabHalaman from '@/components/TabHalaman.vue'
 import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
 import TabTerutang from './TabTerutang.vue'
+import TabRiwayat from './TabRiwayat.vue'
 import TabBukuPajak from './TabBukuPajak.vue'
 import TabPenerima from './TabPenerima.vue'
 import TabAturan from './TabAturan.vue'
@@ -31,7 +32,7 @@ onMounted(() => kas.muat())
         <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Pajak</p>
         <h1 class="truncate text-lg font-extrabold sm:text-xl">Tahun Anggaran {{ belanja.tahun }}</h1>
         <p class="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
-          <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="TriangleAlert" :ukuran="13" :class="kas.totalTerutang ? 'text-amber-500' : 'text-emerald-500'" /> Belum disetor <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(kas.totalTerutang) }}</b></span>
+          <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="TriangleAlert" :ukuran="13" :class="kas.totalTerutang ? 'text-amber-500' : 'text-emerald-500'" /> Belum dibayar <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(kas.totalTerutang) }}</b></span>
           <span class="flex items-center gap-1 whitespace-nowrap"><Ikon nama="Landmark" :ukuran="13" class="text-[#22A08D]" /> {{ kas.setoran.length }} setoran</span>
         </p>
       </div>
@@ -46,6 +47,7 @@ onMounted(() => kas.muat())
     <PitaArsip :tahun="belanja.tahun" />
 
     <div v-if="kas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat }}</div>
+    <TabRiwayat v-else-if="aktif === 'riwayat'" />
     <TabBukuPajak v-else-if="aktif === 'buku'" />
     <TabPenerima v-else-if="aktif === 'penerima'" />
     <TabAturan v-else-if="aktif === 'aturan'" />

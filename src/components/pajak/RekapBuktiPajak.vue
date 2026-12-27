@@ -1,20 +1,25 @@
 <script setup>
-// Rekap bukti setor pajak: semua berkas yang sudah diunggah (Bukti Bayar/NTPN, E-Billing, Bukti Potong, Faktur)
-// disusun otomatis menurut tanggal setor, diambil dari Drive, lalu digabung menjadi SATU PDF F4 siap cetak —
-// diawali halaman daftar (tanggal, masa, jenis pajak, kode billing, NTPN, nilai).
+// Rekap bukti setor pajak: semua berkas yang sudah diunggah (Bukti Bayar/NTPN, E-Billing, Bukti Potong, Faktur) — di menu Pajak
+// maupun di Arsip ke Drive — disusun menurut tanggal setor, diambil dari Drive, lalu digabung menjadi SATU PDF F4 siap cetak,
+// diawali halaman daftar. Pajak yang dipotong SIPLah memakai invoice sebagai bukti bayar, tanpa perlu diunggah lagi.
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { ambilBerkas } from '@/services/penghubung'
 import { modePratinjau } from '@/services/supabase'
-import { DOKUMEN_SETORAN, dokSetoran } from '@/config/setoranPajak'
+import { useKas } from '@/stores/kas'
+import { useBelanja } from '@/stores/belanja'
+import { DOKUMEN_SETORAN } from '@/config/setoranPajak'
+import { riwayatSetoran, idBerkas } from '@/utils/dokPajak'
 import { gabungKePdf } from '@/utils/gabungBerkas'
 import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 
-const props = defineProps({ setoran: { type: Array, default: () => [] }, tahun: { type: Number, required: true } })
+const props = defineProps({ tahun: { type: Number, required: true } })
 const emit = defineEmits(['tutup'])
 const notif = useNotifikasi()
+const kas = useKas()
+const belanja = useBelanja()
 
 const dari = ref(0)
 const sampai = ref(11)
@@ -22,19 +27,25 @@ const jenisDok = ref(['bukti_bayar'])
 const jenisPajak = ref('semua')
 const pengantar = ref(true)
 
-const semuaJenis = computed(() => [...new Set(props.setoran.flatMap((s) => (s.butir || []).map((b) => b.jenis)))].sort())
-const idDrive = (x) => x?.id_berkas_drive || (String(x?.tautan || '').match(/\/d\/([^/]+)/) || [])[1] || ''
-const terpilih = computed(() => props.setoran
-  .filter((s) => { const m = Number(String(s.tanggal || '').slice(5, 7)) - 1; return String(s.tanggal || '').startsWith(String(props.tahun)) && m >= dari.value && m <= sampai.value })
-  .filter((s) => jenisPajak.value === 'semua' || (s.butir || []).some((b) => b.jenis === jenisPajak.value))
-  .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.ntpn || '').localeCompare(String(b.ntpn || '')))
-  .map((s) => {
-    const d = dokSetoran(s)
-    return { s, berkas: DOKUMEN_SETORAN.filter((x) => jenisDok.value.includes(x.kunci)).map((x) => ({ ...x, f: d[x.kunci] })), jenis: [...new Set((s.butir || []).map((b) => b.jenis))].join(', ') }
+const siplah = ref(true)
+const riwayat = computed(() => riwayatSetoran(kas.setoran, kas.kewajiban, belanja.daftar))
+const adaSiplah = computed(() => riwayat.value.some((r) => r.kelompok === 'siplah'))
+const semuaJenis = computed(() => [...new Set(riwayat.value.flatMap((r) => r.jenis))].sort())
+const idDrive = (x) => { const id = idBerkas(x); return id.startsWith('contoh') ? '' : id }
+const terpilih = computed(() => riwayat.value
+  .filter((r) => { const m = Number(r.tanggal.slice(5, 7)) - 1; return r.tanggal.startsWith(String(props.tahun)) && m >= dari.value && m <= sampai.value })
+  .filter((r) => (siplah.value || r.kelompok !== 'siplah') && (jenisPajak.value === 'semua' || r.jenis.includes(jenisPajak.value)))
+  .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.ntpn.localeCompare(b.ntpn))
+  .map((r) => {
+    const mitra = r.kelompok === 'siplah'
+    // SIPLah: bukti bayarnya invoice; e-billing & bukti potong memang tidak ada. Faktur hanya untuk PPN, bukti potong hanya untuk PPh.
+    const perlu = (k) => (mitra ? k === 'bukti_bayar' : k === 'faktur' ? r.jenis.includes('PPN') : k === 'bupot' ? r.jenis.some((j) => !['PPN', 'PPh 22'].includes(j)) : true)
+    const berkas = DOKUMEN_SETORAN.filter((x) => jenisDok.value.includes(x.kunci) && (perlu(x.kunci) || r.dokumen[x.kunci])).map((x) => ({ ...x, label: mitra && x.kunci === 'bukti_bayar' ? 'Invoice SIPLah' : x.label, f: r.dokumen[x.kunci], perlu: perlu(x.kunci) }))
+    return { r, berkas, nama: r.transaksi.map((x) => x.nama).join('; ') || 'Transaksi sudah dihapus', jenis: r.jenis.join(', '), bukti: mitra ? `Invoice SIPLah ${r.nomor}`.trim() : r.ntpn || '-' }
   }))
 const adaBerkas = computed(() => terpilih.value.flatMap((r) => r.berkas.filter((b) => idDrive(b.f)).map((b) => ({ r, b }))))
-const kurang = computed(() => terpilih.value.filter((r) => r.berkas.some((b) => !idDrive(b.f))))
-const total = computed(() => terpilih.value.reduce((t, r) => t + (Number(r.s.total) || 0), 0))
+const kurang = computed(() => terpilih.value.filter((r) => r.berkas.some((b) => b.perlu && !idDrive(b.f))))
+const total = computed(() => terpilih.value.reduce((t, x) => t + x.r.total, 0))
 
 const proses = ref(null) // { i, n }
 const hasil = ref(null) // { url, nama }
@@ -51,12 +62,12 @@ async function susun() {
       proses.value = { i, n: adaBerkas.value.length, tahap: 'Mengambil dari Drive' }
       const blob = await ambilBerkas(idDrive(b.f))
       const no = terpilih.value.indexOf(r) + 1
-      daftar.push({ blob, kaki: `${no}. ${b.label} · ${tanggalPendek(r.s.tanggal)} · ${r.jenis} · NTPN ${r.s.ntpn || '-'} · ${rupiah(r.s.total)}` })
+      daftar.push({ blob, kaki: `${no}. ${b.label} · ${r.nama.slice(0, 70)} · ${r.jenis} ${rupiah(r.r.total)} · ${tanggalPendek(r.r.tanggal)} · ${r.r.ntpn ? `NTPN ${r.r.ntpn}` : r.bukti}` })
     }
     const lembar = pengantar.value ? {
       judul: 'REKAPITULASI BUKTI SETOR PAJAK', sub: `Dana BOSP · ${periode.value}`,
-      kolom: ['No', 'Tanggal Setor', 'Masa', 'Jenis Pajak', 'Kode Billing', 'NTPN', 'Nilai (Rp)'], lebar: [8, 22, 14, 26, 34, 30, 24], kanan: [6], tebalAkhir: true,
-      baris: [...terpilih.value.map((r, i) => [i + 1, tanggalPendek(r.s.tanggal), r.s.masa || '', r.jenis, r.s.kode_billing || '-', r.s.ntpn || '-', rupiah(r.s.total, { tanpaRp: true })]), ['', '', '', 'Jumlah', '', '', rupiah(total.value, { tanpaRp: true })]],
+      kolom: ['No', 'Tanggal Setor', 'Transaksi', 'Jenis Pajak', 'Kode Billing', 'NTPN / Bukti', 'Nilai (Rp)'], lebar: [8, 20, 52, 18, 29, 34, 22], kanan: [6], tebalAkhir: true,
+      baris: [...terpilih.value.map((x, i) => [i + 1, tanggalPendek(x.r.tanggal), x.nama, x.jenis, x.r.kode_billing || '-', x.bukti, rupiah(x.r.total, { tanpaRp: true })]), ['', '', 'Jumlah', '', '', '', rupiah(total.value, { tanpaRp: true })]],
     } : null
     proses.value = { i: daftar.length, n: daftar.length, tahap: 'Menyusun PDF' }
     const blob = await gabungKePdf(daftar, { pengantar: lembar, kemajuan: (i, n) => { proses.value = { i, n, tahap: 'Menyusun PDF' } } })
@@ -82,7 +93,8 @@ function cetak() { const w = window.open(hasil.value.url, '_blank'); if (w) w.ad
             <input v-model="jenisDok" type="checkbox" :value="d.kunci" class="h-4 w-4 accent-[#2F6FED]" /><Ikon :nama="d.ikon" :ukuran="16" class="text-biru" /> <b>{{ d.label }}</b>
           </label>
         </div>
-        <label class="mt-2 flex items-center gap-2 text-sm"><input v-model="pengantar" type="checkbox" class="h-4 w-4 accent-[#22A08D]" /> Awali dengan halaman daftar (tanggal, jenis, kode billing, NTPN, nilai)</label>
+        <label v-if="adaSiplah" class="mt-2 flex items-center gap-2 text-sm"><input v-model="siplah" type="checkbox" class="h-4 w-4 accent-[#22A08D]" /> Sertakan pajak yang dipotong SIPLah (buktinya invoice)</label>
+        <label class="mt-2 flex items-center gap-2 text-sm"><input v-model="pengantar" type="checkbox" class="h-4 w-4 accent-[#22A08D]" /> Awali dengan halaman daftar (tanggal, transaksi, jenis, NTPN, nilai)</label>
       </section>
 
       <section class="rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -91,10 +103,10 @@ function cetak() { const w = window.open(hasil.value.url, '_blank'); if (w) w.ad
           <span class="angka font-semibold">{{ rupiah(total) }}</span>
         </div>
         <ol class="max-h-72 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
-          <li v-for="(r, i) in terpilih" :key="r.s.id" class="flex items-center gap-3 px-4 py-2 text-xs">
+          <li v-for="(x, i) in terpilih" :key="x.r.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs sm:flex-nowrap">
             <span class="w-5 text-right text-slate-400">{{ i + 1 }}</span>
-            <div class="min-w-0 flex-1"><p class="font-semibold">{{ tanggalPendek(r.s.tanggal) }} · {{ r.jenis }}</p><p class="kode truncate text-slate-500">NTPN {{ r.s.ntpn || '-' }} · {{ rupiah(r.s.total) }}</p></div>
-            <span v-for="b in r.berkas" :key="b.kunci" :title="b.label" :class="['lencana', idDrive(b.f) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40']"><Ikon :nama="idDrive(b.f) ? 'CircleCheck' : 'CircleX'" :ukuran="12" /> {{ b.label }}</span>
+            <div class="min-w-0 flex-1 basis-3/4 sm:basis-auto"><p class="line-clamp-2 font-semibold">{{ x.nama }}</p><p class="truncate text-slate-500">{{ tanggalPendek(x.r.tanggal) }} · {{ x.jenis }} · {{ rupiah(x.r.total) }} · <span class="kode">{{ x.bukti }}</span></p></div>
+            <span class="flex flex-wrap gap-1 pl-8 sm:pl-0"><span v-for="b in x.berkas" :key="b.kunci" :class="['lencana whitespace-nowrap', idDrive(b.f) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40']"><Ikon :nama="idDrive(b.f) ? 'CircleCheck' : 'CircleX'" :ukuran="12" /> {{ b.label }}</span></span>
           </li>
           <li v-if="!terpilih.length" class="p-6 text-center text-sm text-slate-500">Tidak ada setoran pada periode ini.</li>
         </ol>

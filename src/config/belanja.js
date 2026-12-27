@@ -152,6 +152,7 @@ export const ARSIP = [
   { kunci: 'faktur_pajak', judul: 'Faktur pajak', ikon: 'Percent' },
   { kunci: 'e_billing', judul: 'e-Billing / Kode Billing pajak', ikon: 'QrCode', ket: 'Lembar kode billing (SSE/DJP Online) sebelum disetor' },
   { kunci: 'bukti_setor', judul: 'Bukti setor pajak (NTPN/BPN)', ikon: 'Landmark' },
+  { kunci: 'bukti_potong', judul: 'Bukti potong pajak (e-Bupot)', ikon: 'FileCheck2', ket: 'Dari Coretax setelah PPh 21/23/4(2) dibayar' },
   { kunci: 'tagihan', judul: 'Lembar tagihan / billing statement', ikon: 'FileText', ket: 'PLN, Telkom/Iconnet, sampah, media' },
   { kunci: 'struk_ppob', judul: 'Struk / bukti lunas PPOB', ikon: 'Receipt' },
   { kunci: 'brosur', judul: 'Brosur / pengumuman resmi biaya kegiatan', ikon: 'Megaphone' },

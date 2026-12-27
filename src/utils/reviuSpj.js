@@ -195,7 +195,7 @@ function periksaPajak(d, out) {
       kondisi: `Total ${rupiah(jml(tanpaNtpn, (p) => p.nilai))} pada ${ids.length} transaksi sudah ditandai disetor, tetapi NTPN-nya kosong.`,
       kriteria: DASAR.ntpn,
       akibat: 'Tanpa NTPN, setoran sulit dibuktikan dan dicocokkan dengan data pajak.',
-      rekomendasi: ['Lengkapi NTPN dari bukti penerimaan negara di menu Pajak → Setoran. Dilakukan bendahara.'],
+      rekomendasi: ['Lengkapi NTPN dari bukti penerimaan negara di menu Pajak → Riwayat Setoran. Dilakukan bendahara.'],
       tautan: ids.map((id) => peta.get(id)).filter(Boolean).map(tautan),
     })
   }
