@@ -19,6 +19,9 @@
  * v17: jurnal menerima daftar 'lembar' (urut) → lembar "🏪 Rekanan", "📦 Transaksi Rekanan", "🛒 SIPLah"; kolom panjang dibungkus.
  * v16: jurnal + lembar "📈 Ototax" (rekap pajak otomatis berupa rumus atas lembar TAX: per Dibayar Oleh, per bulan,
  *   ketentuan, perlu dilengkapi) dan "📖 Ketentuan" (Aturan Tarif SIBOS).
+ * v18 (28 Des 2026): cadangan tidak lagi gagal "statement timeout". Dulu isi gambar semua foto ikut diambil (±59 dari 64 MB)
+ *   lalu dibuang; kini hanya keterangan & tautannya (gambar ikut hanya bila belum ada di Drive), diambil sedikit demi sedikit dan dicoba ulang bila server lambat.
+ *   Cadangan JSON mingguan yang terlewat dibuat pada malam berikutnya. Notifikasi gagal cukup satu dan padam sendiri setelah berhasil.
  */
 const KONFIG = {
   SUPABASE_URL: 'https://lunnjocblmrebhitakps.supabase.co',
@@ -28,7 +31,7 @@ const KONFIG = {
   SIMPAN_JSON: 12,
   SIMPAN_LOG_BULAN: 6,
 };
-const VERSI = 17;
+const VERSI = 18;
 const MKG_MAKS = 32;
 // Koleksi yang tidak ikut cadangan: catatan pribadi milik masing-masing bendahara
 const KECUALI_CADANGAN = ['catatan_pribadi'];
@@ -197,7 +200,7 @@ function ambilFolder(induk, nama) {
 
 function cadanganHarian() {
   const minggu = Number(Utilities.formatDate(new Date(), KONFIG.ZONA, 'u')) === 7;
-  cadangkan(minggu ? 'mingguan' : 'harian', 'otomatis');
+  cadangkan(minggu || jsonTerlewat() ? 'mingguan' : 'harian', 'otomatis');
   // Setelah data tercadang, log aktivitas yang lebih tua dari 6 bulan dihapus
   try { hapusLogLama(); } catch (e) { kabariAdmin('Pembersihan log gagal', String(e.message || e)); }
 }
@@ -406,6 +409,21 @@ function hapusLogLama() {
   return total;
 }
 
+// Cadangan JSON terakhir lebih dari 7 hari lalu (mis. cadangan hari Minggu gagal) → dibuat malam ini juga
+function jsonTerlewat() {
+  try {
+    const s = bacaDok('sistem/cadangan') || {};
+    return !s.terakhir_json || new Date() - new Date(s.terakhir_json) > 7.5 * 864e5;
+  } catch (e) { return false; }
+}
+
+const JUDUL_GAGAL = 'Cadangan SIBOS gagal';
+// Kalimat yang bisa dimengerti untuk galat server; galat lain ditampilkan apa adanya
+function jelaskanGalat(pesan) {
+  if (/57014|statement timeout/.test(pesan)) return 'Database terlalu lama menjawab, sudah dicoba beberapa kali. Dicoba lagi otomatis besok pukul 23.00 WITA, atau tekan Cadangkan sekarang di Pengaturan → Drive & Cadangan.';
+  return pesan;
+}
+
 function cadangkan(jenis, oleh) {
   const mulai = new Date();
   try {
@@ -426,9 +444,7 @@ function cadangkan(jenis, oleh) {
     const semua = {};
     let jumlah = 0;
     Object.keys(kelompok).sort().forEach(function (id) {
-      let docs = kelompok[id];
-      // Foto belanja: gambarnya sudah diarsipkan di Drive, cadangan cukup keterangan & tautan (tanpa isi gambar)
-      if (id === 'foto') docs = docs.map(function (d) { const x = {}; Object.keys(d.data).forEach(function (k) { if (k !== 'data') x[k] = d.data[k]; }); return { jalur: d.jalur, data: x, diperbarui: d.diperbarui }; });
+      const docs = kelompok[id];
       semua[id] = docs;
       jumlah += docs.length;
       if (id === 'bagian') tulisLembar(ss, 'rkas_uraian', ratakanButir(docs));
@@ -443,15 +459,17 @@ function cadangkan(jenis, oleh) {
 
     const hasil = {
       terakhir: new Date(), status: 'berhasil', jenis: jenis, oleh: oleh, pesan: '',
-      jumlah_dokumen: jumlah, jumlah_koleksi: Object.keys(semua).length, tautan_sheet: ss.getUrl(), tautan_json: tautanJson,
+      jumlah_dokumen: jumlah, jumlah_koleksi: Object.keys(semua).length, tautan_sheet: ss.getUrl(),
     };
+    if (tautanJson) { hasil.tautan_json = tautanJson; hasil.terakhir_json = new Date(); }
     tulisDok('sistem/cadangan', hasil);
+    try { padamkanNotifikasi(JUDUL_GAGAL); } catch (e) { Logger.log('Notifikasi lama belum dipadamkan: ' + e); }
     return { ok: true, terakhir: hasil.terakhir, jumlah_dokumen: jumlah, tautan_sheet: hasil.tautan_sheet };
   } catch (err) {
     const pesan = String((err && err.message) || err);
     try {
       tulisDok('sistem/cadangan', { terakhir_gagal: new Date(), status: 'gagal', jenis: jenis, oleh: oleh, pesan: pesan });
-      kabariAdmin('Cadangan SIBOS gagal', pesan);
+      kabariAdmin(JUDUL_GAGAL, jelaskanGalat(pesan), { kunci: 'cadangan-gagal', tautan: '/pengaturan/drive' });
     } catch (e2) { /* abaikan */ }
     if (oleh === 'otomatis') {
       MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'SIBOS: cadangan otomatis gagal', 'Cadangan ' + jenis + ' gagal pada ' + mulai + '.\n\nPesan: ' + pesan);
@@ -593,14 +611,44 @@ function ambilKoleksi(koleksi) {
   return hasil;
 }
 
+// Kolom foto belanja yang dicadangkan. Isi gambarnya (kolom "data", ±125 KB per foto) sengaja tidak diminta:
+// aslinya sudah di Drive, dan mengambil semuanya membuat server membatalkan permintaan (statement timeout).
+const KOLOM_FOTO = ['uid', 'waktu', 'tautan', 'urutan', 'id_drive', 'kelompok', 'keterangan'];
+
 function ambilSemuaDokumen() {
-  const hasil = [];
-  for (let dari = 0; ; dari += 500) {
-    const r = sb('get', 'dokumen?select=jalur,data,diperbarui&order=jalur.asc&offset=' + dari + '&limit=500') || [];
-    r.forEach(function (x) { hasil.push(x); });
-    if (r.length < 500) break;
-  }
+  const hasil = ambilBertahap('jalur,data,diperbarui', '&koleksi=not.like.*%2Ffoto', 500);
+  const pilih = 'jalur,diperbarui,' + KOLOM_FOTO.map(function (k) { return k + ':data-%3E' + k; }).join(',');
+  ambilBertahap(pilih, '&koleksi=like.*%2Ffoto', 40).forEach(function (x) {
+    const data = {};
+    KOLOM_FOTO.forEach(function (k) { if (x[k] !== null && x[k] !== undefined) data[k] = x[k]; });
+    // Belum punya salinan di Drive: gambarnya ikut dicadangkan (tersimpan di JSON)
+    if (!data.id_drive) data.data = (bacaDok(x.jalur) || {}).data || '';
+    hasil.push({ jalur: x.jalur, data: data, diperbarui: x.diperbarui });
+  });
   return hasil;
+}
+
+// Mengambil baris berurutan menurut jalur, melanjutkan dari jalur terakhir. Bila server lambat (5xx/timeout),
+// menunggu sebentar lalu mengulang dengan jumlah baris separuhnya.
+function ambilBertahap(pilih, saring, ukuran) {
+  const hasil = [];
+  let akhir = '', gagal = 0;
+  for (;;) {
+    let r;
+    try {
+      r = sb('get', 'dokumen?select=' + pilih + saring + (akhir ? '&jalur=gt.' + encodeURIComponent(akhir) : '') + '&order=jalur.asc&limit=' + ukuran) || [];
+    } catch (e) {
+      gagal++;
+      if (gagal > 5 || !/Supabase 5\d\d|57014|Timeout|timed out|Address unavailable/i.test(String(e.message || e))) throw e;
+      Utilities.sleep(gagal * 3000);
+      ukuran = Math.max(5, Math.floor(ukuran / 2));
+      continue;
+    }
+    gagal = 0;
+    r.forEach(function (x) { hasil.push(x); });
+    if (r.length < ukuran) return hasil;
+    akhir = r[r.length - 1].jalur;
+  }
 }
 
 function idAcak() {
@@ -615,16 +663,23 @@ function tambahLog(uid, aksi, keterangan, koleksi, id) {
 }
 
 // Lonceng SIBOS untuk semua Bendahara aktif
-// opsi: { jenis: 'galat'|'peringatan'|'info'|'sukses', ikon: nama ikon Lucide, tautan: rute SIBOS mis. '/gaji/kgb' }
+// opsi: { jenis: 'galat'|'peringatan'|'info'|'sukses', ikon: nama ikon Lucide, tautan: rute SIBOS mis. '/gaji/kgb',
+//         kunci: notifikasi berkunci sama diperbarui, tidak bertambah setiap hari }
 function kabariAdmin(judul, isi, opsi) {
   const o = opsi || {};
   const filter = encodeURIComponent(JSON.stringify({ peran: ['bendahara'] }));
   (sb('get', 'dokumen?select=id,data&koleksi=eq.pengguna&data=cs.' + filter) || []).forEach(function (x) {
     if (x.data && x.data.aktif === false) return;
-    tulisDok('notifikasi/' + idAcak(), {
+    tulisDok('notifikasi/' + (o.kunci ? o.kunci + '_' + x.id : idAcak()), {
       uid: x.id, jenis: o.jenis || 'galat', ikon: o.ikon || 'CloudUpload', judul: judul, isi: isi, tautan: o.tautan || null, waktu: new Date(), dibaca: false,
     });
   });
+}
+
+// Notifikasi berjudul sama yang belum dibaca ditandai dibaca (masalahnya sudah selesai)
+function padamkanNotifikasi(judul) {
+  const filter = encodeURIComponent(JSON.stringify({ judul: judul, dibaca: false }));
+  (sb('get', 'dokumen?select=jalur&koleksi=eq.notifikasi&data=cs.' + filter) || []).forEach(function (x) { tulisDok(x.jalur, { dibaca: true }); });
 }
 
 /** Uji sambungan dari editor Apps Script: Jalankan → ujiSupabase, lalu lihat Log eksekusi */

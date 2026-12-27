@@ -117,7 +117,7 @@ const susunan = [
         <p class="text-slate-600 dark:text-slate-300">{{ cadangan.jumlah_dokumen }} dokumen dari {{ cadangan.jumlah_koleksi }} koleksi</p>
         <div class="mt-2 flex flex-wrap gap-3">
           <a v-if="cadangan.tautan_sheet" :href="cadangan.tautan_sheet" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"><Ikon nama="FileSpreadsheet" :ukuran="14" /> Buka spreadsheet</a>
-          <a v-if="cadangan.tautan_json" :href="cadangan.tautan_json" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-biru hover:underline"><Ikon nama="Download" :ukuran="14" /> JSON lengkap</a>
+          <a v-if="cadangan.tautan_json" :href="cadangan.tautan_json" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-biru hover:underline"><Ikon nama="Download" :ukuran="14" /> JSON lengkap<template v-if="cadangan.terakhir_json">&nbsp;({{ tanggalPanjang(cadangan.terakhir_json) }})</template></a>
         </div>
       </div>
       <p v-else-if="!cadangan" class="rounded-xl bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-900/50">Belum ada cadangan.</p>

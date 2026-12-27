@@ -12,7 +12,8 @@ async function ambilUrl() {
 }
 
 /** Versi Kode.gs yang dibutuhkan SIBOS saat ini (lihat apps-script/Kode.gs → VERSI) */
-export const VERSI_PENGHUBUNG = 17
+export const VERSI_PENGHUBUNG = 18
+export const VERSI_JURNAL = 17 // versi Kode.gs terendah yang mendukung semua lembar jurnal
 
 /** Versi penghubung terpasang, dicek paling sering sekali sehari (untuk pengingat di Dasbor). null = belum terpasang/gagal. */
 export async function cekVersiPenghubung() {
