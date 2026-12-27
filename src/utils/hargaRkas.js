@@ -54,3 +54,28 @@ export function itemDariUsulan(baris, daftar, versi) {
     }
   })
 }
+
+/** Usulan yang dipilih dihitung ulang terhadap isi Standar Harga terbaru, supaya item yang baru saja masuk tidak dibuat dua kali */
+export function segarkanUsulan(pilih, uraian, daftarTerbaru, opsi) {
+  const k = (b) => kunci(b.nama_item, b.satuan, b.harga), dipilih = new Map(pilih.map((b) => [k(b), b]))
+  return susunUsulanHarga(uraian, daftarTerbaru, opsi).filter((b) => b.status !== 'sama' && dipilih.has(k(b))).map((b) => ({ ...b, kelompok: dipilih.get(k(b)).kelompok }))
+}
+
+const kunciKembar = (h) => `${kunci(h.nama_item, h.satuan, h.harga)}|${h.kode_rekening || ''}|${rapiNama(h.spesifikasi)}`
+/**
+ * Item yang benar-benar kembar (nama, satuan, harga, rekening, dan spesifikasi sama) → { hapus: [item berlebih], grup }.
+ * Yang dipertahankan: yang dipakai transaksi (dipakai = Set id), lalu yang punya data SSH, lalu kode terkecil. Nama sama dengan harga berbeda bukan kembar.
+ */
+export function cariKembar(daftar, dipakai = new Set()) {
+  const peta = new Map()
+  daftar.forEach((h) => peta.set(kunciKembar(h), [...(peta.get(kunciKembar(h)) || []), h]))
+  const grup = [...peta.values()].filter((d) => d.length > 1)
+  const nilai = (h) => (dipakai.has(h.id) ? 4 : 0) + (h.kode_ssh || h.harga_ssh ? 2 : 0) + (h.aktif !== false ? 1 : 0)
+  const hapus = grup.flatMap((d) => [...d].sort((a, b) => nilai(b) - nilai(a) || String(a.kode_item || '').localeCompare(String(b.kode_item || ''))).slice(1).filter((h) => !dipakai.has(h.id)))
+  return { hapus, grup: grup.length }
+}
+/** Daftar tanpa item kembar, untuk pilihan di formulir; id yang sedang dipakai dipertahankan */
+export function tanpaKembar(daftar, idTerpilih) {
+  const buang = new Set(cariKembar(daftar, new Set(idTerpilih ? [idTerpilih] : [])).hapus.map((h) => h.id))
+  return buang.size ? daftar.filter((h) => !buang.has(h.id)) : daftar
+}

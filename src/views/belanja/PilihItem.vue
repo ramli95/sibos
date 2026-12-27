@@ -5,7 +5,7 @@ import { reactive, ref, computed } from 'vue'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import { usulanUraian, uraianPersis, kunciUraian, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { kategoriRekening, KATEGORI } from '@/utils/arkas'
-import { kunciNama } from '@/utils/hargaRkas'
+import { kunciNama, tanpaKembar } from '@/utils/hargaRkas'
 import { useBelanja } from '@/stores/belanja'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
@@ -81,10 +81,13 @@ const jenisDariHarga = (h) => (h.jenis === 'jasa' ? 'jasa' : h.jenis === 'konsum
 // Semua kata harus ada, urutannya bebas
 const cocokKata = (q, ...isi) => { const t = isi.join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).filter(Boolean).every((k) => t.includes(k)) }
 const diRkas = computed(() => new Set(props.uraian.map((u) => kunciNama(u.uraian, u.satuan))))
-const adaDiRkas = (h) => diRkas.value.has(kunciNama(h.nama_item, h.satuan))
+const hargaRkas = computed(() => new Set(props.uraian.map((u) => `${kunciNama(u.uraian, u.satuan)}|${u.harga}`)))
+const adaDiRkas = (h) => hargaRkas.value.has(`${kunciNama(h.nama_item, h.satuan)}|${h.harga}`)
+const ketRkas = (h) => (!props.uraian.length || adaDiRkas(h) ? '' : diRkas.value.has(kunciNama(h.nama_item, h.satuan)) ? ' · harga RKAS lama' : ' · tidak ada di RKAS')
+const pilihanHarga = computed(() => tanpaKembar(props.harga, f.id_harga))
 const BATAS_HARGA = 150
 const cocokHarga = computed(() => {
-  const d = props.harga.filter((h) => h.aktif !== false && h.jenis !== 'honor' && h.jenis !== 'transpor' && cocokKata(cariHarga.value, h.nama_item, h.kelompok, h.kode_item, h.spesifikasi))
+  const d = pilihanHarga.value.filter((h) => h.aktif !== false && h.jenis !== 'honor' && h.jenis !== 'transpor' && cocokKata(cariHarga.value, h.nama_item, h.kelompok, h.kode_item, h.spesifikasi))
   return [...d.filter(adaDiRkas), ...d.filter((h) => !adaDiRkas(h))] // yang ada di RKAS berlaku tampil lebih dulu
 })
 const hasilHarga = computed(() => cocokHarga.value.slice(0, BATAS_HARGA))
@@ -184,7 +187,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <button v-for="h in hasilHarga" :key="h.id" type="button" @click="pilihHarga(h)"
                   :class="['flex w-full items-center gap-3 rounded-xl border p-2.5 text-left text-sm transition', f.id_harga === h.id ? 'border-biru bg-biru/5 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="h.jenis === 'jasa' ? 'Wrench' : h.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
-            <span class="min-w-0 flex-1"><b class="block truncate">{{ h.nama_item }}</b><span class="text-xs text-slate-500">{{ h.kelompok }} · {{ h.satuan }}<template v-if="props.uraian.length && !adaDiRkas(h)"> · tidak ada di RKAS</template></span></span>
+            <span class="min-w-0 flex-1"><b class="block truncate">{{ h.nama_item }}</b><span class="text-xs text-slate-500">{{ h.kelompok }} · {{ h.satuan }}{{ ketRkas(h) }}</span></span>
             <span class="text-right"><b class="angka block">{{ rupiah(h.harga) }}</b><span v-if="h.harga_ssh" :class="['text-[11px]', h.harga > h.harga_ssh ? 'text-rose-600' : 'text-slate-500']">SSH {{ rupiah(h.harga_ssh) }}</span></span>
           </button>
           <p v-if="cocokHarga.length > BATAS_HARGA" class="p-2 text-center text-xs text-slate-500">{{ cocokHarga.length - BATAS_HARGA }} item lagi — ketik namanya untuk mencari.</p>

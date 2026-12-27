@@ -299,6 +299,18 @@ export async function hapusHarga(h) {
   await b.commit()
 }
 
+/** Hapus item kembar yang berlebih (hasil cariKembar) */
+export async function hapusHargaKembar(daftar) {
+  for (let i = 0; i < daftar.length; i += 400) {
+    const b = writeBatch(db)
+    daftar.slice(i, i + 400).forEach((h) => b.delete(doc(db, 'standar_harga', h.id)))
+    await b.commit()
+  }
+  const b = writeBatch(db)
+  log(b, 'hapus', `Merapikan Standar Harga: ${daftar.length} item kembar dihapus (${daftar.slice(0, 5).map((h) => h.kode_item).join(', ')}${daftar.length > 5 ? ', …' : ''})`, 'standar_harga', null, { kode: daftar.map((h) => h.kode_item) })
+  await b.commit()
+}
+
 /** Simpan banyak item sekaligus (impor dari RKAS / Excel). daftar: [{ id|null, data }] */
 export async function simpanHargaMassal(daftar, keterangan) {
   const PER = 400

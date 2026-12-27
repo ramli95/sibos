@@ -7,8 +7,9 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { useRkas } from '@/stores/rkas'
 import { modePratinjau } from '@/services/supabase'
-import { muatStandarHarga, simpanHarga, hapusHarga, simpanHargaMassal, tebakKelompok } from '@/services/rkas'
-import { susunUsulanHarga, itemDariUsulan, kodeHargaBaru, kunciNama } from '@/utils/hargaRkas'
+import { muatStandarHarga, simpanHarga, hapusHarga, simpanHargaMassal, hapusHargaKembar, tebakKelompok } from '@/services/rkas'
+import { susunUsulanHarga, segarkanUsulan, itemDariUsulan, kodeHargaBaru, kunciNama, cariKembar } from '@/utils/hargaRkas'
+import { useBelanja } from '@/stores/belanja'
 import { KATEGORI } from '@/utils/arkas'
 import { eksporExcel } from '@/utils/excel'
 import { rupiah } from '@/utils/format'
@@ -64,12 +65,16 @@ async function muat() {
   memuat.value = true
   try { daftar.value = await muatStandarHarga() } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 }
+const menyelaraskan = ref(false) // penyelarasan otomatis dengan RKAS sedang berjalan
 onMounted(async () => {
   await muat()
   // RKAS berlaku yang baru diimpor: item & harganya langsung disamakan di sini
-  await rkas.pastikanBerlaku().catch(() => {})
-  const r = await rkas.sinkronHarga()
-  if (r?.tambah || r?.ubah) await muat()
+  menyelaraskan.value = true
+  try {
+    await rkas.pastikanBerlaku().catch(() => {})
+    const r = await rkas.sinkronHarga()
+    if (r?.tambah || r?.ubah) await muat()
+  } finally { menyelaraskan.value = false }
   if (route.query.dari === 'rkas' && auth.isAdmin) siapkanDariRkas()
 })
 
@@ -129,10 +134,32 @@ async function terapkanUsulan() {
   menyimpan.value = true
   try {
     const { versi } = usulan.value
-    const item = itemDariUsulan(pilih, daftar.value, versi)
+    // dibandingkan lagi dengan isi terbaru: item yang sudah masuk (otomatis / dari perangkat lain) tidak dibuat dua kali
+    const terbaru = await muatStandarHarga()
+    const item = itemDariUsulan(segarkanUsulan(pilih, rkas.uraian, terbaru, { tebak: tebakKelompok, namaKegiatan: rkas.nama.kegiatan }), terbaru, versi)
+    if (!item.length) { notif.kabari('Semua item ini sudah ada di Standar Harga.', 'info'); usulan.value = null; await muat(); return }
     const r = await simpanHargaMassal(item, `Standar harga dari RKAS ${versi.tahun} ${versi.nama}`)
     notif.kabari(`${r.tambah} item baru, ${r.ubah} harga diperbarui.`)
     usulan.value = null
+    await muat()
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
+}
+
+/* ---------- Item kembar ---------- */
+const belanja = useBelanja()
+const kembar = computed(() => cariKembar(daftar.value))
+async function rapikanKembar() {
+  menyimpan.value = true
+  try {
+    // yang sudah dipakai transaksi dipertahankan
+    await belanja.muat()
+    const dipakai = new Set(belanja.daftar.flatMap((b) => (b.item || []).map((i) => i.id_harga).filter(Boolean)))
+    const { hapus: buang } = cariKembar(await muatStandarHarga(), dipakai)
+    if (!buang.length) { await muat(); return }
+    if (!(await konfirmasi(`Hapus ${buang.length} item kembar? Nama, satuan, harga, dan rekeningnya sama persis; satu dari tiap pasangan tetap disimpan.`))) return
+    if (modePratinjau) { notif.kabari('Mode Pratinjau: data tidak disimpan.', 'info'); return }
+    await hapusHargaKembar(buang)
+    notif.kabari(`${buang.length} item kembar dihapus.`)
     await muat()
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
@@ -183,11 +210,18 @@ async function ekspor() {
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
         <template v-if="auth.isAdmin">
-          <button class="tombol-garis" @click="siapkanDariRkas"><Ikon nama="ClipboardList" :ukuran="17" class="text-biru" /> Ambil dari RKAS</button>
+          <button class="tombol-garis" :disabled="memuat || menyelaraskan" @click="siapkanDariRkas"><Ikon :nama="menyelaraskan ? 'RefreshCw' : 'ClipboardList'" :ukuran="17" :class="['text-biru', menyelaraskan && 'animate-spin']" /> Ambil dari RKAS</button>
           <RouterLink to="/data/format-lain?jenis=standar_harga" class="tombol-garis"><Ikon nama="FileUp" :ukuran="17" class="text-biru" /> Impor Excel</RouterLink>
           <button class="tombol-utama" @click="terpilih = {}"><Ikon nama="Plus" :ukuran="17" /> Tambah</button>
         </template>
       </div>
+    </div>
+
+    <!-- Item kembar -->
+    <div v-if="auth.isAdmin && !memuat && !menyelaraskan && kembar.hapus.length" class="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl ikon-chip-peringatan"><Ikon nama="Copy" :ukuran="19" /></span>
+      <p class="min-w-0 flex-1 text-sm"><b class="block">{{ kembar.hapus.length }} item kembar</b><span class="text-xs text-slate-600 dark:text-slate-300">Nama, satuan, harga, dan rekeningnya sama persis.</span></p>
+      <button type="button" class="tombol-utama" :disabled="menyimpan" @click="rapikanKembar"><Ikon :nama="menyimpan ? 'RefreshCw' : 'Sparkles'" :ukuran="17" :class="menyimpan && 'animate-spin'" /> Rapikan</button>
     </div>
 
     <!-- Usulan dari RKAS -->

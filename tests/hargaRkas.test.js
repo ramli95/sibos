@@ -15,7 +15,7 @@ vi.mock('@/services/basisdata', () => {
   }
 })
 const { sinkronHargaRkas, lupakanUraian, tebakKelompok } = await import('@/services/rkas')
-const { susunUsulanHarga, itemDariUsulan } = await import('@/utils/hargaRkas')
+const { susunUsulanHarga, itemDariUsulan, segarkanUsulan, cariKembar, tanpaKembar } = await import('@/utils/hargaRkas')
 const { usulanUraian, uraianPersis, lepasTandaLuar } = await import('@/utils/belanja')
 
 const u = (uraian, satuan, harga, rek = '5.1.02.01.01.0012', keg = '06.05.08') => ({ uraian, satuan, harga, kode_rekening: rek, kode_kegiatan: keg, kategori: 'operasional' })
@@ -37,6 +37,23 @@ describe('usulan standar harga dari RKAS', () => {
   it('item baru mendapat kode berurutan, item lama mempertahankan kodenya', () => {
     const kode = itemDariUsulan(baris.filter((b) => b.status !== 'sama'), HARGA, { tahun: 2026, nama: 'Final' }).map((x) => [x.id, x.data.kode_item])
     expect(kode).toEqual(expect.arrayContaining([['1', 'SH-0001'], [null, 'SH-0006'], [null, 'SH-0007']]))
+  })
+})
+
+describe('item kembar', () => {
+  const D = [h('1', 'Kartu Pelajar', 'orang', 30000), h('2', 'kartu pelajar', 'Orang', 30000), h('3', 'Kartu Pelajar', 'orang', 25000), h('4', 'Kartu Pelajar', 'orang', 30000, { kode_rekening: '5.1.02.01.01.0024' })]
+  it('hanya yang sama persis; harga atau rekening berbeda bukan kembar', () => { expect(cariKembar(D).hapus.map((x) => x.id)).toEqual(['2']) })
+  it('yang dipakai transaksi tidak pernah dihapus', () => {
+    expect(cariKembar(D, new Set(['2'])).hapus.map((x) => x.id)).toEqual(['1'])
+    expect(cariKembar(D, new Set(['1', '2'])).hapus).toEqual([])
+    expect(tanpaKembar(D, '2').map((x) => x.id)).toEqual(['2', '3', '4'])
+  })
+  it('usulan yang sudah masuk lebih dulu tidak dibuat lagi', () => {
+    const opsi = { tebak: tebakKelompok }
+    const pilih = susunUsulanHarga(RKAS, HARGA, opsi).filter((b) => b.status !== 'sama')
+    const sesudah = [...HARGA, h('6', 'Kartu Pelajar', 'orang', 30000)]
+    expect(segarkanUsulan(pilih, RKAS, sesudah, opsi).map((b) => b.nama_item)).not.toContain('Kartu Pelajar')
+    expect(segarkanUsulan(pilih, RKAS, HARGA, opsi)).toHaveLength(pilih.length)
   })
 })
 
