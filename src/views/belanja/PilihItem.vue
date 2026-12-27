@@ -27,6 +27,8 @@ const f = reactive({
   id_harga: null, nama: '', spesifikasi: '', jenis: 'barang', volume: 1, satuan: '', harga: 0, harga_ssh: 0,
   kode_kegiatan: '', kode_rekening: '', uraian_rkas: '', harga_rkas: 0, luar_rkas: false, kategori: '', ...(props.item || {}),
 })
+// Transaksi migrasi memakai tanda "-" untuk uraian yang belum dikaitkan
+if (f.kode_rekening === '-') Object.assign(f, { kode_rekening: '', uraian_rkas: '', harga_rkas: 0, kategori: '' })
 if (!f.kategori && f.kode_rekening) f.kategori = kategoriRekening(f.kode_rekening)
 
 /* ---------- Rekening belanja (3 kategori ARKAS) + pagu & sisa per kategori (Perbaikan 5) ---------- */

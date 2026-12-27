@@ -585,7 +585,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
               <span class="block font-semibold leading-snug">{{ it.nama }}</span>
               <span v-if="it.luar_rkas" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">di luar RKAS</span>
               <span v-if="lewatPagu[i]?.lewat" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" :title="`Sisa pagu ${rupiah(lewatPagu[i].sisa)}`">melebihi pagu</span>
-              <span v-if="!it.kode_rekening" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">belum dikaitkan</span>
+              <span v-if="!it.kode_rekening || it.kode_rekening === '-'" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">belum dikaitkan</span>
               <span v-else-if="rkas.uraian.length && lewatPagu[i]?.tidakAda" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">uraian tidak ada di RKAS</span>
             </span>
             <span class="flex justify-end gap-0.5 sm:order-last">
