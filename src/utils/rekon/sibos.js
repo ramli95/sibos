@@ -2,6 +2,7 @@
 // lewat nomor BNU (bukti ARKAS) bila ada, selain itu lewat nilai transfer & tanggal lunas.
 import { normalBukti } from './baca'
 import { jumlahKeluar, tanggalRealisasi } from '../belanja'
+import { uraiBnu } from '../bnu'
 
 const RE_BUKTI = /\b(BNU|BPU|BBU|BKU)\s*0*(\d{1,4})\b/gi
 const nb = (v) => { const t = String(v || '').trim(); return /^\d+$/.test(t) ? 'BNU' + Number(t) : normalBukti(t) }
@@ -14,7 +15,7 @@ export function indeksSibos(belanja = []) {
   const daftar = []
   belanja.forEach((b) => {
     const tgl = tanggalRealisasi(b)
-    const bukti = [...new Set(Object.values(b.bnu || {}).flatMap((v) => String(v || '').split(/[,;/]+/)).map(nb).filter((x) => /\d/.test(x)))]
+    const bukti = [...new Set(Object.values(b.bnu || {}).flatMap((v) => (/^\s*(BNU)?\s*\d/i.test(String(v || '')) ? uraiBnu(v).map((n) => `BNU${n}`) : String(v || '').split(/[,;/]+/).map(nb))).filter((x) => /\d/.test(x)))]
     const potong = (b.pajak || []).filter((p) => p.nilai && p.cara !== 'mitra' && p.cara !== 'luar').reduce((s, p) => s + p.nilai, 0)
     const pajakSemua = (b.pajak || []).reduce((s, p) => s + (p.nilai || 0), 0)
     const bruto = jumlahKeluar(b)

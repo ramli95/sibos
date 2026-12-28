@@ -37,6 +37,7 @@ import {
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
   lepasTandaLuar,
 } from '@/utils/belanja'
+import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
 import { teksPolos } from '@/utils/teksKaya'
@@ -251,28 +252,16 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
 }
 
 /* ---------- BNU: cukup angka; "BNU" ditambahkan sistem, terisi otomatis dari BNU terakhir ---------- */
-const angkaBnu = (v) => String(v || '').replace(/^\s*BNU\s*/i, '').trim()
 // Satu transaksi = satu BNU (meski ada beberapa rekening belanja); disimpan di semua kelompok rekening
 const bnuSatu = computed(() => angkaBnu(kelompok.value.map((g) => f.bnu?.[g.kunci]).find((v) => angkaBnu(v)) || Object.values(f.bnu || {}).find((v) => angkaBnu(v)) || ''))
 const bnuBeda = computed(() => new Set(kelompok.value.map((g) => angkaBnu(f.bnu?.[g.kunci])).filter(Boolean)).size > 1)
-function isiBnu(v) {
-  const a = String(v || '').replace(/\D/g, '')
-  f.bnu = Object.fromEntries(kelompok.value.map((g) => [g.kunci, a ? `BNU ${a}` : '']))
-}
-const bnuTerakhir = computed(() => {
-  let maks = 0, lebar = 0
-  ;(belanja.daftar || []).filter((x) => x.id !== idUbah.value).forEach((x) => Object.values(x.bnu || {}).forEach((v) => {
-    const a = angkaBnu(v)
-    if (/^\d+$/.test(a) && Number(a) >= maks) { maks = Number(a); lebar = a.length }
-  }))
-  return { maks, lebar }
-})
+const isiBnu = (v) => { f.bnu = bnuSemua(kelompok.value.map((g) => g.kunci), v) }
 const bnuOtomatis = ref(false)
 function isiBnuOtomatis() {
   if (bnuSatu.value) { if (bnuBeda.value || kelompok.value.some((g) => angkaBnu(f.bnu?.[g.kunci]) !== bnuSatu.value)) isiBnu(bnuSatu.value); return }
-  const { maks, lebar } = bnuTerakhir.value
-  if (!maks) return
-  isiBnu(String(maks + 1).padStart(lebar, '0'))
+  const n = bnuBerikut(bnuTerakhir(belanja.daftar, idUbah.value))
+  if (!n) return
+  isiBnu(n)
   bnuOtomatis.value = true
 }
 watch(() => langkah.value === 3 && kelompok.value.map((g) => g.kunci).join(), (v) => { if (v) isiBnuOtomatis() })
@@ -642,7 +631,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
             <div>
               <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
                 <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>
-                <input id="bnu" :value="bnuSatu" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="Angka saja, mis. 214" aria-label="Nomor Buku Kas (BNU)" @input="isiBnu($event.target.value); $event.target.value = bnuSatu; bnuOtomatis = false" />
+                <input id="bnu" :value="bnuSatu" inputmode="numeric" class="kode min-w-0 flex-1 bg-transparent px-3 py-2 outline-none" placeholder="mis. 214 atau 16-20" aria-label="Nomor Buku Kas (BNU)" @input="isiBnu($event.target.value); $event.target.value = bnuSatu; bnuOtomatis = false" />
               </div>
             </div>
           </div>

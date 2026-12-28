@@ -43,6 +43,7 @@ import DokBaPemeriksaan from './DokBaPemeriksaan.vue'
 import DokRekapAbsensi from './DokRekapAbsensi.vue'
 import DokBaKegiatan from './DokBaKegiatan.vue'
 import DokLaporanKegiatan from './DokLaporanKegiatan.vue'
+import { uraiBnu } from '@/utils/bnu'
 
 const fotoNota = (foto = []) => foto.filter((f) => f.kelompok === 'nota')
 const fotoDok = (foto = []) => foto.filter((f) => f.kelompok !== 'nota')
@@ -59,7 +60,8 @@ export function grupKwitansiBesar(b, semua = []) {
   })
   grup.forEach((x) => {
     if (!x.bnu) { x.dari.add(b.id); return }
-    const daftar = [b, ...semua.filter((y) => y.id !== b.id)]
+    // BNU berupa beberapa nomor (gaji per orang, koran per media) = kwitansi transaksi ini sendiri; hanya satu nomor yang sama yang digabung
+    const daftar = [b, ...(uraiBnu(x.bnu).length > 1 ? [] : semua.filter((y) => y.id !== b.id))]
     daftar.forEach((y) => kelompokRekening(y.item || []).forEach((g) => {
       if (String(y.bnu?.[g.kunci] || '').trim().toLowerCase() !== x.bnu.toLowerCase()) return
       x.baris.push({ uraian: y.nama_pekerjaan, kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening, jumlah: g.jumlah })

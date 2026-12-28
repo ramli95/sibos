@@ -52,6 +52,7 @@ const statistik = computed(() => {
           <input v-model="cari" type="search" class="masukan pl-9" placeholder="Cari transaksi, kegiatan, barang, rekanan, BNU…" aria-label="Cari transaksi" />
         </div>
         <select v-model.number="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option :value="0">Semua bulan</option><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
+        <RouterLink v-if="saring === 'bnu'" to="/rekonsiliasi/bnu" class="tombol-garis"><Ikon nama="Hash" :ukuran="17" class="text-fuchsia-600" /> Samakan BNU</RouterLink>
         <PilihTampilan v-model="tampilan" kunci="arsipBelanja" />
         <div class="flex shrink-0 gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-slate-700/50 dark:bg-slate-800/60" role="group" aria-label="Urutan">
           <button v-for="[k, l, ik] in URUTAN" :key="k" type="button" :title="l" :aria-label="l" :aria-pressed="urutan === k" @click="urutan = k"

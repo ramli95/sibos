@@ -6,7 +6,7 @@
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_BELANJA } from '@/config/laporan'
 import { NAMA_REKENING } from '@/services/rkas'
-import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, itemRealisasi } from './belanja'
+import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, nomorBnu, itemRealisasi } from './belanja'
 import { dariIso } from './format'
 
 const jumlah = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0)
@@ -215,7 +215,7 @@ export function barisSimakda({ belanja = [], kas = [], bulan = null, sertakanPen
       cara_bayar: b.cara_bayar || 'bank', no_bukti: b.nomor?.kwitansi_kecil || b.nomor?.invoice || '', id_belanja: b.id,
     }))
   })
-  const n = (s) => { const m = String(s || '').match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9 }
+  const n = nomorBnu
   return out.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || n(a.bnu) - n(b.bnu))
 }
 
@@ -263,7 +263,7 @@ export function bukuObjek({ uraian = [], belanja = [], kategori = null, rekening
       realisasi: g.jumlah, siplah: b.cara === 'siplah',
     }))
   })
-  const n = (s) => { const x = String(s || '').match(/(\d+)\s*$/); return x ? Number(x[1]) : 1e9 }
+  const n = nomorBnu
   semua.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || n(a.bnu) - n(b.bnu))
   const saldoLalu = jumlah(semua.filter((r) => r.bulan < dari), (r) => r.realisasi)
   let sisa = anggaran - saldoLalu

@@ -543,3 +543,33 @@ export async function batalkanTautanRkas(b) {
   }
   return { ...b, ...data }
 }
+
+/* ---------------- Samakan BNU dengan ARKAS ---------------- */
+/** daftar: [{ b, data:{ bnu } }]. BNU sebelumnya disimpan di bnu_arkas agar bisa dikembalikan. Hasil: transaksi terbaru */
+export async function simpanBnuArkas(daftar) {
+  const waktu = new Date().toISOString()
+  const isi = daftar.map(({ b, data }) => ({ b, data: salin({ bnu: data.bnu, bnu_arkas: { waktu, sebelum: b.bnu || {} } }) }))
+  if (modePratinjau) { const c = await dataContoh(); isi.forEach(({ b, data }) => { const x = c.daftar.find((y) => y.id === b.id); if (x) Object.assign(x, salin(data)) }) } else {
+    for (let i = 0; i < isi.length; i += 100) {
+      const bt = writeBatch(db), bagian = isi.slice(i, i + 100)
+      bagian.forEach(({ b, data }) => bt.update(doc(db, 'belanja', b.id), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }))
+      log(bt, 'ubah', `Menyamakan BNU ${bagian.length} transaksi dengan ARKAS`, 'belanja', bagian.length === 1 ? bagian[0].b.id : null)
+      await bt.commit()
+    }
+  }
+  return isi.map(({ b, data }) => ({ ...b, ...data }))
+}
+
+/** Kembalikan BNU beberapa transaksi ke keadaan sebelum disamakan */
+export async function kembalikanBnu(daftar) {
+  const isi = daftar.map((b) => ({ b, data: { bnu: salin(b.bnu_arkas?.sebelum || {}), bnu_arkas: null } }))
+  if (modePratinjau) { const c = await dataContoh(); isi.forEach(({ b, data }) => { const x = c.daftar.find((y) => y.id === b.id); if (x) Object.assign(x, salin(data)) }) } else {
+    for (let i = 0; i < isi.length; i += 100) {
+      const bt = writeBatch(db), bagian = isi.slice(i, i + 100)
+      bagian.forEach(({ b, data }) => bt.update(doc(db, 'belanja', b.id), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid }))
+      log(bt, 'ubah', `Mengembalikan BNU ${bagian.length} transaksi`, 'belanja', bagian.length === 1 ? bagian[0].b.id : null)
+      await bt.commit()
+    }
+  }
+  return isi.map(({ b, data }) => ({ ...b, ...data }))
+}

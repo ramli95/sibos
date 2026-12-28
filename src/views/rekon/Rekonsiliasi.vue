@@ -18,6 +18,7 @@ import RekonPencocokan from './RekonPencocokan.vue'
 import RekonAnggaran from './RekonAnggaran.vue'
 import RekonPerbaikan from './RekonPerbaikan.vue'
 import RekonPajak from './RekonPajak.vue'
+import RekonBnu from './RekonBnu.vue'
 import TabRekonsiliasi from '@/views/laporan/TabRekonsiliasi.vue'
 
 const route = useRoute()
@@ -74,6 +75,7 @@ const memuat = computed(() => kas.memuat || r.memuat)
     <RekonDokumen v-else-if="aktif === 'dokumen'" />
     <TabRekonsiliasi v-else-if="aktif === 'input'" />
     <RekonPajak v-else-if="aktif === 'pajak'" />
+    <RekonBnu v-else-if="aktif === 'bnu'" @ke="ke" />
     <template v-else-if="aktif !== 'ringkasan' && !r.hasil">
       <div class="kartu flex flex-col items-center gap-3 p-8 text-center text-sm text-slate-500">
         <Ikon nama="ScanSearch" :ukuran="34" class="text-indigo-400" /> Belum ada dokumen yang bisa dicocokkan.

@@ -211,6 +211,14 @@ export const TUR = {
       { pilih: ['[data-tur="rekon-input"]'], judul: 'Tandai sudah diinput', isi: 'Setelah menyalin transaksi ke ARKAS/SIMAKDA, ketuk kotak centang per transaksi atau tombol "Semua". Transaksi yang belum ditandai muncul di Dasbor → Perlu perhatian.' },
     ],
   },
+  samakanbnu: {
+    judul: 'Samakan BNU dengan ARKAS', ikon: 'Hash', warna: '#A21CAF', rute: '/rekonsiliasi/bnu', kelompok: 'Rekonsiliasi', peran: ['bendahara', 'bendahara_pembantu'],
+    ket: 'Isi & perbaiki nomor BNU semua transaksi sekaligus dari Buku Pembantu Rincian Objek.',
+    langkah: [
+      { pilih: ['[data-tur="bnu-alat"]'], judul: 'Tinjau dulu', isi: 'Siap disamakan = pasangannya jelas. Perlu dipastikan = ada nomor lain yang serupa, pilih yang benar.' },
+      { pilih: ['[data-tur="bnu-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai atau ketik nomornya dengan ikon pensil, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
+    ],
+  },
   formatsimakda: {
     judul: 'Laporan format SIMAKDA', ikon: 'FileStack', warna: '#1A62E8', rute: '/laporan/format-simakda', kelompok: 'Laporan',
     ket: 'BKU, buku pembantu, LPJ, subrincian objek, LRPB, SPTJM, BMD — periode bebas.',

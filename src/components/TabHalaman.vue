@@ -5,7 +5,7 @@
 // - nada: warna ikon tab aktif (lihat config/nada.js); bila kosong ikut menu rute ini
 // - turAwalan: bila diisi, tiap tombol diberi data-tur="<turAwalan><kunci>"
 // Slot: #awal="{ t, i, aktif }" (sebelum ikon), #akhir="{ t, i, aktif }" (mis. lencana jumlah)
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { nada as ambilNada } from '@/config/nada'
 import { nadaUntukRute } from '@/config/menu'
@@ -22,10 +22,19 @@ const props = defineProps({
 const emit = defineEmits(['pilih'])
 const route = useRoute()
 const warna = computed(() => ambilNada(props.nada || nadaUntukRute(route.path)).ikon)
+// Tab banyak bisa digeser ke samping: tab aktif selalu terlihat utuh
+const wadah = ref(null)
+async function tampilkanAktif() {
+  await nextTick()
+  const w = wadah.value, el = w?.querySelector('[aria-selected="true"]')
+  if (el && (el.offsetLeft < w.scrollLeft + 8 || el.offsetLeft + el.offsetWidth > w.scrollLeft + w.clientWidth - 8)) w.scrollTo({ left: el.offsetLeft - (w.clientWidth - el.offsetWidth) / 2 })
+}
+onMounted(tampilkanAktif)
+watch(() => props.aktif, tampilkanAktif)
 </script>
 
 <template>
-  <div class="tanpa-penggulir flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-slate-700/50 dark:bg-slate-800/50"
+  <div ref="wadah" class="tanpa-penggulir relative flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-slate-700/50 dark:bg-slate-800/50"
        role="tablist" :aria-label="props.label">
     <button v-for="(t, i) in props.daftar" :key="t.kunci" type="button" role="tab" :aria-selected="props.aktif === t.kunci"
             :data-tur="props.turAwalan ? `${props.turAwalan}${t.kunci}` : null"

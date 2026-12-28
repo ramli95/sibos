@@ -23,6 +23,7 @@ const lain = computed(() => [
   { k: 'rkas', judul: 'RKAS', ikon: 'ClipboardList', ada: !!r.dok.rkas, ket: H.value?.rkas ? `${H.value.rkas.baris.filter((b) => b.status !== 'aman').length} melebihi/tidak ada` : '' },
   { k: 'bmd', judul: 'Rekap BMD', ikon: 'Package', ada: !!r.dok.bmd, ket: H.value?.bmd ? `${H.value.bmd.barang.filter((b) => b.status !== 'cocok').length + H.value.bmd.sisaArkas.length} belum cocok` : '' },
   { k: 'bhm', judul: 'BHM & BHP ARKAS', ikon: 'Boxes', ada: !!(r.dok.bhm || r.dok.bhp), ket: H.value?.barang ? ((n) => (n ? `${n} perlu diperiksa` : 'Sesuai'))((H.value.barang.modal?.ringkas.periksa || 0) + (H.value.barang.bhp?.beda?.length || 0) + (H.value.barang.bhm?.beda?.length || 0)) : '' },
+  { k: 'objek', judul: 'Rincian Objek', ikon: 'NotebookTabs', ada: !!r.dok.objek, ket: H.value?.objek ? (H.value.objek.perBulan.filter((b) => b.bku != null && b.bku !== b.objek).length ? `${H.value.objek.perBulan.filter((b) => b.bku != null && b.bku !== b.objek).length} bulan berbeda` : 'Sesuai BKU') : '' },
   { k: 'jurnal', judul: 'Catatan manual', ikon: 'NotebookPen', ada: !!r.dok.jurnal, ket: persen('koranJurnal') != null ? `${persen('koranJurnal')}% cocok persis dengan bank` : '' },
   { k: 'pajak', judul: 'Cek Pajak', ikon: 'Percent', ada: !!r.pajak, ke: 'pajak', ket: r.pajak ? (r.pajak.temuan.filter((t) => t.tingkat !== 'info').length ? `${r.pajak.temuan.filter((t) => t.tingkat !== 'info').length} perlu dicek` : 'Pungut & setor sesuai') : '' },
 ])

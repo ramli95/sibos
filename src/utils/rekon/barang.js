@@ -22,7 +22,7 @@ const RE_ID_BARANG = /^\d(\.\d+){3,}$|^\d{1,4}-\d+-\d{6,}$/
 
 // ARKAS kadang mencetak beberapa kode dalam satu potongan teks, mis. "5.2.05.01.01.0002 BNU101" → dipisah per kode
 const RE_AWAL_KODE = /^(\d{2}\.\d{2}\.\d{2}\.?|5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}|[A-Z]{3}\s?\d+|\d(?:\.\d+){3,}|\d{2}-\d{2}-\d{4})\s+(?=\S)/i
-function pecahKode(i) {
+export function pecahKode(i) {
   const hasil = []
   let sisa = i.s, x = i.x
   const lebar = i.w / Math.max(1, i.s.length)
@@ -34,7 +34,7 @@ function pecahKode(i) {
 }
 
 /** Bulan yang dicakup berkas menurut judulnya ("BULAN : JANUARI TAHUN : 2026", "TAHAP/SEMESTER/TRIWULAN : 1", atau setahun) */
-function cakupan(teks, baris) {
+export function cakupan(teks, baris) {
   const thn = (teks.match(/TAHUN\s*(?:ANGGARAN)?\s*:?\s*(20\d{2})/i) || [])[1] || baris[0]?.tanggal?.slice(0, 4)
   if (!thn) return { bulan: [], cetak: null }
   const rentang = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => `${thn}-${pad(a + i)}`)

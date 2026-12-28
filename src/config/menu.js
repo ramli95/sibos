@@ -75,6 +75,7 @@ export const MENU = [
       { judul: 'Pencocokan', ikon: 'ArrowRightLeft', ke: '/rekonsiliasi/pencocokan', fase: 8 },
       { judul: 'Cek Pajak', ikon: 'Percent', ke: '/rekonsiliasi/pajak', fase: 8 },
       { judul: 'Anggaran & BMD', ikon: 'ClipboardList', ke: '/rekonsiliasi/anggaran', fase: 8 },
+      { judul: 'Samakan BNU', ikon: 'Hash', ke: '/rekonsiliasi/bnu', fase: 8 },
       { judul: 'Tandai', ikon: 'ListChecks', ke: '/rekonsiliasi/input', fase: 8 },
     ],
   },
@@ -241,6 +242,7 @@ export const TAB_REKON = [
   { kunci: 'pencocokan', judul: 'Pencocokan', ikon: 'ArrowRightLeft' },
   { kunci: 'pajak', judul: 'Cek Pajak', ikon: 'Percent' },
   { kunci: 'anggaran', judul: 'Anggaran & BMD', ikon: 'ClipboardList' },
+  { kunci: 'bnu', judul: 'Samakan BNU', ikon: 'Hash' },
   { kunci: 'input', judul: 'Tandai', ikon: 'ListChecks' },
 ]
 
