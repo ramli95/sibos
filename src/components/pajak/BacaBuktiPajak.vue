@@ -13,7 +13,7 @@ import { bacaDokumenPajak } from '@/services/bacaDokumenPajak'
 import { cocokkanDokumen, rapiNtpn, belumBerbukti } from '@/utils/bacaPajak'
 import { ambilHalaman } from '@/utils/gabungPdf'
 import { dokPajakTransaksi, idBerkas } from '@/utils/dokPajak'
-import { idPajak } from '@/utils/pajak'
+import { bedaBulat, idPajak } from '@/utils/pajak'
 import { DOKUMEN_SETORAN, dokSetoran, asalDariCara } from '@/config/setoranPajak'
 import { WARNA_PAJAK } from '@/config/pajak'
 import { rupiah, tanggalPendek, keIso } from '@/utils/format'
@@ -113,6 +113,8 @@ function susun() {
   isi.value = baru.sort((a, b) => !!kurang(b) - !!kurang(a) || b.buka - a.buka)
 }
 const jml = (g) => g.butir.reduce((s, p) => s + p.nilai, 0)
+/** Satu PPN yang dibayar beda Rp1 karena pembulatan: yang dicatat di setoran adalah nilai yang benar-benar dibayar */
+const hanyaBulat = (g) => g.butir.length === 1 && bedaBulat(g.butir[0], g.nominal)
 const bisaUbah = (g) => !g.setoran || g.lepas || g.cara === 'lengkapi'
 /** Pilihan pajak untuk satu kelompok: belum tercatat → terutang → tercatat tanpa NTPN → dipotong SIPLah */
 function pilihan(g) {
@@ -149,7 +151,7 @@ const kurang = (g) => {
   if (!g.butir.length && (!g.setoran || g.lepas)) return g.usulTransaksi?.length ? 'Pajaknya belum tercatat di transaksi' : 'Pilih kewajiban pajaknya'
   if (!g.dokumen.bukti_bayar && !g.ntpn) return 'Belum ada bukti bayar'
   if (!g.tanggal) return 'Isi tanggal setor'
-  if (g.nominal && jml(g) !== g.nominal && !g.bedaOke) return 'Nominal berbeda dengan pajak di SIBOS'
+  if (g.nominal && jml(g) !== g.nominal && !g.bedaOke && !hanyaBulat(g)) return 'Nominal berbeda dengan pajak di SIBOS'
   if (rapiNtpn(g.ntpn).length !== 16 && (g.dokumen.bukti_bayar || g.ntpn)) return 'NTPN belum 16 karakter'
   if (g.info?.ragu?.length && !g.cocok && rapiNtpn(g.ntpn) === g.info.teks) return 'Cocokkan huruf kuning NTPN'
   return ''
@@ -200,7 +202,7 @@ async function simpan() {
         belanja.ganti({ ...b, pajak, pajak_manual: true })
       }
       const butirLama = asal?.butir || []
-      const butir = lama && !g.diubah && !g.lepas ? butirLama : g.butir.map((p) => ({ ...(butirLama.find((x) => [p.id, p.id_butir].includes(x.id_pajak)) || { no_bupot: '' }), id_pajak: p.id, id_belanja: p.id_belanja, jenis: p.jenis, nilai: p.nilai }))
+      const butir = lama && !g.diubah && !g.lepas ? butirLama : g.butir.map((p) => ({ ...(butirLama.find((x) => [p.id, p.id_butir].includes(x.id_pajak)) || { no_bupot: '' }), id_pajak: p.id, id_belanja: p.id_belanja, jenis: p.jenis, nilai: hanyaBulat(g) ? g.nominal : p.nilai }))
       if (g.no_bupot) butir.forEach((x) => { if (!x.no_bupot && x.nilai === g.nominal && !['PPN', 'PPh 22'].includes(x.jenis)) x.no_bupot = g.no_bupot })
       const { id, ...sisa } = lama || {}
       const dari = asal?.dari || (g.butir.some((p) => p.tambah || ['mitra', 'luar'].includes(p.cara)) ? 'luar' : asalDariCara(g.butir[0]?.cara_pajak))
@@ -294,7 +296,8 @@ const CARA = { lengkapi: ['Sudah dicatat — NTPN dilengkapi', 'CircleCheck', 't
               <option value="">{{ g.butir.length ? '+ Tambah kewajiban' : 'Pilih kewajiban pajak…' }}</option>
               <optgroup v-for="o in pilihan(g)" :key="o.label" :label="o.label"><option v-for="p in o.isi" :key="p.id" :value="p.id">{{ p.jenis }} {{ rupiah(p.nilai) }} — {{ p.uraian }}</option></optgroup>
             </select>
-            <p v-if="g.butir.length && g.nominal && jml(g) !== g.nominal" class="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="Scale" :ukuran="14" class="mt-px shrink-0" /> Dibayar {{ rupiah(g.nominal) }}, pajak di SIBOS {{ rupiah(jml(g)) }}.
+            <p v-if="hanyaBulat(g)" class="mt-1.5 flex items-start gap-1.5 text-xs text-slate-500"><Ikon nama="Info" :ukuran="14" class="mt-px shrink-0" /> Dibayar {{ rupiah(g.nominal) }}, beda Rp1 karena pembulatan PPN.</p>
+            <p v-else-if="g.butir.length && g.nominal && jml(g) !== g.nominal" class="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="Scale" :ukuran="14" class="mt-px shrink-0" /> Dibayar {{ rupiah(g.nominal) }}, pajak di SIBOS {{ rupiah(jml(g)) }}.
               <button v-if="!g.bedaOke" type="button" class="ml-auto shrink-0 rounded-lg bg-amber-100 px-2 py-1 hover:bg-amber-200 dark:bg-amber-900/40" @click="g.bedaOke = true">Tetap pakai</button></p>
             <p v-for="c in g.catatan" :key="c" class="mt-1 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300"><Ikon nama="Info" :ukuran="14" class="mt-px shrink-0" /> {{ c }}</p>
           </div>

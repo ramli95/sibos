@@ -148,6 +148,32 @@ function persen(t, dasar, npwp, ket) {
   return butir(t, dasar, (dasar * tarif) / 100, ket, { tarif })
 }
 
+/** PPN di dalam harga (kotor sudah termasuk PPN) menurut dua cara pembulatan: ARKAS & SIMAKDA membuang koma, faktur pajak Coretax 0,50 ke atas naik */
+export function ppnDalam(kotor, tarif = 11) {
+  const n = Math.round(Number(kotor) || 0), x = (n * tarif) / (100 + tarif)
+  return { kotor: n, arkas: Math.floor(x + 1e-6), faktur: n - Math.round((n * 100) / (100 + tarif)) }
+}
+/** Dua versi nilai satu pajak PPN yang disetor bendahara → { arkas, faktur, kotor } atau null (bukan PPN, atau dipungut SIPLah) */
+export function versiPpn(p) {
+  if (p?.jenis !== 'PPN' || p.cara === 'mitra' || !p.dasar) return null
+  const usulan = p.nilai_usulan ?? p.nilai, v = ppnDalam(p.kotor || p.dasar + usulan, p.tarif || 11)
+  return Math.abs(v.arkas - usulan) <= 1 ? v : null // nilainya memang ditetapkan lain → tidak dibandingkan
+}
+/** Selisih pembulatan PPN (paling banyak Rp1) antara angka ini dan pajak p */
+export const bedaBulat = (p, nilai) => { const v = versiPpn(p); return !!v && nilai !== p.nilai && Math.abs(nilai - p.nilai) <= 1 && [v.arkas, v.faktur].includes(Number(nilai)) }
+/** PPN di surat pesanan/invoice cetak: sama dengan yang tercatat di transaksi, kalau belum ada mengikuti Aturan Tarif */
+export function ppnCetak(b, kotor) {
+  const v = ppnDalam(kotor), ada = (b?.pajak || []).find((p) => p.jenis === 'PPN' && [v.arkas, v.faktur].includes(p.nilai))
+  return ada ? ada.nilai : b?.cara === 'siplah' || aktif.batas.bulat_ppn === 'faktur' ? v.faktur : v.arkas
+}
+/** PPN dipungut bendahara. PPN yang sudah tersimpan tidak bergeser Rp1 sendiri (mungkin sudah disetor) selama nilai belanjanya sama. */
+function butirPpn(t, kotor, tarif, ket, b, A) {
+  const v = ppnDalam(kotor, tarif)
+  const lama = (b.pajak || []).find((p) => p.jenis === 'PPN' && p.nilai && p.cara !== 'mitra'), vl = lama && versiPpn(lama)
+  const tetap = vl && Math.abs(vl.kotor - v.kotor) <= 1 && [v.arkas, v.faktur].includes(lama.nilai) ? lama.nilai : null
+  return { ...butir(t, (v.kotor * 100) / (100 + tarif), tetap ?? (A.batas.bulat_ppn === 'faktur' ? v.faktur : v.arkas), ket, { tarif }), kotor: v.kotor }
+}
+
 /** PPh yang dipotong bendahara atas jasa/sewa/konstruksi/konsumsi (dipakai non-SIPLah & SIPLah) */
 function pphSekolah(item, r, A, dpp, { siplah = false } = {}) {
   const hasil = []
@@ -262,7 +288,7 @@ export function hitungPajak(b, A = aktif) {
     const kenaPpn = item.filter((i) => i.jenis !== 'konsumsi' && !cocok(i.nama, tPpn) && !bebasPpn(i))
     const nilaiKena = jumlah(kenaPpn, (i) => i.jumlah)
     const dppKena = dpp(nilaiKena)
-    if (dppKena > A.batas.ppn_instansi) hasil.push(butir(tPpn, dppKena, nilaiKena - dppKena, `PKP, pembayaran > ${rp(A.batas.ppn_instansi)} (PMK 81/2024)`, { tarif: tarifPpn }))
+    if (dppKena > A.batas.ppn_instansi) hasil.push(butirPpn(tPpn, nilaiKena, tarifPpn, `PKP, pembayaran > ${rp(A.batas.ppn_instansi)} (PMK 81/2024)`, b, A))
   }
   pphSekolah(item, r, A, dpp).forEach((h) => hasil.push(h))
   // Belanja yang memuat Daftar Penerimaan Honor / Tanda Terima Transpor: PPh 21 per penerima ikut dihitung
@@ -278,7 +304,11 @@ export function hitungPajak(b, A = aktif) {
 export function kandidatPajak(b, A = aktif) {
   // b.pajak_nilai = { [kunci]: rupiah } — nilai pajak diubah manual oleh Bendahara (mis. menyesuaikan invoice/bukti potong)
   const ubah = b.pajak_nilai || {}
-  const timpa = (p) => (ubah[p.kunci] != null && ubah[p.kunci] !== '' ? { ...p, nilai: Math.round(Number(ubah[p.kunci]) || 0), nilai_usulan: p.nilai, diubah: true } : p)
+  const timpa = (p) => {
+    if (ubah[p.kunci] == null || ubah[p.kunci] === '') return p
+    const nilai = Math.round(Number(ubah[p.kunci]) || 0)
+    return nilai === p.nilai || bedaBulat(p, nilai) ? { ...p, nilai } : { ...p, nilai, nilai_usulan: p.nilai, diubah: true } // beda Rp1 karena pembulatan bukan perubahan manual
+  }
   // Urutan tampil: PPN, PPh 21, PPh 22, PPh 23, PPh 4(2), PPh Final UMKM
   return kandidatAsli(b, A).map(timpa).map((p, i) => [p, i]).sort((x, y) => urutJenisPajak(x[0].jenis) - urutJenisPajak(y[0].jenis) || x[1] - y[1]).map(([p]) => p)
 }
@@ -317,7 +347,7 @@ function kandidatAsli(b, A) {
     let p = u
     if (!p) {
       const kotor = dasarUntuk[k] || total
-      if (k === 'ppn') { const d = Math.round((kotor * 100) / (100 + tarifPpn)); p = butir(t, d, kotor - d, 'Dipilih manual', { tarif: tarifPpn }) }
+      if (k === 'ppn') p = butirPpn(t, kotor, tarifPpn, 'Dipilih manual', b, A)
       else if (k === 'pph21_bukan_pegawai') {
         const d = dpp(kotor); const faktor = npwp ? 1 : (A.batas.faktor_tanpa_npwp_21 || 120) / 100
         const nilai = pasal17(d * (t.tarif ?? 50) / 100, A) * faktor
@@ -387,7 +417,7 @@ export function daftarKewajiban(belanja, setoran) {
       const mitra = cara === 'mitra'
       const k = {
         id, id_belanja: b.id, jenis: p.jenis, kunci: p.kunci || slug(p.jenis), cara,
-        dasar: p.dasar || 0, tarif: p.tarif, nilai: p.nilai, kap: p.kap || '', kjs: p.kjs || '', ket: p.ket || '', dasar_hukum: p.dasar_hukum || '',
+        dasar: p.dasar || 0, tarif: p.tarif, nilai: p.nilai, kotor: p.kotor, nilai_usulan: p.nilai_usulan, nilai_arkas: versiPpn({ ...p, cara })?.arkas ?? p.nilai, kap: p.kap || '', kjs: p.kjs || '', ket: p.ket || '', dasar_hukum: p.dasar_hukum || '',
         tgl_pungut: b.tgl_lunas, bnu: Object.values(b.bnu || {})[0] || '', bnu_terima: p.bnu_terima || '',
         uraian: b.nama_pekerjaan, pihak: b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '',
         npwp: b.rekanan?.npwp || '', sumber: b.sumber || 'sibos', cara_pajak: b.cara_pajak || 'potong',

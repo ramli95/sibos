@@ -2,12 +2,12 @@
 // suatu transaksi. Memakai tarif dari Aturan Tarif SIBOS. Fungsi murni agar mudah diuji.
 //
 // Pembulatan rupiah penuh — PER-11/PJ/2025 Pasal 129 (era Coretax): desimal < 0,50 ke bawah, ≥ 0,50 ke atas.
-// Aturan lama (SE-22/PJ.24/1990): PPN dibulatkan ke bawah. Aplikasi lain (SIPLah/mitra, SIMAKDA) bisa memakai cara
+// ARKAS & SIMAKDA membuang koma PPN (seperti aturan lama SE-22/PJ.24/1990); SIPLah/mitra bisa memakai cara
 // berbeda, atau menghitung per barang lalu dijumlah → selisih Rp1–beberapa rupiah. Kalkulator menampilkan semua varian.
 
 export const MODE_BULAT = {
-  normal: { label: 'Bulat biasa (≥ 0,50 ke atas)', ket: 'PER-11/PJ/2025 Pasal 129' },
-  bawah: { label: 'Selalu ke bawah', ket: 'Aturan lama SE-22/PJ.24/1990' },
+  normal: { label: 'Bulat biasa (≥ 0,50 ke atas)', ket: 'faktur pajak Coretax' },
+  bawah: { label: 'Selalu ke bawah', ket: 'ARKAS & SIMAKDA' },
   atas: { label: 'Selalu ke atas', ket: '' },
 }
 
@@ -49,7 +49,7 @@ export function hitungPpn({ nilai, termasuk = true, tarif = 11, mode = 'normal',
   for (const metode of metodeDipakai) {
     for (const m of Object.keys(MODE_BULAT)) varian.push({ metode, mode: m, ...satu(v, metode, m) })
   }
-  const pilih = varian.find((x) => x.metode === 'langsung' && x.mode === mode)
+  const pilih = varian.find((x) => x.metode === (termasuk ? 'dari_harga' : 'langsung') && x.mode === mode) // yang dibulatkan PPN-nya
   const daftar = (items || []).map(Number).filter((x) => x > 0)
   const perBarang = daftar.length > 1 ? Object.keys(MODE_BULAT).map((m) => ({ mode: m, ppn: daftar.reduce((s, x) => s + satu(x, 'langsung', m).ppn, 0), jumlah: daftar.reduce((s, x) => s + x, 0) })) : null
   return { dpp: pilih.dpp, ppn: pilih.ppn, total: pilih.total, varian, perBarang }

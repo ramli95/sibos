@@ -8,7 +8,8 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { ubahBelanjaKas } from '@/services/kas'
-import { jatuhTempo, kelompokPajak, pajakBelumSama, pajakTerpilih, setoranLepas, susunPajak } from '@/utils/pajak'
+import { bedaBulat, idPajak, jatuhTempo, kelompokPajak, pajakBelumSama, pajakTerpilih, setoranLepas, susunPajak } from '@/utils/pajak'
+import { konfirmasi } from '@/utils/konfirmasi'
 import { dokPajakTransaksi } from '@/utils/dokPajak'
 import { WARNA_PAJAK, CARA_PAJAK } from '@/config/pajak'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, keIso, dariIso } from '@/utils/format'
@@ -118,6 +119,24 @@ async function samakan() {
     notif.kabari(`${daftar.length} transaksi disamakan.`)
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyamakan.value = false }
 }
+// PPN belum dibayar yang beda Rp1 dengan ARKAS (pembulatan). Yang sudah disetor dibiarkan sesuai bukti bayarnya.
+const bedaArkas = computed(() => (kas.aturan?.batas?.bulat_ppn === 'faktur' ? [] : kas.kewajiban.filter((p) => p.status === 'terutang' && bedaBulat(p, p.nilai_arkas))))
+async function ikutiArkas() {
+  const daftar = [...bedaArkas.value]
+  if (!(await konfirmasi(`Samakan ${daftar.length} PPN dengan ARKAS & SIMAKDA? Masing-masing berubah Rp1. Bila faktur pajak dari toko sudah terbit dengan angka lama, biarkan sesuai fakturnya.`, { judul: 'Samakan dengan ARKAS', ya: 'Samakan', nada: 'info' }))) return
+  menyamakan.value = true
+  try {
+    for (const p of daftar) {
+      const b = belanja.daftar.find((x) => x.id === p.id_belanja)
+      if (!b) continue
+      const ubah = { pajak: b.pajak.map((x) => (idPajak(b.id, x) === p.id ? { ...x, nilai: p.nilai_arkas } : x)) }
+      if (!b.pajak_manual) ubah.pajak_nilai = { ...(b.pajak_nilai || {}), [p.kunci]: p.nilai_arkas }
+      await ubahBelanjaKas(b, ubah, `PPN ${rupiah(p.nilai)} disamakan dengan ARKAS menjadi ${rupiah(p.nilai_arkas)}`)
+      belanja.ganti({ ...b, ...ubah })
+    }
+    notif.kabari(`${daftar.length} PPN sudah sama dengan ARKAS.`)
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyamakan.value = false }
+}
 const asisten = ref(null)
 const bukaPajak = (id) => { form.value = null; asisten.value = belanja.daftar.find((b) => b.id === id) || null }
 const bacaBerkas = ref(false)
@@ -146,6 +165,12 @@ const bacaBerkas = ref(false)
           <button v-if="bisa" class="tombol-garis px-3 py-1.5 text-xs" @click="form = { setoran: x.setoran }"><Ikon nama="ScanEye" :ukuran="15" class="text-biru" /> {{ x.ganda ? 'Buka & hapus' : 'Buka' }}</button>
         </div>
       </div>
+    </section>
+
+    <section v-if="!kas.memuat && bedaArkas.length && bisa" class="flex flex-wrap items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-3.5 dark:border-sky-900 dark:bg-sky-950/30">
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-200"><Ikon nama="Scale" :ukuran="18" /></span>
+      <span class="min-w-0 flex-1 basis-56 text-sm"><b>{{ bedaArkas.length }} PPN belum dibayar beda Rp1 dengan ARKAS</b><span class="block text-xs text-slate-600 dark:text-slate-300">ARKAS dan SIMAKDA membuang angka di belakang koma.</span></span>
+      <button type="button" class="tombol-garis" :disabled="menyamakan" @click="ikutiArkas"><Ikon :nama="menyamakan ? 'RefreshCw' : 'CheckCheck'" :ukuran="16" :class="['text-sky-600', menyamakan && 'animate-spin']" /> Samakan</button>
     </section>
 
     <div class="kartu flex flex-wrap items-center gap-2 p-3">
@@ -182,7 +207,7 @@ const bacaBerkas = ref(false)
               <span>{{ [p.bnu, tanggalPendek(p.tgl_pungut), p.pihak, p.kelompok !== 'siplah' && p.cara === 'luar' ? 'ditanggung sekolah' : CARA_PAJAK[p.cara]?.label?.toLowerCase()].filter(Boolean).join(' · ') }}</span></p>
             <p v-if="p.kelompok === 'belum'" :class="['mt-1 text-xs font-semibold', jatuhTempo(p) < hariIni ? 'text-rose-600' : 'text-amber-600']"><Ikon nama="Clock" :ukuran="12" class="inline" /> Jatuh tempo {{ tanggalPendek(jatuhTempo(p)) }}{{ jatuhTempo(p) < hariIni ? ' — terlambat' : '' }}</p>
             <p v-else class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">{{ p.kelompok === 'siplah' ? 'Dibayar SIPLah' : 'Disetor' }} {{ tanggalPendek(p.tgl_setor) }}<TombolSalin v-if="p.ntpn" label="NTPN" :teks="p.ntpn" nama="NTPN" />
-              <span v-if="p.nilai_setor != null && p.nilai_setor !== p.nilai" class="font-semibold text-amber-700 dark:text-amber-300">disetor {{ rupiah(p.nilai_setor) }}</span></p>
+              <span v-if="p.nilai_setor != null && p.nilai_setor !== p.nilai" class="font-semibold text-amber-700 dark:text-amber-300">disetor {{ rupiah(p.nilai_setor) }}</span><span v-if="p.kelompok !== 'siplah' && bedaBulat(p, p.nilai_arkas)">di ARKAS {{ rupiah(p.nilai_arkas) }}</span></p>
             <p class="mt-1.5 flex flex-wrap gap-1"><span v-for="c in chipDok(p)" :key="c.label" :class="['inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', c.ada ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800']"><Ikon :nama="c.ada ? 'Check' : 'Minus'" :ukuran="11" /> {{ c.label }}</span></p>
           </div>
         </div>

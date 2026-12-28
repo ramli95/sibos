@@ -4,6 +4,7 @@
 import { ref } from 'vue'
 import { WARNA_PAJAK } from '@/config/pajak'
 import { rupiah } from '@/utils/format'
+import { versiPpn } from '@/utils/pajak'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
 
@@ -15,6 +16,12 @@ const SUB = { pph23_jasa: 'jasa', pph23_sewa: 'sewa harta', pph42_sewa: 'sewa ta
 const ubah = ref('') // kunci pajak yang nilainya sedang diubah
 const alih = (p) => { pilih.value = { ...pilih.value, [p.kunci]: !p.aktif } }
 function aturNilai(k, v) { const n = { ...nilai.value }; if (v === '' || v == null) delete n[k]; else n[k] = Math.round(Number(v) || 0); nilai.value = n }
+/** Versi PPN lain yang beda Rp1 karena pembulatan */
+function versiLain(p) {
+  const v = p.aktif && !p.diubah ? versiPpn(p) : null
+  if (!v || v.arkas === v.faktur) return null
+  return p.nilai === v.arkas ? { nilai: v.faktur, label: 'Faktur pajak', ket: 'Faktur pajak Coretax membulatkan 0,50 ke atas menjadi naik. Pakai angka ini bila faktur dari toko tertulis demikian.' } : { nilai: v.arkas, label: 'ARKAS & SIMAKDA', ket: 'ARKAS dan SIMAKDA membuang angka di belakang koma.' }
+}
 </script>
 
 <template>
@@ -30,6 +37,10 @@ function aturNilai(k, v) { const n = { ...nilai.value }; if (v === '' || v == nu
         <span v-if="p.diubah" class="lencana bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" :title="`Usulan ${rupiah(p.nilai_usulan)}`">manual</span>
         <button v-if="p.aktif" type="button" class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-biru/10 hover:text-biru" :title="ubah === p.kunci ? 'Selesai' : 'Ubah nilai pajak'" :aria-label="`Ubah nilai ${p.jenis}`" @click="ubah = ubah === p.kunci ? '' : p.kunci"><Ikon :nama="ubah === p.kunci ? 'Check' : 'Pencil'" :ukuran="14" /></button>
         <button v-if="p.diubah" type="button" class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Kembalikan nilai usulan" :aria-label="`Kembalikan nilai ${p.jenis}`" @click="aturNilai(p.kunci, '')"><Ikon nama="RotateCcw" :ukuran="14" /></button>
+      </span>
+      <span v-for="v in [versiLain(p)].filter(Boolean)" :key="v.label" class="order-last flex w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs text-slate-500" @click.prevent>
+        <span class="flex items-center gap-1" :title="v.ket"><Ikon nama="Info" :ukuran="13" class="text-sky-600" /> {{ v.label }}: <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(v.nilai) }}</b></span>
+        <button type="button" class="rounded-lg bg-sky-50 px-2 py-1 font-semibold text-sky-800 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-200" @click="aturNilai(p.kunci, v.nilai)">Pakai angka ini</button>
       </span>
     </label>
   </div>

@@ -38,7 +38,7 @@ const ptkpKategori = (k) => Object.entries(KATEGORI_TER).filter(([, v]) => v ===
 function ringkas() {
   const lama = kas.aturan
   const ubah = a.value.tarif.filter((t) => { const l = lama.tarif.find((x) => x.kunci === t.kunci); return !l || l.tarif !== t.tarif || l.tarif_tanpa_npwp !== t.tarif_tanpa_npwp || l.aktif !== t.aktif || l.kata_kunci !== t.kata_kunci })
-  const b = BATAS.filter(([k]) => lama.batas[k] !== a.value.batas[k]).map(([, l]) => l)
+  const b = [...BATAS, ['bulat_ppn', 'Pembulatan PPN']].filter(([k]) => lama.batas[k] !== a.value.batas[k]).map(([, l]) => l)
   return [...ubah.map((t) => `${t.judul} ${t.tarif}%${t.aktif === false ? ' (nonaktif)' : ''}`), ...b].join('; ')
 }
 async function simpan() {
@@ -71,6 +71,11 @@ async function bawaan() { if (await konfirmasi('Kembalikan semua tarif ke nilai 
           <label class="label" :for="`batas-${k}`">{{ l }}</label>
           <InputAngka :id="`batas-${k}`" v-model="a.batas[k]" :desimal="uang ? 0 : 2" class="masukan angka" :disabled="!auth.isAdmin" />
           <p class="mt-1 text-xs text-slate-500">{{ ket }}<template v-if="uang"> · {{ rupiah(a.batas[k]) }}</template></p>
+        </div>
+        <div>
+          <label class="label" for="batas-bulat">Pembulatan PPN Non-SIPLah</label>
+          <select id="batas-bulat" v-model="a.batas.bulat_ppn" class="masukan" :disabled="!auth.isAdmin"><option value="arkas">Seperti ARKAS & SIMAKDA (koma dibuang)</option><option value="faktur">Seperti faktur pajak (0,50 ke atas naik)</option></select>
+          <p class="mt-1 text-xs text-slate-500">PPN Rp749.981,98 → ARKAS Rp749.981, faktur Rp749.982 (PER-11/PJ/2025 Pasal 129). Berlaku untuk belanja baru.</p>
         </div>
       </div>
     </section>

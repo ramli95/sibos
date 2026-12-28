@@ -60,6 +60,8 @@ export const ATURAN_PAJAK_AWAL = {
     tarif_ter_harian: 0.5,
     faktor_tanpa_npwp_21: 120, // PPh 21 tanpa NPWP/NIK valid: 120% (UU PPh Pasal 21 ayat 5a)
     ptkp_tahun: 54_000_000, // pembanding rekap per penerima setahun (PTKP TK/0)
+    // Pecahan rupiah PPN Non-SIPLah: 'arkas' = koma dibuang (ARKAS & SIMAKDA) · 'faktur' = 0,50 ke atas naik (faktur pajak Coretax, PER-11/PJ/2025 Pasal 129)
+    bulat_ppn: 'arkas',
   },
   tarif: [
     // ---------------- PPN ----------------

@@ -3,7 +3,7 @@
 // (referensi kalkulator.pajak.go.id). Tarif dari Aturan Tarif SIBOS; "Prediksi transaksi" memakai mesin pajak
 // yang sama dengan formulir belanja sehingga hasilnya konsisten.
 import { ref, reactive, computed } from 'vue'
-import { rapikanAturan, hitungPajak, pph21Penerima, baris } from '@/utils/pajak'
+import { rapikanAturan, hitungPajak, pph21Penerima, baris, ppnDalam } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP, CARA_PAJAK } from '@/config/pajak'
 import { hitungPpn, hitungPersen, grossUp, bulat, MODE_BULAT } from '@/utils/kalkulatorPajak'
 import { rupiah } from '@/utils/format'
@@ -53,8 +53,9 @@ const prediksi = computed(() => {
 })
 
 /* ---------------- PPN ---------------- */
-const pn = reactive({ nilai: 2_220_000, termasuk: true, mode: 'normal', items: '', siplah: '', simakda: '' })
+const pn = reactive({ nilai: 2_220_000, termasuk: true, mode: A.value.batas.bulat_ppn === 'faktur' ? 'normal' : 'bawah', items: '', siplah: '', simakda: '' })
 const ppn = computed(() => hitungPpn({ nilai: pn.nilai, termasuk: pn.termasuk, tarif: tarifDari('ppn', 11), mode: pn.mode, items: String(pn.items).split(/[\n;]+/).map((s) => Number(s.replace(/[^\d]/g, ''))) }))
+const duaVersi = computed(() => { const v = pn.termasuk ? ppnDalam(pn.nilai, tarifDari('ppn', 11)) : null; return v && v.arkas !== v.faktur ? v : null })
 const LABEL_METODE = computed(() => ({ dari_harga: 'PPN = harga × 11/111', langsung: pn.termasuk ? 'DPP = harga × 100/111, PPN = sisanya' : 'PPN = DPP × 11%', nilai_lain: '12% × DPP nilai lain 11/12' }))
 const cocok = (n) => [pn.siplah, pn.simakda].filter((x) => x !== '' && x != null).some((x) => Number(x) === n)
 const sumberCocok = (n) => [Number(pn.siplah) === n && pn.siplah !== '' ? 'SIPLah' : '', Number(pn.simakda) === n && pn.simakda !== '' ? 'SIMAKDA' : ''].filter(Boolean).join(' & ')
@@ -240,6 +241,7 @@ const teksHasil = computed(() => {
             <div class="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40"><dt class="text-xs text-slate-500">PPN</dt><dd class="angka text-lg font-bold text-emerald-700 dark:text-emerald-300">{{ rupiah(ppn.ppn) }}</dd></div>
             <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60"><dt class="text-xs text-slate-500">Total</dt><dd class="angka font-bold">{{ rupiah(ppn.total) }}</dd></div>
           </dl>
+          <p v-if="duaVersi" class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-sky-50 p-3 text-sm dark:bg-sky-950/30"><Ikon nama="Scale" :ukuran="16" class="text-sky-600" /> <span>ARKAS & SIMAKDA <b class="angka">{{ rupiah(duaVersi.arkas) }}</b></span><span>Faktur pajak <b class="angka">{{ rupiah(duaVersi.faktur) }}</b></span></p>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <thead><tr class="text-left text-xs text-slate-500"><th class="py-1.5 pr-2">Cara hitung</th><th class="py-1.5 pr-2">Pembulatan</th><th class="py-1.5 pr-2 text-right">DPP</th><th class="py-1.5 text-right">PPN</th></tr></thead>

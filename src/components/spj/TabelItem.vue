@@ -3,14 +3,15 @@ import { bersihSpesifikasi, itemKotor, diskonItem, labelDiskon } from '@/utils/b
 // Tabel rincian barang/jasa + jumlah + terbilang (surat pesanan, proforma, invoice)
 import { computed } from 'vue'
 import { rupiah, terbilang } from '@/utils/format'
+import { ppnCetak } from '@/utils/pajak'
 // ongkir: { nilai, sekolah } — biaya pengiriman; ditanggung sekolah menambah total, ditanggung toko hanya dicantumkan
-const props = defineProps({ item: { type: Array, required: true }, pkp: Boolean, spesifikasi: { type: Boolean, default: true }, judulUraian: { type: String, default: 'Uraian Barang/Jasa' }, ongkir: { type: Object, default: null }, diskon: { type: Object, default: null } })
+const props = defineProps({ item: { type: Array, required: true }, pkp: Boolean, transaksi: { type: Object, default: null }, spesifikasi: { type: Boolean, default: true }, judulUraian: { type: String, default: 'Uraian Barang/Jasa' }, ongkir: { type: Object, default: null }, diskon: { type: Object, default: null } })
 // Baris item memakai harga sebelum diskon; diskon rekanan tampil sebagai baris tersendiri
 const baris = computed(() => itemKotor(props.item))
 const kotor = computed(() => baris.value.reduce((s, i) => s + i.jumlah, 0))
 const potongan = computed(() => diskonItem(props.item))
 const subtotal = computed(() => kotor.value - potongan.value)
-const ppn = computed(() => (props.pkp ? subtotal.value - Math.round(subtotal.value / 1.11) : 0))
+const ppn = computed(() => (props.pkp ? ppnCetak(props.transaksi, subtotal.value) : 0))
 const total = computed(() => subtotal.value + (props.ongkir?.sekolah ? props.ongkir.nilai : 0))
 const r = (n) => rupiah(n, { tanpaRp: true })
 </script>

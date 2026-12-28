@@ -3,7 +3,7 @@
 import { ref, computed } from 'vue'
 import { useRekon } from '@/stores/rekon'
 import { namaBulan, tglPendek } from '@/utils/rekon/cocok'
-import { SUMBER_PAJAK } from '@/utils/rekon/pajak'
+import { SUMBER_PAJAK, bedaPajak } from '@/utils/rekon/pajak'
 import { TINGKAT } from '@/utils/rekon/tampil'
 import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
@@ -31,7 +31,7 @@ const baris = computed(() => {
     const isi = Object.values(v).some((x) => x && (x.p || x.s))
     if (!isi) return
     const A = v.arkas
-    const beda = Object.fromEntries(SUMBER.value.map((s) => [s, !!(A && v[s] && s !== 'arkas' && (v[s].p !== A.p || v[s].s !== A.s))]))
+    const beda = Object.fromEntries(SUMBER.value.map((s) => [s, !!(A && v[s] && s !== 'arkas' && ['p', 's'].some((a) => bedaPajak(v[s], A, a)))]))
     const adaBeda = Object.values(beda).some(Boolean)
     if (hanyaBeda.value && !adaBeda) return
     out.push({ kunci: `${b}|${j}`, bulan: b, jenis: j, v, beda, adaBeda })
@@ -104,7 +104,7 @@ const WARNA = { arkas: 'bg-amber-50 dark:bg-amber-950/20', simakda: 'bg-emerald-
                 <td class="whitespace-nowrap p-2 font-semibold">{{ namaBulan(x.bulan) }}</td>
                 <td class="p-2"><span class="lencana bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">{{ x.jenis }}</span></td>
                 <template v-for="s in SUMBER" :key="s">
-                  <td v-for="a in ['p', 's']" :key="a" :class="['angka whitespace-nowrap p-2 text-right text-xs', x.beda[s] && x.v[s][a] !== x.v.arkas[a] && 'font-bold text-rose-600']">
+                  <td v-for="a in ['p', 's']" :key="a" :class="['angka whitespace-nowrap p-2 text-right text-xs', x.beda[s] && bedaPajak(x.v[s], x.v.arkas, a) && 'font-bold text-rose-600']">
                     <template v-if="x.v[s]">{{ x.v[s][a] ? rupiah(x.v[s][a]) : '–' }}</template><span v-else class="text-slate-300 dark:text-slate-600">·</span></td>
                 </template>
                 <td class="p-2 text-center"><Ikon v-if="x.adaBeda" nama="CircleAlert" :ukuran="15" class="text-rose-500" /><Ikon v-else nama="CircleCheck" :ukuran="15" class="text-emerald-500" /></td>

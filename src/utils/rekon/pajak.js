@@ -23,6 +23,9 @@ export const SUMBER_PAJAK = {
   koran: { label: 'Rekening koran', ikon: 'Landmark', warna: 'text-sky-700 dark:text-sky-300' },
 }
 
+/** Berbeda dengan ARKAS di luar pembulatan PPN (Rp1 tiap pajak) */
+export const bedaPajak = (x, A, a) => x[a] !== A[a] && x[a] - (x.bulat?.[a] || 0) !== A[a]
+
 /**
  * dok: { arkas, simakda, koran } hasil pembaca; sibos: { kewajiban:[…daftarKewajiban], bulan:[yyyy-mm yang tercatat di SIBOS] } | null
  * Hasil: { bulan, jenis, sel:{ 'yyyy-mm|jenis': { arkas:{p,s}, simakda:{p,s}, sibos:{p,s} } }, mpn:[{ tanggal, nilai, cocok:{ arkas:[baris]|null, … } }],
@@ -30,7 +33,7 @@ export const SUMBER_PAJAK = {
  */
 export function rekonPajak(dok, sibos = null) {
   const rincian = []
-  const tambahR = (sumber, arah, tanggal, jenis, nilai, uraian, ket = '') => { if (nilai && tanggal) rincian.push({ sumber, arah, tanggal, bulan: bulanDari(tanggal), jenis, nilai, uraian, ket }) }
+  const tambahR = (sumber, arah, tanggal, jenis, nilai, uraian, ket = '', arkas = nilai) => { if (nilai && tanggal) rincian.push({ sumber, arah, tanggal, bulan: bulanDari(tanggal), jenis, nilai, uraian, ket, bulat: nilai - arkas }) }
   const cakup = { arkas: new Set(), simakda: new Set(), sibos: new Set(sibos?.bulan || []), koran: new Set() }
 
   // ARKAS: baris Terima/Setor pajak (pajak bunga dipotong bank sendiri → tidak dihitung)
@@ -56,8 +59,8 @@ export function rekonPajak(dok, sibos = null) {
   // SIBOS: kewajiban pajak dari belanja lunas (pungut = tanggal lunas, setor = tanggal setoran / invoice SIPLah)
   ;(sibos?.kewajiban || []).forEach((p) => {
     const jn = jenisPajak(p.jenis)
-    tambahR('sibos', 'p', p.tgl_pungut, jn, p.nilai, p.uraian, p.bnu || '')
-    if (p.status === 'disetor') tambahR('sibos', 's', p.tgl_setor || p.tgl_pungut, jn, p.nilai, p.uraian, p.cara === 'mitra' ? 'dipotong SIPLah' : p.ntpn ? `NTPN ${p.ntpn}` : '')
+    tambahR('sibos', 'p', p.tgl_pungut, jn, p.nilai, p.uraian, p.bnu || '', p.nilai_arkas)
+    if (p.status === 'disetor') tambahR('sibos', 's', p.tgl_setor || p.tgl_pungut, jn, p.nilai, p.uraian, p.cara === 'mitra' ? 'dipotong SIPLah' : p.ntpn ? `NTPN ${p.ntpn}` : '', p.nilai_arkas)
   })
 
   // Setoran lewat bank (billing/MPN di rekening koran) → dicari baris "Setor" senilai (±7 hari; boleh gabungan beberapa baris di tanggal sama)
@@ -74,7 +77,7 @@ export function rekonPajak(dok, sibos = null) {
     const setor = rincian.filter((x) => x.sumber === sumber && x.arah === 's')
     mpn.forEach((m) => {
       if (!cakup[sumber].has(m.bulan)) return
-      const satu = setor.filter((x) => !pakai.has(x) && x.nilai === m.nilai && hari(x.tanggal, m.tanggal) <= 7).sort((x, y) => hari(x.tanggal, m.tanggal) - hari(y.tanggal, m.tanggal))[0]
+      const satu = setor.filter((x) => !pakai.has(x) && Math.abs(x.nilai - m.nilai) <= (x.jenis === 'PPN' ? 1 : 0) && hari(x.tanggal, m.tanggal) <= 7).sort((x, y) => Math.abs(x.nilai - m.nilai) - Math.abs(y.nilai - m.nilai) || hari(x.tanggal, m.tanggal) - hari(y.tanggal, m.tanggal))[0]
       if (satu) { pakai.add(satu); m.cocok[sumber] = [satu]; return }
       const tgl = setor.filter((x) => !pakai.has(x) && hari(x.tanggal, m.tanggal) <= 3 && x.nilai < m.nilai).slice(0, 12)
       for (let mask = 1; mask < 1 << tgl.length; mask++) {
@@ -93,6 +96,7 @@ export function rekonPajak(dok, sibos = null) {
     sel[k] = sel[k] || {}
     const s = (sel[k][x.sumber] = sel[k][x.sumber] || { p: 0, s: 0 })
     s[x.arah] += x.nilai
+    if (x.bulat) { s.bulat ||= { p: 0, s: 0 }; s.bulat[x.arah] += x.bulat } // selisih Rp1 per PPN karena ARKAS membuang koma
   })
   const ambil = (b, j, sumber) => sel[`${b}|${j}`]?.[sumber] || { p: 0, s: 0 }
 
@@ -113,7 +117,7 @@ export function rekonPajak(dok, sibos = null) {
       const A = ambil(b, j, 'arkas'), S = ambil(b, j, 'simakda'), B = ambil(b, j, 'sibos')
       if (ada('arkas', b) && ada('simakda', b) && (A.p !== S.p || A.s !== S.s)) T({ tingkat: 'penting', bulan: b, jenis: j, banding: 'arkas-simakda', nilai: (S.p - S.s) - (A.p - A.s),
         pesan: `${j} ${namaBulan(b)}: ARKAS pungut ${rp(A.p)} / setor ${rp(A.s)}, SIMAKDA pungut ${rp(S.p)} / setor ${rp(S.s)}.`, saran: 'Samakan pencatatan pajak SIMAKDA dengan BKU ARKAS (jenis, nilai & tanggal).' })
-      if (ada('sibos', b) && ada('arkas', b) && (A.p !== B.p || A.s !== B.s)) T({ bulan: b, jenis: j, banding: 'arkas-sibos', nilai: (B.p - B.s) - (A.p - A.s),
+      if (ada('sibos', b) && ada('arkas', b) && (bedaPajak(B, A, 'p') || bedaPajak(B, A, 's'))) T({ bulan: b, jenis: j, banding: 'arkas-sibos', nilai: (B.p - B.s) - (A.p - A.s),
         pesan: `${j} ${namaBulan(b)}: SIBOS pungut ${rp(B.p)} / setor ${rp(B.s)}, ARKAS pungut ${rp(A.p)} / setor ${rp(A.s)}.`, saran: B.p > A.p ? 'Ada pajak di SIBOS yang belum dicatat di ARKAS — cek bukti belanja bulan ini.' : 'Ada pajak di ARKAS yang belum dicatat di SIBOS — lengkapi data pajak pada belanja/setoran SIBOS.' })
     })
     for (const sumber of ['arkas', 'simakda']) {

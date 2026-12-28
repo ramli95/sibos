@@ -4,6 +4,8 @@
 //   Bukti potong        → nomor bukti potong (BPPU/BP21/BPA…), masa, DPP, tarif, PPh, nama yang dipotong
 //   Faktur pajak        → nomor seri faktur, DPP, PPN
 // Lalu dicocokkan ke kewajiban pajak terutang di SIBOS.
+import { bedaBulat } from '@/utils/pajak'
+
 const BULAN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, nop: 11, des: 12, dec: 12 }
 const pad = (n) => String(n).padStart(2, '0')
 const tglSah = (y, m, d) => (y >= 2015 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(y, m, 0).getDate() ? `${y}-${pad(m)}-${pad(d)}` : null)
@@ -276,7 +278,8 @@ export function cocokkanDokumen(dokumen, kewajiban = [], setoran = [], belanja =
   const kosong = () => hasil.filter((g) => !g.butir.length)
   const cocokJenis = (g, j) => !g.jenis_pajak || g.jenis_pajak === 'Deposit' || g.jenis_pajak === j
   const mirip = (g, p) => (g.milikLama?.has(p.id_belanja) ? 1 : 0) + kemiripan(g.uraian, `${p.uraian} ${p.pihak || ''}`)
-  const pasangan = kosong().flatMap((g) => paket.filter((k) => k.nilai === g.nominal && k.butir.every((p) => cocokJenis(g, p.jenis))).map((k) => {
+  const senilai = (k, n) => k.nilai === n || (k.butir.length === 1 && bedaBulat(k.butir[0], n)) // PPN: beda Rp1 karena pembulatan
+  const pasangan = kosong().flatMap((g) => paket.filter((k) => senilai(k, g.nominal) && k.butir.every((p) => cocokJenis(g, p.jenis))).map((k) => {
     const m = Math.max(...k.butir.map((p) => mirip(g, p))), pungut = k.butir.map((p) => p.tgl_pungut).sort().at(-1) || ''
     const hari = selisihHari(g.tanggal, pungut) // pajak tidak mungkin dibayar jauh sebelum dipungut
     if ((hari < -3 && m < 0.6) || (k.cara === 'mitra' && m < 0.6)) return null
@@ -318,9 +321,9 @@ export function cocokkanDokumen(dokumen, kewajiban = [], setoran = [], belanja =
 
   // Bukti potong & faktur: menempel ke kelompok yang nilai/jenisnya sama
   dokumen.filter((d) => ['bupot', 'faktur'].includes(d.h?.jenis)).forEach((d) => {
-    const g = hasil.find((x) => !x.dokumen[d.h.jenis] && x.butir.some((p) => p.nilai === d.h.nominal && (!d.h.jenis_pajak || p.jenis === d.h.jenis_pajak)))
+    const g = hasil.find((x) => !x.dokumen[d.h.jenis] && x.butir.some((p) => (p.nilai === d.h.nominal || bedaBulat(p, d.h.nominal)) && (!d.h.jenis_pajak || p.jenis === d.h.jenis_pajak)))
     if (g) { g.dokumen[d.h.jenis] = d.id; if (d.h.no_bupot) g.no_bupot = d.h.no_bupot; return }
-    const p = kewajiban.find((x) => x.cara !== 'mitra' && x.nilai === d.h.nominal && (!d.h.jenis_pajak || x.jenis === d.h.jenis_pajak))
+    const p = kewajiban.find((x) => x.cara !== 'mitra' && (x.nilai === d.h.nominal || bedaBulat(x, d.h.nominal)) && (!d.h.jenis_pajak || x.jenis === d.h.jenis_pajak))
     const lama = p?.id_setoran ? setoran.find((s) => s.id === p.id_setoran) : null
     hasil.push({ kunci: d.id, kode_billing: lama?.kode_billing || '', ntpn: lama?.ntpn || '', tanggal: lama?.tanggal || '', masa: d.h.masa || lama?.masa || '', nominal: d.h.nominal, jenis_pajak: d.h.jenis_pajak, uraian: d.h.nama || '', dokumen: { [d.h.jenis]: d.id }, no_bupot: d.h.no_bupot || '', catatan: lama ? [] : ['Belum ada setoran untuk dokumen ini — tambahkan e-billing atau bukti bayarnya.'], setoran: lama, butir: p ? [p] : [], cara: lama ? 'setoran' : null })
   })
