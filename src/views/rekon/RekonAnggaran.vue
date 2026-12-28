@@ -43,7 +43,7 @@ const bulanSingkat = (b) => namaBulan(b).slice(0, 3)
             <tbody>
               <tr v-for="b in B[j.k].perBulan" :key="b.bulan" class="border-t border-slate-100 dark:border-slate-800">
                 <td class="p-2.5 font-semibold">{{ namaBulan(b.bulan) }}</td><td class="angka p-2.5 text-right">{{ rupiah(b.rekap) }}</td>
-                <td class="angka p-2.5 text-right">{{ rupiah(b.bku) }}<span :class="['block text-[11px] font-semibold', b.rekap === b.bku ? 'text-emerald-600' : 'text-rose-600']">{{ b.rekap === b.bku ? '✓ sama' : 'selisih ' + rupiah(Math.abs(b.rekap - b.bku)) }}</span><span v-if="b.konsumsi" class="flex items-center justify-end gap-1 text-[11px] text-slate-500" title="ARKAS tidak mencetak konsumsi di laporan habis pakai"><Ikon nama="Utensils" :ukuran="11" /> konsumsi {{ rupiah(b.konsumsi) }} terpisah</span></td>
+                <td class="angka p-2.5 text-right">{{ rupiah(b.bku) }}<span :class="['block text-[11px] font-semibold', b.rekap === b.bku ? 'text-emerald-600' : 'text-rose-600']">{{ b.rekap === b.bku ? '✓ sama' : 'selisih ' + rupiah(Math.abs(b.rekap - b.bku)) }}</span><span v-if="b.konsumsi" class="flex items-center justify-end gap-1 text-[11px] text-slate-500" title="ARKAS tidak mencetak konsumsi di laporan habis pakai"><Ikon nama="UtensilsCrossed" :ukuran="11" /> konsumsi {{ rupiah(b.konsumsi) }} terpisah</span></td>
               </tr>
             </tbody>
           </table>
