@@ -20,6 +20,19 @@ const RE_BUKTI = /^[A-Z]{3}\s?\d+$/i
 const RE_UANG = /^\d{1,3}(\.\d{3})*(,\d+)?$/
 const RE_ID_BARANG = /^\d(\.\d+){3,}$|^\d{1,4}-\d+-\d{6,}$/
 
+// ARKAS kadang mencetak beberapa kode dalam satu potongan teks, mis. "5.2.05.01.01.0002 BNU101" → dipisah per kode
+const RE_AWAL_KODE = /^(\d{2}\.\d{2}\.\d{2}\.?|5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}|[A-Z]{3}\s?\d+|\d(?:\.\d+){3,}|\d{2}-\d{2}-\d{4})\s+(?=\S)/i
+function pecahKode(i) {
+  const hasil = []
+  let sisa = i.s, x = i.x
+  const lebar = i.w / Math.max(1, i.s.length)
+  for (let m = sisa.match(RE_AWAL_KODE); m; m = sisa.match(RE_AWAL_KODE)) {
+    hasil.push({ ...i, s: m[1], x, w: m[1].length * lebar })
+    sisa = sisa.slice(m[0].length); x += m[0].length * lebar
+  }
+  return hasil.length ? [...hasil, { ...i, s: sisa, x, w: sisa.length * lebar }] : [i]
+}
+
 /** Bulan yang dicakup berkas menurut judulnya ("BULAN : JANUARI TAHUN : 2026", "TAHAP/SEMESTER/TRIWULAN : 1", atau setahun) */
 function cakupan(teks, baris) {
   const thn = (teks.match(/TAHUN\s*(?:ANGGARAN)?\s*:?\s*(20\d{2})/i) || [])[1] || baris[0]?.tanggal?.slice(0, 4)
@@ -48,7 +61,7 @@ export function bacaBarangArkas(halaman) {
   const semua = halaman.flatMap((h) => h.items).map((i) => i.s.trim()).join(' ')
   halaman.forEach((hal, ih) => {
     const W = hal.w || 842
-    const items = hal.items.filter((i) => i.s.trim()).map((i) => ({ ...i, s: i.s.trim(), x2: i.x + i.w }))
+    const items = hal.items.filter((i) => i.s.trim()).map((i) => ({ ...i, s: i.s.trim() })).flatMap((i) => (i.x < W * 0.34 ? pecahKode(i) : [i])).map((i) => ({ ...i, x2: i.x + i.w }))
     const jangkar = items.filter((i) => RE_TGL.test(i.s) && i.x < W * 0.12).sort((a, b) => b.y - a.y)
     const jumlah = items.find((i) => /^Jumlah$/i.test(i.s) && items.some((k) => /^Rp\.?\s*[\d.]+/.test(k.s) && Math.abs(k.y - i.y) <= 3))
     if (jumlah) total = angkaId(items.find((k) => /^Rp\.?\s*[\d.]+/.test(k.s) && Math.abs(k.y - jumlah.y) <= 3).s.replace(/^Rp\.?/i, ''))
@@ -94,9 +107,14 @@ export function mirip(a, b) {
   A.forEach((k) => { if (B.has(k)) n++ })
   return n / Math.min(A.size, B.size)
 }
-/** Ambil pasangan terbaik dari daftar (nilai sama; nama paling mirip) lalu keluarkan dari daftar */
-function ambil(daftar, x) {
-  const c = daftar.map((d, i) => ({ d, i, m: mirip(d.nama, x.nama), h: d.harga === x.harga && d.unit === x.unit ? 1 : 0 })).filter((k) => k.d.jumlah === x.jumlah).sort((a, b) => b.m + b.h - (a.m + a.h))[0]
+const selisihHari = (a, b) => (a && b ? Math.abs(Date.parse(a) - Date.parse(b)) / 864e5 : 0)
+/** Ambil pasangan terbaik dari daftar lalu keluarkan: nilainya sama; nama, harga satuan, dan tanggal terdekat diutamakan.
+ *  maksHari & minMirip mencegah barang lain yang kebetulan senilai ikut terpasang. */
+function ambil(daftar, x, { saring = null, maksHari = Infinity, minMirip = 0 } = {}) {
+  const c = daftar.map((d, i) => {
+    const m = mirip(d.nama, x.nama), hr = selisihHari(d.tanggal, x.tanggal)
+    return { d, i, m, hr, skor: m + (d.harga === x.harga && d.unit === x.unit ? 1 : 0) + (d.tanggal && x.tanggal ? 1.5 * Math.max(0, 1 - hr / 60) : 0) }
+  }).filter((k) => k.d.jumlah === x.jumlah && k.hr <= maksHari && k.m >= minMirip && (!saring || saring(k.d))).sort((a, b) => b.skor - a.skor)[0]
   return c ? daftar.splice(c.i, 1)[0] : null
 }
 
@@ -148,24 +166,37 @@ export function bandingBarang({ bhm, bhp, arkas, bmd }, sibos = null, tambah = (
   const dariBmd = adaBmd ? bmd.kelompok.flatMap((k) => k.barang.map((x) => ({ ...x, akun: k.akun }))) : []
   const modalSibos = adaSibos ? sibos.filter((x) => /^5\.2/.test(x.rekening || '')) : []
   const lainSibos = adaSibos ? sibos.filter((x) => !/^5\.2/.test(x.rekening || '') && cakup.has(String(x.tanggal || '').slice(0, 7))) : []
-  // Transaksi SIBOS yang itemnya digabung (mis. hasil migrasi jurnal: satu item untuk satu nota) dicocokkan lewat total nota
+  // Nota ARKAS (satu nomor bukti) ↔ transaksi SIBOS yang totalnya sama & tanggalnya berdekatan. Itemnya lalu dicocokkan di dalam pasangan itu.
   const nota = new Map()
-  ;[...bhm.baris, ...(bhp?.baris || [])].filter((b) => !/admin/i.test(b.uraian)).forEach((b) => { const k = `${normalBukti(b.bukti)}|${b.tanggal.slice(0, 7)}`; nota.set(k, (nota.get(k) || 0) + b.jumlah) })
+  ;[...bhm.baris, ...(bhp?.baris || [])].filter((b) => !/admin/i.test(b.uraian)).forEach((b) => { const k = `${normalBukti(b.bukti)}|${b.tanggal.slice(0, 7)}`; const n = nota.get(k) || { total: 0, tanggal: b.tanggal, nama: '', modal: false }; n.total += b.jumlah; n.nama += ` ${b.uraian}`; n.modal = n.modal || /^5\.2/.test(b.rekening) || bhm.baris.includes(b); nota.set(k, n) })
   const transaksi = new Map()
-  if (adaSibos) sibos.forEach((i) => { const t = transaksi.get(i.id_belanja) || { id_belanja: i.id_belanja, pekerjaan: i.pekerjaan, tanggal: i.tanggal, rekening: i.rekening, total: 0, n: 0 }; t.total += i.jumlah; t.n++; transaksi.set(i.id_belanja, t) })
-  const gabungan = (b) => { const tot = nota.get(`${normalBukti(b.bukti)}|${b.tanggal.slice(0, 7)}`); return [...transaksi.values()].find((t) => t.n === 1 && t.total === tot && tot > b.jumlah && String(t.tanggal).slice(0, 7) === b.tanggal.slice(0, 7)) || null }
+  if (adaSibos) sibos.forEach((i) => { const t = transaksi.get(i.id_belanja) || { id_belanja: i.id_belanja, pekerjaan: i.pekerjaan, tanggal: i.tanggal, rekening: i.rekening, nama: i.pekerjaan || '', total: 0, n: 0, modal: false }; t.total += i.jumlah; t.n++; t.nama += ` ${i.nama}`; t.modal = t.modal || !/^5\.1/.test(i.rekening || ''); transaksi.set(i.id_belanja, t) })
+  const pasangan = new Map() // kunci nota → transaksi SIBOS
+  const terpakai = new Set()
+  ;[...nota].filter(([k, n]) => n.modal && !k.startsWith('|')).flatMap(([k, n]) => [...transaksi.values()].filter((t) => t.total === n.total && selisihHari(t.tanggal, n.tanggal) <= 45 && (t.modal || mirip(t.nama, n.nama) >= 0.3)).map((t) => ({ k, t, hr: selisihHari(t.tanggal, n.tanggal) - 10 * mirip(t.nama, n.nama) })))
+    .sort((a, b) => a.hr - b.hr).forEach(({ k, t }) => { if (pasangan.has(k) || terpakai.has(t.id_belanja)) return; pasangan.set(k, t); terpakai.add(t.id_belanja) })
+  const diluarBmd = (tg) => adaBmd && !!bmd.periode?.sampai && (tg < bmd.periode.dari || tg > bmd.periode.sampai)
+  const MAKS_HARI = 62
   const baris = bhm.baris.map((b) => {
     const x = { nama: b.uraian, unit: b.unit, harga: b.harga, jumlah: b.jumlah }
     const m = ambil(dariBmd, x)
-    const s = ambil(modalSibos, x)
+    const cari = { ...x, tanggal: b.tanggal }
+    const t = pasangan.get(`${normalBukti(b.bukti)}|${b.tanggal.slice(0, 7)}`)
+    const milik = (d) => (t ? d.id_belanja === t.id_belanja : !terpakai.has(d.id_belanja))
+    const s = ambil(modalSibos, cari, { saring: milik, maksHari: MAKS_HARI })
     // di SIBOS ada, tetapi memakai rekening bukan belanja modal
-    const salah = !s && adaSibos ? ambil(lainSibos, x) : null
-    const gab = !s && !salah && adaSibos ? gabungan(b) : null
-    const kurang = [adaBmd && !m && 'BMD SIMAKDA', adaSibos && !s && (salah ? 'rekening SIBOS' : gab ? 'rincian SIBOS' : 'SIBOS')].filter(Boolean)
-    return { asal: 'bhm', tanggal: b.tanggal, bukti: b.bukti, rekening: b.rekening, ...x, bhm: b, bmd: m, sibos: s || salah || gab, salahRekening: !!salah, gabungan: !!gab, kurang, status: kurang.length ? 'periksa' : 'cocok' }
+    const salah = !s && adaSibos ? ambil(lainSibos, cari, { saring: milik, maksHari: MAKS_HARI, minMirip: t ? 0 : 0.34 }) : null
+    const gab = !s && !salah && t && t.n === 1 ? t : null // satu item untuk satu nota (mis. hasil migrasi jurnal)
+    const beda = !s && !salah && !gab && t ? t : null // transaksinya ada, tetapi rincian itemnya lain
+    const kurang = [adaBmd && !m && !diluarBmd(b.tanggal) && 'BMD SIMAKDA', adaSibos && !s && (salah ? 'rekening SIBOS' : gab || beda ? 'rincian SIBOS' : 'SIBOS')].filter(Boolean)
+    return { asal: 'bhm', tanggal: b.tanggal, bukti: b.bukti, rekening: b.rekening, ...x, bhm: b, bmd: m, bmdMenunggu: !m && diluarBmd(b.tanggal), sibos: s || salah || gab || beda, salahRekening: !!salah, gabungan: !!gab, rincianBeda: !!beda, kurang, status: kurang.length ? 'periksa' : 'cocok' }
   })
+  // Item transaksi yang rinciannya berbeda: ditampilkan pada baris BHM-nya, bukan sebagai barang tersendiri
+  baris.filter((b) => b.rincianBeda).forEach((b) => { b.isiSibos = modalSibos.filter((s) => s.id_belanja === b.sibos.id_belanja).map((s) => ({ nama: s.nama, unit: s.unit, harga: s.harga, jumlah: s.jumlah })) })
+  const rinci = new Set(baris.filter((b) => b.rincianBeda).map((b) => b.sibos.id_belanja))
+  for (let k = modalSibos.length - 1; k >= 0; k--) if (rinci.has(modalSibos[k].id_belanja)) modalSibos.splice(k, 1)
   // Belanja modal di SIBOS yang tidak ada di BHM (bulan yang sudah tercakup)
-  modalSibos.filter((s) => cakup.has(String(s.tanggal || '').slice(0, 7))).forEach((s) => { modalSibos.splice(modalSibos.indexOf(s), 1); const m = ambil(dariBmd, s); baris.push({ asal: 'sibos', tanggal: s.tanggal, bukti: s.bukti || '', rekening: s.rekening, nama: s.nama, unit: s.unit, harga: s.harga, jumlah: s.jumlah, bhm: null, bmd: m, sibos: s, kurang: ['BHM ARKAS', ...(adaBmd && !m ? ['BMD SIMAKDA'] : [])], status: 'periksa' }) })
+  modalSibos.filter((s) => cakup.has(String(s.tanggal || '').slice(0, 7))).forEach((s) => { modalSibos.splice(modalSibos.indexOf(s), 1); const m = ambil(dariBmd, s); baris.push({ asal: 'sibos', tanggal: s.tanggal, bukti: s.bukti || '', rekening: s.rekening, nama: s.nama, unit: s.unit, harga: s.harga, jumlah: s.jumlah, bhm: null, bmd: m, bmdMenunggu: !m && diluarBmd(s.tanggal), sibos: s, kurang: ['BHM ARKAS', ...(adaBmd && !m && !diluarBmd(s.tanggal) ? ['BMD SIMAKDA'] : [])], status: 'periksa' }) })
   // Sisa Rekap BMD: bulan pembeliannya diketahui dari SIBOS; bila bulannya belum ada BHM-nya → menunggu
   const menunggu = []
   const dlmBmd = (t) => !bmd?.periode?.dari || (t >= bmd.periode.dari && t <= bmd.periode.sampai)
@@ -186,6 +217,8 @@ export function bandingBarang({ bhm, bhp, arkas, bmd }, sibos = null, tambah = (
   lapor((x) => x.bhm && x.kurang.includes('SIBOS'), (d) => `${d.length} barang modal di BHM ARKAS belum ada di belanja SIBOS, mis. "${d[0].nama}" ${rp(d[0].jumlah)}.`, 'Catat belanjanya di SIBOS, atau samakan nilai barangnya.')
   lapor((x) => x.salahRekening, (d) => `${d.length} barang modal di BHM ARKAS memakai rekening bukan belanja modal di SIBOS, mis. "${d[0].nama}" (${d[0].rekening} di ARKAS, ${d[0].sibos.rekening || 'kosong'} di SIBOS).`, 'Ubah rekening item di SIBOS menjadi belanja modal (5.2.xx) agar masuk KIB dan rekap BMD.')
   { const d = periksa.filter((x) => x.gabungan); if (d.length) tambah({ tingkat: 'periksa', pasangan: 'barang', kategori: 'bmd', tanggal: d[0].tanggal, nilai: jml(d, (x) => x.jumlah), pesan: `${d.length} barang modal di BHM ARKAS masih tercatat gabungan di transaksi SIBOS, mis. "${d[0].nama}" ${rp(d[0].jumlah)} (${d[0].bukti}).`, saran: 'Rinci item transaksinya di SIBOS dan pilih rekening 5.2.xx agar barang masuk KIB.', rincian: d.map((x) => ({ teks: `${tgl(x.tanggal)} ${x.bukti} ${x.nama} ${rp(x.jumlah)} — ${x.sibos.pekerjaan}` })) }) }
+  { const d = periksa.filter((x) => x.rincianBeda); if (d.length) tambah({ tingkat: 'periksa', pasangan: 'barang', kategori: 'bmd', tanggal: d[0].tanggal, nilai: jml(d, (x) => x.jumlah), pesan: `${d.length} barang modal di BHM ARKAS rinciannya berbeda di SIBOS, mis. "${d[0].nama}" ${d[0].unit} × ${rp(d[0].harga)} (${d[0].bukti}).`, saran: 'Total transaksinya sama. Samakan nama, jumlah, dan harga itemnya di SIBOS dengan nota.', rincian: d.map((x) => ({ teks: `${tgl(x.tanggal)} ${x.bukti} ${x.nama} ${x.unit} × ${rp(x.harga)} — di SIBOS: ${x.isiSibos.map((s) => `${s.nama} ${s.unit} × ${rp(s.harga)}`).join('; ') || x.sibos.pekerjaan}` })) }) }
+  { const d = baris.filter((x) => x.bmdMenunggu); if (d.length) tambah({ tingkat: 'info', pasangan: 'barang', kategori: 'dokumen', tanggal: d[0].tanggal, nilai: jml(d, (x) => x.jumlah), pesan: `Rekap BMD SIMAKDA yang diunggah baru sampai ${tgl(bmd.periode.sampai)}; ${d.length} barang modal sesudahnya (${rp(jml(d, (x) => x.jumlah))}) belum bisa dicocokkan.`, saran: 'Unggah Rekap BMD periode berikutnya; rekap yang lama tetap dipakai.', rincian: d.map((x) => ({ teks: `${tgl(x.tanggal)} ${x.bukti} ${x.nama} — ${rp(x.jumlah)}` })) }) }
   lapor((x) => !x.bhm, (d) => `${d.length} barang modal tidak ada di BHM ARKAS, mis. "${d[0].nama}" ${rp(d[0].jumlah)}.`, 'Periksa kode rekening belanja di ARKAS: barang modal harus memakai 5.2.xx.')
   hasil.modal = { adaBmd, adaSibos, baris: baris.sort((a, b) => (a.status === b.status ? String(a.tanggal).localeCompare(String(b.tanggal)) : a.status === 'periksa' ? -1 : 1)), menunggu, bulanMenunggu: [...new Set(menunggu.map((x) => x.bulan).filter(Boolean))].sort(),
     ringkas: { cocok: baris.length - periksa.length, periksa: periksa.length, menunggu: menunggu.length } }

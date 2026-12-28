@@ -11,7 +11,8 @@ export async function muatDokRekon(tahun) {
 }
 
 export async function simpanDokRekon(tahun, jenis, nama, hasil) {
-  const id = `dok-${tahun}-${jenis}-${slug(nama)}`
+  // Rekap BMD tiap periode biasanya bernama sama → periodenya ikut di id, supaya Semester II tidak menimpa Semester I
+  const id = `dok-${tahun}-${jenis}-${slug(nama)}${jenis === 'bmd' && hasil?.periode?.sampai ? `-${hasil.periode.sampai.slice(0, 7)}` : ''}`
   await hapusSatu('rekonsiliasi', id).catch(() => null) // ganti utuh (bukan gabung) bila berkas yang sama diunggah ulang
   const data = { jenis_dok: jenis, tahun: Number(tahun), nama, diunggah: new Date().toISOString(), hasil: JSON.parse(JSON.stringify(hasil)) }
   await simpanSatu('rekonsiliasi', id, data, `Rekonsiliasi dokumen: unggah ${nama}`)

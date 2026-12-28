@@ -38,6 +38,13 @@ describe('pembaca BHM/BHP ARKAS', () => {
     expect(h.baris[1].id_barang).toBe('1.1.12.01.03.0006.00161-1-510201010029')
     expect(bacaBarangArkas(BHM)).toMatchObject({ jenis: 'bhm', total: 14600000 })
   })
+  it('kode rekening & nomor bukti yang tercetak menyatu dipisahkan (cetakan April dan sesudahnya)', () => {
+    const h = halaman('bhm', 'APRIL', [['20-04-2026', '05.02.03.', '5.2.05.01.01.0002', 'BNU101', 'IPS Kelas 1', '32', '118.000', '3.776.000']], '3.776.000')
+    const [rek, bukti] = ['5.2.05.01.01.0002', 'BNU101'].map((s) => h[0].items.findIndex((i) => i.s === s))
+    h[0].items[rek] = { ...h[0].items[rek], s: '5.2.05.01.01.0002 BNU101', w: 123 }
+    h[0].items.splice(bukti, 1)
+    expect(bacaBarangArkas(h).baris[0]).toMatchObject({ kegiatan: '05.02.03', rekening: '5.2.05.01.01.0002', bukti: 'BNU101', uraian: 'IPS Kelas 1', jumlah: 3776000 })
+  })
   it('total yang tidak cocok diberi peringatan', () => {
     expect(bacaBarangArkas(halaman('bhm', 'MARET', [['02-03-2026', '05.08.02.', '5.2.02.05.02.0001', 'BNU56', 'Meja', '2', '450.000', '900.000']], '950.000')).peringatan[0]).toMatch(/Jumlah di dokumen/)
   })
@@ -72,6 +79,36 @@ describe('pencocokan barang', () => {
     const s = itemSibos([{ id: 'x', status: 'lunas', nama_pekerjaan: 'HDD', tgl_lunas: '2026-01-30', bnu: { '05.08.02 5.1.02.01.01.0012': 'BNU 12' }, item: [{ nama: 'Hardisk 1Tb', volume: 2, harga: 1050000, jumlah: 2100000, kode_kegiatan: '05.08.02', kode_rekening: '5.1.02.01.01.0012' }] }], (b) => b.tgl_lunas)
     expect(s[0]).toMatchObject({ bukti: 'BNU12', unit: 2 })
     expect(bandingBarang({ bhm }, s).modal.baris.find((x) => x.nama.startsWith('Hardisk'))).toMatchObject({ salahRekening: true, status: 'periksa' })
+  })
+  const baris = (tanggal, bukti, uraian, unit, harga, rekening = '5.2.02.05.02.0001') => ({ tanggal, bukti, uraian, unit, harga, jumlah: unit * harga, rekening, kegiatan: '05.08.02' })
+  const rekap = (...b) => ({ jenis: 'bhm', bulan: ['2026-03', '2026-10', '2026-12'], bulan_cetak: null, baris: b, total: 0, peringatan: [] })
+  const item = (id, tanggal, nama, unit, harga, rekening = '5.2.02.05.02.0001') => ({ id_belanja: id, pekerjaan: id, tanggal, nama, unit, harga, jumlah: unit * harga, rekening })
+  it('pembelian yang sama dua kali setahun tidak tertukar; rincian yang berbeda dilaporkan', () => {
+    const temuan = []
+    const r = bandingBarang({ bhm: rekap(baris('2026-03-02', 'BNU52', 'Meja Siswa', 64, 450000), baris('2026-03-02', 'BNU52', 'Kursi Sekolah', 64, 300000), baris('2026-12-07', 'BNU461', 'Meja Siswa', 64, 450000), baris('2026-12-07', 'BNU461', 'Kursi Sekolah', 64, 300000)) },
+      [item('maret', '2026-02-27', 'Meja Siswa', 64, 450000), item('maret', '2026-02-27', 'Kursi Sekolah', 4, 300000), item('maret', '2026-02-27', 'Meja Kerja', 10, 1800000), item('des', '2026-12-07', 'Kursi Kayu Siswa', 64, 300000), item('des', '2026-12-07', 'Meja Kayu Siswa', 64, 450000)], (x) => temuan.push(x))
+    expect(r.modal.ringkas).toMatchObject({ cocok: 3, periksa: 1 })
+    expect(r.modal.baris[0]).toMatchObject({ bukti: 'BNU52', nama: 'Kursi Sekolah', rincianBeda: true, kurang: ['rincian SIBOS'] })
+    expect(r.modal.baris[0].isiSibos.map((x) => x.nama)).toEqual(['Kursi Sekolah', 'Meja Kerja'])
+    expect(r.modal.baris.filter((x) => x.asal === 'sibos')).toEqual([])
+    expect(temuan).toHaveLength(1)
+  })
+  it('barang lain yang kebetulan senilai tidak dianggap sama', () => {
+    const r = bandingBarang({ bhm: rekap(baris('2026-12-25', 'BNU504', 'Tensimeter Digital', 1, 450000)) }, [item('spanduk', '2026-10-26', 'Cetak Spanduk', 1, 450000, '5.1.02.01.01.0012')])
+    expect(r.modal.baris[0]).toMatchObject({ kurang: ['SIBOS'], sibos: null })
+  })
+  it('Rekap BMD baru satu semester: barang sesudahnya menunggu, bukan salah; dua semester disatukan', () => {
+    const temuan = []
+    const isi = rekap(baris('2026-12-14', 'BNU472', 'Kipas Angin', 5, 780000))
+    const r = bandingBarang({ bhm: isi, bmd }, null, (x) => temuan.push(x))
+    expect(r.modal.baris[0]).toMatchObject({ status: 'cocok', bmdMenunggu: true, kurang: [] })
+    expect(temuan.map((x) => x.tingkat)).toEqual(['info'])
+    const s2 = { periode: { dari: '2026-07-01', sampai: '2026-12-31' }, total: 3900000, _diunggah: '2', kelompok: [{ akun: 'Belanja Modal Peralatan dan Mesin', total: 3900000, barang: [{ nama: 'Kipas Angin', unit: 5, harga: 780000, jumlah: 3900000 }] }] }
+    const g = gabungDok('bmd', [{ ...bmd, total: 3000000, _diunggah: '1' }, s2])
+    expect(g).toMatchObject({ total: 6900000, periode: { dari: '2026-01-01', sampai: '2026-12-31' } })
+    expect(g.kelompok).toHaveLength(1)
+    expect(bandingBarang({ bhm: isi, bmd: g }, null).modal.baris.find((x) => x.nama === 'Kipas Angin').bmd).toBeTruthy()
+    expect(gabungDok('bmd', [{ ...bmd, _diunggah: '1' }, { ...bmd, total: 9, _diunggah: '3' }]).total).toBe(9) // periode sama: unggahan terbaru
   })
   it('masuk ke mesin rekonsiliasi & penggabungan per bulan', () => {
     const feb = { ...bhm, bulan: ['2026-02'], bulan_cetak: '2026-02', baris: [], total: 0 }

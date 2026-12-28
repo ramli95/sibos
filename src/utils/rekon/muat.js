@@ -125,11 +125,25 @@ export function peranBerkas(jenis, daftar) {
   return hasil
 }
 
+/** Rekap BMD per periode (mis. Semester I & II) disatukan; periode yang tumpang-tindih memakai unggahan terbaru */
+function gabungBmd(ada) {
+  const pakai = []
+  ;[...ada].reverse().sort((a, b) => String(b._diunggah || '').localeCompare(String(a._diunggah || ''))).forEach((h) => {
+    const p = h.periode
+    if (!pakai.length || (p?.dari && p?.sampai && pakai.every((x) => x.periode?.sampai && (x.periode.sampai < p.dari || x.periode.dari > p.sampai)))) pakai.push(h)
+  })
+  if (pakai.length === 1) return pakai[0]
+  const kel = new Map()
+  pakai.sort((a, b) => a.periode.dari.localeCompare(b.periode.dari)).forEach((h) => h.kelompok.forEach((k) => { const x = kel.get(k.akun) || { ...k, total: 0, barang: [] }; x.total += k.total; x.barang = [...x.barang, ...k.barang]; kel.set(k.akun, x) }))
+  return { ...pakai.at(-1), kelompok: [...kel.values()], total: pakai.reduce((s, h) => s + h.total, 0), periode: { dari: pakai[0].periode.dari, sampai: pakai.at(-1).periode.sampai } }
+}
+
 /** Gabungkan beberapa hasil baca sejenis: per bulan dipakai satu berkas (bulanan/terbaru), baris diurut tanggal */
 export function gabungDok(jenis, daftar) {
   const ada = daftar.filter(Boolean)
   if (!ada.length) return null
-  if (ada.length === 1 || !BARIS[jenis]) return ada.at(-1) // rkas/bmd: pakai yang terakhir
+  if (jenis === 'bmd') return gabungBmd(ada)
+  if (ada.length === 1 || !BARIS[jenis]) return ada.at(-1) // rkas: pakai yang terakhir
   const per = pilihBerkasPerBulan(jenis, ada)
   const ambil = (h, i) => (BARIS[jenis](h) || []).filter((b) => per.get(tglBaris(jenis, b).slice(0, 7)) === i)
   const catatan = []
