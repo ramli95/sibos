@@ -45,6 +45,11 @@ describe('pembaca BHM/BHP ARKAS', () => {
     h[0].items.splice(bukti, 1)
     expect(bacaBarangArkas(h).baris[0]).toMatchObject({ kegiatan: '05.02.03', rekening: '5.2.05.01.01.0002', bukti: 'BNU101', uraian: 'IPS Kelas 1', jumlah: 3776000 })
   })
+  it('jumlah barang di atas 999 yang dicetak tanpa titik tetap terbaca', () => {
+    const h = bacaBarangArkas(halaman('bhp', 'FEBRUARI', [['02-02-2026', '06.05.08.', '5.1.02.01.01.0012', 'BNU23', 'Jurnal Kegiatan', '1035', '12.000', '12.420.000']], '12.420.000'))
+    expect(h).toMatchObject({ total: 12420000, peringatan: [] })
+    expect(h.baris[0]).toMatchObject({ unit: 1035, harga: 12000, jumlah: 12420000 })
+  })
   it('total yang tidak cocok diberi peringatan', () => {
     expect(bacaBarangArkas(halaman('bhm', 'MARET', [['02-03-2026', '05.08.02.', '5.2.02.05.02.0001', 'BNU56', 'Meja', '2', '450.000', '900.000']], '950.000')).peringatan[0]).toMatch(/Jumlah di dokumen/)
   })
@@ -64,6 +69,17 @@ describe('pencocokan barang', () => {
     expect(r.bhp.perBulan[0]).toMatchObject({ bulan: '2026-01', rekap: 702900, bku: 1327900, admin: { rekap: 2900, bku: 2900 } })
     expect(temuan).toHaveLength(1)
     expect(temuan[0].pesan).toMatch(/BNU23 tidak ada di BHP/)
+  })
+  it('konsumsi di BKU tidak dianggap selisih BHP (ARKAS tidak mencetaknya), kecuali BHP-nya memuat rekening itu', () => {
+    const makan = bku('2026-01-28', '5.1.02.01.01.0052', 'BNU11', 750000, 'Konsumsi Makan dan Minum-Makan')
+    const surat = { ...bhp.baris[0], bukti: 'BNU23', jumlah: 625000, tanggal: '2026-01-31' }
+    const lengkap = { ...bhp, baris: [...bhp.baris, surat] }, a = { baris: [...arkas.baris, makan] }
+    const temuan = []
+    const h = bandingBarang({ bhp: lengkap, arkas: a }, null, (x) => temuan.push(x))
+    expect(temuan).toEqual([])
+    expect(h.bhp.perBulan[0]).toMatchObject({ rekap: 1327900, bku: 1327900, konsumsi: 750000 })
+    const h2 = bandingBarang({ bhp: { ...lengkap, baris: [...lengkap.baris, { ...surat, rekening: '5.1.02.01.01.0052', bukti: 'BNU10', jumlah: 90000 }] }, arkas: a }, null)
+    expect(h2.bhp.beda).toHaveLength(2)
   })
   it('tiga arah: cocok, belum di BMD, gabungan di SIBOS, menunggu BHM bulan lain', () => {
     const sibos = [{ id_belanja: 'b1', pekerjaan: 'HDD', tanggal: '2026-01-30', nama: 'Hardisk 1Tb', unit: 2, harga: 1050000, jumlah: 2100000, rekening: '5.2.02.10.02.0005' },

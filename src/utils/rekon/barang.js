@@ -17,7 +17,7 @@ const RE_TGL = /^(\d{2})-(\d{2})-(\d{4})$/
 const RE_KEG = /^\d{2}\.\d{2}\.\d{2}\.?$/
 const RE_REK = /^5\.\d\.\d{2}\.\d{2}\.\d{2}\.\d{4}$/
 const RE_BUKTI = /^[A-Z]{3}\s?\d+$/i
-const RE_UANG = /^\d{1,3}(\.\d{3})*(,\d+)?$/
+const RE_UANG = /^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/ // jumlah barang di atas 999 dicetak ARKAS tanpa titik ("1035")
 const RE_ID_BARANG = /^\d(\.\d+){3,}$|^\d{1,4}-\d+-\d{6,}$/
 
 // ARKAS kadang mencetak beberapa kode dalam satu potongan teks, mis. "5.2.05.01.01.0002 BNU101" → dipisah per kode
@@ -119,6 +119,8 @@ function ambil(daftar, x, { saring = null, maksHari = Infinity, minMirip = 0 } =
 }
 
 /** BHP mencakup rekening belanja barang (5.1.02.01); BHM belanja modal (5.2) */
+// Konsumsi (makanan & minuman) tidak dicetak ARKAS di BHP walaupun rekeningnya 5.1.02.01 → dihitung tersendiri, bukan selisih
+const RE_KONSUMSI = /^5\.1\.02\.01\.01\.0052$/
 const lingkup = { bhp: (rek) => /^5\.1\.02\.01/.test(rek), bhm: (rek) => /^5\.2/.test(rek) }
 
 /** BHM/BHP ↔ BKU ARKAS bulan yang sama, per nomor bukti & rekening */
@@ -129,13 +131,15 @@ function keBku(jenis, dok, arkas, tambah) {
   const admin = (b) => b.jenis === 'admin' || /admin(istrasi)?\b.*\b(bank|transfer)/i.test(b.uraian)
   const adm = new Map() // biaya admin dibandingkan per bulan saja: letak nomor buktinya boleh berbeda
   const catatAdmin = (b, sisi, nilai) => { const k = b.tanggal.slice(0, 7); const x = adm.get(k) || { rekap: 0, bku: 0 }; x[sisi] += nilai; adm.set(k, x) }
+  const luarBhp = (b) => jenis === 'bhp' && RE_KONSUMSI.test(b.rekening) && !dok.baris.some((x) => x.rekening === b.rekening)
+  const konsumsi = new Map()
   const grup = new Map()
   const ke = (b) => { const k = `${normalBukti(b.bukti) || tgl(b.tanggal)}|${b.rekening}`; if (!grup.has(k)) grup.set(k, { bukti: b.bukti, rekening: b.rekening, tanggal: b.tanggal, rekap: 0, bku: 0, isiRekap: [], isiBku: [] }); return grup.get(k) }
   dok.baris.filter((b) => dlm(b.tanggal)).forEach((b) => { if (admin(b)) return catatAdmin(b, 'rekap', b.jumlah); const g = ke(b); g.rekap += b.jumlah; g.isiRekap.push(b) })
-  arkas.baris.filter((b) => b.keluar && ['belanja', 'admin'].includes(b.jenis) && lingkup[jenis](b.rekening) && dlm(b.tanggal)).forEach((b) => { if (admin(b)) return catatAdmin(b, 'bku', b.keluar); const g = ke(b); g.bku += b.keluar; g.isiBku.push(b) })
+  arkas.baris.filter((b) => b.keluar && ['belanja', 'admin'].includes(b.jenis) && lingkup[jenis](b.rekening) && dlm(b.tanggal)).forEach((b) => { if (admin(b)) return catatAdmin(b, 'bku', b.keluar); if (luarBhp(b)) return konsumsi.set(b.tanggal.slice(0, 7), (konsumsi.get(b.tanggal.slice(0, 7)) || 0) + b.keluar); const g = ke(b); g.bku += b.keluar; g.isiBku.push(b) })
   const beda = [...grup.values()].filter((g) => g.rekap !== g.bku).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.bukti.localeCompare(b.bukti, 'id', { numeric: true }))
   const label = jenis.toUpperCase()
-  const perBulan = bulan.map((b) => ({ bulan: b, rekap: jml([...grup.values()].filter((g) => g.tanggal.startsWith(b)), (g) => g.rekap) + (adm.get(b)?.rekap || 0), bku: jml([...grup.values()].filter((g) => g.tanggal.startsWith(b)), (g) => g.bku) + (adm.get(b)?.bku || 0), admin: adm.get(b) || { rekap: 0, bku: 0 } }))
+  const perBulan = bulan.map((b) => ({ bulan: b, rekap: jml([...grup.values()].filter((g) => g.tanggal.startsWith(b)), (g) => g.rekap) + (adm.get(b)?.rekap || 0), bku: jml([...grup.values()].filter((g) => g.tanggal.startsWith(b)), (g) => g.bku) + (adm.get(b)?.bku || 0), admin: adm.get(b) || { rekap: 0, bku: 0 }, konsumsi: konsumsi.get(b) || 0 }))
   perBulan.forEach((p) => {
     if (p.admin.rekap !== p.admin.bku) tambah({ pasangan: 'barang', kategori: 'bmd', tanggal: `${p.bulan}-01`, nilai: p.admin.rekap - p.admin.bku, pesan: `Biaya admin bank ${namaBulan(p.bulan)}: ${label} ${rp(p.admin.rekap)}, BKU ARKAS ${rp(p.admin.bku)}.`, saran: 'Samakan jumlah biaya admin; unggah ulang BKU bila sudah diperbaiki.' })
     const d = beda.filter((g) => g.tanggal.startsWith(p.bulan))
