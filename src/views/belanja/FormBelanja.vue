@@ -21,6 +21,7 @@ import { modePratinjau } from '@/services/supabase'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { bandingkanSiplah, teksBeda, kunciItem, rincianSudahCocok, rincianPengganti, idTergantikan, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
+import { rekananDariPdf, nilaiMitra } from '@/utils/rekananSiplah'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
 import { reactive, ref, shallowRef, computed, onMounted, watch, watchEffect } from 'vue'
@@ -210,7 +211,7 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     const ganti = pakaiBaru ? Object.fromEntries(Object.entries(nomorPdf).filter(([, v]) => v)) : {}
     f.siplah = { ...f.siplah, ...isi, ...ganti, berkas: { ...(f.siplah.berkas || {}) },
       // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak (yang terbaca terakhir melengkapi)
-      ppn: h.ppn ?? f.siplah.ppn ?? null, pph22: h.pph22 ?? f.siplah.pph22 ?? null, total_dokumen: h.total || f.siplah.total_dokumen || null }
+      ...nilaiMitra(h, f.siplah) }
     // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
     // PPN & PPh 22 SIPLah otomatis dibayar sistem; pajak lain (mis. PPh 23 jasa) tidak bisa dipotong dari VA → dibayar rekanan
     if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = 'titip'
@@ -218,8 +219,7 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     if (rekanan && (pakaiBaru || !f.rekanan)) pilihRekanan(rekanan)
     else if (!rekanan && h.penyedia.nama_usaha && (pakaiBaru || !f.rekanan)) {
       const p = h.penyedia
-      const data = { nama_usaha: p.nama_usaha, pemilik: p.pemilik || '', jabatan_pemilik: p.jabatan || '', alamat: p.alamat || '', telepon: p.telepon || '', no_wa: '', npwp: p.npwp || '',
-        status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '', siplah: true, mitra_siplah: h.mitra || '' }
+      const data = rekananDariPdf(p, h.mitra)
       try {
         const id = await simpanRekanan(null, data)
         const r = { id, ...data }

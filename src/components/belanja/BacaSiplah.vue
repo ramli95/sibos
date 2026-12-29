@@ -7,7 +7,7 @@ import { uraikanSiplah } from '@/utils/siplahPdf'
 import { riwayatKaitan, saranUraian, itemDokumen, RE_JASA } from '@/utils/saranRkas'
 import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { rupiah, tanggalPendek } from '@/utils/format'
-import { hanyaAngka } from '@/utils/validasi'
+import { cariRekanan } from '@/utils/rekananSiplah'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 
@@ -55,13 +55,7 @@ function uraikan() {
   hasil.value = h
 }
 
-const cocokRekanan = computed(() => {
-  const p = hasil.value?.penyedia
-  if (!p) return null
-  const npwp = hanyaAngka(p.npwp || '')
-  const nama = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-  return props.rekanan.find((r) => npwp && hanyaAngka(r.npwp || '') === npwp) || props.rekanan.find((r) => nama(r.nama_usaha) && nama(r.nama_usaha) === nama(p.nama_usaha)) || null
-})
+const cocokRekanan = computed(() => (hasil.value?.penyedia ? cariRekanan(props.rekanan, hasil.value.penyedia) : null))
 const judulDok = (k) => DOKUMEN_SIPLAH.find((d) => d.kunci === k)?.judul || (k === 'riwayat' ? 'Riwayat pesanan' : 'Tidak dikenali')
 const jumlahItem = computed(() => (hasil.value?.item || []).reduce((s, it) => s + it.volume * it.harga, 0))
 

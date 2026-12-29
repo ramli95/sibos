@@ -146,11 +146,17 @@ const uraianTerpilih = computed(() => props.uraian.find((u) => kunciUraian(u) ==
 
 // Tautan lama ke uraian yang sudah dihapus/diganti di RKAS berlaku
 const takAda = computed(() => !!f.kode_rekening && !f.luar_rkas && props.uraian.length > 0 && !uraianTerpilih.value)
-// Tiga bagian bersampingan. Di HP tampil sebagai tab; yang terbuka lebih dulu adalah yang perlu diisi atau dibetulkan
+// Tiga tab bergiliran: hanya satu yang terbuka. Yang terbuka lebih dulu adalah yang perlu diisi atau dibetulkan
 const BAGIAN = [[1, 'Standar Harga', 'Tags'], [2, 'Rincian Item', 'Package'], [3, 'Kaitkan ARKAS', 'Link']]
-const WARNA_BAGIAN = { 1: 'bg-sky-600', 2: 'bg-violet-600', 3: 'bg-emerald-600' }
+const WARNA_BAGIAN = { 1: ['bg-sky-600', 'text-sky-600 dark:text-sky-400'], 2: ['bg-violet-600', 'text-violet-600 dark:text-violet-400'], 3: ['bg-emerald-600', 'text-emerald-600 dark:text-emerald-400'] }
 const buka = ref(!props.item ? 1 : props.uraian.length && !f.luar_rkas && (!f.kode_rekening || takAda.value) ? 3 : 2)
-const kolom = (n) => ['min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 lg:flex lg:min-h-0', buka.value === n ? 'flex' : 'hidden']
+// Isi singkat tiap tab supaya pilihan pada tab yang tertutup tetap terlihat
+const ringkas = computed(() => ({
+  1: f.id_harga ? terpilihHarga.value?.nama_item || 'Sudah dipilih' : 'Boleh dilewati',
+  2: f.nama && Number(f.harga) ? `${f.volume || 0} ${f.satuan || ''} × ${rupiah(f.harga)}` : 'Belum diisi',
+  3: f.luar_rkas ? 'Diluar ARKAS' : uraianTerpilih.value?.uraian || 'Belum dikaitkan',
+}))
+const beres = computed(() => ({ 1: !!f.id_harga, 2: !!f.nama.trim() && Number(f.volume) > 0 && !!f.satuan.trim() && Number(f.harga) > 0, 3: !!f.kode_rekening && !takAda.value && (!f.luar_rkas || !!f.kode_kegiatan) }))
 
 const jumlah = computed(() => Math.round((Number(f.volume) || 0) * (Number(f.harga) || 0)))
 const pagu = computed(() => petaPagu(props.uraian))
@@ -187,25 +193,23 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
 </script>
 
 <template>
-  <Laci :judul="props.item ? 'Ubah item' : 'Tambah item'" :subjudul="f.nama || 'Pilih dari Standar Harga atau isi sendiri'" ikon="Package" lebar="max-w-2xl lg:max-w-[94rem]" @tutup="emit('tutup')">
-    <!-- HP: tiga tab bersampingan -->
-    <nav class="sticky top-0 z-10 grid grid-cols-3 gap-1.5 bg-white p-3 lg:hidden dark:bg-[#161D2B]" role="tablist" aria-label="Bagian item">
+  <Laci :judul="props.item ? 'Ubah item' : 'Tambah item'" :subjudul="f.nama || 'Pilih dari Standar Harga atau isi sendiri'" ikon="Package" lebar="max-w-3xl" @tutup="emit('tutup')">
+    <nav class="sticky top-0 z-10 grid grid-cols-3 gap-1.5 bg-white p-3 sm:gap-2 sm:px-4 dark:bg-[#161D2B]" role="tablist" aria-label="Bagian item">
       <button v-for="[n, l, ik] in BAGIAN" :key="n" type="button" role="tab" :aria-selected="buka === n" @click="buka = n"
-              :class="['flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-bold transition', buka === n ? [WARNA_BAGIAN[n], 'text-white shadow-md'] : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300']">
-        <Ikon :nama="ik" :ukuran="17" /> {{ l }}
+              :class="['flex min-w-0 flex-col items-center gap-1 rounded-xl px-1.5 py-2 text-center transition sm:flex-row sm:gap-2.5 sm:px-3 sm:text-left', buka === n ? [WARNA_BAGIAN[n][0], 'text-white shadow-md'] : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700']">
+        <Ikon :nama="buka !== n && beres[n] ? 'CircleCheck' : ik" :ukuran="18" :class="['shrink-0', buka !== n && WARNA_BAGIAN[n][1]]" />
+        <span class="min-w-0 sm:flex-1"><b class="block text-xs sm:text-sm">{{ l }}</b><span :class="['hidden truncate text-[11px] sm:block', buka === n ? 'text-white/90' : 'text-slate-500 dark:text-slate-400']">{{ ringkas[n] }}</span></span>
       </button>
     </nav>
 
-    <div class="grid gap-3 px-3 pb-3 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-1 lg:p-4">
+    <div class="px-3 pb-3 sm:min-h-0 sm:flex-1 sm:px-4 sm:pb-4">
       <!-- 1. Standar Harga -->
-      <section :class="kolom(1)" aria-label="Standar Harga">
-        <h3 :class="['hidden items-center gap-2 px-3.5 py-2.5 text-sm font-bold text-white lg:flex', WARNA_BAGIAN[1]]"><Ikon nama="Tags" :ukuran="17" /> Standar Harga</h3>
-        <div class="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
+      <section v-show="buka === 1" class="flex flex-col gap-2.5 sm:h-full" role="tabpanel" aria-label="Standar Harga">
           <div class="relative">
             <Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input v-model="cariHarga" class="masukan pl-9" placeholder="Cari nama barang…" aria-label="Cari Standar Harga" />
           </div>
-          <div class="gulir-halus space-y-1.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <div class="gulir-halus space-y-1.5 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain sm:pr-1">
             <button v-for="h in hasilHarga" :key="h.id" type="button" @click="pilihHarga(h)"
                     :class="['flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left text-sm transition', f.id_harga === h.id ? 'border-sky-500 bg-sky-50 ring-1 ring-sky-400 dark:bg-sky-950/40' : 'border-slate-200 hover:border-sky-300 dark:border-slate-700']">
               <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip"><Ikon :nama="h.jenis === 'jasa' ? 'Wrench' : h.jenis === 'konsumsi' ? 'UtensilsCrossed' : 'Package'" :ukuran="15" /></span>
@@ -215,20 +219,17 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
             <p v-if="cocokHarga.length > BATAS_HARGA" class="p-2 text-center text-xs text-slate-500">{{ cocokHarga.length - BATAS_HARGA }} item lagi — ketik namanya untuk mencari.</p>
             <p v-if="!hasilHarga.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan. Isi sendiri di Rincian Item, atau tambahkan dulu ke Standar Harga.</p>
           </div>
-        </div>
       </section>
 
       <!-- 2. Rincian item -->
-      <section :class="kolom(2)" aria-label="Rincian Item">
-        <h3 :class="['hidden items-center gap-2 px-3.5 py-2.5 text-sm font-bold text-white lg:flex', WARNA_BAGIAN[2]]"><Ikon nama="Package" :ukuran="17" /> Rincian Item</h3>
-        <div class="gulir-halus space-y-3 p-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <section v-show="buka === 2" class="gulir-halus space-y-3.5 sm:h-full sm:overflow-y-auto sm:pr-1" role="tabpanel" aria-label="Rincian Item">
           <div><label class="label" for="it-nama">Nama barang/jasa <span class="text-merah">*</span></label><input id="it-nama" v-model="f.nama" class="masukan" @blur="f.nama = rapikanNamaItem(f.nama, f.jenis)" />
             <p v-if="f.jenis === 'jasa'" class="mt-1 text-xs text-slate-500">Item jasa otomatis diawali kata “Jasa”.</p></div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div><label class="label" for="it-vol">Volume <span class="text-merah">*</span></label><InputAngka id="it-vol" v-model="f.volume" class="masukan angka" /></div>
             <div><label class="label" for="it-sat">Satuan <span class="text-merah">*</span></label><input id="it-sat" v-model="f.satuan" class="masukan" /></div>
+            <div class="col-span-2"><label class="label" for="it-hrg">Harga satuan (Rp) <span class="text-merah">*</span></label><InputAngka id="it-hrg" v-model="f.harga" class="masukan angka" /></div>
           </div>
-          <div><label class="label" for="it-hrg">Harga satuan (Rp) <span class="text-merah">*</span></label><InputAngka id="it-hrg" v-model="f.harga" class="masukan angka" /></div>
           <p class="flex items-center justify-between rounded-xl bg-violet-50 px-3 py-2.5 text-sm dark:bg-violet-950/40"><span class="text-slate-600 dark:text-slate-300">Jumlah</span><b class="angka text-base text-violet-800 dark:text-violet-200">{{ rupiah(jumlah) }}</b></p>
           <div><label class="label" for="it-spek">Spesifikasi / ruang lingkup</label><input id="it-spek" v-model="f.spesifikasi" class="masukan" placeholder="Merek, ukuran, lingkup pekerjaan…" /></div>
           <div>
@@ -241,7 +242,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           </div>
           <div>
             <p class="label">Kelompok belanja</p>
-            <div class="space-y-1.5">
+            <div class="grid gap-1.5 sm:grid-cols-3 sm:gap-2">
               <button v-for="r in ringkasKategori" :key="r.k" type="button" :aria-pressed="f.kategori === r.k" @click="pilihKategori(r.k)"
                       :class="['flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition', WARNA_KAT[r.k].kartu, f.kategori === r.k ? WARNA_KAT[r.k].pilih : 'hover:shadow-sm']">
                 <Ikon :nama="KATEGORI[r.k]?.ikon || 'Layers'" :ukuran="16" :class="['shrink-0', WARNA_KAT[r.k].teks]" />
@@ -252,13 +253,10 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
               </button>
             </div>
           </div>
-        </div>
       </section>
 
       <!-- 3. Kaitkan ARKAS -->
-      <section :class="kolom(3)" aria-label="Kaitkan ARKAS">
-        <h3 :class="['hidden items-center gap-2 px-3.5 py-2.5 text-sm font-bold text-white lg:flex', WARNA_BAGIAN[3]]"><Ikon nama="Link" :ukuran="17" /> Kaitkan ARKAS</h3>
-        <div class="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
+      <section v-show="buka === 3" class="flex flex-col gap-2.5 sm:h-full" role="tabpanel" aria-label="Kaitkan ARKAS">
           <div v-if="info && !f.luar_rkas" class="rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 text-sm dark:border-emerald-800 dark:bg-emerald-950/40">
             <p class="flex items-start gap-2"><Ikon nama="CircleCheck" :ukuran="17" class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" /><span class="min-w-0"><b>{{ info.u.uraian }}</b> <span class="text-slate-600 dark:text-slate-300">({{ props.namaRekening(info.u.kode_rekening) }})</span><span class="block text-xs text-slate-600 dark:text-slate-300">{{ namaKeg3(info.u.kode_kegiatan) }}</span></span></p>
             <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 pl-[25px] text-xs text-slate-600 dark:text-slate-300">
@@ -280,7 +278,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
             <span><b>Diluar ARKAS</b> — ditambahkan saat pergeseran/perubahan</span>
           </label>
 
-          <div v-if="f.luar_rkas" class="gulir-halus space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div v-if="f.luar_rkas" class="gulir-halus space-y-3 sm:min-h-0 sm:flex-1 sm:overflow-y-auto">
             <div><label class="label" for="it-keg">Kegiatan <span class="text-merah">*</span></label>
               <select id="it-keg" v-model="f.kode_kegiatan" class="masukan"><option value="">— pilih kegiatan —</option><option v-for="[k, n] in kegiatanLuar" :key="k" :value="k">{{ n }}</option></select></div>
             <div><label class="label" for="it-rek">Jenis belanja <span class="text-merah">*</span></label>
@@ -291,9 +289,9 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
           <template v-else>
             <p v-if="saringKat && f.kategori" class="text-xs text-slate-500">Hanya <button type="button" class="lencana bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300" title="Hapus saringan" @click="saringKat = false">{{ ringkasKategori.find((r) => r.k === f.kategori)?.nama }} <Ikon nama="X" :ukuran="11" /></button></p>
             <p v-if="kegiatanKembar > 1 && !cariUraian && !lihatSemuaUraian && !info" class="text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="13" class="inline" /> “{{ usulan[0].uraian }}” ada di {{ kegiatanKembar }} kegiatan — pilih kegiatan yang benar (menentukan kwitansi & sampul).</p>
-            <div class="gulir-halus space-y-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+            <div class="gulir-halus space-y-2 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain sm:pr-1">
               <div v-for="(g, gi) in kelompokUraian" :key="g.kode" class="space-y-1.5">
-                <p :class="['z-[1] flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold leading-snug lg:sticky lg:top-0 lg:shadow-sm', WARNA_KEG[gi % WARNA_KEG.length]]"><Ikon nama="FolderKanban" :ukuran="14" class="mt-px shrink-0" /><span class="min-w-0 flex-1">{{ g.nama }}</span></p>
+                <p :class="['z-[1] flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold leading-snug sm:sticky sm:top-0 sm:shadow-sm', WARNA_KEG[gi % WARNA_KEG.length]]"><Ikon nama="FolderKanban" :ukuran="14" class="mt-px shrink-0" /><span class="min-w-0 flex-1">{{ g.nama }}</span></p>
                 <button v-for="u in g.isi" :key="u.id" type="button" @click="pilihUraian(u)"
                         :class="['w-full rounded-xl border p-2.5 text-left text-sm transition', uraianTerpilih?.id === u.id ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-400 dark:bg-emerald-950/40' : 'border-slate-200 hover:border-emerald-300 dark:border-slate-700']">
                   <span class="flex items-start justify-between gap-2"><span class="min-w-0 flex-1 leading-snug"><b>{{ u.uraian }}</b> <span class="text-slate-500 dark:text-slate-400">({{ props.namaRekening(u.kode_rekening) || 'Belanja' }})</span></span><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
@@ -303,7 +301,6 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
               <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ada yang mirip. Tekan “Semua” atau cari namanya.</p>
             </div>
           </template>
-        </div>
       </section>
     </div>
 
@@ -311,9 +308,11 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
       <div v-if="peringatan.length" class="flex w-full flex-wrap gap-2">
         <p v-for="(w, i) in peringatan" :key="i" :class="['flex items-start gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm', NADA[w.nada]]"><Ikon :nama="w.nada === 'info' ? 'Info' : 'TriangleAlert'" :ukuran="16" class="mt-0.5 shrink-0" /> {{ w.teks }}</p>
       </div>
-      <button class="tombol-utama" :disabled="!sah" @click="simpan"><Ikon nama="Save" :ukuran="17" /> {{ props.item ? 'Simpan item' : 'Tambahkan' }}</button>
-      <button class="tombol-garis" @click="emit('tutup')">Batal</button>
-      <span class="ml-auto text-xs text-slate-500">{{ sah ? '' : `Belum lengkap: ${kurang.join(', ')}` }}</span>
+      <button v-if="buka > 1" type="button" class="tombol-garis px-3" aria-label="Kembali ke tab sebelumnya" @click="buka--"><Ikon nama="ChevronLeft" :ukuran="17" /><span class="hidden sm:inline">Kembali</span></button>
+      <button v-if="buka < 3" type="button" :class="['tombol text-white', WARNA_BAGIAN[buka + 1][0]]" @click="buka++"><span class="sm:hidden">Lanjut</span><span class="hidden sm:inline">{{ BAGIAN[buka][1] }}</span> <Ikon nama="ChevronRight" :ukuran="17" /></button>
+      <span v-if="sah" class="ml-auto" /><span v-else class="order-first w-full text-xs text-slate-500 sm:order-none sm:ml-auto sm:w-auto sm:text-right">Belum lengkap: {{ kurang.join(', ') }}</span>
+      <button type="button" class="tombol-garis max-sm:hidden" @click="emit('tutup')">Batal</button>
+      <button type="button" class="tombol-utama max-sm:ml-auto" :disabled="!sah" @click="simpan"><Ikon nama="Save" :ukuran="17" /> {{ props.item ? 'Simpan item' : 'Tambahkan' }}</button>
     </template>
   </Laci>
 </template>

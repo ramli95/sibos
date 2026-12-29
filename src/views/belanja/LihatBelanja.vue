@@ -3,10 +3,13 @@ import { bacaBarisPdf } from '@/utils/bacaPdf'
 import { uraikanSiplah } from '@/utils/siplahPdf'
 import { bandingkanSiplah, teksBeda, tanggalSiplah, teksTanggalUbah, rincianPengganti } from '@/utils/gabungSiplah'
 import { saranUraian, itemDokumen } from '@/utils/saranRkas'
+import { cariRekanan, rekananDariPdf, nilaiMitra } from '@/utils/rekananSiplah'
+import { simpanRekanan } from '@/services/master'
+import { modePratinjau } from '@/services/supabase'
 import { bnuIkutItem } from '@/utils/bnu'
 import { pajakLewatKas, labelAsal, asalDariCara } from '@/config/setoranPajak'
 import { JENIS_DOK_PAJAK, LABEL_SUMBER, dokPajakTransaksi, arsipTertaut, siplahTertaut, lepasBerkasPajak, jenisArsipPajak, PAJAK_DI_SIPLAH } from '@/utils/dokPajak'
-import { kelompokPajak } from '@/utils/pajak'
+import { kelompokPajak, pajakTerpilih } from '@/utils/pajak'
 import { konfirmasi } from '@/utils/konfirmasi'
 // Rincian satu transaksi: status, dokumen (cetak satu per satu atau Paket SPJ sekali klik), foto dokumentasi,
 // unggah PDF SIPLah & arsip bertanda tangan ke Drive, serta daftar kelengkapan.
@@ -317,16 +320,46 @@ async function unggah(e) {
       await unggahArsip(b.value, kelompok, kunci, f, { setoran: setoranPajak.value })
       b.value = await muatBelanja(b.value.id)
     }
-    // Satu PDF SIPLah juga dibaca tanggalnya; PDF dari pesanan lain atau yang tidak terbaca dilewati
+    // Satu PDF SIPLah juga dibaca isinya (toko, nomor, rincian, tanggal); PDF dari pesanan lain atau yang tidak terbaca dilewati
     let tgl = ''
-    if (kelompok === 'siplah' && ['sp', 'spk', 'bast', 'shp', 'invoice', 'kwitansi', 'bukti_bayar'].includes(kunci) && /pdf$/i.test(berkas[0].type || berkas[0].name)) {
+    if (kelompok === 'siplah' && ['sp', 'spk', 'bast', 'shp', 'proforma', 'invoice', 'kwitansi', 'bukti_bayar'].includes(kunci) && /pdf$/i.test(berkas[0].type || berkas[0].name)) {
       const h = await bacaBarisPdf(berkas[0]).then((halaman) => uraikanSiplah([{ nama: berkas[0].name, halaman }])).catch(() => null)
-      if (h && !bandingkanSiplah(b.value, h).beda.length) tgl = [await isiRincian(h), await samakanTanggal(h)].filter(Boolean).join(' · ')
+      const { isi, beda } = h ? bandingkanSiplah(b.value, h) : { beda: [1] }
+      if (!beda.length) tgl = [await isiToko(h, isi), await isiRincian(h), await samakanTanggal(h)].filter(Boolean).join(' · ')
     }
     belanja.ganti(b.value)
     if (setoranPajak.value.length && (PAJAK_DI_SIPLAH[kunci] || jenisArsipPajak(b.value, kunci))) await kas.muat({ segar: true, latar: true })
     notif.kabari(berkas.length > 1 && kelompok !== 'siplah' ? `${berkas.length} berkas diarsipkan ke Drive.` : `"${berkas[0].name}" diarsipkan ke Drive${tgl ? ` · ${tgl}` : ''}.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
+}
+// Mitra, toko, nomor, serta PPN & PPh 22 yang dipungut mitra diisi dari dokumen; yang sudah terisi tidak diganti. Hasil: teks perubahan
+async function isiToko(h, nomor = {}) {
+  if (b.value.cara !== 'siplah') return ''
+  const lama = b.value.siplah || {}, siplah = { ...lama, ...nomor, ...nilaiMitra(h, lama) }, data = {}, catatan = []
+  if (h.mitra && !b.value.mitra_siplah) { data.mitra_siplah = h.mitra; catatan.push(`mitra ${h.mitra}`) }
+  if (h.penyedia?.nama_usaha && !b.value.rekanan?.nama_usaha) {
+    let r = cariRekanan(bahan.value?.rekanan || [], h.penyedia)
+    const baru = !r
+    if (baru) {
+      const isi = rekananDariPdf(h.penyedia, h.mitra)
+      r = { id: modePratinjau ? `contoh-rekanan-${Date.now()}` : await simpanRekanan(null, isi), ...isi }
+      bahan.value?.rekanan?.push(r)
+    }
+    const { logo: _logo, ...salinan } = r // logo tidak disalin ke transaksi
+    Object.assign(data, { id_rekanan: r.id, rekanan: salinan })
+    catatan.push(`toko ${r.nama_usaha}${baru ? ' (rekanan baru)' : ''}`)
+  }
+  if (['ppn', 'pph22', 'total_dokumen'].some((k) => (siplah[k] ?? null) !== (lama[k] ?? null))) {
+    // Hanya pajak yang dipungut mitra yang dihitung ulang; pajak lain di transaksi ini tidak disentuh
+    if (!b.value.pajak_manual) data.pajak = [...pajakTerpilih({ ...b.value, ...data, siplah }).filter((p) => p.cara === 'mitra'), ...(b.value.pajak || []).filter((p) => p.cara !== 'mitra')]
+    if (siplah.ppn) catatan.push(`PPN ${rupiah(siplah.ppn)}`)
+  }
+  if (Object.keys(siplah).some((k) => k !== 'berkas' && (siplah[k] ?? null) !== (lama[k] ?? null))) data.siplah = siplah
+  if (!Object.keys(data).length) return ''
+  data.persen_lengkap = persenLengkap(kelengkapan({ ...b.value, ...data }))
+  await simpanSatuCatatan('belanja', b.value.id, data, `Data "${b.value.nama_pekerjaan}" dilengkapi dari dokumen SIPLah${catatan.length ? `: ${catatan.join(', ')}` : ''}`)
+  b.value = { ...b.value, ...data }
+  return catatan.join(', ')
 }
 // Rincian yang masih borongan & belum dikaitkan ke RKAS diganti barang dari dokumen yang diunggah; jumlah transaksi tetap. Hasil: teks perubahan
 async function isiRincian(h) {
@@ -377,7 +410,7 @@ async function unggahBanyakSiplah(e) {
       b.value = await muatBelanja(b.value.id)
       hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((x) => x.kunci === j)?.judul || j).join(' + ') + (lama ? ' (diganti)' : ''))
     }
-    const tgl = [beda.length ? '' : await isiRincian(h), await samakanTanggal(h)].filter(Boolean).join(' · ')
+    const tgl = [...(beda.length ? [] : [await isiToko(h), await isiRincian(h)]), await samakanTanggal(h)].filter(Boolean).join(' · ')
     belanja.ganti(b.value)
     const nomorBaru = Object.keys(isi).length ? ` · ${Object.keys(isi).length} nomor dokumen dilengkapi` : ''
     notif.kabari(`Diunggah: ${hasil.join(', ')}${nomorBaru}${tgl ? ` · ${tgl}` : ''}.`)

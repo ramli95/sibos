@@ -34,7 +34,7 @@ const MITRA = [
   { nama: 'Temprina', re: /temprina/i },
   { nama: 'Toko Ladang', re: /toko\s*ladang|tokoladang|ladang karya/i },
   { nama: 'Blibli', re: /blibli|bilbli|global digital niaga/i },
-  { nama: 'Telkom', re: /siplah\s*telkom|telkom indonesia/i },
+  { nama: 'Telkom', re: /siplah\s*telkom|telkom indonesia|siplah\s+(surat\s+pesanan|invoice)\s+(SPK|PYM)-\d{8}/i },
 ]
 
 // Jenis dokumen: dikenali dari baris-baris awal halaman pertama (urutan penting)
@@ -237,6 +237,8 @@ function satukanItem(sp, inv) {
  *          penyedia{nama_usaha, npwp, alamat, telepon, pemilik, jabatan}, item[], total, ppn, pph22, peringatan[] }
  */
 export function uraikanSiplah(dok) {
+  // Harga ≥ Rp100.000 kadang menempel dengan kolom PPN ("Rp112.612 Rp12.388") → dipisah lagi menjadi dua kolom
+  dok = dok.map((d) => ({ ...d, halaman: d.halaman.map((h) => h.map((b) => b.replace(/(Rp\.?\s?[\d.,]+)\s+(?=Rp\.?\s?\d)/g, '$1 | '))) }))
   const semua = dok.flatMap((d) => d.halaman.flat())
   const teks = semua.join('\n')
   const mitra = MITRA.find((m) => m.re.test(teks))?.nama || ''
