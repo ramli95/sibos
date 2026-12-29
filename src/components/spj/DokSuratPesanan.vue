@@ -6,6 +6,7 @@ import { BATAS } from '@/config/belanja'
 import KopSurat from '@/components/cetak/KopSurat.vue'
 import TtdKolom from './TtdKolom.vue'
 import TabelItem from './TabelItem.vue'
+import { adaPpnCetak } from '@/utils/pajak'
 const props = defineProps({ b: Object, k: Object, profil: Object })
 const tgl = computed(() => props.b.tgl_pesanan)
 const spk = computed(() => props.b.total > BATAS.spk)
@@ -21,7 +22,7 @@ const spk = computed(() => props.b.total > BATAS.spk)
     <tr><td class="lb">Paket Pekerjaan</td><td class="tt">:</td><td>{{ b.nama_pekerjaan }}</td></tr>
   </table>
   <p class="paragraf">Dengan hormat, sehubungan dengan kebutuhan {{ k.sekolah.nama }} yang dibiayai dari Dana BOSP Tahun Anggaran {{ b.tahun }}, bersama ini kami memesan barang/jasa dengan rincian sebagai berikut:</p>
-  <TabelItem :item="b.item" :diskon="b.diskon" :pkp="!!b.rekanan?.status_pkp" :transaksi="b" />
+  <TabelItem :item="b.item" :diskon="b.diskon" :pkp="adaPpnCetak(b)" :transaksi="b" />
   <table class="isian">
     <tr><td class="lb">Waktu pelaksanaan</td><td class="tt">:</td><td>{{ b.waktu_serah || `Paling lambat ${tanggalPanjang(b.tgl_terima || tgl)}` }}</td></tr>
     <tr><td class="lb">Lokasi serah terima</td><td class="tt">:</td><td>{{ b.lokasi_serah || k.sekolah.nama }}</td></tr>

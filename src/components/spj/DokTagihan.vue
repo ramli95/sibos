@@ -5,6 +5,7 @@ import { tanggalPanjang } from '@/utils/format'
 import KepalaPenyedia from './KepalaPenyedia.vue'
 import TabelItem from './TabelItem.vue'
 import TtdKolom from './TtdKolom.vue'
+import { adaPpnCetak } from '@/utils/pajak'
 const props = defineProps({ b: Object, k: Object, jenis: { type: String, default: 'invoice' } })
 const proforma = computed(() => props.jenis === 'proforma')
 const tgl = computed(() => (proforma.value ? props.b.tgl_proforma || props.b.tgl_terima : props.b.tgl_invoice || props.b.tgl_lunas))
@@ -52,7 +53,7 @@ onBeforeUnmount(() => pengamat?.disconnect())
     </tr>
   </table>
   <p v-if="b.nama_pekerjaan" style="margin-bottom: 0.1cm">Perihal: <b>{{ b.nama_pekerjaan }}</b></p>
-  <TabelItem :item="b.item" :diskon="b.diskon" :pkp="!!r.status_pkp" :transaksi="b" :spesifikasi="false" :ongkir="b.ongkir?.ada && b.ongkir.nilai ? { nilai: Math.round(Number(b.ongkir.nilai) || 0), sekolah: b.ongkir.ditanggung === 'sekolah' } : null" />
+  <TabelItem :item="b.item" :diskon="b.diskon" :pkp="adaPpnCetak(b)" :transaksi="b" :spesifikasi="false" :ongkir="b.ongkir?.ada && b.ongkir.nilai ? { nilai: Math.round(Number(b.ongkir.nilai) || 0), sekolah: b.ongkir.ditanggung === 'sekolah' } : null" />
   <p class="paragraf" v-if="r.bank">Pembayaran mohon ditransfer ke rekening <b>{{ r.bank }} {{ r.no_rekening }}</b> a.n. {{ r.atas_nama_rekening || r.pemilik || r.nama_usaha }}.</p>
   <p class="paragraf" v-if="proforma">Proforma invoice ini merupakan tagihan sementara; invoice final diterbitkan setelah serah terima barang/jasa.</p>
   <p class="paragraf" v-else>Invoice ini sah sebagai tagihan atas pekerjaan yang telah diserahterimakan sesuai Berita Acara Serah Terima{{ b.nomor?.bast ? ` Nomor ${b.nomor.bast}` : '' }}.</p>

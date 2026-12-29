@@ -42,8 +42,9 @@ const prediksi = computed(() => {
   const v = Number(pr.nilai) || 0
   const tarifPpn = tarifDari('ppn', 11)
   // Formulir belanja menganggap harga PKP sudah termasuk PPN; bila belum, tambahkan PPN dulu
-  const jumlah = pr.pkp && !pr.termasuk && pr.objek !== 'buku' ? v + bulat((v * tarifPpn) / 100) : v
-  const b = { jenis: 'pengadaan', cara: pr.cara === 'siplah' ? 'siplah' : 'non_siplah', item: [{ ...OBJEK[pr.objek].item, jumlah }],
+  const kenaPpn = pr.pkp && !['buku', 'konsumsi'].includes(pr.objek)
+  const jumlah = kenaPpn && !pr.termasuk ? v + bulat((v * tarifPpn) / 100) : v
+  const b = { jenis: 'pengadaan', cara: pr.cara === 'siplah' ? 'siplah' : 'non_siplah', item: [{ ...OBJEK[pr.objek].item, jumlah }], termasuk_ppn: kenaPpn,
     rekanan: { bentuk_usaha: pr.bentuk, status_pkp: pr.pkp, npwp: pr.npwp ? '1' : '', suket_umkm: pr.umkm, jenis_usaha: pr.usaha } }
   const pajak = hitungPajak(b, A.value)
   const bendahara = pajak.filter((p) => p.cara === 'potong' || p.cara === 'pungut')
