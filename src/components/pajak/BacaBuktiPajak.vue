@@ -1,5 +1,5 @@
 <script setup>
-// Pajak Terutang → Baca dari berkas: unggah e-billing, bukti bayar (NTPN), dan bukti potong sekaligus — PDF, tangkapan layar, atau foto.
+// Status Pajak → Baca e-billing/NTPN: unggah e-billing, bukti bayar (NTPN), dan bukti potong sekaligus — PDF, tangkapan layar, atau foto.
 // Satu PDF boleh memuat banyak halaman (e-billing + bukti setor digabung). Isinya dibaca di perangkat, dikelompokkan per kode billing,
 // dicocokkan ke pajak di SIBOS (terutang, tercatat tanpa NTPN, atau belum tercatat), lalu disimpan sebagai setoran.
 import { ref, computed, onBeforeUnmount } from 'vue'

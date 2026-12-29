@@ -9,9 +9,8 @@ import Ikon from '@/components/Ikon.vue'
 import TabHalaman from '@/components/TabHalaman.vue'
 import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
-import TabTerutang from './TabTerutang.vue'
-import TabRiwayat from './TabRiwayat.vue'
-import TabBukuPajak from './TabBukuPajak.vue'
+import StatusPajak from './StatusPajak.vue'
+import BukuTerimaSetor from './BukuTerimaSetor.vue'
 import TabPenerima from './TabPenerima.vue'
 import TabAturan from './TabAturan.vue'
 import TabKalkulator from './TabKalkulator.vue'
@@ -47,11 +46,10 @@ onMounted(() => kas.muat())
     <PitaArsip :tahun="belanja.tahun" />
 
     <div v-if="kas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat }}</div>
-    <TabRiwayat v-else-if="aktif === 'riwayat'" />
-    <TabBukuPajak v-else-if="aktif === 'buku'" />
+    <BukuTerimaSetor v-else-if="aktif === 'buku'" />
     <TabPenerima v-else-if="aktif === 'penerima'" />
     <TabAturan v-else-if="aktif === 'aturan'" />
     <TabKalkulator v-else-if="aktif === 'kalkulator'" />
-    <TabTerutang v-else />
+    <StatusPajak v-else />
   </div>
 </template>

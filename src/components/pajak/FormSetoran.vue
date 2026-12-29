@@ -1,5 +1,5 @@
 <script setup>
-// Catat/ubah setoran pajak (kode billing, NTPN, dokumen). Dipakai Pajak Terutang dan Riwayat Setoran.
+// Catat/ubah setoran pajak (kode billing, NTPN, dokumen). Dipakai Pajak → Status Pajak.
 // Dokumennya terhubung dengan Arsip ke Drive transaksi: berkas yang sudah ada di sana dipakai dan dibaca otomatis,
 // dan yang diunggah di sini langsung tercatat di arsip transaksinya — satu berkas cukup diunggah sekali.
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
@@ -173,7 +173,7 @@ async function simpan() {
     isi.ntpn = rapiNtpn(f.ntpn)
     isi.kode_billing = String(f.kode_billing || '').replace(/\D/g, '')
     await simpanSetoran(id || null, isi)
-    notif.kabari(id ? 'Setoran diperbarui.' : `Setoran ${rupiah(total.value)} tercatat. Lihat di Riwayat Setoran.`)
+    notif.kabari(id ? 'Setoran diperbarui.' : `Setoran ${rupiah(total.value)} tercatat.`)
     await kas.segarkan()
     emit('tersimpan')
     emit('tutup')

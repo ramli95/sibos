@@ -53,12 +53,12 @@ export const TUR = {
   },
   pajak: {
     judul: 'Menyetor pajak', ikon: 'ReceiptText', warna: '#E3A414', rute: '/pajak/terutang', kelompok: 'Pelaksanaan',
-    ket: 'Pajak terutang, kode billing, NTPN, Buku Pembantu Pajak.',
+    ket: 'Pajak yang belum & sudah dibayar, kode billing, NTPN.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Pajak Terutang (tagihan), Riwayat Setoran (yang sudah dibayar), Buku Pembantu Pajak, Rekap Penerima (semua pihak, bahan bukti potong), Kalkulator Pajak, dan Aturan Tarif.' },
-      { pilih: ['[aria-label="Status"]'], judul: 'Belum & sudah dibayar', isi: 'Pajak yang dicentang di belanja menjadi tagihan "Belum dibayar" setelah transaksi lunas, lengkap dengan jatuh temponya. Ketik nama transaksi di pencarian untuk menemukannya di semua status.' },
-      { pilih: ['[data-tur="pajak-baca"]'], judul: 'Baca e-billing/NTPN', isi: 'Unggah e-billing, bukti bayar, dan bukti potong (PDF, tangkapan layar, atau foto). Kode billing, NTPN, dan tanggal terisi sendiri lalu dicocokkan ke pajak terutang. Huruf NTPN yang meragukan cukup dicocokkan sekali.' },
-      { judul: 'Catat setoran', isi: 'Tekan Catat setoran di barisnya. Berkas yang sudah diunggah di Arsip ke Drive dipakai dan dibaca otomatis; yang diunggah di sini juga masuk ke arsip transaksinya. Beberapa pajak dengan satu kode billing: centang lalu catat sekaligus.' },
+      { pilih: [TAB], judul: 'Bagian pajak', isi: 'Status Pajak (tagihan sekaligus riwayat setoran), Buku Pembantu Pajak, Rekap Penerima, Kalkulator Pajak, dan Aturan Tarif.' },
+      { pilih: ['[data-tur="status-pajak-jenis"]'], judul: 'Pajak apa saja', isi: 'Setiap jenis pajak beserta sisa yang belum dibayar. Ketuk untuk melihat transaksinya saja.' },
+      { pilih: ['[data-tur="status-pajak-daftar"]'], judul: 'Belum & sudah dibayar', isi: 'Merah = belum dibayar dan selalu di atas, hijau = sudah dibayar, biru = dibayar SIPLah. Tekan Catat setoran setelah dibayar; beberapa pajak dengan satu kode billing cukup dicentang lalu dicatat sekaligus.' },
+      { pilih: ['[data-tur="pajak-baca"]'], judul: 'Baca e-billing/NTPN', isi: 'Unggah e-billing, bukti bayar, dan bukti potong (PDF, tangkapan layar, atau foto). Kode billing, NTPN, dan tanggal terisi sendiri lalu dicocokkan ke pajaknya. Huruf NTPN yang meragukan cukup dicocokkan sekali.' },
     ],
   },
   bukukas: {
@@ -201,15 +201,6 @@ export const TUR = {
     langkah: [
       { pilih: ['[data-tur="bnu-alat"]'], judul: 'Tinjau dulu', isi: 'Siap disamakan = pasangannya jelas. Perlu dipastikan = ada nomor lain yang serupa, pilih yang benar.' },
       { pilih: ['[data-tur="bnu-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai atau ketik nomornya dengan ikon pensil, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
-    ],
-  },
-  bukupajak: {
-    judul: 'Pajak sudah & belum dibayar', ikon: 'ListChecks', warna: '#E3A414', rute: '/pajak/buku', kelompok: 'Penatausahaan',
-    ket: 'Merah = belum dibayar, hijau = sudah dibayar, biru = dibayar SIPLah.',
-    langkah: [
-      { pilih: ['[data-tur="status-pajak-jenis"]'], judul: 'Pajak apa saja', isi: 'Setiap jenis pajak beserta sisa yang belum dibayar. Ketuk untuk melihat transaksinya saja.' },
-      { pilih: ['[data-tur="status-pajak-daftar"]'], judul: 'Per transaksi', isi: 'Susunannya seperti BKU di ARKAS. Yang belum dibayar selalu di atas; tekan Catat setoran setelah dibayar.' },
-      { pilih: ['[data-tur="buku-pajak-tampilan"]'], judul: 'Terima–setor', isi: 'Buku pajak dengan saldo, seperti cetakan ARKAS/SIMAKDA. Cetaknya di Pusat Cetak.' },
     ],
   },
   pusatcetak: {

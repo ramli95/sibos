@@ -715,7 +715,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         <CentangPajak v-model:pilih="f.pajak_pilih" v-model:nilai="f.pajak_nilai" :kandidat="kandidat" />
         <p v-if="pajak.length" class="flex justify-between border-t border-slate-200 pt-2 text-sm font-semibold dark:border-slate-700"><span>Total pajak dipilih</span><span class="angka">{{ rupiah(pajak.reduce((s, p) => s + p.nilai, 0)) }}</span></p>
         <p v-for="w in catatanPajak" :key="w" class="flex gap-1.5 text-xs text-amber-700 dark:text-amber-300"><Ikon nama="Info" :ukuran="13" class="mt-0.5 shrink-0" /> {{ w }}</p>
-        <p class="text-xs text-slate-500">Setelah lunas, pajak ini masuk daftar Belum dibayar di menu Pajak → Pajak Terutang.</p>
+        <p class="text-xs text-slate-500">Setelah lunas, pajak ini masuk daftar Belum dibayar di menu Pajak → Status Pajak.</p>
       </section>
 
       <!-- Peringatan & simpan -->

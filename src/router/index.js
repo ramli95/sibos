@@ -34,6 +34,7 @@ const routes = [
       { path: 'agenda-surat', redirect: '/agenda-surat/daftar' },
       { path: 'agenda-surat/:tab', component: () => import('@/views/belanja/AgendaSurat.vue'), meta: { judul: 'Administrasi', ikon: 'FolderKanban' } },
       { path: 'pajak', redirect: '/pajak/terutang' },
+      { path: 'pajak/riwayat', redirect: { path: '/pajak/terutang', query: { status: 'sudah' } } },
       { path: 'pajak/:tab', component: () => import('@/views/pajak/Pajak.vue'), meta: { judul: 'Pajak', ikon: 'ReceiptText' } },
       { path: 'buku-kas', redirect: '/buku-kas/bku' },
       { path: 'buku-kas/:tab', component: () => import('@/views/kas/BukuKas.vue'), meta: { judul: 'Buku Kas', ikon: 'BookOpenText' } },

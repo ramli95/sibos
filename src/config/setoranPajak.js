@@ -9,7 +9,7 @@ export const ASAL_SETORAN = [
 // Cara pembayaran pajak di formulir belanja — sama dengan pilihan "Dibayar dari" di Ubah setoran pajak.
 // Nilai belanja.cara_pajak: potong (bank) · siplah · titip (rekanan) · luar (ditanggung sekolah)
 export const CARA_PAJAK_BELANJA = ASAL_SETORAN.map((a) => ({ ...a, nilai: a.nilai === 'bank' ? 'potong' : a.nilai }))
-/** cara_pajak belanja → asal setoran (Pajak Terutang) */
+/** cara_pajak belanja → asal setoran */
 export const asalDariCara = (c) => (!c || c === 'potong' ? 'bank' : c)
 /** Pajak dipotong dari pembayaran ke rekanan & lewat rekening BOSP? (selain itu: belanja dibayar penuh) */
 export const pajakLewatKas = (c) => !c || c === 'potong'

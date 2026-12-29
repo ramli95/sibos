@@ -195,7 +195,7 @@ async function excel() {
         </template>
         <template v-else-if="pilih.ref.tipe === 'setoran'">
           <p class="text-sm text-slate-500">Setoran pajak diubah di menu Pajak (kode billing, NTPN, BNU).</p>
-          <RouterLink to="/pajak/terutang" class="tombol-garis"><Ikon nama="ReceiptText" :ukuran="16" class="text-biru" /> Ke Pajak Terutang</RouterLink>
+          <RouterLink to="/pajak/terutang" class="tombol-garis"><Ikon nama="ReceiptText" :ukuran="16" class="text-biru" /> Ke Status Pajak</RouterLink>
         </template>
         <template v-else-if="pilih.ref.tipe === 'kas'">
           <div class="grid gap-3 sm:grid-cols-2">

@@ -1,5 +1,5 @@
 <script setup>
-// Buku terima–setor: penerimaan (pungut/potong) dan penyetoran per jenis pajak beserta saldonya, seperti cetakannya. Bagian dari TabBukuPajak.
+// Buku Pembantu Pajak: penerimaan (pungut/potong) dan penyetoran per jenis pajak beserta saldonya, seperti cetakannya.
 import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useNotifikasi } from '@/stores/notifikasi'
