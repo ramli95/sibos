@@ -1,7 +1,7 @@
 // Pembaca dokumen pajak (e-billing, bukti bayar, bukti potong) & pencocokan ke kewajiban — data tiruan
 import { describe, it, expect } from 'vitest'
 import { uraiDokumenPajak, cocokkanDokumen, uang, rapiNtpn, bacaTerbilang, tebakPajak } from '@/utils/bacaPajak'
-import { keAbu, kumpulanBentuk, bacaKode, bukaBaku, kemasBaku, bentuk, potongGlif } from '@/utils/ocrGlif'
+import { keAbu, kumpulanBentuk, bacaKode, bukaBaku, kemasBaku, bentuk, potongGlif, nolAtauO, padukanBacaan } from '@/utils/ocrGlif'
 import hurufBaku from '@/utils/hurufBaku'
 
 const EBILLING = (kode, nominal, uraian, kap = '411618-100 01122026') => `K O D E B I L L I N G
@@ -149,6 +149,29 @@ describe('pemeriksa bentuk huruf NTPN', () => {
     const b = bukaBaku(hurufBaku)
     expect(b.length).toBeGreaterThan(15)
     b.forEach((x) => expect(x.m.size).toBeGreaterThanOrEqual(31))
+  })
+})
+
+describe('bukti bayar dompet digital (DANA)', () => {
+  it('NTL terbaca sebagai nomor transaksi, NTPN & kode billing tetap benar', () => {
+    const h = uraiDokumenPajak(`Transaksi Berhasil
+29 Des 2026 • 14:01
+Total Bayar Rp33.600
+Kode Billing 042740000122233
+NTPN C71234ABCD5T4O30
+NTL 298600001111`)
+    expect(h).toMatchObject({ kode_billing: '042740000122233', ntpn: 'C71234ABCD5T4O30', ntb: '298600001111', nominal: 33600 })
+  })
+  it('huruf O dibedakan dari angka 0 menurut lebarnya; contoh yang kurang atau tidak seragam tidak dipakai', () => {
+    const nol = [0.6, 0.61, 0.62, 0.62, 0.63]
+    expect([nolAtauO(0.82, nol), nolAtauO(0.62, nol), nolAtauO(0.7, nol)]).toEqual(['O', '0', ''])
+    expect(nolAtauO(0.82, nol.slice(0, 3))).toBe('')
+    expect(nolAtauO(0.82, [0.5, 0.6, 0.62, 0.7])).toBe('')
+  })
+  it('NTPN yang tercetak dua kali saling mengecek', () => {
+    expect(padukanBacaan({ teks: 'AB0C', ragu: [2, 3] }, { teks: 'AB0C', ragu: [3] })).toEqual({ teks: 'AB0C', ragu: [3] })
+    expect(padukanBacaan({ teks: 'AB0C', ragu: [2] }, { teks: 'ABOC', ragu: [] })).toEqual({ teks: 'ABOC', ragu: [2] })
+    expect(padukanBacaan({ teks: 'AB0C', ragu: [] }, null)).toEqual({ teks: 'AB0C', ragu: [] })
   })
 })
 

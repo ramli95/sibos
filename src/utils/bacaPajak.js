@@ -150,7 +150,7 @@ export function uraiDokumenPajak(teks) {
   const digit15 = (c) => (c.match(/(?<!\d)\d{15}(?!\d)/) || c.replace(/[\s.-]/g, '').match(/(?<!\d)\d{15}(?!\d)/) || [])[0]
   h.kode_billing = setelahLabel(baris, /(?:Kode|ID|No\.?|Nomor)\s*Billing/i, digit15) || setelahLabel(baris, /MPN|Penerimaan\s+Negara/i, digit15) || ''
   h.ntpn = cariNtpn(baris)
-  h.ntb = setelahLabel(baris, /\bNT[BP]\b(?!N)/i, (c) => (c.match(/^[A-Z0-9]{6,20}\b/i) || [])[0]) || ''
+  h.ntb = setelahLabel(baris, /\bNT[BPL]\b(?!N)/i, (c) => (c.match(/^[A-Z0-9]{6,20}\b/i) || [])[0]) || ''
   h.npwp = setelahLabel(baris, /\bNPWP\b/i, (c) => (c.replace(/[.\s-]/g, '').match(/^\d{15,16}/) || [])[0]) || ''
   h.nama = setelahLabel(baris, /^NAMA\b(?!\s*(?:Wajib|WP))/i, (c) => c) || setelahLabel(baris, /Nama\s+(?:Wajib\s+Pajak|WP|Penyetor)/i, (c) => c) || ''
   const kk = semua.match(/(?<!\d)(411\d{3})\s*[-/ ]\s*(\d{3})(?!\d)(?:\s+(\d{8})(?!\d))?/)

@@ -4,7 +4,7 @@
 //   PDF gabungan (e-billing + gambar bukti setor, satu atau banyak halaman) → tiap halaman dibaca dua-duanya.
 import { uraiDokumenPajak, rapiNtpn } from '@/utils/bacaPajak'
 import { teksBaris } from '@/utils/rekon/baca'
-import { keAbu, kumpulanBentuk, bacaKode, bukaBaku, potongGlif } from '@/utils/ocrGlif'
+import { keAbu, kumpulanBentuk, bacaKode, bukaBaku, potongGlif, padukanBacaan } from '@/utils/ocrGlif'
 
 /* global __FOLDER_OCR__ -- diisi vite.config.js */
 /* ---------------- Mesin OCR (dimuat saat pertama dipakai, ± 7 MB, lalu tersimpan di perangkat) ---------------- */
@@ -112,9 +112,13 @@ async function ocrKanvas(k, kemajuan) {
   if (kn) {
     const contoh = garis.flatMap((g) => g.words).filter((w) => w.confidence > 70 && !(w.bbox.x0 === kn.b.x0 && w.bbox.y0 === kn.b.y0)).map((w) => ({ teks: w.text.replace(/[.,:]$/, ''), ...w.bbox }))
     const peta = kumpulanBentuk(c, contoh)
-    let r = bacaKode(c, kn.b, [kn.t], peta, baku)
+    const angka = contoh.filter((w) => /^\d+$/.test(w.teks))
+    let r = bacaKode(c, kn.b, [kn.t], peta, baku, 16, angka)
     // tulisan kecil/buram: minta bacaan kedua dari potongan yang diperbesar
-    if (!r || r.ragu.length > 5) { const lagi = await kenaliBaris(m, potong(abu, kn.b, { sisi: 1, skala: 2 })); r = bacaKode(c, kn.b, [kn.t, lagi], peta, baku) || r || (lagi.length === 16 ? { teks: lagi, ragu: [...Array(16).keys()] } : null) }
+    if (!r || r.ragu.length > 5) { const lagi = await kenaliBaris(m, potong(abu, kn.b, { sisi: 1, skala: 2 })); r = bacaKode(c, kn.b, [kn.t, lagi], peta, baku, 16, angka) || r || (lagi.length === 16 ? { teks: lagi, ragu: [...Array(16).keys()] } : null) }
+    // sebagian struk (mis. DANA) mencetak NTPN dua kali: sekali lagi sebagai nomor invoice
+    const kembar = r && garis.flatMap((g) => g.words).map((w) => ({ t: rapiNtpn(w.text), b: { ...w.bbox } })).find((w) => (w.b.x0 !== kn.b.x0 || w.b.y0 !== kn.b.y0) && w.t.length === 16 && r.teks.length === 16 && [...w.t].filter((h, i) => h === r.teks[i]).length >= 12)
+    if (kembar) r = padukanBacaan(r, bacaKode(c, kembar.b, [kembar.t], peta, baku, 16, angka))
     ntpn = { teks: r?.teks || kn.t, ragu: r?.ragu || [...kn.t].map((_, i) => i), gambar: potong(k, kn.b).toDataURL('image/png') }
   }
   tidurkan()

@@ -170,6 +170,35 @@ export function kemasBaku(m) {
   return btoa(s)
 }
 
+/** Lebar/tinggi angka 0 pada tulisan setinggi `tinggi` (dari kata yang isinya angka saja) → untuk membedakan O dari 0 */
+export function rasioNol(c, kata, tinggi) {
+  const out = []
+  for (const k of kata) {
+    if (!/^\d*0\d*$/.test(k.teks)) continue
+    const g = potongGlif(c, k)
+    if (g.length !== k.teks.length) continue
+    g.forEach((x, i) => { const h = x.y1 - x.y0; if (k.teks[i] === '0' && Math.abs(h - tinggi) <= Math.max(1, tinggi * 0.12)) out.push((x.x1 - x.x0) / h) })
+  }
+  return out.sort((a, b) => a - b)
+}
+/** O hampir selalu lebih lebar daripada 0 di jenis huruf yang sama. Hasil: 'O' | '0' | '' (tidak bisa dipastikan) */
+export function nolAtauO(rasio, nol) {
+  if (nol.length < 4 || nol.at(-1) > nol[0] * 1.2) return ''
+  const t = nol[nol.length >> 1]
+  return rasio > t * 1.2 ? 'O' : rasio < t * 1.08 ? '0' : ''
+}
+/** Kode yang tercetak dua kali di dokumen yang sama: huruf yang sama di keduanya dan yakin di salah satunya tidak perlu dicocokkan lagi */
+export function padukanBacaan(a, b) {
+  if (!a || !b || a.teks.length !== b.teks.length) return a || b
+  const A = new Set(a.ragu), B = new Set(b.ragu), ragu = []
+  const teks = [...a.teks].map((h, i) => {
+    if (h === b.teks[i]) { if (A.has(i) && B.has(i)) ragu.push(i); return h }
+    ragu.push(i)
+    return A.has(i) && !B.has(i) ? b.teks[i] : h
+  }).join('')
+  return { teks, ragu }
+}
+
 const terdekat = (b, daftar) => Math.min(...daftar.map((x) => jarak(b, x)))
 
 /** Sejajarkan hasil OCR (bisa kelebihan/kekurangan huruf) dengan n potongan huruf → larik n berisi huruf atau '' */
@@ -190,12 +219,13 @@ function sejajarkan(teks, n, biaya) {
 /**
  * Baca NTPN dari bentuk hurufnya. kotak = kotak kata di citra; bacaan = hasil OCR (satu atau beberapa bacaan);
  * peta = kumpulanBentuk(); baku = bukaBaku(). Hasil: { teks, ragu: [indeks huruf yang perlu dicocokkan mata] },
- * atau null bila potongan hurufnya tidak tepat n.
+ * atau null bila potongan hurufnya tidak tepat n. nol = daftar kata berangka saja (rasioNol) untuk memastikan O atau 0.
  */
-export function bacaKode(c, kotak, bacaan, peta, baku = [], n = 16) {
+export function bacaKode(c, kotak, bacaan, peta, baku = [], n = 16, angka = []) {
   const g = potongGlif(c, kotak, n)
   if (g.length !== n) return null
   const f = g.map((x) => bentuk(c, x))
+  const tinggi = g.map((x) => x.y1 - x.y0).sort((a, b) => a - b)[g.length >> 1], nol = rasioNol(c, angka, tinggi)
   // jenis huruf baku yang paling mirip huruf-huruf pasti di dokumen ini
   const set = baku.map((s) => {
     let j = 0, k = 0
@@ -232,6 +262,9 @@ export function bacaKode(c, kotak, bacaan, peta, baku = [], n = 16) {
       const c1 = ocr.map((h) => [h, nilai.get(h)]).sort((a, b) => a[1] - b[1])[0]
       if (c1 && umum.get(c1[0]) < dA * SETEL.ikut) hasil = c1[0]
     }
+    // O atau 0: lebarnya dibandingkan dengan angka 0 lain di dokumen yang sama
+    const pasti = '0O'.includes(hasil) && hurufNtpn(i).includes('O') ? nolAtauO(f[i].rasio, nol) : ''
+    if (pasti) { hasil = pasti; if (ragu.at(-1) === i) ragu.pop() }
     return hasil
   }).join('')
   return { teks, ragu }
