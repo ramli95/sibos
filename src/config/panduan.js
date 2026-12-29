@@ -203,6 +203,15 @@ export const TUR = {
       { pilih: ['[data-tur="bnu-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai atau ketik nomornya dengan ikon pensil, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
     ],
   },
+  bukupajak: {
+    judul: 'Pajak sudah & belum dibayar', ikon: 'ListChecks', warna: '#E3A414', rute: '/pajak/buku', kelompok: 'Penatausahaan',
+    ket: 'Merah = belum dibayar, hijau = sudah dibayar, biru = dibayar SIPLah.',
+    langkah: [
+      { pilih: ['[data-tur="status-pajak-jenis"]'], judul: 'Pajak apa saja', isi: 'Setiap jenis pajak beserta sisa yang belum dibayar. Ketuk untuk melihat transaksinya saja.' },
+      { pilih: ['[data-tur="status-pajak-daftar"]'], judul: 'Per transaksi', isi: 'Susunannya seperti BKU di ARKAS. Yang belum dibayar selalu di atas; tekan Catat setoran setelah dibayar.' },
+      { pilih: ['[data-tur="buku-pajak-tampilan"]'], judul: 'Terima–setor', isi: 'Buku pajak dengan saldo, seperti cetakan ARKAS/SIMAKDA. Cetaknya di Pusat Cetak.' },
+    ],
+  },
   pusatcetak: {
     judul: 'Pusat Cetak', ikon: 'Printer', warna: '#F97316', rute: '/cetak/arkas', kelompok: 'Laporan',
     ket: 'Satu pintu cetak RKAS, laporan ARKAS, SIMAKDA, sekolah, dan grafik.',
