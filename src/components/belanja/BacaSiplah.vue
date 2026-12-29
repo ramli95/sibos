@@ -4,6 +4,7 @@
 import { ref, computed } from 'vue'
 import { bacaBarisPdf } from '@/utils/bacaPdf'
 import { uraikanSiplah } from '@/utils/siplahPdf'
+import { riwayatKaitan, saranUraian, itemDokumen, RE_JASA } from '@/utils/saranRkas'
 import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { rupiah, tanggalPendek } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
@@ -14,6 +15,9 @@ const props = defineProps({
   rekanan: { type: Array, default: () => [] },
   uraian: { type: Array, default: () => [] },     // uraian RKAS (untuk saran kaitan item)
   namaKegiatan: { type: Function, default: (k) => k },
+  transaksi: { type: Array, default: () => [] },  // transaksi tersimpan: kaitan yang pernah dipilih
+  kecuali: { type: String, default: null },       // transaksi yang sedang diubah
+  pekerjaan: { type: String, default: '' },
 })
 const emit = defineEmits(['tutup', 'terapkan'])
 
@@ -39,25 +43,14 @@ async function pilih(e) {
 }
 function buang(i) { berkas.value.splice(i, 1); berkas.value.length ? uraikan() : (hasil.value = null) }
 
-// Saran kaitan RKAS: kemiripan kata nama barang ↔ uraian RKAS
-const kata = (s) => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !/^\d+$/.test(w)))
-function saranRkas(nama) {
-  const a = kata(nama)
-  if (!a.size) return null
-  let terbaik = null
-  for (const u of props.uraian) {
-    const b = kata(u.uraian)
-    if (!b.size) continue
-    const sama = [...a].filter((w) => b.has(w)).length
-    const skor = sama / Math.min(a.size, b.size)
-    if (sama >= 1 && skor >= 0.6 && (!terbaik || skor > terbaik.skor)) terbaik = { u, skor }
-  }
-  return terbaik?.u || null
-}
+// Saran kaitan RKAS: nama & harga yang cocok dengan uraian RKAS; nama yang ada di beberapa kegiatan dipilih lewat daftar
+const opsiSaran = computed(() => ({ riwayat: riwayatKaitan(props.transaksi, props.kecuali), pekerjaan: props.pekerjaan, namaKegiatan: props.namaKegiatan }))
+const pilihKeg = ref({}) // urutan barang → urutan opsi kegiatan
 
 function uraikan() {
   const h = uraikanSiplah(berkas.value.map((b) => ({ nama: b.nama, halaman: b.halaman })))
-  h.item = h.item.map((it) => ({ ...it, rkas: saranRkas(it.nama) }))
+  h.item = h.item.map((it) => { const x = saranUraian(it.nama, it.harga, props.uraian, opsiSaran.value); return { ...it, rkas: x.u, opsi: x.opsi } })
+  pilihKeg.value = {}
   pakaiKait.value = Object.fromEntries(h.item.map((it, i) => [i, !!it.rkas]))
   hasil.value = h
 }
@@ -69,8 +62,6 @@ const cocokRekanan = computed(() => {
   const nama = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
   return props.rekanan.find((r) => npwp && hanyaAngka(r.npwp || '') === npwp) || props.rekanan.find((r) => nama(r.nama_usaha) && nama(r.nama_usaha) === nama(p.nama_usaha)) || null
 })
-// Nama yang menandakan jasa (PPh 21/23/4(2) tetap dipotong bendahara di luar SIPLah)
-const RE_JASA = /^(jasa|cetak|service|servis|perbaikan|pemeliharaan|perawatan|sewa|pelatihan|pemasangan|instalasi|langganan|desain|dokumentasi|katering|konsumsi)\b/i
 const judulDok = (k) => DOKUMEN_SIPLAH.find((d) => d.kunci === k)?.judul || (k === 'riwayat' ? 'Riwayat pesanan' : 'Tidak dikenali')
 const jumlahItem = computed(() => (hasil.value?.item || []).reduce((s, it) => s + it.volume * it.harga, 0))
 
@@ -79,10 +70,7 @@ function terapkan() {
   emit('terapkan', {
     hasil: h,
     rekanan: cocokRekanan.value,
-    item: h.item.map((it, i) => ({
-      nama: it.nama, jenis: it.jasa || RE_JASA.test(it.nama) ? 'jasa' : 'barang', volume: it.volume, volume_pesan: it.volume_pesan !== it.volume ? it.volume_pesan : null, satuan: it.satuan || 'Buah', harga: it.harga,
-      ...(pakaiKait.value[i] && it.rkas ? { kode_kegiatan: it.rkas.kode_kegiatan, kode_rekening: it.rkas.kode_rekening, uraian_rkas: it.rkas.uraian, harga_rkas: it.rkas.harga } : {}),
-    })),
+    item: h.item.map((it, i) => itemDokumen(it, it.rkas ? (pakaiKait.value[i] ? it.rkas : null) : it.opsi?.[pilihKeg.value[i]] || null)),
     berkas: unggah.value ? berkas.value.map((b, i) => ({ file: b.file, jenis: h.berkas[i]?.semua?.length ? h.berkas[i].semua : [h.berkas[i]?.jenis].filter(Boolean) })).filter((b) => b.jenis.length) : [],
   })
 }
@@ -148,7 +136,11 @@ function terapkan() {
               </div>
               <label v-if="it.rkas" class="mt-1 flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <input v-model="pakaiKait[i]" type="checkbox" class="mt-0.5 h-3.5 w-3.5 accent-[#1A62E8]" />
-                <span>Kaitkan ke RKAS: <b>{{ it.rkas.uraian }}</b> · {{ it.rkas.kode_kegiatan }} {{ namaKegiatan(it.rkas.kode_kegiatan) }}</span>
+                <span>Kaitkan ke RKAS: <b>{{ it.rkas.uraian }}</b> · {{ namaKegiatan(it.rkas.kode_kegiatan) }}</span>
+              </label>
+              <label v-else-if="it.opsi?.length" class="mt-1.5 block text-xs text-slate-600 dark:text-slate-300">
+                <span class="mb-1 flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="FolderKanban" :ukuran="13" /> {{ it.opsi[0].uraian }} ada di {{ it.opsi.length }} kegiatan</span>
+                <select v-model="pilihKeg[i]" class="masukan py-1.5 text-xs" :aria-label="`Kegiatan untuk ${it.nama}`"><option :value="undefined">Pilih kegiatannya…</option><option v-for="(u, n) in it.opsi" :key="u.id" :value="n">{{ namaKegiatan(u.kode_kegiatan) }}</option></select>
               </label>
               <p v-else class="mt-1 text-xs text-amber-600">Kaitan RKAS dipilih manual di langkah Rincian belanja.</p>
             </div>

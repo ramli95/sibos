@@ -37,6 +37,12 @@ export function bnuSemua(kunci, isi) {
   return Object.fromEntries(kunci.map((k) => [k, a ? `BNU ${a}` : '']))
 }
 
+/** Item dipindah ke uraian lain: BNU yang sudah ada ikut pindah ke kelompok rekening yang baru (hanya bila transaksinya memakai satu BNU) */
+export function bnuIkutItem(bnu, kunci) {
+  const ada = [...new Set(Object.values(bnu || {}).map(angkaBnu).filter(Boolean))]
+  return ada.length === 1 && kunci.some((k) => !bnu[k]) ? bnuSemua(kunci, ada[0]) : bnu || {}
+}
+
 export const bnuBerikut = ({ maks, lebar }) => (maks ? String(maks + 1).padStart(lebar, '0') : '')
 
 /** Usulan BNU otomatis: nomor berikutnya hanya untuk transaksi terbaru. Transaksi lama yang belum ber-BNU dibiarkan kosong (nomornya sudah ada di ARKAS) */

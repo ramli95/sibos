@@ -1,7 +1,9 @@
 <script setup>
 import { bacaBarisPdf } from '@/utils/bacaPdf'
 import { uraikanSiplah } from '@/utils/siplahPdf'
-import { bandingkanSiplah, teksBeda, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
+import { bandingkanSiplah, teksBeda, tanggalSiplah, teksTanggalUbah, rincianPengganti } from '@/utils/gabungSiplah'
+import { saranUraian, itemDokumen } from '@/utils/saranRkas'
+import { bnuIkutItem } from '@/utils/bnu'
 import { pajakLewatKas, labelAsal, asalDariCara } from '@/config/setoranPajak'
 import { JENIS_DOK_PAJAK, LABEL_SUMBER, dokPajakTransaksi, arsipTertaut, siplahTertaut, lepasBerkasPajak, jenisArsipPajak, PAJAK_DI_SIPLAH } from '@/utils/dokPajak'
 import { kelompokPajak } from '@/utils/pajak'
@@ -254,7 +256,7 @@ async function simpanKaitan(it) {
   const total = item.reduce((s, x) => s + (x.jumlah || 0), 0)
   if (total !== (b.value.total || 0) && !(await konfirmasi(`Jumlah transaksi berubah dari ${rupiah(b.value.total || 0)} menjadi ${rupiah(total)}. Simpan perubahan item ini?`, { nada: 'peringatan' }))) return
   try {
-    const data = { item, kategori: kategoriBelanja(item), total }
+    const data = { item, kategori: kategoriBelanja(item), total, bnu: bnuIkutItem(b.value.bnu, kelompokRekening(item).map((g) => g.kunci)) }
     await simpanSatuCatatan('belanja', b.value.id, data, `Mengaitkan item "${it.nama}" ke uraian RKAS pada ${b.value.nama_pekerjaan}`)
     b.value = { ...b.value, ...data }
     belanja.ganti(b.value)
@@ -319,12 +321,24 @@ async function unggah(e) {
     let tgl = ''
     if (kelompok === 'siplah' && ['sp', 'spk', 'bast', 'shp', 'invoice', 'kwitansi', 'bukti_bayar'].includes(kunci) && /pdf$/i.test(berkas[0].type || berkas[0].name)) {
       const h = await bacaBarisPdf(berkas[0]).then((halaman) => uraikanSiplah([{ nama: berkas[0].name, halaman }])).catch(() => null)
-      if (h && !bandingkanSiplah(b.value, h).beda.length) tgl = await samakanTanggal(h)
+      if (h && !bandingkanSiplah(b.value, h).beda.length) tgl = [await isiRincian(h), await samakanTanggal(h)].filter(Boolean).join(' · ')
     }
     belanja.ganti(b.value)
     if (setoranPajak.value.length && (PAJAK_DI_SIPLAH[kunci] || jenisArsipPajak(b.value, kunci))) await kas.muat({ segar: true, latar: true })
     notif.kabari(berkas.length > 1 && kelompok !== 'siplah' ? `${berkas.length} berkas diarsipkan ke Drive.` : `"${berkas[0].name}" diarsipkan ke Drive${tgl ? ` · ${tgl}` : ''}.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
+}
+// Rincian yang masih borongan & belum dikaitkan ke RKAS diganti barang dari dokumen yang diunggah; jumlah transaksi tetap. Hasil: teks perubahan
+async function isiRincian(h) {
+  if (b.value.cara !== 'siplah' || !rkas.uraian.length) return ''
+  const daftar = (h.item || []).map((it) => itemDokumen(it, saranUraian(it.nama, it.harga, rkas.uraian, { pekerjaan: b.value.nama_pekerjaan, namaKegiatan: rkas.nama.kegiatan }).u))
+  const item = rincianPengganti(b.value.item || [], daftar, h)?.map(rapikanItem)
+  if (!item || item.reduce((s, x) => s + x.jumlah, 0) !== (b.value.total || 0)) return ''
+  const data = { item, kategori: kategoriBelanja(item), bnu: bnuIkutItem(b.value.bnu, kelompokRekening(item).map((g) => g.kunci)) }
+  data.persen_lengkap = persenLengkap(kelengkapan({ ...b.value, ...data }))
+  await simpanSatuCatatan('belanja', b.value.id, data, `Rincian "${b.value.nama_pekerjaan}" diisi ${item.length} barang dari dokumen SIPLah`)
+  b.value = { ...b.value, ...data }
+  return `rincian diisi ${item.length} barang${belumKait.value.length ? `, ${belumKait.value.length} belum dikaitkan ke ARKAS` : ''}`
 }
 // Transaksi lunas: tanggalnya disamakan dengan dokumen SIPLah yang baru diunggah. Yang belum lunas tetap diisi lewat Ubah. Hasil: teks perubahan
 async function samakanTanggal(h) {
@@ -363,7 +377,7 @@ async function unggahBanyakSiplah(e) {
       b.value = await muatBelanja(b.value.id)
       hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((x) => x.kunci === j)?.judul || j).join(' + ') + (lama ? ' (diganti)' : ''))
     }
-    const tgl = await samakanTanggal(h)
+    const tgl = [beda.length ? '' : await isiRincian(h), await samakanTanggal(h)].filter(Boolean).join(' · ')
     belanja.ganti(b.value)
     const nomorBaru = Object.keys(isi).length ? ` · ${Object.keys(isi).length} nomor dokumen dilengkapi` : ''
     notif.kabari(`Diunggah: ${hasil.join(', ')}${nomorBaru}${tgl ? ` · ${tgl}` : ''}.`)

@@ -790,6 +790,6 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
     <FormRekanan v-if="rekananBaru" :rekanan="rekananBaru" :boleh-ubah="true" :menyimpan="menyimpanRekanan" :pegawai="bahan?.pegawai || []" :semua-rekanan="bahan?.rekanan || []" @tutup="rekananBaru = null" @simpan="simpanRekananBaru" />
     <PilihItem v-if="itemDiubah" :item="itemDiubah.item" :harga="bahan?.harga || []" :uraian="rkas.uraian" :pakai="(k) => pakai(k)" :bulan="bulanTransaksi"
                :nama-rekening="namaRek" :nama-kegiatan="namaKeg" @tutup="itemDiubah = null" @simpan="simpanItem" />
-    <BacaSiplah v-if="bukaSiplah" :rekanan="bahan?.rekanan || []" :uraian="rkas.uraian" :nama-kegiatan="namaKeg" @tutup="bukaSiplah = false" @terapkan="terapkanSiplah" />
+    <BacaSiplah v-if="bukaSiplah" :rekanan="bahan?.rekanan || []" :uraian="rkas.uraian" :nama-kegiatan="namaKeg" :transaksi="belanja.daftar || []" :kecuali="idUbah" :pekerjaan="f.nama_pekerjaan" @tutup="bukaSiplah = false" @terapkan="terapkanSiplah" />
   </div>
 </template>
