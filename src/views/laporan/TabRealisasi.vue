@@ -8,14 +8,15 @@ import { useRkas } from '@/stores/rkas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { SUSUNAN_REALISASI, PERIODE } from '@/config/laporan'
 import { WARNA_SNP } from '@/config/kodeArkas'
-import { rekapRealisasi, rentang, akhirBulanIso, realisasiPerBulan, rencanaPerBulan, itemLunas } from '@/utils/laporan'
+import { rekapRealisasi, rentang, realisasiPerBulan, rencanaPerBulan, itemLunas } from '@/utils/laporan'
 import { proporsiJuknis } from '@/utils/rkasPohon'
 import { rupiah, rupiahRingkas, persen, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import GrafikBulanan from '@/components/GrafikBulanan.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import { keCetak } from '@/config/pusatCetak'
+import { laporanRealisasi } from '@/utils/laporanSekolah'
 import PerbandinganTahun from './PerbandinganTahun.vue'
 
 const kas = useKas()
@@ -56,22 +57,12 @@ const rencBulan = computed(() => rencanaPerBulan(rkas.uraian))
 const warnaKode = (r) => r.warna || (susunan.value === 'snp' ? WARNA_SNP[r.kode] : susunan.value === 'kegiatan' ? WARNA_SNP[r.kode.split('.')[0]] : WARNA_SNP[(rkas.uraian.find((u) => u.kode_rekening === r.kode)?.kode_kegiatan || '').split('.')[0]]) || '#94a3b8'
 const lebar = (p) => Math.max(0, Math.min(100, p))
 
-const judulSusunan = computed(() => SUSUNAN_REALISASI.find((s) => s.kunci === susunan.value)?.judul || '')
-const kolomCetak = computed(() => [
-  { judul: 'Kode', nilai: (r) => r.kode, lebar: '2.6cm', kode: true },
-  { judul: 'Uraian', nilai: (r) => r.nama },
-  { judul: 'Anggaran', nilai: (r) => r.anggaran, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Realisasi s.d. Periode Lalu', nilai: (r) => r.lalu, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Realisasi Periode Ini', nilai: (r) => r.kini, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Realisasi s.d. Periode Ini', nilai: (r) => r.sd, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Sisa Anggaran', nilai: (r) => r.sisa, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: '%', nilai: (r) => persen(r.persen, 2).replace('%', ''), lebar: '1.3cm', rata: 'kanan' },
-])
-const cetak = ref(false)
+/* ---------- Excel & cetak: susunannya sama dengan Pusat Cetak ---------- */
+const periodeC = computed(() => (periode.value === 'bulan' ? `b${bulan.value + 1}` : periode.value === 'tahap' ? `tahap${tahap.value}` : 'tahun'))
 async function excel() {
   try {
-    await eksporExcel({ judul: `Realisasi ${judulSusunan.value} — ${labelPeriode.value}`, namaBerkas: `Realisasi ${judulSusunan.value} ${labelPeriode.value}`, baris: rekap.value.baris,
-      kolom: kolomCetak.value.map((k) => ({ judul: k.judul, lebar: k.uang ? 17 : k.judul === 'Uraian' ? 60 : 14, nilai: k.uang ? k.nilai : k.judul === '%' ? (r) => Number(r.persen.toFixed(2)) : k.nilai, jenis: k.uang ? 'uang' : 'teks' })) })
+    const l = laporanRealisasi({ belanja: belanja.daftar, uraian: rkas.uraian, nama: rkas.nama, versi: rkas.versiBerlaku, tahun: kas.tahun, dari: batas.value[0], sampai: batas.value[1], label: labelPeriode.value }, susunan.value)
+    await eksporExcel({ ...l.excel, baris: l.baris })
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
@@ -95,7 +86,7 @@ async function excel() {
       <select v-if="periode === 'tahap'" v-model.number="tahap" class="masukan w-auto py-2" aria-label="Tahap"><option :value="1">Tahap I (Jan–Jun)</option><option :value="2">Tahap II (Jul–Des)</option></select>
       <div class="ml-auto flex gap-2">
         <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-        <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
+        <RouterLink class="tombol-garis" :to="keCetak('sekolah', 'realisasi', periodeC, { susunan })"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></RouterLink>
       </div>
     </div>
 
@@ -190,10 +181,6 @@ async function excel() {
       </div>
     </section>
 
-    <CetakBuku v-if="cetak" :judul="`Laporan Realisasi ${judulSusunan}`" :subjudul="labelPeriode" :kolom="kolomCetak" :baris="rekap.baris" :tanggal="akhirBulanIso(kas.tahun, batas[1])" excel
-               :identitas="[['Sumber Dana', 'BOSP Reguler'], ['Versi RKAS', rkas.versiBerlaku?.nama || '-'], ['Alokasi', rupiah(pagu)]]"
-               :ringkasan="proporsi.map((p) => [`${p.judul} (${p.jenis === 'min' ? 'min' : 'maks'} ${p.batas}%)`, `${rupiah(p.nilai)} · ${persen(p.persen)}`])"
-               @excel="excel" @tutup="cetak = false" />
     </template>
   </div>
 </template>

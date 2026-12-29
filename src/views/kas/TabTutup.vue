@@ -17,6 +17,7 @@ import { useRingkasReviu } from '@/composables/reviu'
 import { rupiah, tanggalPendek, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import { laporanPenutupan } from '@/utils/laporanSekolah'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -95,18 +96,8 @@ async function bukaKembali() {
 
 /* ---------- Laporan bulanan ---------- */
 const cetak = ref(false)
-const barisBulan = computed(() => kas.bku.filter((x) => dalamBulan(x.tanggal)))
-const kolom = [
-  { judul: 'Tanggal', nilai: (x) => tanggalPendek(x.tanggal), lebar: '2cm', rata: 'tengah' },
-  { judul: 'Kode Kegiatan', nilai: (x) => x.kode_kegiatan, lebar: '2.1cm', kode: true },
-  { judul: 'Kode Rekening', nilai: (x) => x.kode_rekening, lebar: '3.2cm', kode: true },
-  { judul: 'No. Bukti', nilai: (x) => x.bnu, lebar: '2cm', kode: true },
-  { judul: 'Uraian', nilai: (x) => x.uraian },
-  { judul: 'Penerimaan', nilai: (x) => x.masuk, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Pengeluaran', nilai: (x) => x.keluar, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Saldo', nilai: (x) => x.saldo, lebar: '2.9cm', uang: true },
-]
-const judulLaporan = computed(() => `Laporan Penutupan Kas Bulan ${NAMA_BULAN[bulan.value]} ${kas.tahun}`)
+const laporan = computed(() => laporanPenutupan({ tahun: kas.tahun, sampai: bulan.value, baris: kas.baris, bku: kas.bku, kewajiban: kas.kewajiban, isian: isian.value, koran: koran.value }))
+const judulLaporan = computed(() => laporan.value.judul)
 const mengarsip = ref(false)
 async function arsipkan() {
   const el = document.querySelector('.jendela-cetak .isi-dokumen')
@@ -182,10 +173,7 @@ async function arsipkan() {
       </section>
     </div>
 
-    <CetakBuku v-if="cetak" :judul="judulLaporan" :subjudul="`Periode 1 – ${tanggalPanjang(akhir)}`" :kolom="kolom" :baris="barisBulan" :tanggal="akhir" kecil
-               :ringkasan="[['Saldo awal bulan', r.saldo_awal], ['Jumlah penerimaan', r.masuk], ['Jumlah pengeluaran', r.keluar], ['Saldo akhir bulan', r.saldo_akhir], ['— saldo di bank', r.saldo_bank], ['— saldo kas tunai', r.saldo_tunai], ['Pajak belum disetor', terutang.reduce((s, p) => s + p.nilai, 0)],
-                            ['Saldo menurut ARKAS', angka(isian.saldo_arkas) ?? '—'], ['Saldo menurut SIMAKDA', angka(isian.saldo_simakda) ?? '—'], ['Saldo menurut rekening koran', koran ? koran.saldo_akhir : '—']]"
-               @tutup="cetak = false">
+    <CetakBuku v-if="cetak" :judul="judulLaporan" :subjudul="laporan.subjudul" :kolom="laporan.kolom" :baris="laporan.baris" :tanggal="akhir" kecil :ringkasan="laporan.ringkasan" @tutup="cetak = false">
       <template #alat>
         <button v-if="auth.isAdmin" type="button" class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" :disabled="mengarsip" title="Arsipkan ke Drive" aria-label="Arsipkan ke Drive" @click="arsipkan">
           <Ikon :nama="mengarsip ? 'RefreshCw' : 'Archive'" :ukuran="18" :class="mengarsip && 'animate-spin'" /></button>

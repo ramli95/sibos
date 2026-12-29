@@ -7,14 +7,12 @@ import { useBelanja } from '@/stores/belanja'
 import { useRkas } from '@/stores/rkas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { PERIODE_BUKU } from '@/config/laporan'
-import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
-import { tanggalRealisasi, bnuTransaksi, urutBarisTglBnu } from '@/utils/belanja'
-import { itemLunas, akhirBulanIso } from '@/utils/laporan'
-import { kolomExcel } from '@/utils/bku'
-import { rupiahRingkas, tanggalPendek } from '@/utils/format'
+import { KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
+import { rupiahRingkas } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import { keCetak, periodeDariBuku } from '@/config/pusatCetak'
+import { KOMP, laporanNonSiplah, laporanKategori, laporanMatriks } from '@/utils/laporanSekolah'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -23,70 +21,17 @@ const notif = useNotifikasi()
 
 const kunciP = ref('tahun')
 const per = computed(() => PERIODE_BUKU.find((p) => p[0] === kunciP.value))
-const dalam = (iso) => { const m = iso ? Number(iso.slice(5, 7)) - 1 : -1; return m >= per.value[2] && m <= per.value[3] }
-const tglAkhir = computed(() => akhirBulanIso(kas.tahun, per.value[3]))
 const sub = computed(() => `${per.value[1]} Tahun Anggaran ${kas.tahun}`)
-const cetak = ref('')
-
-/* ---------- 1. Non-SIPLah ---------- */
-const nonSiplah = computed(() => belanja.daftar
-  .filter((b) => b.jenis !== 'honor' && b.cara !== 'siplah' && dalam(tanggalRealisasi(b)))
-  .map((b) => ({ id: b.id, tanggal: tanggalRealisasi(b), pekerjaan: b.nama_pekerjaan, penyedia: b.rekanan?.nama_usaha || '', npwp: b.rekanan?.npwp || '',
-    sp: b.nomor?.surat_pesanan || '', bast: b.nomor?.bast || '', bnu: bnuTransaksi(b), status: b.status, nilai: b.total || 0,
-    pajak: (b.pajak || []).filter((p) => p.cara !== 'luar').reduce((s, p) => s + (p.nilai || 0), 0) }))
-  .sort(urutBarisTglBnu))
-const kolomNon = [
-  { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2cm', rata: 'tengah' },
-  { judul: 'BNU', nilai: (r) => r.bnu, lebar: '2cm', rata: 'tengah' },
-  { judul: 'Nama Pekerjaan', nilai: (r) => r.pekerjaan },
-  { judul: 'Penyedia', nilai: (r) => r.penyedia, lebar: '4cm' },
-  { judul: 'NPWP', nilai: (r) => r.npwp, lebar: '3.4cm', kode: true },
-  { judul: 'No. Surat Pesanan', nilai: (r) => r.sp, lebar: '3.6cm' },
-  { judul: 'Status', nilai: (r) => r.status, lebar: '1.7cm', rata: 'tengah' },
-  { judul: 'Nilai', nilai: (r) => r.nilai, lebar: '2.8cm', uang: true, jumlah: true },
-  { judul: 'Pajak', nilai: (r) => r.pajak, lebar: '2.4cm', uang: true, jumlah: true },
-]
-
-/* ---------- 2. Rekap kategori SIPLah / Non-SIPLah ---------- */
-const KATEGORI = [['operasional', 'Belanja Barang dan Jasa (Operasional)'], ['alat_mesin', 'Belanja Modal Peralatan dan Mesin'], ['aset_lain', 'Belanja Modal Aset Tetap Lainnya']]
-const rekapKat = computed(() => {
-  const r = Object.fromEntries(KATEGORI.map(([k, l]) => [k, { kategori: l, siplah: 0, non: 0, honor: 0, ns: new Set(), nn: new Set() }]))
-  const peta = new Map(belanja.daftar.map((b) => [b.id, b]))
-  itemLunas(belanja.daftar).filter((i) => i.bulan >= per.value[2] && i.bulan <= per.value[3]).forEach((i) => {
-    const b = peta.get(i.id_belanja)
-    const g = r[i.kategori] || r.operasional
-    if (b.jenis === 'honor') g.honor += i.jumlah || 0
-    else if (b.cara === 'siplah') { g.siplah += i.jumlah || 0; g.ns.add(b.id) } else { g.non += i.jumlah || 0; g.nn.add(b.id) }
-  })
-  return Object.values(r).map((g, i) => ({ id: i, ...g, tx_siplah: g.ns.size, tx_non: g.nn.size, jumlah: g.siplah + g.non + g.honor }))
-})
-const kolomKat = [
-  { judul: 'Kategori Belanja', nilai: (r) => r.kategori },
-  { judul: 'SIPLah', nilai: (r) => r.siplah, lebar: '3.2cm', uang: true, jumlah: true },
-  { judul: 'Trx', nilai: (r) => r.tx_siplah, lebar: '1.2cm', rata: 'tengah' },
-  { judul: 'Non-SIPLah', nilai: (r) => r.non, lebar: '3.2cm', uang: true, jumlah: true },
-  { judul: 'Trx', nilai: (r) => r.tx_non, lebar: '1.2cm', rata: 'tengah' },
-  { judul: 'Honor & Transpor', nilai: (r) => r.honor, lebar: '3.2cm', uang: true, jumlah: true },
-  { judul: 'Jumlah', nilai: (r) => r.jumlah, lebar: '3.4cm', uang: true, jumlah: true },
-]
-const totKat = computed(() => ['siplah', 'non', 'honor', 'jumlah'].reduce((o, k) => ({ ...o, [k]: rekapKat.value.reduce((s, r) => s + r[k], 0) }), {}))
+const c = computed(() => ({ belanja: belanja.daftar, uraian: rkas.uraian, nama: rkas.nama, versi: rkas.versiBerlaku, tahun: kas.tahun, dari: per.value[2], sampai: per.value[3], label: sub.value }))
+const periodeC = computed(() => periodeDariBuku(kunciP.value))
+const nonSiplah = computed(() => laporanNonSiplah(c.value).baris)
+const totKat = computed(() => laporanKategori(c.value).total)
 
 /* ---------- 3. Matriks SNP × 12 komponen ---------- */
 const isiMatriks = ref('anggaran')
-const KOMP = Object.keys(KOMPONEN_ARKAS)
-const matriks = computed(() => {
-  const m = {}
-  const tambah = (snp, komp, n) => { m[snp] ??= {}; m[snp][komp] = (m[snp][komp] || 0) + n }
-  if (isiMatriks.value === 'anggaran') rkas.uraian.forEach((u) => tambah(u.snp, u.komponen, u.jumlah || 0))
-  else itemLunas(belanja.daftar).filter((i) => i.bulan >= per.value[2] && i.bulan <= per.value[3]).forEach((i) => { const s = String(i.kode_kegiatan || '').split('.'); tambah(s[0] || '-', s[1] || '-', i.jumlah || 0) })
-  return Object.keys(m).sort().map((snp) => ({ id: snp, snp, nama: rkas.nama.kegiatan?.(snp) || NAMA_KODE_ARKAS[snp] || `SNP ${snp}`, ...Object.fromEntries(KOMP.map((k) => [k, m[snp][k] || 0])), total: KOMP.reduce((s, k) => s + (m[snp][k] || 0), 0) }))
-})
-const kolomMatriks = computed(() => [
-  { judul: 'SNP', nilai: (r) => `${r.snp} ${r.nama}`, lebar: '4.6cm' },
-  ...KOMP.map((k) => ({ judul: `${KOMPONEN_ARKAS[k].huruf}`, nilai: (r) => r[k], lebar: '1.75cm', uang: true, jumlah: true })),
-  { judul: 'Jumlah', nilai: (r) => r.total, lebar: '2.3cm', uang: true, jumlah: true },
-])
-const totKomp = computed(() => Object.fromEntries(KOMP.map((k) => [k, matriks.value.reduce((s, r) => s + r[k], 0)])))
+const lapMatriks = computed(() => laporanMatriks(c.value, isiMatriks.value))
+const matriks = computed(() => lapMatriks.value.baris)
+const totKomp = computed(() => lapMatriks.value.total)
 const totMatriks = computed(() => matriks.value.reduce((s, r) => s + r.total, 0))
 const sel = (n, maks) => (n ? `rgba(26, 98, 232, ${0.08 + 0.5 * (n / (maks || 1))})` : 'transparent')
 const maksSel = computed(() => Math.max(1, ...matriks.value.flatMap((r) => KOMP.map((k) => r[k]))))
@@ -95,10 +40,8 @@ const maksSel = computed(() => Math.max(1, ...matriks.value.flatMap((r) => KOMP.
 
 async function excel(jenis) {
   try {
-    if (jenis === 'non') await eksporExcel({ judul: `Daftar Transaksi Non-SIPLah ${sub.value}`, namaBerkas: `Transaksi Non-SIPLah ${sub.value}`, baris: nonSiplah.value, kolom: kolomExcel(kolomNon) })
-    if (jenis === 'kat') await eksporExcel({ judul: `Rekap Kategori Belanja SIPLah & Non-SIPLah ${sub.value}`, namaBerkas: `Rekap Kategori SIPLah ${sub.value}`, baris: rekapKat.value, kolom: kolomExcel(kolomKat) })
-    if (jenis === 'matriks') await eksporExcel({ judul: `Matriks SNP x Komponen (${isiMatriks.value}) ${isiMatriks.value === 'anggaran' ? `TA ${kas.tahun}` : sub.value}`, namaBerkas: `Matriks SNP Komponen ${kas.tahun}`, baris: matriks.value,
-      kolom: kolomMatriks.value.map((k, i) => ({ judul: i === 0 ? 'SNP' : i <= KOMP.length ? `${KOMPONEN_ARKAS[KOMP[i - 1]].huruf}. ${KOMPONEN_ARKAS[KOMP[i - 1]].nama}` : 'Jumlah', lebar: i === 0 ? 40 : 16, nilai: k.nilai, jenis: i === 0 ? 'teks' : 'uang' })) })
+    const l = jenis === 'matriks' ? lapMatriks.value : (jenis === 'kat' ? laporanKategori : laporanNonSiplah)(c.value)
+    await eksporExcel({ ...l.excel, baris: l.baris })
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
@@ -116,17 +59,17 @@ async function excel(jenis) {
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip"><Ikon nama="ShoppingCart" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Transaksi Non-SIPLah</h3><p class="mt-1 text-xs text-slate-500">{{ nonSiplah.length }} transaksi · {{ rupiahRingkas(nonSiplah.reduce((s, r) => s + r.nilai, 0)) }}</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'non'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel Non-SIPLah" @click="excel('non')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><RouterLink class="tombol-garis flex-1" :to="keCetak('sekolah', 'non-siplah', periodeC)"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</RouterLink><button class="tombol-garis" aria-label="Excel Non-SIPLah" @click="excel('non')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-tosca"><Ikon nama="Split" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Rekap Kategori SIPLah / Non</h3><p class="mt-1 text-xs text-slate-500">SIPLah {{ rupiahRingkas(totKat.siplah) }} · Non {{ rupiahRingkas(totKat.non) }}</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'kat'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel rekap kategori" @click="excel('kat')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><RouterLink class="tombol-garis flex-1" :to="keCetak('sekolah', 'kategori', periodeC)"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</RouterLink><button class="tombol-garis" aria-label="Excel rekap kategori" @click="excel('kat')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-kuning"><Ikon nama="Grid3x3" :ukuran="21" /></span>
           <div><h3 class="font-bold leading-tight">Matriks SNP × Komponen</h3><p class="mt-1 text-xs text-slate-500">{{ matriks.length }} SNP × 12 komponen</p></div></div>
-        <div class="mt-auto flex gap-2 pt-3"><button class="tombol-garis flex-1" @click="cetak = 'matriks'"><Ikon nama="ScanEye" :ukuran="16" class="text-biru" /> Preview</button><button class="tombol-garis" aria-label="Excel matriks" @click="excel('matriks')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
+        <div class="mt-auto flex gap-2 pt-3"><RouterLink class="tombol-garis flex-1" :to="keCetak('sekolah', 'matriks', periodeC, { isi: isiMatriks })"><Ikon nama="Printer" :ukuran="16" class="text-biru" /> Cetak</RouterLink><button class="tombol-garis" aria-label="Excel matriks" @click="excel('matriks')"><Ikon nama="FileSpreadsheet" :ukuran="16" class="text-emerald-600" /></button></div>
       </div>
       <div class="kartu flex flex-col p-4">
         <div class="flex items-start gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ikon-chip-sukses"><Ikon nama="FileSignature" :ukuran="21" /></span>
@@ -166,11 +109,5 @@ async function excel(jenis) {
     </section>
 
 
-    <CetakBuku v-if="cetak === 'non'" judul="Daftar Transaksi Belanja Non-SIPLah" :subjudul="`Dana BOSP Reguler — ${sub}`" :kolom="kolomNon" :baris="nonSiplah" :tanggal="tglAkhir" excel kecil @excel="excel('non')" @tutup="cetak = ''" />
-    <CetakBuku v-if="cetak === 'kat'" judul="Rekapitulasi Belanja per Kategori — SIPLah dan Non-SIPLah" :subjudul="`Dana BOSP Reguler — ${sub}`" :kolom="kolomKat" :baris="rekapKat" :tanggal="tglAkhir" excel @excel="excel('kat')" @tutup="cetak = ''"
-               :ringkasan="[['Melalui SIPLah', totKat.siplah], ['Di luar SIPLah', totKat.non], ['Honor & transpor', totKat.honor], ['Jumlah realisasi', totKat.jumlah]]" />
-    <CetakBuku v-if="cetak === 'matriks'" :judul="`Matriks SNP × Komponen Penggunaan Dana (${isiMatriks === 'anggaran' ? 'Anggaran' : 'Realisasi'})`" :subjudul="isiMatriks === 'anggaran' ? `RKAS ${rkas.versiBerlaku?.nama || ''} TA ${kas.tahun}` : sub"
-               :kolom="kolomMatriks" :baris="matriks" :tanggal="tglAkhir" kecil excel :nomor="false" @excel="excel('matriks')" @tutup="cetak = ''"
-               :ringkasan="KOMP.map((k) => [`${KOMPONEN_ARKAS[k].huruf}. ${KOMPONEN_ARKAS[k].nama}`, totKomp[k]])" />
   </div>
 </template>

@@ -1,10 +1,8 @@
-// Perhitungan laporan Fase 5: realisasi per SNP/komponen/kegiatan/rekening, Laporan Realisasi
-// Penerimaan & Belanja bulanan (Permendagri 3/2023), laporan tahap I & tahunan (Juknis 2026),
+// Perhitungan laporan Fase 5: realisasi per SNP/komponen/kegiatan/rekening, laporan tahap I & tahunan (Juknis 2026),
 // hasil pengadaan, dan baris bantu salin SIMAKDA.
 // Realisasi = belanja berstatus Lunas pada bulan tanggal lunas (sama dengan Buku Kas Umum).
 // Modul murni (tanpa DOM/Firestore) agar mudah diuji.
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
-import { KELOMPOK_BELANJA } from '@/config/laporan'
 import { NAMA_REKENING } from '@/services/rkas'
 import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, nomorBnu, itemRealisasi } from './belanja'
 import { dariIso } from './format'
@@ -114,44 +112,6 @@ export function penerimaanDana(kas = []) {
   return { terima, saldoAwal }
 }
 
-/* ---------------- Laporan Realisasi Penerimaan & Belanja (Permendagri 3/2023) ---------------- */
-
-/**
- * Baris laporan bulanan untuk bulan (0–11): pendapatan (Dana BOSP & sisa tahun lalu) lalu belanja
- * per kelompok (5.1.02 / 5.2.02 / 5.2.05) dan per rekening.
- * Setiap baris: { tingkat, kode, nama, anggaran, lalu, kini, sd, sisa, persen }
- */
-export function laporanPemda({ uraian = [], belanja = [], kas = [], pagu = 0, bulan = 0, nama }) {
-  const { terima, saldoAwal } = penerimaanDana(kas)
-  const lalu = (arr) => jumlah(arr.slice(0, bulan), (x) => x)
-  const pendapatan = [
-    { tingkat: 1, kode: '4.3.1.01', nama: 'Penerimaan Dana BOSP Reguler', anggaran: pagu, lalu: lalu(terima), kini: terima[bulan] || 0 },
-  ]
-  if (saldoAwal) pendapatan.push({ tingkat: 1, kode: '6.1.01', nama: 'Sisa dana tahun anggaran sebelumnya', anggaran: saldoAwal, lalu: saldoAwal, kini: 0 })
-
-  const rek = rekapRealisasi({ uraian, belanja, susunan: 'rekening', dari: bulan, sampai: bulan, nama })
-  const belanjaBaris = []
-  KELOMPOK_BELANJA.forEach((k) => {
-    const anak = rek.baris.filter((r) => r.kode.startsWith(k.kode))
-    if (!anak.length) return
-    belanjaBaris.push({ tingkat: 1, kode: k.kode, nama: k.nama, ...['anggaran', 'lalu', 'kini'].reduce((o, x) => ({ ...o, [x]: jumlah(anak, (r) => r[x]) }), {}) })
-    anak.forEach((r) => belanjaBaris.push({ tingkat: 2, kode: r.kode, nama: r.nama, anggaran: r.anggaran, lalu: r.lalu, kini: r.kini }))
-  })
-  // Rekening di luar kelompok baku
-  const lain = rek.baris.filter((r) => !KELOMPOK_BELANJA.some((k) => r.kode.startsWith(k.kode)))
-  lain.forEach((r) => belanjaBaris.push({ tingkat: 2, kode: r.kode, nama: r.nama, anggaran: r.anggaran, lalu: r.lalu, kini: r.kini }))
-
-  const lengkapi = (r) => { const sd = r.lalu + r.kini; return { ...r, sd, sisa: r.anggaran - sd, persen: r.anggaran ? (sd / r.anggaran) * 100 : 0 } }
-  const p = pendapatan.map(lengkapi)
-  const b = belanjaBaris.map(lengkapi)
-  const totP = ['anggaran', 'lalu', 'kini', 'sd'].reduce((o, k) => ({ ...o, [k]: jumlah(p, (r) => r[k]) }), {})
-  const totB = ['anggaran', 'lalu', 'kini', 'sd'].reduce((o, k) => ({ ...o, [k]: jumlah(b.filter((r) => r.tingkat === 1 || !KELOMPOK_BELANJA.some((x) => r.kode.startsWith(x.kode))), (r) => r[k]) }), {})
-  return {
-    pendapatan: p, belanja: b, totalPendapatan: totP, totalBelanja: totB,
-    sisaDana: totP.sd - totB.sd,
-  }
-}
-
 /* ---------------- Tahap I & tahunan (Juknis 2026) ---------------- */
 
 /**
@@ -235,42 +195,9 @@ export function daftarTenggat(tahun, hariIni = new Date()) {
   return daftar
 }
 
-/* ---------------- Buku Subrincian Objek & rincian per rekening ---------------- */
+/* ---------------- Rincian per rekening ---------------- */
 
-// Objek belanja seperti cetakan ARKAS (Buku Subrincian Objek)
-export const OBJEK_BELANJA = [
-  { kunci: 'operasional', kode: '5.1.02.88.88.8888', nama: 'BELANJA BARANG DAN JASA BOS', ikon: 'ShoppingBag', warna: '#2563eb' },
-  { kunci: 'alat_mesin', kode: '5.2.02.88.88.8888', nama: 'BELANJA MODAL PERALATAN DAN MESIN BOS', ikon: 'Cpu', warna: '#f97316' },
-  { kunci: 'aset_lain', kode: '5.2.05.88.88.8888', nama: 'BELANJA MODAL ASET TETAP LAINNYA BOS', ikon: 'Library', warna: '#0d9488' },
-]
 const katKode = (kode) => (/^5\.2\.02/.test(kode) ? 'alat_mesin' : /^5\.2/.test(kode) ? 'aset_lain' : 'operasional')
-
-/**
- * Baris buku per objek (kategori) atau per kode rekening rinci.
- * saring: { kategori } atau { rekening }. Periode bulan [dari, sampai] (0–11).
- * Hasil: { anggaran, saldoLalu, baris: [{ tanggal, bnu, uraian, realisasi, sisa }], total, sisa }
- */
-export function bukuObjek({ uraian = [], belanja = [], kategori = null, rekening = null, dari = 0, sampai = 11 }) {
-  const cocok = (kode) => (rekening ? kode === rekening : katKode(kode || '') === kategori)
-  const anggaran = jumlah(uraian.filter((u) => cocok(u.kode_rekening)), (u) => u.jumlah)
-  const semua = []
-  belanja.forEach((b) => {
-    if (b.status !== 'lunas' || !b.tgl_lunas) return
-    const m = bulanIso(b.tgl_lunas)
-    kelompokRekening(itemRealisasi(b)).filter((g) => cocok(g.kode_rekening)).forEach((g) => semua.push({
-      id: `${b.id}|${g.kunci}`, id_belanja: b.id, bulan: m, tanggal: b.tgl_lunas, bnu: b.bnu?.[g.kunci] || '',
-      uraian: b.uraian_pembayaran || b.nama_pekerjaan || '', kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening,
-      realisasi: g.jumlah, siplah: b.cara === 'siplah',
-    }))
-  })
-  const n = nomorBnu
-  semua.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || n(a.bnu) - n(b.bnu))
-  const saldoLalu = jumlah(semua.filter((r) => r.bulan < dari), (r) => r.realisasi)
-  let sisa = anggaran - saldoLalu
-  const baris = semua.filter((r) => r.bulan >= dari && r.bulan <= sampai).map((r) => { sisa -= r.realisasi; return { ...r, sisa } })
-  const total = jumlah(baris, (r) => r.realisasi)
-  return { anggaran, saldoLalu, baris, total, sisa: anggaran - saldoLalu - total }
-}
 
 /** Ringkasan semua kode rekening rinci: anggaran, realisasi s.d. akhir periode, sisa */
 export function ringkasRekening({ uraian = [], belanja = [], sampai = 11, nama }) {

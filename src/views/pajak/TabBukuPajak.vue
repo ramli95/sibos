@@ -4,47 +4,13 @@ import { ref, computed } from 'vue'
 import { useKas } from '@/stores/kas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { bukuPajak, JENIS_KOLOM_PAJAK } from '@/utils/bku'
-import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso, keIso } from '@/utils/format'
+import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
-import CetakSurat from '@/components/cetak/CetakSurat.vue'
-import DokPajakArkas from '@/components/cetak/DokPajakArkas.vue'
-import DokSimakda from '@/components/cetak/DokSimakda.vue'
-import { bukuPajakSimakda, KODE_PAJAK_SIMAKDA } from '@/utils/simakda'
-import { muatReferensi } from '@/services/referensi'
-import { useBelanja } from '@/stores/belanja'
-import { rentangPeriode, kejadianPajak } from '@/utils/bku'
-import { useRkas } from '@/stores/rkas'
-import { onMounted, reactive } from 'vue'
+import { keCetak } from '@/config/pusatCetak'
 
 const kas = useKas()
-const rkas = useRkas()
-
-/* ---------- Format resmi ARKAS & SIMAKDA (bulanan, tahap, tahunan) ---------- */
-const resmi = reactive({ jenis: 'bulan', bulan: new Date().getMonth(), tahap: new Date().getMonth() < 6 ? 1 : 2 })
-const rentang = computed(() => rentangPeriode({ ...resmi, tahun: kas.tahun }))
-const dataResmi = computed(() => kejadianPajak(kas.kewajiban, rentang.value))
-const BLN = NAMA_BULAN.map((n) => n.toUpperCase())
-const tglBesar = (iso) => { const [y, m, d] = iso.split('-'); return `${d} ${BLN[Number(m) - 1]} ${y}` }
-const judulArkas = computed(() => (resmi.jenis === 'bulan' ? `BULAN : ${BLN[resmi.bulan]} TAHUN : ${kas.tahun}` : resmi.jenis === 'tahap' ? `TAHAP ${resmi.tahap} (${tglBesar(rentang.value.dari)} S.D. ${tglBesar(rentang.value.sampai)}) TAHUN : ${kas.tahun}` : `TAHUN : ${kas.tahun}`))
-const judulSimakda = computed(() => (resmi.jenis === 'bulan' ? `PERIODE : ${BLN[resmi.bulan]}` : `PERIODE : ${tglBesar(rentang.value.dari)} S.D. ${tglBesar(rentang.value.sampai)}`))
-const sumberDana = computed(() => `BOSP Reguler${rkas.versiBerlaku?.jenis && rkas.versiBerlaku.jenis !== 'murni' ? ' ' + (rkas.versiBerlaku.jenis === 'perubahan' ? 'Perubahan' : 'Pergeseran') : ''}`)
-const cetakResmi = ref('') // 'arkas' | 'simakda'
-// Format SIMAKDA memakai susunan yang sama dengan Laporan → SIMAKDA (mengikuti cetakan SIMAKDA asli).
-// Kode akun pajak dari Referensi → Kode Pajak (kolom Kode SIMAKDA).
-const belanjaStore = useBelanja()
-const kodePajak = ref({ ...KODE_PAJAK_SIMAKDA })
-onMounted(async () => {
-  rkas.muat().catch(() => {})
-  try {
-    const r = await muatReferensi('pajak')
-    const peta = { PPN: 'PPN', PPh21: 'PPh 21', PPh22: 'PPh 22', PPh23: 'PPh 23', 'PPh4(2)': 'PPh 4(2)' }
-    r.butir.forEach((b) => { if (peta[b.kode] && b.kode_simakda) kodePajak.value[peta[b.kode]] = b.kode_simakda })
-  } catch { /* pakai bawaan */ }
-})
-const dataSimakda = computed(() => bukuPajakSimakda({ baris: kas.baris, belanja: belanjaStore.daftar, kewajiban: kas.kewajiban, setoran: kas.setoran, kodePajak: kodePajak.value }, rentang.value.dari, rentang.value.sampai))
 const notif = useNotifikasi()
 const bulan = ref('')
 const mitra = ref(false)
@@ -62,7 +28,6 @@ const statistik = computed(() => [
 ])
 
 const periode = computed(() => (bulan.value === '' ? `Tahun Anggaran ${kas.tahun}` : `Bulan ${NAMA_BULAN[bulan.value]} ${kas.tahun}`))
-const tglAkhir = computed(() => (bulan.value === '' ? `${kas.tahun}-12-31` : keIso(new Date(kas.tahun, Number(bulan.value) + 1, 0))))
 const kolomCetak = [
   { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2cm', rata: 'tengah' },
   { judul: 'No. Bukti', nilai: (r) => r.bnu, lebar: '2cm', kode: true },
@@ -72,7 +37,6 @@ const kolomCetak = [
   { judul: 'Pengeluaran', nilai: (r) => r.setor, lebar: '2.4cm', uang: true, jumlah: true },
   { judul: 'Saldo', nilai: (r) => r.saldo, lebar: '2.4cm', uang: true },
 ]
-const cetak = ref(false)
 async function excel() {
   try {
     await eksporExcel({ judul: `Buku Pembantu Pajak ${periode.value}`, namaBerkas: `Buku Pembantu Pajak ${periode.value}`, baris: baris.value,
@@ -89,31 +53,10 @@ async function excel() {
       <label class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"><input v-model="mitra" type="checkbox" class="h-4 w-4 accent-[#1A56DB]" /> Tampilkan pajak SIPLah (terima-setor)</label>
       <div class="ml-auto flex gap-2">
         <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-        <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
+        <RouterLink class="tombol-garis" :to="keCetak('arkas', 'pajak', bulan === '' ? 'tahun' : Number(bulan))"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></RouterLink>
       </div>
     </div>
 
-    <!-- Format resmi ARKAS & SIMAKDA -->
-    <section class="kartu space-y-3 p-4 sm:p-5">
-      <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="FileStack" :ukuran="17" /></span> Format resmi ARKAS &amp; SIMAKDA</h2>
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-          <button v-for="[k, l] in [['bulan', 'Bulanan'], ['tahap', 'Tahap'], ['tahun', 'Tahunan']]" :key="k" type="button" :class="['rounded-lg px-3 py-1.5 text-sm font-semibold', resmi.jenis === k ? 'bg-white text-biru shadow dark:bg-slate-900 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300']" @click="resmi.jenis = k">{{ l }}</button>
-        </div>
-        <select v-if="resmi.jenis === 'bulan'" v-model.number="resmi.bulan" class="masukan w-auto py-2" aria-label="Bulan buku pajak"><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
-        <select v-if="resmi.jenis === 'tahap'" v-model.number="resmi.tahap" class="masukan w-auto py-2" aria-label="Tahap buku pajak"><option :value="1">Tahap 1 (Januari–Juni)</option><option :value="2">Tahap 2 (Juli–Desember)</option></select>
-        <span class="text-xs text-slate-500">{{ dataResmi.kejadian.length }} baris pajak</span>
-      </div>
-      <div class="grid gap-2 sm:grid-cols-2">
-        <button type="button" class="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-left hover:border-biru dark:border-blue-900 dark:bg-blue-950/30" @click="cetakResmi = 'arkas'">
-          <span class="grid h-10 w-10 place-items-center rounded-xl bg-biru text-white"><Ikon nama="Landmark" :ukuran="19" /></span>
-          <span class="min-w-0 flex-1"><b class="block">Format ARKAS (BKU - Pajak)</b><span class="text-xs text-slate-500">F4 mendatar · kolom PPN, PPh 21, PPh 23, PPh 4, SSPD</span></span><Ikon nama="ScanEye" :ukuran="18" class="text-biru" /></button>
-        <button type="button" class="flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50/60 p-3 text-left hover:border-[#22A08D] dark:border-teal-900 dark:bg-teal-950/30" @click="cetakResmi = 'simakda'">
-          <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#22A08D] text-white"><Ikon nama="BookOpenText" :ukuran="19" /></span>
-          <span class="min-w-0 flex-1"><b class="block">Format SIMAKDA</b><span class="text-xs text-slate-500">F4 tegak · terima/setor per transaksi dengan kode akun</span></span><Ikon nama="ScanEye" :ukuran="18" class="text-[#22A08D]" /></button>
-      </div>
-      <p class="text-xs text-slate-500">Kode akun pajak SIMAKDA (2110402 PPn, 2110314 PPh 23, …) diatur di <RouterLink to="/referensi" class="font-semibold text-biru">Referensi → Kode Pajak</RouterLink>.</p>
-    </section>
 
     <div class="kartu overflow-hidden">
       <div class="hidden overflow-x-auto lg:block">
@@ -143,16 +86,5 @@ async function excel() {
       </div>
     </div>
 
-    <CetakSurat v-if="cetakResmi === 'arkas'" :judul="`Buku Pembantu Pajak (ARKAS) ${judulArkas}`" orientasi="landscape" @tutup="cetakResmi = ''">
-      <template #default="{ profil, pejabat }"><DokPajakArkas :profil="profil" :data="dataResmi" :judul-periode="judulArkas" :sampai="rentang.sampai" :nama-kegiatan="(k) => rkas.nama.kegiatan(k)"
-        :sumber-dana="sumberDana" :ks="pejabat('kepala_sekolah', rentang.sampai)" :bendahara="pejabat('bendahara_bosp', rentang.sampai)" /></template>
-    </CetakSurat>
-    <CetakSurat v-if="cetakResmi === 'simakda'" :judul="`Buku Pembantu Pajak (SIMAKDA) ${judulSimakda}`" @tutup="cetakResmi = ''">
-      <template #default="{ profil, pejabat }"><DokSimakda jenis="pajak" :d="dataSimakda" :profil="profil" :dari="rentang.dari" :sampai="rentang.sampai" :tahun="kas.tahun" :tanggal="rentang.sampai"
-        :kepsek="pejabat('kepala_sekolah', rentang.sampai)" :bendahara="pejabat('bendahara_bosp', rentang.sampai)" /></template>
-    </CetakSurat>
-    <CetakBuku v-if="cetak" judul="Buku Pembantu Pajak" :subjudul="periode" :kolom="kolomCetak" :baris="baris" :tanggal="tglAkhir" excel kecil
-               :ringkasan="[['Saldo awal', saldoAwal], ['Jumlah penerimaan', jml('terima')], ['Jumlah penyetoran', jml('setor')], ['Saldo akhir (pajak belum disetor)', saldoAkhir]]"
-               @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

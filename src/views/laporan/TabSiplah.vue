@@ -5,14 +5,15 @@ import { useRouter } from 'vue-router'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { rekapSiplah, akhirBulanIso } from '@/utils/laporan'
+import { rekapSiplah } from '@/utils/laporan'
 import { PERIODE_BUKU } from '@/config/laporan'
-import { STATUS, KATEGORI_LABEL } from '@/config/belanja'
+import { STATUS } from '@/config/belanja'
 import { rupiah, rupiahRingkas, tanggalPendek } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import { keCetak, periodeDariBuku } from '@/config/pusatCetak'
+import { laporanSiplah } from '@/utils/laporanSekolah'
 
 const kas = useKas()
 const belanja = useBelanja()
@@ -40,34 +41,10 @@ const statistik = computed(() => {
   ]
 })
 
-const cetak = ref(false)
-const judulCetak = computed(() => `Rekapitulasi Belanja melalui SIPLah${mitra.value ? ` — ${mitra.value}` : ''}`)
-const subCetak = computed(() => `Periode ${per.value[1]} Tahun Anggaran ${kas.tahun}`)
-const kolomCetak = [
-  { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2.1cm', rata: 'tengah' },
-  { judul: 'BNU', nilai: (r) => r.bnu, lebar: '1.9cm', rata: 'tengah' },
-  { judul: 'Mitra SIPLah', nilai: (r) => r.mitra, lebar: '2.6cm' },
-  { judul: 'Penyedia', nilai: (r) => r.penyedia, lebar: '3.6cm' },
-  { judul: 'Pekerjaan', nilai: (r) => r.pekerjaan },
-  { judul: 'No. SP / BAST / Invoice', nilai: (r) => [r.nomor_sp, r.nomor_bast, r.nomor_invoice].filter(Boolean).join(' / '), lebar: '4.2cm' },
-  { judul: 'Status', nilai: (r) => STATUS[r.status]?.label || '', lebar: '1.7cm', rata: 'tengah' },
-  { judul: 'Pajak', nilai: (r) => r.pajak, lebar: '2.4cm', uang: true, jumlah: true },
-  { judul: 'Nilai (Rp)', nilai: (r) => r.nilai, lebar: '2.8cm', uang: true, jumlah: true },
-]
-const ringkasCetak = computed(() => rekap.value.perMitra.filter((m) => !mitra.value || m.mitra === mitra.value).map((m) => [`${m.mitra} (${m.transaksi} transaksi)`, m.nilai]))
 async function excel() {
   try {
-    await eksporExcel({
-      judul: `${judulCetak.value} — ${subCetak.value}`,
-      kolom: [
-        { judul: 'Tanggal', lebar: 12, nilai: (r) => tanggalPendek(r.tanggal) }, { kunci: 'bnu', judul: 'BNU', lebar: 12 }, { kunci: 'mitra', judul: 'Mitra SIPLah', lebar: 18 }, { kunci: 'penyedia', judul: 'Penyedia', lebar: 28 },
-        { kunci: 'npwp', judul: 'NPWP', lebar: 22 }, { kunci: 'pekerjaan', judul: 'Pekerjaan', lebar: 40 }, { kunci: 'nomor_sp', judul: 'No. SP/PO', lebar: 20 },
-        { kunci: 'nomor_bast', judul: 'No. BAST', lebar: 20 }, { kunci: 'nomor_invoice', judul: 'No. Invoice', lebar: 20 },
-        { judul: 'Kategori', lebar: 14, nilai: (r) => KATEGORI_LABEL[r.kategori] || '' }, { judul: 'Status', lebar: 10, nilai: (r) => STATUS[r.status]?.label || '' },
-        { kunci: 'pajak', judul: 'Pajak', lebar: 14, jenis: 'uang' }, { kunci: 'nilai', judul: 'Nilai', lebar: 16, jenis: 'uang' },
-      ],
-      baris: baris.value, namaBerkas: `Rekap SIPLah ${per.value[1]} ${kas.tahun}`,
-    })
+    const l = laporanSiplah({ belanja: belanja.daftar, dari: per.value[2], sampai: per.value[3], label: `Periode ${per.value[1]} Tahun Anggaran ${kas.tahun}` }, { mitra: mitra.value, hanyaLunas: hanyaLunas.value })
+    await eksporExcel({ ...l.excel, baris: l.baris })
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
@@ -86,7 +63,8 @@ async function excel() {
       <button type="button" :class="['flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold', hanyaLunas ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300']" @click="hanyaLunas = !hanyaLunas">
         <Ikon nama="BadgeCheck" :ukuran="13" /> Hanya lunas
       </button>
-      <button class="tombol-garis ml-auto" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
+      <button class="tombol-garis ml-auto" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
+      <RouterLink class="tombol-garis" :to="keCetak('sekolah', 'siplah', periodeDariBuku(periode), { ...(mitra && { mitra }), ...(hanyaLunas && { lunas: 1 }) })"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak</RouterLink>
     </div>
 
     <!-- Per mitra -->
@@ -131,7 +109,5 @@ async function excel() {
       </div>
     </div>
 
-    <CetakBuku v-if="cetak" :judul="judulCetak" :subjudul="subCetak" :kolom="kolomCetak" :baris="baris" :ringkasan="ringkasCetak" :tanggal="akhirBulanIso(kas.tahun, per[3])" kecil excel
-               @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

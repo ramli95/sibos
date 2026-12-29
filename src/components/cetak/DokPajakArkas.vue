@@ -26,7 +26,7 @@ const baris = computed(() => {
     const masuk = x.arah === 'terima'
     saldo += masuk ? x.nilai : -x.nilai
     const keg = props.namaKegiatan(x.p.kode_kegiatan) || x.p.uraian
-    return { ...x, kode: x.p.kode_kegiatan ? `${x.p.kode_kegiatan}.` : '', uraian: `${masuk ? 'Terima' : 'Setor'} ${x.jenis} ${keg}`, siplah: x.p.siplah || x.p.cara === 'mitra', saldo }
+    return { ...x, kode: x.p.kode_kegiatan ? `${x.p.kode_kegiatan}.` : '', uraian: `${masuk ? 'Terima' : 'Setor'} ${x.jenis}${x.jenis !== 'PPN' && x.p.tarif ? ` ${String(x.p.tarif).replace('.', ',')}%` : ''} ${keg}`, siplah: x.p.siplah || x.p.cara === 'mitra', saldo }
   })
 })
 const jumlah = (f) => baris.value.reduce((s, x) => s + f(x), 0)

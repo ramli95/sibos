@@ -1,14 +1,14 @@
 <script setup>
 // Jendela pratinjau cetak & unduh (gaya SIMKA): bilah gelap di atas, lembar F4 di tengah.
 // Isi dokumen diberikan lewat slot; slot menerima { cetak } (pengaturan margin & huruf).
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { muatCetak, pasangHalamanCetak, CETAK_AWAL, buatPdf, simpanPdfKeDrive, tandaiPindahHalaman } from '@/services/cetak'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { muatCetak, pasangHalamanCetak, CETAK_AWAL, buatPdf, simpanPdfKeDrive } from '@/services/cetak'
 import { useAuth } from '@/stores/auth'
 import { NAMA_BULAN } from '@/utils/format'
 import { useNotifikasi } from '@/stores/notifikasi'
 import Ikon from '../Ikon.vue'
 import SkalaPratinjau from './SkalaPratinjau.vue'
-import { nextTick } from 'vue'
+import Lembar from './Lembar.vue'
 
 const props = defineProps({
   judul: { type: String, required: true },
@@ -25,7 +25,6 @@ const auth = useAuth()
 
 const cetak = ref(structuredClone(CETAK_AWAL))
 const arah = ref(props.orientasi || 'portrait')
-const isi = ref(null)
 const sibuk = ref('')
 const ukuranAsli = ref(false) // HP: lembar diperkecil agar muat layar; tombol 100% untuk ukuran asli
 const skala = ref(null)
@@ -45,42 +44,8 @@ watch(arah, (v) => emit('update:orientasi', v))
 const esc = (e) => { if (e.key === 'Escape') emit('tutup') }
 
 const m = computed(() => cetak.value[arah.value])
-// Pratinjau sesuai kertas: isi lebih dari satu lembar → beberapa lembar bertumpuk + garis batas (hanya di layar)
-const lembarEl = ref(null)
-const batas = ref([])
-const jumlahLembar = ref(1)
-let pengamatLembar = null
-function ukurLembar() {
-  const el = lembarEl.value, isiEl = isi.value
-  if (!el || !isiEl) return
-  const cs = getComputedStyle(el)
-  const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0
-  const area = ((arah.value === 'landscape' ? 215 : 330) * 96) / 25.4 - pt - pb
-  if (area <= 0) return
-  // Pindah halaman paksa (.halaman-baru / break-before: page) ikut disimulasikan di pratinjau: dorong ke awal lembar berikutnya
-  const skala = el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1
-  tandaiPindahHalaman(isiEl).forEach((h) => {
-    const lama = parseFloat(h.style.getPropertyValue('--sela-pratinjau')) || 0
-    const atas = (h.getBoundingClientRect().top - isiEl.getBoundingClientRect().top) / skala - lama
-    const sisa = atas % area
-    const sela = atas > 1 && sisa > 1 && area - sisa > 1 ? Math.round(area - sisa) : 0
-    if (Math.abs(sela - lama) > 1) h.style.setProperty('--sela-pratinjau', `${sela}px`)
-  })
-  const n = Math.max(1, Math.ceil((isiEl.offsetHeight - 2) / area))
-  const posisi = Array.from({ length: n - 1 }, (_, i) => Math.round(pt + (i + 1) * area))
-  if (n !== jumlahLembar.value || posisi.join() !== batas.value.join()) { jumlahLembar.value = n; batas.value = posisi }
-}
-onMounted(() => { nextTick(ukurLembar); if (window.ResizeObserver) { pengamatLembar = new ResizeObserver(() => ukurLembar()); if (isi.value) pengamatLembar.observe(isi.value) } })
-onBeforeUnmount(() => pengamatLembar?.disconnect())
-watch(() => arah.value, () => nextTick(ukurLembar))
-const gayaLembar = computed(() => ({
-  position: 'relative',
-  width: arah.value === 'landscape' ? '330mm' : '215mm',
-  minHeight: `${jumlahLembar.value * (arah.value === 'landscape' ? 215 : 330)}mm`,
-  padding: `${m.value.atas}cm ${m.value.kanan}cm ${m.value.bawah}cm ${m.value.kiri}cm`,
-  fontSize: `${cetak.value.ukuran_huruf}pt`,
-  lineHeight: cetak.value.spasi,
-}))
+const lembar = ref(null)
+const isi = computed(() => lembar.value?.isi || null)
 
 function cetakSekarang() {
   skala.value?.rapikan()
@@ -142,10 +107,7 @@ async function unduhPdf() {
       <!-- Lembar -->
       <div class="area gulir-halus flex-1 overflow-auto p-3 sm:p-8">
         <SkalaPratinjau ref="skala" :asli="ukuranAsli">
-          <article ref="lembarEl" class="lembar bg-white text-black shadow-2xl" :style="gayaLembar">
-            <div v-for="(y, i) in batas" :key="i" class="batas-lembar" data-html2canvas-ignore aria-hidden="true" :style="{ top: `${y}px` }"><span>Lembar {{ i + 2 }}</span></div>
-            <div ref="isi" class="isi-dokumen"><slot :cetak="cetak" :orientasi="arah" /></div>
-          </article>
+          <Lembar ref="lembar" :cetak="cetak" :arah="arah"><slot :cetak="cetak" :orientasi="arah" /></Lembar>
         </SkalaPratinjau>
       </div>
     </div>
@@ -153,17 +115,7 @@ async function unduhPdf() {
 </template>
 
 <style>
-.jendela-cetak .lembar { font-family: 'Times New Roman', Times, serif; box-sizing: border-box; }
-@media screen { .jendela-cetak .isi-dokumen .halaman-baru { margin-top: var(--sela-pratinjau, 0px); } }
 /* Semua tombol di bilah atas sama tinggi (40 px), sudut & huruf seragam — termasuk tombol pilihan dari slot #alat */
 .jendela-cetak .tb-bilah { display: inline-flex; height: 2.5rem; align-items: center; gap: 0.375rem; border-radius: 0.75rem; padding: 0 0.875rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color .15s; }
 .jendela-cetak .tb-bilah:disabled { opacity: .6; }
-@media print {
-  body.sedang-cetak > *:not(.jendela-cetak) { display: none !important; }
-  body.sedang-cetak { background: #fff !important; }
-  .jendela-cetak { position: static !important; background: #fff !important; backdrop-filter: none !important; display: block !important; }
-  .jendela-cetak .bilah { display: none !important; }
-  .jendela-cetak .area { overflow: visible !important; padding: 0 !important; }
-  .jendela-cetak .lembar { box-shadow: none !important; padding: 0 1.5pt 0 1pt !important; width: auto !important; min-height: 0 !important; margin: 0 !important; }
-}
 </style>

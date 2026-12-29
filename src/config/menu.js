@@ -56,13 +56,21 @@ export const MENU = [
     judul: 'Laporan', ikon: 'FileBarChart', nada: 'ungu', fase: 5,
     anak: [
       { judul: 'Realisasi', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
-      { judul: 'SIMAKDA', ikon: 'FileStack', ke: '/laporan/format-simakda', fase: 9 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
       { judul: 'Rekap SIPLah', ikon: 'ShoppingBag', ke: '/laporan/siplah', fase: 5 },
       { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
       { judul: 'Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/reviu', fase: 5 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
+      { judul: 'Input SIMAKDA', ikon: 'ClipboardCopy', ke: '/laporan/input-simakda', fase: 5 },
+    ],
+  },
+  {
+    judul: 'Pusat Cetak', ikon: 'Printer', nada: 'jingga', fase: 9,
+    anak: [
+      { judul: 'ARKAS', ikon: 'BookOpenText', ke: '/cetak/arkas', fase: 9 },
+      { judul: 'SIMAKDA', ikon: 'Building2', ke: '/cetak/simakda', fase: 9 },
+      { judul: 'Laporan Sekolah', ikon: 'School', ke: '/cetak/sekolah', fase: 9 },
     ],
   },
   {

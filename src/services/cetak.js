@@ -41,13 +41,15 @@ export async function muatProfilSekolah() {
   return hasil
 }
 
-/** CSS @page untuk F4 sesuai pengaturan; dipasang di <head> saat halaman cetak dibuka */
-export function pasangHalamanCetak(cetak, orientasi) {
+/** CSS @page untuk F4 sesuai pengaturan; dipasang di <head> saat halaman cetak dibuka. kaki: teks kiri bawah + "Halaman 1 dari n" */
+export function pasangHalamanCetak(cetak, orientasi, kaki = '') {
   const m = cetak[orientasi]
   const ukuran = orientasi === 'landscape' ? '330mm 215mm' : '215mm 330mm'
   let el = document.getElementById('sibos-page')
   if (!el) { el = document.createElement('style'); el.id = 'sibos-page'; document.head.appendChild(el) }
-  el.textContent = `@page { size: ${ukuran}; margin: ${m.atas}cm ${m.kanan}cm ${m.bawah}cm ${m.kiri}cm; }`
+  const huruf = 'font: 8pt "Times New Roman", Times, serif; color: #000;'
+  const kotak = kaki ? ` @bottom-left { content: ${JSON.stringify(kaki)}; ${huruf} font-style: italic; width: 75%; } @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); ${huruf} }` : ''
+  el.textContent = `@page { size: ${ukuran}; margin: ${m.atas}cm ${m.kanan}cm ${m.bawah}cm ${m.kiri}cm;${kotak} }`
   return () => el.remove()
 }
 
@@ -111,7 +113,7 @@ async function tambahKePdf(pdf, el, { orientasi, margin, pertama }) {
     //    Judul bagian (dan kepala tabel) tidak boleh menjadi baris terakhir halaman → zona sampai sedikit di bawahnya.
     //    Baris tabel yang sangat tinggi (mis. "Mengingat" di SK) boleh terpotong per baris teks.
     const zona = [
-      ...[...el.querySelectorAll('.ttd, .ttd-kanan, .ttd-ks, .jangan-potong, tr, img, .kop')].map(kotak).filter((z) => z.b - z.t < tinggiHalamanPx * 0.3),
+      ...[...el.querySelectorAll('.ttd, .ttd-kanan, .ttd-ks, .jangan-potong, tr, img, .kop')].map((x) => ({ ...kotak(x), maks: x.classList.contains('jangan-potong') ? 0.6 : 0.3 })).filter((z) => z.b - z.t < tinggiHalamanPx * z.maks),
       ...[...el.querySelectorAll('h1, h2, h3, thead, li > b:first-child, .judul-bab')].map((x) => { const k = kotak(x); return { t: k.t, b: k.b + 3 } }),
     ]
     const sah = (p) => !zona.some((z) => z.t + 0.5 < p && p < z.b - 0.5)
@@ -164,13 +166,26 @@ async function tambahKePdf(pdf, el, { orientasi, margin, pertama }) {
   }
 }
 
+/** Kaki halaman PDF untuk halaman ke-`awal` s.d. terakhir: teks di kiri, "Halaman 1 dari n" di kanan */
+function kakiPdf(pdf, awal, kaki, margin, orientasi) {
+  if (!kaki) return
+  const n = pdf.getNumberOfPages(), [lebar, tinggi] = orientasi === 'landscape' ? [330, 215] : [215, 330]
+  const y = tinggi - Math.max(6, margin.bawah * 5)
+  for (let h = awal; h <= n; h++) {
+    pdf.setPage(h); pdf.setFontSize(8)
+    pdf.setFont('times', 'italic'); pdf.text(kaki, margin.kiri * 10, y)
+    pdf.setFont('times', 'normal'); pdf.text(`Halaman ${h - awal + 1} dari ${n - awal + 1}`, lebar - margin.kanan * 10, y, { align: 'right' })
+  }
+}
+
 /**
  * Membuat PDF F4 dari elemen isi dokumen (huruf Times New Roman). margin dalam cm: { atas, bawah, kiri, kanan }
  */
-export async function buatPdf(el, { orientasi = 'portrait', margin, namaBerkas = 'Dokumen SIBOS', kembalikan = false }) {
+export async function buatPdf(el, { orientasi = 'portrait', margin, namaBerkas = 'Dokumen SIBOS', kembalikan = false, kaki = '' }) {
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF({ unit: 'mm', format: [215, 330], orientation: orientasi, compress: true })
   await tambahKePdf(pdf, el, { orientasi, margin, pertama: true })
+  kakiPdf(pdf, 1, kaki, margin, orientasi)
   pdf.setProperties({ title: namaBerkas, creator: 'SIBOS' })
   if (kembalikan) return pdf.output('blob') // untuk disimpan ke Google Drive
   pdf.save(`${namaBerkas}.pdf`)
@@ -178,7 +193,7 @@ export async function buatPdf(el, { orientasi = 'portrait', margin, namaBerkas =
 
 /**
  * PDF gabungan berisi beberapa dokumen dengan arah kertas berbeda (Paket SPJ).
- * halaman: [{ el, orientasi }]; cetak: pengaturan cetak (margin tegak & mendatar).
+ * halaman: [{ el, orientasi, kaki? }]; cetak: pengaturan cetak (margin tegak & mendatar).
  */
 export async function buatPdfPaket(halaman, cetak, { namaBerkas = 'Paket SPJ', kembalikan = false } = {}) {
   const { jsPDF } = await import('jspdf')
@@ -186,7 +201,9 @@ export async function buatPdfPaket(halaman, cetak, { namaBerkas = 'Paket SPJ', k
   const pdf = new jsPDF({ unit: 'mm', format: [215, 330], orientation: awal, compress: true })
   for (let i = 0; i < halaman.length; i++) {
     const h = halaman[i]
+    const mulai = i ? pdf.getNumberOfPages() + 1 : 1
     await tambahKePdf(pdf, h.el, { orientasi: h.orientasi, margin: cetak[h.orientasi], pertama: i === 0 })
+    kakiPdf(pdf, mulai, h.kaki, cetak[h.orientasi], h.orientasi)
   }
   pdf.setProperties({ title: namaBerkas, creator: 'SIBOS' })
   if (kembalikan) return pdf.output('blob')

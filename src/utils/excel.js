@@ -44,7 +44,7 @@ export async function eksporExcel({ judul, kolom, baris, namaBerkas, landscape =
   const ExcelJS = await muatExcel()
   const wb = new ExcelJS.Workbook()
   wb.creator = 'SIBOS'
-  const ws = wb.addWorksheet(judul.slice(0, 31))
+  const ws = wb.addWorksheet(judul.replace(/[*?:\\/[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31)) // tanda ini dilarang di nama lembar Excel
   aturHalaman(ws, landscape)
   const n = kolom.length + 1
 

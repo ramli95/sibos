@@ -72,22 +72,13 @@ export const TUR = {
     ],
   },
   laporan: {
-    judul: 'Laporan ARKAS & Pemda', ikon: 'FileBarChart', warna: '#1A62E8', rute: '/laporan/realisasi', kelompok: 'Pelaporan',
-    ket: 'Realisasi SNP/komponen, laporan bulanan Pemda, tahap & tahunan.',
+    judul: 'Laporan', ikon: 'FileBarChart', warna: '#1A62E8', rute: '/laporan/realisasi', kelompok: 'Pelaporan',
+    ket: 'Realisasi SNP/komponen, tahap & tahunan, kesiapan SPJ.',
     langkah: [
-      { pilih: ['[data-tur="laporan-tab"]'], judul: 'Lima bagian laporan', isi: 'Realisasi SNP & Komponen, Laporan Pemda Bulanan, Tahap & Tahunan, Kesiapan SPJ, dan Ekspor SIMAKDA.' },
+      { pilih: ['[data-tur="laporan-tab"]'], judul: 'Bagian laporan', isi: 'Realisasi, Tahap & Tahunan, rekap SIPLah, Kesiapan & Reviu SPJ, Monev, dan bantu input SIMAKDA. Cetakan ARKAS dan SIMAKDA ada di Pusat Cetak.' },
       { pilih: ['[data-tur="realisasi-pilihan"]'], judul: 'Periode', isi: 'Pilih bulanan, tahap/semester, atau tahunan. Semua laporan bisa dicetak F4 dan diunduh Excel.' },
       { pilih: ['[data-tur="realisasi-proporsi"]'], judul: 'Proporsi Juknis', isi: 'Buku minimal 10%, pemeliharaan sarpras maksimal 20%, honor maksimal 20% — dihitung dari realisasi, bukan rencana.' },
       { pilih: ['[data-tur="realisasi-tabel"]'], judul: 'Tabel realisasi', isi: 'Ganti susunan: per SNP, komponen Juknis, kegiatan, atau rekening belanja. Kolom menampilkan anggaran, realisasi lalu, periode ini, dan sisa.' },
-    ],
-  },
-  pemda: {
-    judul: 'Laporan Pemda bulanan', ikon: 'Landmark', warna: '#E3A414', rute: '/laporan/format-simakda?bagian=bulanan', kelompok: 'Pelaporan',
-    ket: 'LRPB, SPTJM, rekap pembelian BMD — tenggat tanggal 5.',
-    langkah: [
-      { pilih: ['[data-tur="pemda-bulan"]'], judul: 'Pilih bulan', isi: 'Lencana menunjukkan tenggat (tanggal 5 bulan berikutnya) dan apakah buku bulan itu sudah ditutup.' },
-      { pilih: ['[data-tur="pemda-dokumen"]'], judul: 'Tiga dokumen', isi: 'Laporan Realisasi Penerimaan & Belanja, SPTJM Kepala Sekolah, dan Rekapitulasi Pembelian Barang Milik Daerah — sesuai Permendagri 3/2023.' },
-      { judul: 'Cocokkan sisa dana', isi: 'Di bawah tabel, sisa dana laporan dibandingkan dengan saldo BKU. Selisih biasanya pajak belum disetor atau bunga/biaya bank.' },
     ],
   },
   kesiapan: {
@@ -219,12 +210,14 @@ export const TUR = {
       { pilih: ['[data-tur="bnu-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai atau ketik nomornya dengan ikon pensil, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
     ],
   },
-  formatsimakda: {
-    judul: 'Laporan format SIMAKDA', ikon: 'FileStack', warna: '#1A62E8', rute: '/laporan/format-simakda', kelompok: 'Laporan',
-    ket: 'BKU, buku pembantu, LPJ, subrincian objek, LRPB, SPTJM, BMD — periode bebas.',
+  pusatcetak: {
+    judul: 'Pusat Cetak', ikon: 'Printer', warna: '#F97316', rute: '/cetak/arkas', kelompok: 'Laporan',
+    ket: 'Satu pintu cetak laporan ARKAS, SIMAKDA, dan sekolah.',
     langkah: [
-      { pilih: ['[data-tur="simakda-periode"]'], judul: 'Pilih periode', isi: 'Rentang tanggal (tanggal mulai s.d. akhir), bulanan, semester, atau setahun — sama seperti di SIMAKDA. Tanggal tanda tangan bawaannya tanggal akhir periode.' },
-      { pilih: ['[data-tur="simakda-dokumen"]'], judul: '9 laporan', isi: 'Buku Kas Umum, Buku Pembantu Tunai, Buku Simpanan Bank, Buku Pembantu Pajak, LPJ (SPJ Belanja BOS), Buku Subrincian Objek, Laporan Realisasi, SPTJM, dan Rekap Pembelian BMD. Cetak F4 atau unduh Excel.' },
+      { pilih: ['[data-tur="cetak-format"]'], judul: 'Pilih format', isi: 'ARKAS dan SIMAKDA susunannya mengikuti cetakan aslinya. Laporan Sekolah berisi realisasi, rekap SIPLah, dan laporan tahunan.' },
+      { pilih: ['[data-tur="cetak-pilihan"]'], judul: 'Pilih dokumen & periode', isi: 'Seperti di ARKAS: pilih dokumennya, lalu bulannya. Bisa juga tahap, setahun, atau rentang tanggal. Pratinjau langsung tampil di bawah.' },
+      { pilih: ['[data-tur="cetak-tombol"]'], judul: 'Cetak, PDF, Excel, Drive', isi: 'Kertas F4 dan tanda tangan mengikuti pejabat pada tanggal dokumen.' },
+      { pilih: ['[data-tur="cetak-paket"]'], judul: 'Satu paket', isi: 'Gabungkan semua laporan satu periode menjadi satu PDF. Hilangkan centang yang tidak diperlukan.' },
     ],
   },
   kaslain: {
@@ -244,15 +237,6 @@ export const TUR = {
     ket: 'Kode kegiatan, barang & jasa, dan barang modal resmi ARKAS.',
     langkah: [
       { pilih: ['[data-tur="referensi-arkas"]'], judul: 'Kode resmi ARKAS 2025', isi: 'Kode Kegiatan, Barang & Jasa (±11 ribu), dan Barang Modal dari berkas Referensi ARKAS. Cari dengan beberapa kata, saring per SNP atau kode rekening, ketuk kode untuk menyalin.' },
-    ],
-  },
-  laporanlain: {
-    judul: 'Laporan Pemda lainnya', ikon: 'Files', warna: '#1A62E8', rute: '/laporan/format-simakda?bagian=nota', kelompok: 'Laporan',
-    ket: 'BKU per nota, Buku Simpanan Bank, SPJ Belanja, STS, SPTJM Pemda.',
-    langkah: [
-      { pilih: ['[data-tur="pemdalain-dokumen"]'], judul: 'Dokumen bulanan', isi: 'BKU per nota (dengan terbilang), Buku Simpanan Bank, dan SPJ Belanja BOS untuk bulan terpilih — cetak F4 atau Excel.' },
-      { pilih: ['[data-tur="pemdalain-sts"]'], judul: 'STS', isi: 'Surat Tanda Setoran ke Kas Daerah. Tombol "Isi jasa giro" mengambil bunga bank bulan ini dari Buku Kas.' },
-      { pilih: ['[data-tur="pemdalain-sptjm"]'], judul: 'SPTJM Pemda', isi: 'Pernyataan tanggung jawab per semester atau setahun, lengkap dengan rincian penerimaan, belanja per jenis, dan sisa dana.' },
     ],
   },
 }
@@ -278,7 +262,7 @@ export const ALUR_BULANAN = [
   { ikon: 'ReceiptText', judul: 'Setor pajak', isi: 'PPh paling lambat tanggal 15, PPN akhir bulan berikutnya.', ke: '/pajak/terutang' },
   { ikon: 'FileSearch', judul: 'Cocokkan rekening koran', isi: 'Impor PDF Bank Sulselbar dan tindak lanjuti mutasi yang belum cocok.', ke: '/buku-kas/koran' },
   { ikon: 'CalendarCheck', judul: 'Tutup buku', isi: 'Isi saldo ARKAS & SIMAKDA, cocokkan, lalu tutup bulan.', ke: '/buku-kas/tutup' },
-  { ikon: 'FileBarChart', judul: 'Laporan Pemda (tgl 5)', isi: 'Cetak LRPB, SPTJM, dan rekap pembelian BMD.', ke: '/laporan/format-simakda?bagian=bulanan' },
+  { ikon: 'FileBarChart', judul: 'Laporan Pemda (tgl 5)', isi: 'Cetak satu paket laporan bulanan di Pusat Cetak.', ke: '/cetak/simakda?dok=lrpb' },
   { ikon: 'Gauge', judul: 'Periksa kesiapan SPJ', isi: 'Lengkapi transaksi berwarna merah/kuning.', ke: '/laporan/kesiapan' },
   { ikon: 'Wallet', judul: 'Daftar Gaji & KGB', isi: 'Impor Ampra Gaji, periksa selisih, simpan bulan ini; tindak lanjuti KGB ≤ 30 hari.', ke: '/gaji/daftar' },
   { ikon: 'Boxes', judul: 'Catat barang', isi: 'Kelompokkan barang belanja, catat ke KIB, buat BAST ke Pengurus Barang.', ke: '/barang/klasifikasi' },

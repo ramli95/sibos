@@ -8,14 +8,14 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { simpanKas, hapusKas, ubahBelanjaKas } from '@/services/kas'
-import { ringkasanBulan, kolomExcel } from '@/utils/bku'
+import { kolomExcel } from '@/utils/bku'
 import { JENIS_KAS, JENIS_BKU } from '@/config/pajak'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, dariIso, keIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import Laci from '@/components/Laci.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
+import { keCetak } from '@/config/pusatCetak'
 import AsistenPajak from '../pajak/AsistenPajak.vue'
 
 const props = defineProps({ buku: { type: String, default: 'bku' } })
@@ -112,7 +112,6 @@ const asisten = ref(null)
 
 /* ---------- Cetak & Excel ---------- */
 const periode = computed(() => (bulan.value === '' ? `Tahun Anggaran ${kas.tahun}` : `Bulan ${NAMA_BULAN[bulan.value]} ${kas.tahun}`))
-const tglAkhir = computed(() => (bulan.value === '' ? `${kas.tahun}-12-31` : keIso(new Date(kas.tahun, Number(bulan.value) + 1, 0))))
 const kolom = computed(() => [
   { judul: 'Tanggal', nilai: (r) => tanggalPendek(r.tanggal), lebar: '2cm', rata: 'tengah' },
   ...(props.buku === 'bku' ? [{ judul: 'Kode Kegiatan', nilai: (r) => r.kode_kegiatan, lebar: '2.1cm', kode: true }, { judul: 'Kode Rekening', nilai: (r) => r.kode_rekening, lebar: '3.2cm', kode: true }] : []),
@@ -122,12 +121,7 @@ const kolom = computed(() => [
   { judul: 'Pengeluaran', nilai: (r) => r.keluar, lebar: '2.8cm', uang: true, jumlah: true },
   { judul: 'Saldo', nilai: (r) => r.saldo, lebar: '2.9cm', uang: true },
 ])
-const ringkasCetak = computed(() => {
-  const r = bulan.value === '' ? null : ringkasanBulan(kas.baris, Number(bulan.value), kas.tahun)
-  return [['Saldo awal', saldoAwal.value], ['Jumlah penerimaan', jml('masuk')], ['Jumlah pengeluaran', jml('keluar')], ['Saldo akhir', saldoAkhir.value],
-    ...(props.buku === 'bku' && r ? [['— terdiri dari saldo bank', r.saldo_bank], ['— terdiri dari saldo kas tunai', r.saldo_tunai]] : [])]
-})
-const cetak = ref(false)
+const dokCetak = computed(() => keCetak('arkas', props.buku, bulan.value === '' ? 'tahun' : Number(bulan.value)))
 async function excel() {
   try { await eksporExcel({ judul: `${JUDUL[props.buku]} ${periode.value}`.slice(0, 80), namaBerkas: `${JUDUL[props.buku]} ${periode.value}`, baris: baris.value, kolom: kolomExcel(kolom.value) }) } catch (e) { notif.kabari(e.message, 'galat') }
 }
@@ -141,7 +135,7 @@ async function excel() {
       <select v-model="bulan" class="masukan w-auto py-2.5" aria-label="Bulan"><option value="">Setahun</option><option v-for="(n, i) in NAMA_BULAN" :key="n" :value="i">{{ n }}</option></select>
       <div class="relative min-w-[11rem] flex-1"><Ikon nama="Search" :ukuran="17" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="cari" class="masukan pl-9" placeholder="Cari uraian, BNU, rekening…" /></div>
       <button class="tombol-garis" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
-      <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
+      <RouterLink class="tombol-garis" :to="dokCetak"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></RouterLink>
       <button v-if="auth.isAdmin" class="tombol-utama" @click="baru"><Ikon nama="CirclePlus" :ukuran="17" /> <span>{{ props.buku === 'tunai' ? 'Tarik/setor tunai' : 'Catat kas' }}</span></button>
     </div>
 
@@ -243,6 +237,5 @@ async function excel() {
     </Laci>
 
     <AsistenPajak v-if="asisten" :belanja="asisten" @tutup="asisten = null" />
-    <CetakBuku v-if="cetak" :judul="JUDUL[props.buku]" :subjudul="periode" :kolom="kolom" :baris="baris" :ringkasan="ringkasCetak" :tanggal="tglAkhir" excel kecil @excel="excel" @tutup="cetak = false" />
   </div>
 </template>

@@ -1,8 +1,9 @@
 <script setup>
-// Menu Laporan (Fase 5; Fase 7: Pemda lainnya, rekap/matriks/SK Tim BOS): realisasi SNP/komponen, buku subrincian objek, rekap SIPLah, laporan Pemda bulanan, tahap & tahunan, kesiapan SPJ, reviu SPJ (potensi temuan), ekspor SIMAKDA.
+// Menu Laporan: realisasi, tahap & tahunan, rekap, kesiapan & reviu SPJ, monev, dan bantu input SIMAKDA. Cetakan ARKAS/SIMAKDA ada di Pusat Cetak.
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_LAPORAN } from '@/config/laporan'
+import { keCetak } from '@/config/pusatCetak'
 import { useKas } from '@/stores/kas'
 import { useBelanja } from '@/stores/belanja'
 import { useRkas } from '@/stores/rkas'
@@ -17,7 +18,7 @@ import TabKesiapan from './TabKesiapan.vue'
 import TabReviu from './TabReviu.vue'
 import TabSiplah from './TabSiplah.vue'
 import TabRekapLain from './TabRekapLain.vue'
-import TabSimakdaGabung from './TabSimakdaGabung.vue'
+import TabSimakda from './TabSimakda.vue'
 import TabMonev from './TabMonev.vue'
 
 const route = useRoute()
@@ -26,12 +27,16 @@ const kas = useKas()
 const belanja = useBelanja()
 const rkas = useRkas()
 const aktif = computed(() => route.params.tab || 'realisasi')
-// Laporan Pemda & ekspor SIMAKDA sudah digabung ke Laporan → SIMAKDA (tautan lama tetap berfungsi)
-const LAMA = { pemda: 'bulanan', 'pemda-lain': 'nota', objek: 'objek', simakda: 'ekspor' }
-// Nama lama tab Reviu SPJ
-// Rekonsiliasi kini menu tersendiri
+// Laporan format SIMAKDA & Pemda kini di Pusat Cetak (tautan lama tetap berfungsi)
+const SIMAKDA = { bulanan: 'lrpb', nota: 'bku', objek: 'objek' }
+const LAMA = { pemda: 'lrpb', 'pemda-lain': 'bku', objek: 'objek', simakda: '' }
 const KE_REKON = { rekonsiliasi: '/rekonsiliasi/input', 'cocok-dokumen': '/rekonsiliasi/ringkasan' }
-watch(aktif, (t) => { if (t === 'pra-reviu') router.replace('/laporan/reviu'); else if (LAMA[t]) router.replace({ path: '/laporan/format-simakda', query: { bagian: LAMA[t] } }); else if (KE_REKON[t]) router.replace(KE_REKON[t]) }, { immediate: true })
+watch(aktif, (t) => {
+  if (t === 'pra-reviu') router.replace('/laporan/reviu')
+  else if (t === 'simakda' || (t === 'format-simakda' && route.query.bagian === 'ekspor')) router.replace('/laporan/input-simakda')
+  else if (t === 'format-simakda' || LAMA[t]) router.replace(keCetak('simakda', LAMA[t] || SIMAKDA[route.query.bagian] || 'bku'))
+  else if (KE_REKON[t]) router.replace(KE_REKON[t])
+}, { immediate: true })
 const memuat = computed(() => kas.memuat || rkas.memuat || belanja.memuat)
 
 async function muat(tahun) {
@@ -66,7 +71,7 @@ onMounted(() => muat())
     <PitaArsip :tahun="kas.tahun" />
 
     <div v-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
-    <TabSimakdaGabung v-else-if="aktif === 'format-simakda'" />
+    <TabSimakda v-else-if="aktif === 'input-simakda'" />
     <TabTahunan v-else-if="aktif === 'tahunan'" />
     <TabKesiapan v-else-if="aktif === 'kesiapan'" />
     <TabReviu v-else-if="aktif === 'reviu'" />
