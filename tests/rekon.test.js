@@ -1,6 +1,6 @@
 // Rekonsiliasi dokumen: pembaca BKU ARKAS (item PDF tiruan) & mesin pencocokan (data tiruan, bukan data sekolah)
 import { describe, it, expect } from 'vitest'
-import { bacaBkuArkas, angkaId, normalBukti } from '@/utils/rekon/baca'
+import { bacaBkuArkas, bacaJurnal, angkaId, normalBukti } from '@/utils/rekon/baca'
 import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon, sidik, bulanDokumen } from '@/utils/rekon/cocok'
 import { rekonPajak, jenisPajak } from '@/utils/rekon/pajak'
 import { indeksSibos, tautTemuan } from '@/utils/rekon/sibos'
@@ -233,5 +233,27 @@ describe('Bulan dokumen', () => {
     const baris = [{ lunas: '2026-09-02', tanggal: '2026-09-02', bukti: 'BNU1', uraian: 'A', masuk: 0, keluar: 1000, saldo: 9000 }, { lunas: null, tanggal: null, bukti: 'BNU2', uraian: 'B', masuk: 0, keluar: 2000, saldo: 7000 }]
     const koran = { saldo_awal: 10000, mutasi: [{ no: 1, tanggal: '2026-09-02', uraian: 'A', debit: 1000, kredit: 0, saldo: 9000 }] }
     expect(rekonsiliasi({ koran, jurnal: { baris } }).cakup.jurnal).toEqual(['2026-09'])
+  })
+})
+
+describe('Pembaca catatan manual (jurnal Google Sheets)', () => {
+  const it2 = (s, x, y, w) => ({ s, x, y, w, h: 9 })
+  const judul = [it2('Kegiatan', 420, 700, 30), it2('Pemasukan', 566, 700, 40), it2('Pengeluaran', 624, 700, 40)]
+  const uang = (y, a, b, c) => [it2(a, 566, y, 45), it2(b, 624, y, 50), it2(c, 676, y, 52)]
+  it('kolom yang menyatu di cetakan browser dipisah lagi: dua tanggal, serta nomor bukti dengan kegiatan', () => {
+    const r = bacaJurnal([{ w: 1400, h: 800, items: [...judul,
+      it2('7', 118, 670, 6), it2('9 September 2026 9 September 2026', 138, 670, 110), it2('Operasional', 253, 670, 35), it2('BNU7 Bayar Langganan Contoh Bulan September 2026', 297, 670, 210), ...uang(670, 'Rp0,00', 'Rp100.000,00', 'Rp900.000,00'),
+      it2('8', 118, 640, 6), it2('10 September 2026', 138, 640, 50), it2('9 September 2026', 198, 640, 50), it2('Operasional', 253, 640, 35), it2('BNU8', 297, 640, 20), it2('Biaya Transpor Contoh', 320, 648, 90), it2('Kegiatan Kedua', 320, 640, 60), it2('Baris Ketiga', 320, 632, 50), ...uang(640, 'Rp0,00', 'Rp50.000,00', 'Rp850.000,00'),
+    ] }])
+    expect(r.baris.map((b) => [b.no, b.lunas, b.tanggal, b.kategori, b.bukti, b.uraian, b.keluar, b.saldo])).toEqual([
+      [7, '2026-09-09', '2026-09-09', 'Operasional', 'BNU7', 'Bayar Langganan Contoh Bulan September 2026', 100000, 900000],
+      [8, '2026-09-10', '2026-09-09', 'Operasional', 'BNU8', 'Biaya Transpor Contoh Kegiatan Kedua Baris Ketiga', 50000, 850000],
+    ])
+    expect(r.peringatan).toEqual([])
+  })
+  it('tanggal yang tidak terbaca disebutkan', () => {
+    const r = bacaJurnal([{ w: 1400, h: 800, items: [...judul, it2('BNU9', 297, 670, 20), it2('Belanja Contoh', 320, 670, 60), ...uang(670, 'Rp0,00', 'Rp1.000,00', 'Rp9.000,00')] }])
+    expect(r.baris[0]).toMatchObject({ lunas: null, bukti: 'BNU9', uraian: 'Belanja Contoh' })
+    expect(r.peringatan[0]).toMatch(/1 baris tanggalnya tidak terbaca.*BNU9/)
   })
 })

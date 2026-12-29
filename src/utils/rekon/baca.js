@@ -234,6 +234,29 @@ export const belanjaNota = (n) => n.baris.filter((b) => /^belanja/i.test(b.akun)
 const RE_TGL_KATA = /^\d{1,2}\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}$/i
 const KATEGORI = /^(Operasional|Aset Tetap|Alat Mesin|Alat dan Mesin|Modal|Barang Jasa)$/i
 
+const TGL = '\\d{1,2}\\s+(?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\s+\\d{4}'
+const RE_SEL_DEPAN = new RegExp(`^(${TGL}|(?:BNU|BBU|BPU)\\d+|\\d{1,4}(?=\\s+${TGL})|(?:Operasional|Aset Tetap(?: Lain(?:nya)?)?|Alat(?: dan)? Mesin|Modal|Barang Jasa)(?=\\s+(?:BNU|BBU|BPU)\\d))(?=\\s|$)`, 'i')
+/** Cetakan PDF lewat browser kadang menyatukan beberapa kolom menjadi satu teks ("BNU12 Biaya …", "9 September 2026 9 September 2026") → dipisah lagi */
+function pisahKolom(it) {
+  const s = it.s, bagian = []
+  let sisa = s, pos = 0
+  for (let m = sisa.match(RE_SEL_DEPAN); m; m = sisa.match(RE_SEL_DEPAN)) {
+    bagian.push([m[1], pos])
+    const lompat = m[1].length + (sisa.slice(m[1].length).match(/^\s*/)[0].length)
+    pos += lompat; sisa = sisa.slice(lompat)
+  }
+  const uang = sisa.match(/(?:^|\s)(Rp[\d.]+(?:,\d{2})?(?:\s+Rp[\d.]+(?:,\d{2})?)+)(\s.*)?$/)
+  const teks = uang ? sisa.slice(0, uang.index).trimEnd() : sisa
+  if (teks) bagian.push([teks, pos])
+  if (uang) {
+    let p = pos + sisa.indexOf(uang[1], uang.index)
+    uang[1].split(/(\s+)/).forEach((x) => { if (x.trim()) bagian.push([x, p]); p += x.length })
+    if (uang[2]?.trim()) bagian.push([uang[2].trim(), s.length - uang[2].trimStart().length])
+  }
+  if (bagian.length < 2) return [it]
+  return bagian.map(([t, p]) => { const x = it.x + (p / s.length) * it.w, w = (t.length / s.length) * it.w; return { ...it, s: t, x, w, x2: x + w } })
+}
+
 /**
  * Hasil: { jenis:'jurnal', baris:[{ no, lunas, tanggal, kategori, bukti, uraian, masuk, keluar, saldo, pajak:{ppn,pph21,pph23}, ket }], saldo_akhir, peringatan }
  */
@@ -242,8 +265,7 @@ export function bacaJurnal(halaman) {
   const peringatan = []
   halaman.forEach((hal, ih) => {
     const items = hal.items.filter((it) => it.s.trim()).map((it) => ({ ...it, s: it.s.trim(), x2: it.x + it.w }))
-    // pecah item uang ganda "Rp1 Rp2"
-    const isi = items.flatMap((it) => (/Rp[\d.,]+\s+Rp/.test(it.s) ? pecahItem(it) : [it]))
+    const isi = items.flatMap(pisahKolom)
     const rows = barisDari(isi, 1.5)
     const judul = rows.find((r) => /Pemasukan/.test(r.teks) && /Pengeluaran/.test(r.teks))
     const xKeg = judul?.isi.find((i) => /^Kegiatan$/.test(i.s))?.x ?? null
@@ -251,10 +273,13 @@ export function bacaJurnal(halaman) {
     const jangkar = rows.filter((r) => r.y < yJudul - 8 && r.isi.filter((i) => /^Rp[\d.]+(,\d{2})?$/.test(i.s)).length >= 3)
     const sisa = rows.filter((r) => r.y < yJudul - 8 && !jangkar.includes(r))
     const kelompok = jangkar.map((j) => ({ j, lain: [] }))
+    // uraian 2–3 baris: jarak antarbaris mengikuti besar huruf cetakannya
+    const huruf = isi.map((i) => i.h || 0).sort((a, b) => a - b)[Math.floor(isi.length / 2)] || 0
+    const batasBaris = Math.max(7, huruf * 2.6)
     for (const r of sisa) {
       let terdekat = null, jarak = Infinity
       for (const k of kelompok) { const d = Math.abs(k.j.y - r.y); if (d < jarak) { jarak = d; terdekat = k } }
-      if (terdekat && jarak <= 7) terdekat.lain.push(r)
+      if (terdekat && jarak <= batasBaris) terdekat.lain.push(r)
     }
     for (const { j, lain } of kelompok) {
       const uang = j.isi.filter((i) => /^Rp[\d.]+(,\d{2})?$/.test(i.s))
@@ -263,9 +288,9 @@ export function bacaJurnal(halaman) {
       const no = j.isi.find((i) => /^\d+$/.test(i.s) && (!tgl[0] || i.x < tgl[0].x))
       const kat = j.isi.find((i) => KATEGORI.test(i.s))
       const bukti = j.isi.find((i) => /^BNU\d+$|^BBU\d+$|^BPU\d+$/i.test(i.s))
-      const batasKiri = bukti ? bukti.x2 : xKeg != null ? xKeg - 140 : 280
+      const batasKiri = (bukti || kat || tgl.at(-1))?.x2 ?? (xKeg != null ? xKeg - 140 : 280)
       const batasKanan = uang[0]?.x ?? 600
-      const potong = [...lain, j].sort((a, b) => b.y - a.y).flatMap((r) => r.isi.filter((i) => i.x >= batasKiri - 1 && i.x2 <= batasKanan + 1 && !uang.includes(i) && i !== bukti && !RE_TGL_KATA.test(i.s) && i !== kat))
+      const potong = [...lain, j].sort((a, b) => b.y - a.y).flatMap((r) => r.isi.filter((i) => i.x >= batasKiri - 1 && i.x < batasKanan - 1 && !uang.includes(i) && i !== bukti && !RE_TGL_KATA.test(i.s) && i !== kat))
       const uraian = potong.map((i) => i.s).join(' ').replace(/\s+/g, ' ').trim()
       const ekor = j.isi.filter((i) => i.x > (uang[2]?.x2 ?? 9999))
       baris.push({
@@ -275,6 +300,8 @@ export function bacaJurnal(halaman) {
       })
     }
   })
+  const tanpaTgl = baris.filter((b) => !b.lunas && !b.tanggal)
+  if (tanpaTgl.length) peringatan.push(`${tanpaTgl.length} baris tanggalnya tidak terbaca, jadi belum ikut dicocokkan: ${tanpaTgl.slice(0, 5).map((b) => b.bukti || `no. ${b.no ?? '-'}`).join(', ')}${tanpaTgl.length > 5 ? ', …' : ''}.`)
   let prev = null
   baris.forEach((b) => {
     if (prev != null && prev + b.masuk - b.keluar !== b.saldo) peringatan.push(`Catatan ${b.lunas} ${b.bukti}: saldo ${b.saldo.toLocaleString('id-ID')} ≠ saldo sebelumnya ${prev.toLocaleString('id-ID')} + ${b.masuk.toLocaleString('id-ID')} − ${b.keluar.toLocaleString('id-ID')}.`)
