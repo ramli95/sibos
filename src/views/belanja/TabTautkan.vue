@@ -1,5 +1,5 @@
 <script setup>
-// Belanja → Tautkan RKAS & BNU: dua hal yang menghubungkan transaksi SIBOS dengan ARKAS, di satu tempat.
+// Belanja → Tautan: dua hal yang menghubungkan transaksi SIBOS dengan ARKAS, di satu tempat.
 //   Uraian RKAS = item belanja ↔ uraian di RKAS berlaku · BNU ARKAS = transaksi ↔ nomor bukti di BKU/Rincian Objek ARKAS
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

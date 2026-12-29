@@ -55,7 +55,7 @@ const notif = useNotifikasi()
 
 const idUbah = computed(() => route.params.id || null)
 // Batal: tutup form tanpa menyimpan → kembali ke rincian transaksi (ubah) atau daftar (baru)
-const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/semua')
+const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/daftar')
 const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
@@ -114,7 +114,7 @@ onMounted(async () => {
     bahan.value = b
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
-      if (!x) { notif.kabari('Transaksi tidak ditemukan.', 'galat'); router.replace('/belanja/semua'); return }
+      if (!x) { notif.kabari('Transaksi tidak ditemukan.', 'galat'); router.replace('/belanja/daftar'); return }
       if (x.jenis === 'honor') { router.replace(`/belanja/honor/ubah/${x.id}`); return }
       sebelum.value = x
       Object.assign(f, salin(x))

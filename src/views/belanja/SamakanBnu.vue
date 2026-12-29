@@ -1,5 +1,5 @@
 <script setup>
-// Belanja → Tautkan RKAS & BNU → BNU ARKAS: nomor bukti ARKAS dipasangkan ke transaksi SIBOS (utils/samakanBnu.js), ditinjau, lalu disimpan sekaligus.
+// Belanja → Tautan → BNU ARKAS: nomor bukti ARKAS dipasangkan ke transaksi SIBOS (utils/samakanBnu.js), ditinjau, lalu disimpan sekaligus.
 // Sumber nomor: Buku Pembantu Rincian Objek Belanja; bulan yang belum ada bukunya memakai BKU ARKAS. Bisa dikembalikan.
 import { ref, computed, watch, onMounted, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'

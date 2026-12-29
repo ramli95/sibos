@@ -240,7 +240,7 @@ export function statusBelanja(b) {
 }
 
 /** Tanggal realisasi (bulan masuk RKAS): lunas → kwitansi → terima → pesanan */
-/** Pilihan saringan jenis transaksi (Transaksi, Cetak Massal) — sesuai jenisTransaksi() */
+/** Pilihan saringan jenis transaksi (Semua Transaksi, Cetak Massal) — sesuai jenisTransaksi() */
 export const JENIS_PILIHAN = ['Barang', 'Jasa', 'Barang & Jasa', 'Konsumsi', 'Belanja Modal', 'Honor', 'Transpor', 'Narasumber', 'Upah Kerja', 'Uang Saku/Hadiah', 'Insentif/Lainnya']
 export const tanggalRealisasi = (b) => b.tgl_lunas || b.tgl_kwitansi || (b.jenis === 'honor' ? b.tgl_kegiatan : b.tgl_terima) || b.tgl_pesanan || ''
 /** Angka BNU terkecil dari teks/objek BNU ("BNU 12, BNU 13" → 12); tanpa BNU → paling akhir */

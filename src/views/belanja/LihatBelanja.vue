@@ -125,7 +125,7 @@ const urutanLihat = computed(() => {
   return belanja.daftar.filter((x) => (x.jenis === 'honor') === jenisHonor)
     .sort((x, y) => urutTglBnu(y, x)).map((x) => x.id)
 })
-const tutupRincian = () => router.push(/^\/belanja\/(semua|arsip|massal)/.test(history.state?.back || '') ? history.state.back : '/belanja/semua')
+const tutupRincian = () => router.push(/^\/belanja\/(semua|daftar|honor|arsip|massal)/.test(history.state?.back || '') ? history.state.back : '/belanja/semua')
 const history = window.history
 const posisi = computed(() => urutanLihat.value.indexOf(route.params.id))
 const idSebelum = computed(() => (posisi.value > 0 ? urutanLihat.value[posisi.value - 1] : null))
@@ -367,7 +367,7 @@ async function lepas(kelompok, kunci, entri) {
 
 async function hapus() {
   if (!(await konfirmasi(`Hapus transaksi "${b.value.nama_pekerjaan}"? Nomor suratnya dihapus dari Agenda Surat dan tidak dipakai ulang.`))) return
-  try { await hapusBelanja(b.value); belanja.buang(b.value.id); notif.kabari('Transaksi dihapus.'); router.replace(honor.value ? '/belanja/semua?jenis=honor' : '/belanja/semua') } catch (e) { notif.kabari(e.message, 'galat') }
+  try { await hapusBelanja(b.value); belanja.buang(b.value.id); notif.kabari('Transaksi dihapus.'); router.replace(honor.value ? '/belanja/honor' : '/belanja/daftar') } catch (e) { notif.kabari(e.message, 'galat') }
 }
 const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}` : `/belanja/ubah/${b.value?.id}`))
 </script>
@@ -378,7 +378,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
     <div v-else-if="!b" class="kartu flex flex-col items-center gap-3 p-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-2xl ikon-chip-bahaya"><Ikon nama="SearchX" :ukuran="26" /></span>
       <p class="font-semibold">Transaksi tidak ditemukan.</p>
-      <RouterLink to="/belanja/semua" class="tombol-garis"><Ikon nama="ArrowLeft" :ukuran="17" /> Daftar transaksi</RouterLink>
+      <RouterLink to="/belanja/daftar" class="tombol-garis"><Ikon nama="ArrowLeft" :ukuran="17" /> Daftar belanja</RouterLink>
     </div>
     <template v-else>
       <!-- Navigasi antartransaksi (di luar kartu transaksi) -->

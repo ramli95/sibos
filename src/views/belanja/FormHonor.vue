@@ -35,7 +35,7 @@ const belanja = useBelanja()
 const notif = useNotifikasi()
 const idUbah = computed(() => route.params.id || null)
 // Batal: tutup form tanpa menyimpan → kembali ke rincian transaksi (ubah) atau daftar (baru)
-const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/semua?jenis=honor')
+const batal = () => router.replace(idUbah.value ? `/belanja/lihat/${idUbah.value}` : '/belanja/honor')
 const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
@@ -74,7 +74,7 @@ onMounted(async () => {
     bahan.value = b
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
-      if (!x) { router.replace('/belanja/semua?jenis=honor'); return }
+      if (!x) { router.replace('/belanja/honor'); return }
       sebelum.value = x
       Object.assign(f, salin(x))
       f.tgl_kegiatan = x.tgl_kegiatan || '' // data lama tanpa tanggal kegiatan tidak diisi tanggal hari ini
