@@ -2,7 +2,7 @@
 // Rekonsiliasi (saldo per bulan, temuan, perbaikan ARKAS) dan Monev. Fungsi murni: data disiapkan composable jurnal.
 import { kunciUraian, tanggalRealisasi, itemRealisasi } from './belanja'
 import { rupiah } from './format'
-import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
+import { NAMA_KODE_ARKAS, KODE_KOMPONEN, KOMPONEN_ARKAS } from '@/config/kodeArkas'
 import { KELOMPOK_TEMUAN, STATUS_TEMUAN, PRIORITAS } from '@/config/reviuSpj'
 import { KELENGKAPAN, PERIKSA, CATATAN } from '@/config/monev'
 import { TINGKAT, PASANGAN } from './rekon/tampil'
@@ -81,7 +81,7 @@ export function susunRencanaRealisasi({ tahun, belanja, uraian }) {
     }).filter((r) => mode === 'snp' || r[9] + r[10] > 0)
   }
   const snp = blok('snp', Object.keys(NAMA_SNP_PAPAN), (k) => NAMA_SNP_PAPAN[k])
-  const komp = blok('komponen', Object.keys(KOMPONEN_ARKAS), (k) => KOMPONEN_ARKAS[k].nama)
+  const komp = blok('komponen', KODE_KOMPONEN, (k) => KOMPONEN_ARKAS[k].nama)
   const tot = (r) => ['', '', `Jumlah per ${r === snp ? 'SNP' : 'komponen'}`, jml(r, (x) => x[3]), jml(r, (x) => x[4]), persen(jml(r, (x) => x[4]), jml(r, (x) => x[3])), jml(r, (x) => x[6]), jml(r, (x) => x[7]), persen(jml(r, (x) => x[7]), jml(r, (x) => x[6])), jml(r, (x) => x[9]), jml(r, (x) => x[10]), persen(jml(r, (x) => x[10]), jml(r, (x) => x[9])), jml(r, (x) => x[12]), '']
   return {
     judul: '📌 Rencana & Realisasi',

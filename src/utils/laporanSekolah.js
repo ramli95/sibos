@@ -3,7 +3,7 @@
 // fungsi yang sama untuk Excel, sehingga cetakan dan Excel selalu sama. Modul murni.
 import { SUSUNAN_REALISASI } from '@/config/laporan'
 import { STATUS, KATEGORI_LABEL } from '@/config/belanja'
-import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
+import { KODE_KOMPONEN, KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { rekapRealisasi, ringkasTahap, hasilPengadaan, rekapSiplah, itemLunas, akhirBulanIso } from './laporan'
 import { proporsiJuknis } from './rkasPohon'
 import { tanggalRealisasi, bnuTransaksi, urutBarisTglBnu } from './belanja'
@@ -180,7 +180,7 @@ export function laporanKategori(c) {
   }
 }
 
-const KOMP = Object.keys(KOMPONEN_ARKAS)
+const KOMP = KODE_KOMPONEN
 export function laporanMatriks(c, isi = 'anggaran') {
   const m = {}, tambah = (snp, komp, n) => { m[snp] ??= {}; m[snp][komp] = (m[snp][komp] || 0) + n }
   if (isi === 'anggaran') c.uraian.forEach((u) => tambah(u.snp, u.komponen, u.jumlah || 0))

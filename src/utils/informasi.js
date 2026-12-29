@@ -3,7 +3,7 @@
 // Dasar: prinsip transparan pengelolaan Dana BOSP (Permendikdasmen 8/2026 Pasal 2 huruf e) dan tugas
 // kepala satuan pendidikan melayani pengaduan masyarakat (Pasal 64 ayat 2 huruf i).
 // Modul murni (tanpa DOM/Firestore).
-import { KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
+import { KODE_KOMPONEN, KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
 import { NAMA_SNP } from './belanja'
 import { itemLunas, penerimaanDana } from './laporan'
 
@@ -67,7 +67,7 @@ export function ringkasInformasi({ uraian = [], belanja = [], kas = [], periode 
   const terimaSebelum = jumlah(terima.filter((_, i) => i < p.dari))
   const sisaSebelum = p.dari > 0 ? saldoAwal + terimaSebelum - realSebelum : 0
 
-  const peta = new Map(Object.entries(KOMPONEN_ARKAS).map(([kode, k]) => [kode, { kode, ...k, anggaran: 0, setahun: 0, realisasi: 0 }]))
+  const peta = new Map(KODE_KOMPONEN.map((kode) => [kode, { kode, ...KOMPONEN_ARKAS[kode], anggaran: 0, setahun: 0, realisasi: 0 }]))
   uraian.forEach((u) => {
     const kode = u.komponen || String(u.kode_kegiatan || '').split('.')[1] || '-'
     if (!peta.has(kode)) peta.set(kode, { kode, huruf: '-', nama: `Komponen ${kode}`, warna: '#64748b', anggaran: 0, setahun: 0, realisasi: 0 })

@@ -9,7 +9,7 @@ import { muatDaftarBelanja } from '@/services/belanja'
 import { muatDaftarVersi, muatUraian } from '@/services/rkas'
 import { muatSatu, simpanSatu } from '@/services/catatan'
 import { tanggalRealisasi, itemRealisasi } from '@/utils/belanja'
-import { NAMA_KODE_ARKAS, KOMPONEN_ARKAS } from '@/config/kodeArkas'
+import { NAMA_KODE_ARKAS, KODE_KOMPONEN, KOMPONEN_ARKAS } from '@/config/kodeArkas'
 import { rupiah, keIso, tanggalPanjang } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
@@ -30,7 +30,7 @@ const SNP = Object.fromEntries(['01', '02', '03', '04', '05', '06', '07', '08'].
 const NAMA_SNP_PAPAN = { '01': 'Pengembangan Standar Kompetensi Lulusan', '02': 'Pengembangan Standar Isi', '03': 'Pengembangan Standar Proses', '04': 'Pengembangan Pendidik dan Tenaga Kependidikan', '05': 'Pengembangan Sarana dan Prasarana Sekolah', '06': 'Standar Pengelolaan', '07': 'Pengembangan Standar Pembiayaan', '08': 'Pengembangan dan Implementasi Sistem Penilaian' }
 const kunciKelompok = (kode) => { const p = String(kode || '').split('.'); return opsi.mode === 'snp' ? (p[0] || '').padStart(2, '0') : (p[1] || '').padStart(2, '0') }
 const namaKelompok = (k) => (opsi.mode === 'snp' ? NAMA_SNP_PAPAN[k] || SNP[k] || k : KOMPONEN_ARKAS[k]?.nama || k)
-const daftarKunci = computed(() => (opsi.mode === 'snp' ? Object.keys(NAMA_SNP_PAPAN) : Object.keys(KOMPONEN_ARKAS)))
+const daftarKunci = computed(() => (opsi.mode === 'snp' ? Object.keys(NAMA_SNP_PAPAN) : KODE_KOMPONEN))
 
 const sumber = reactive({}) // tahun → { realisasi: { kunci: [t1, t2] }, rencana: {...}, adaR, adaP }
 const memuat = ref(false)

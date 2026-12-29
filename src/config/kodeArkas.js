@@ -85,6 +85,8 @@ export const KOMPONEN_ARKAS = {
   '11': { huruf: 'k', nama: 'Keterserapan Lulusan', warna: '#64748b' },
   '12': { huruf: 'l', nama: 'Pembayaran Honor', warna: '#e11d48' },
 }
+/** Kode komponen urut a–l (kunci '10'–'12' dianggap angka oleh JavaScript, sehingga tanpa diurutkan tampil paling depan) */
+export const KODE_KOMPONEN = Object.keys(KOMPONEN_ARKAS).sort()
 
 export const WARNA_SNP = {
   '01': '#64748b', '02': '#06b6d4', '03': '#6366f1', '04': '#ec4899', '05': '#f97316', '06': '#14b8a6', '07': '#e11d48', '08': '#a855f7',

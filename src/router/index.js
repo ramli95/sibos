@@ -41,7 +41,7 @@ const routes = [
       { path: 'buku-kas', redirect: '/buku-kas/bku' },
       { path: 'buku-kas/:tab', component: () => import('@/views/kas/BukuKas.vue'), meta: { judul: 'Buku Kas', ikon: 'BookOpenText' } },
       { path: 'laporan', redirect: '/laporan/realisasi' },
-      { path: 'laporan/rekap-lain', redirect: { path: '/cetak/sekolah', query: { dok: 'matriks' } } }, // Non-SIPLah, kategori & matriks kini di Pusat Cetak; SK di Administrasi
+      { path: 'laporan/rekap-lain', redirect: { path: '/cetak/sekolah', query: { dok: 'matriks', periode: 'tahun' } } }, // Non-SIPLah, kategori & matriks kini di Pusat Cetak; SK di Administrasi
       { path: 'laporan/:tab', component: () => import('@/views/laporan/Laporan.vue'), meta: { judul: 'Laporan', ikon: 'FileBarChart' } },
       { path: 'cetak', redirect: (ke) => ({ path: '/cetak/arkas', query: ke.query }) },
       { path: 'cetak/:format', component: () => import('@/views/cetak/PusatCetak.vue'), meta: { judul: 'Pusat Cetak', ikon: 'Printer' } },

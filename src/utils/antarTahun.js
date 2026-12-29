@@ -3,7 +3,7 @@
 // Realisasi: belanja Lunas di SIBOS; untuk tahun sebelum SIBOS dipakai (2024, 2025) diambil dari
 //            impor BKU/realisasi ARKAS (per kode kegiatan) atau isian manual per SNP/komponen.
 // Modul murni (tanpa DOM/database).
-import { KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
+import { KODE_KOMPONEN, KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
 import { NAMA_SNP } from './belanja'
 
 const dua = (k) => String(k || '').padStart(2, '0')
@@ -18,7 +18,7 @@ export const KELOMPOK = {
   },
   komponen: {
     judul: 'Komponen Penggunaan Dana', singkat: 'Komponen', kunci: kodeKomponen,
-    daftar: Object.entries(KOMPONEN_ARKAS).map(([kode, k]) => ({ kode, nama: k.nama, huruf: k.huruf, warna: k.warna })),
+    daftar: KODE_KOMPONEN.map((kode) => { const k = KOMPONEN_ARKAS[kode]; return { kode, nama: k.nama, huruf: k.huruf, warna: k.warna } }),
   },
 }
 
