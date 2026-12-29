@@ -21,7 +21,7 @@ import { modePratinjau } from '@/services/supabase'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
 import { bandingkanSiplah, teksBeda, kunciItem, rincianSudahCocok, rincianPengganti, idTergantikan, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
-import { rekananDariPdf, nilaiMitra } from '@/utils/rekananSiplah'
+import { rekananDariPdf, nilaiMitra, centangPpn } from '@/utils/rekananSiplah'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
 import { reactive, ref, shallowRef, computed, onMounted, watch, watchEffect } from 'vue'
@@ -212,6 +212,8 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     f.siplah = { ...f.siplah, ...isi, ...ganti, berkas: { ...(f.siplah.berkas || {}) },
       // PPN & PPh 22 dipungut mitra — nilai dari invoice dipakai mesin pajak (yang terbaca terakhir melengkapi)
       ...nilaiMitra(h, f.siplah) }
+    const pilihPpn = h.ppn ? centangPpn(f.pajak_pilih, f.siplah.ppn) : null
+    if (pilihPpn) { f.pajak_pilih = pilihPpn; catatan.push('PPN dicentang sesuai dokumen') }
     // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
     // PPN & PPh 22 SIPLah otomatis dibayar sistem; pajak lain (mis. PPh 23 jasa) tidak bisa dipotong dari VA → dibayar rekanan
     if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = 'titip'

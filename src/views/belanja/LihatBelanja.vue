@@ -3,7 +3,7 @@ import { bacaBarisPdf } from '@/utils/bacaPdf'
 import { uraikanSiplah } from '@/utils/siplahPdf'
 import { bandingkanSiplah, teksBeda, tanggalSiplah, teksTanggalUbah, rincianPengganti } from '@/utils/gabungSiplah'
 import { saranUraian, itemDokumen } from '@/utils/saranRkas'
-import { cariRekanan, rekananDariPdf, nilaiMitra } from '@/utils/rekananSiplah'
+import { cariRekanan, rekananDariPdf, nilaiMitra, centangPpn } from '@/utils/rekananSiplah'
 import { simpanRekanan } from '@/services/master'
 import { modePratinjau } from '@/services/supabase'
 import { bnuIkutItem } from '@/utils/bnu'
@@ -351,6 +351,8 @@ async function isiToko(h, nomor = {}) {
   }
   if (['ppn', 'pph22', 'total_dokumen'].some((k) => (siplah[k] ?? null) !== (lama[k] ?? null))) {
     // Hanya pajak yang dipungut mitra yang dihitung ulang; pajak lain di transaksi ini tidak disentuh
+    const pilihPpn = centangPpn(b.value.pajak_pilih, siplah.ppn)
+    if (pilihPpn) data.pajak_pilih = pilihPpn
     if (!b.value.pajak_manual) data.pajak = [...pajakTerpilih({ ...b.value, ...data, siplah }).filter((p) => p.cara === 'mitra'), ...(b.value.pajak || []).filter((p) => p.cara !== 'mitra')]
     if (siplah.ppn) catatan.push(`PPN ${rupiah(siplah.ppn)}`)
   }

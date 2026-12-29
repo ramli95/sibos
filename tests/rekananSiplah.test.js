@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cariRekanan, rekananDariPdf, nilaiMitra } from '@/utils/rekananSiplah'
+import { cariRekanan, rekananDariPdf, nilaiMitra, centangPpn } from '@/utils/rekananSiplah'
 import { uraikanSiplah } from '@/utils/siplahPdf'
 
 const R = [
@@ -21,6 +21,10 @@ describe('Toko pada dokumen SIPLah', () => {
   })
   it('rekanan baru dari dokumen', () => {
     expect(rekananDariPdf({ nama_usaha: 'CV Baru', npwp: '333' }, 'Telkom')).toMatchObject({ nama_usaha: 'CV Baru', bentuk_usaha: 'badan', siplah: true, mitra_siplah: 'Telkom', aktif: true })
+  })
+  it('centang PPN bawaan migrasi dinyalakan hanya bila dokumennya memuat PPN', () => {
+    expect(centangPpn({ ppn_siplah: false, pph22_siplah: false }, 9000)).toEqual({ ppn_siplah: true, pph22_siplah: false })
+    expect([centangPpn({ ppn_siplah: false }, 0), centangPpn({ ppn_siplah: true }, 9000), centangPpn({}, 9000), centangPpn(null, 9000)]).toEqual([null, null, null, null])
   })
   it('PPN & PPh 22 dari dokumen berharga; BAST atau kuitansi saja tidak menghapus nilai lama', () => {
     const lama = { ppn: 99000, pph22: 4500, total_dokumen: 1000000 }

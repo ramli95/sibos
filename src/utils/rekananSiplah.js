@@ -22,6 +22,9 @@ export const rekananDariPdf = (p, mitra = '') => ({
   status_pkp: false, bentuk_usaha: /^(PT|CV|UD|PD|KOPERASI)\b/i.test(p.nama_usaha) ? 'badan' : 'orang_pribadi', bank: '', no_rekening: '', atas_nama_rekening: '', aktif: true, suket_umkm: false, jenis_usaha: '', siplah: true, mitra_siplah: mitra || '',
 })
 
+/** Dokumen memuat PPN, tetapi centang PPN-nya mati (bawaan migrasi) → dinyalakan. null = tidak perlu diubah */
+export const centangPpn = (pilih, ppn) => (Number(ppn) > 0 && pilih?.ppn_siplah === false ? { ...pilih, ppn_siplah: true } : null)
+
 /** PPN, PPh 22 & total hanya diambil dari dokumen yang memuat harga; BAST/kuitansi saja tidak menghapus nilai yang sudah terbaca */
 export function nilaiMitra(h, lama = {}) {
   const berharga = h.total > 0 && (h.berkas || []).some((b) => (b.semua || []).some((j) => ['sp', 'spk', 'proforma', 'invoice'].includes(j)))
