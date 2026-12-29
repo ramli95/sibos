@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { JENIS_REFERENSI } from '@/config/referensiAwal'
 import { muatReferensi, simpanReferensi, pasangSemuaAwal } from '@/services/referensi'
 import { modePratinjau } from '@/services/supabase'
@@ -24,7 +25,11 @@ const RESMI = [
 const auth = useAuth()
 const rkas = useRkas()
 const notif = useNotifikasi()
-const aktif = ref('snp')
+// ?tabel=… membuka tabel tertentu (mis. arkas-barang-modal)
+const route = useRoute()
+const tabelRute = () => [...JENIS_REFERENSI, ...RESMI].find((j) => j.kunci === route.query.tabel)?.kunci
+const aktif = ref(tabelRute() || 'snp')
+watch(() => route.query.tabel, () => { const t = tabelRute(); if (t) aktif.value = t })
 const data = ref({ butir: [], tersimpan: true })
 const memuat = ref(true)
 const ubah = ref(false)
@@ -66,7 +71,7 @@ async function lengkapiNama() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
 }
 onMounted(async () => {
-  await muat()
+  if (!resmi.value) await muat()
   if (aktif.value === 'rekening_arkas' && !rkas.sudahDimuat()) rkas.muat({ latar: true }).catch(() => {})
   // periksa status semua tabel untuk penanda "belum dipasang"
   for (const j of JENIS_REFERENSI) muatReferensi(j.kunci).then((r) => (status.value[j.kunci] = r.tersimpan)).catch(() => {})

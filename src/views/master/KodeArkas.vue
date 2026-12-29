@@ -10,6 +10,8 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { eksporExcel } from '@/utils/excel'
 import { rupiah, angka } from '@/utils/format'
+import { golongan } from '@/utils/aset'
+import { GOLONGAN_KIB } from '@/config/aset'
 import Ikon from '@/components/Ikon.vue'
 
 const props = defineProps({ jenis: { type: String, required: true } })
@@ -64,10 +66,16 @@ const pilihan = computed(() => {
     .map((k) => ({ nilai: k, label: `${k}${NAMA_REKENING[k] ? ' · ' + NAMA_REKENING[k].replace(/^Belanja /, '') : ''} (${n[k]})` }))
 })
 
+// Barang modal bisa disaring per golongan KIB (nilai "kib:B")
+const modal = computed(() => props.jenis === 'arkas-barang-modal')
+const kib = (b) => golongan(b.kode_barang, b.kode_rekening)
+const pilihanKib = computed(() => { if (!modal.value) return []; const ada = new Set(butir.value.map(kib)); return Object.entries(GOLONGAN_KIB).filter(([k]) => ada.has(k)).map(([k, v]) => ({ nilai: `kib:${k}`, label: v.judul })) })
+const cocokSaring = (b) => (!saring.value ? true : saring.value.startsWith('kib:') ? kib(b) === saring.value.slice(4) : props.jenis === 'arkas-kegiatan' ? b.kode.startsWith(saring.value) : rekening(b) === saring.value)
+
 const hasil = computed(() => {
   const kata = cari.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return butir.value.filter((b) => {
-    if (saring.value && !(props.jenis === 'arkas-kegiatan' ? b.kode.startsWith(saring.value) : rekening(b) === saring.value)) return false
+    if (!cocokSaring(b)) return false
     if (!kata.length) return true
     const teks = Object.values(b).join(' ').toLowerCase()
     return kata.every((k) => teks.includes(k))
@@ -134,8 +142,10 @@ async function pasangKeTabel() {
         <button v-if="cari" class="text-slate-400" aria-label="Hapus pencarian" @click="cari = ''"><Ikon nama="X" :ukuran="15" /></button>
       </div>
       <select v-model="saring" class="masukan w-full py-2 text-sm sm:w-72">
-        <option value="">{{ jenis === 'arkas-kegiatan' ? 'Semua Standar (SNP)' : 'Semua kode rekening' }}</option>
-        <option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
+        <option value="">{{ jenis === 'arkas-kegiatan' ? 'Semua Standar (SNP)' : modal ? 'Semua golongan & rekening' : 'Semua kode rekening' }}</option>
+        <optgroup v-if="pilihanKib.length" label="Golongan KIB"><option v-for="p in pilihanKib" :key="p.nilai" :value="p.nilai">{{ p.label }}</option></optgroup>
+        <optgroup v-if="modal" label="Kode rekening"><option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option></optgroup>
+        <template v-else><option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option></template>
       </select>
     </div>
 
@@ -160,11 +170,12 @@ async function pasangKeTabel() {
     <!-- Barang & jasa / barang modal -->
     <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
       <li v-for="(b, i) in tampil" :key="b.kode_barang + i" class="flex items-start gap-3 px-4 py-3">
+        <span v-if="modal" class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ikon-chip-tosca text-xs font-bold" :title="GOLONGAN_KIB[kib(b)]?.judul">{{ kib(b) }}</span>
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold leading-snug">{{ b.nama }}<span v-if="b.spesifikasi" class="font-normal text-slate-500"> — {{ b.spesifikasi }}</span></p>
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
             <button class="kode rounded bg-slate-100 px-1.5 py-0.5 hover:bg-slate-200 dark:bg-slate-800" title="Salin kode rekening" @click="salin(b.kode_rekening)">{{ b.kode_rekening }}</button>
-            <button class="kode text-slate-400 hover:text-biru" title="Salin kode barang" @click="salin(b.kode_barang)">{{ b.kode_barang }}</button>
+            <button class="kode flex items-center gap-1 text-slate-500 hover:text-biru" title="Salin kode barang" @click="salin(b.kode_barang)">{{ b.kode_barang }} <Ikon nama="Copy" :ukuran="12" /></button>
           </p>
         </div>
         <div class="shrink-0 text-right">

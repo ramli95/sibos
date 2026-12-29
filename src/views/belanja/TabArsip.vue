@@ -44,7 +44,7 @@ const statistik = computed(() => {
   <div class="space-y-5">
     <GridStat :daftar="statistik" :memuat="belanja.memuat" :aktif="(s) => saring === s.s" @klik="(s) => (saring = saring === s.s ? 'belum' : s.s)" />
 
-    <!-- Satu kartu: pencarian, bulan, tampilan, urutan, lalu saringan status (seperti Semua Transaksi) -->
+    <!-- Satu kartu: pencarian, bulan, tampilan, urutan, lalu saringan status (seperti halaman Transaksi) -->
     <div class="kartu space-y-3 p-3">
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative min-w-[13rem] flex-1">

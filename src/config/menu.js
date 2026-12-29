@@ -20,9 +20,7 @@ export const MENU = [
   {
     judul: 'Belanja & Dokumen', ikon: 'ShoppingCart', nada: 'hijau', fase: 3,
     anak: [
-      { judul: 'Semua Transaksi', ikon: 'Rows3', ke: '/belanja/semua', fase: 3 },
-      { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
-      { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
+      { judul: 'Transaksi', ikon: 'Rows3', ke: '/belanja/semua', fase: 3 },
       { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
       { judul: 'Tautkan RKAS & BNU', ikon: 'Link2', ke: '/belanja/tautkan', fase: 9, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
@@ -116,7 +114,6 @@ export const MENU = [
       { judul: 'Ruangan & KIR', ikon: 'DoorOpen', ke: '/barang/ruang', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
       { judul: 'BAST Pengurus Barang', ikon: 'PackageCheck', ke: '/barang/bast', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
       { judul: 'Persediaan', ikon: 'Warehouse', ke: '/barang/persediaan', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos', 'tata_usaha'] },
-      { judul: 'Referensi Modal', ikon: 'BookMarked', ke: '/barang/referensi', fase: 5, peran: ['bendahara', 'pengurus_barang', 'kepala_sekolah', 'tim_bos'] },
     ],
   },
   {
@@ -181,9 +178,7 @@ export const TAB_RKAS = [
 
 // Tab halaman Belanja (rute /belanja/:tab)
 export const TAB_BELANJA = [
-  { kunci: 'semua', judul: 'Semua Transaksi', ikon: 'Rows3' },
-  { kunci: 'daftar', judul: 'Daftar Belanja', ikon: 'ListChecks' },
-  { kunci: 'honor', judul: 'Honor & Transpor', ikon: 'Wallet' },
+  { kunci: 'semua', judul: 'Transaksi', ikon: 'Rows3' },
   { kunci: 'arsip', judul: 'Kelengkapan', ikon: 'Archive' },
   { kunci: 'tautkan', judul: 'Tautkan RKAS & BNU', ikon: 'Link2', hak: 'belanja' },
   { kunci: 'massal', judul: 'Cetak Massal SPJ', ikon: 'Files' },

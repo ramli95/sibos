@@ -9,7 +9,7 @@ import Ikon from '@/components/Ikon.vue'
 import TabHalaman from '@/components/TabHalaman.vue'
 import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
-import TabDaftar from './TabDaftar.vue'
+import TabTransaksi from './TabTransaksi.vue'
 import TabArsip from './TabArsip.vue'
 import TabMassal from './TabMassal.vue'
 import TabTautkan from './TabTautkan.vue'
@@ -52,6 +52,6 @@ onMounted(() => belanja.muat())
     <TabArsip v-else-if="aktif === 'arsip'" />
     <TabMassal v-else-if="aktif === 'massal'" />
     <TabTautkan v-else-if="aktif === 'tautkan' && auth.bisa('belanja')" />
-    <TabDaftar v-else :key="aktif" :jenis="aktif === 'honor' ? 'honor' : aktif === 'semua' ? 'semua' : 'pengadaan'" />
+    <TabTransaksi v-else />
   </div>
 </template>

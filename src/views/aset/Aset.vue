@@ -1,6 +1,6 @@
 <script setup>
 // Menu Barang & Aset (Fase 5): barang dari belanja, KIB & Buku Inventaris, ruangan & KIR, BAST ke Pengurus Barang,
-// Buku Persediaan, dan Referensi Barang Modal ARKAS.
+// dan Buku Persediaan. Kode barang modal ARKAS ada di Master Data → Referensi.
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_ASET } from '@/config/aset'
@@ -16,7 +16,6 @@ import TabInventaris from './TabInventaris.vue'
 import TabRuang from './TabRuang.vue'
 import TabBast from './TabBast.vue'
 import TabPersediaan from './TabPersediaan.vue'
-import TabRefBarang from './TabRefBarang.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -55,7 +54,6 @@ const belumDicatat = computed(() => aset.barang.filter((x) => (x.kelas === 'kib'
     <TabRuang v-else-if="aktif === 'ruang'" />
     <TabBast v-else-if="aktif === 'bast'" />
     <TabPersediaan v-else-if="aktif === 'persediaan'" />
-    <TabRefBarang v-else-if="aktif === 'referensi'" />
     <TabKlasifikasi v-else />
   </div>
 </template>

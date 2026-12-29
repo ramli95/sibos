@@ -32,11 +32,12 @@ export const TUR = {
     ],
   },
   belanja: {
-    judul: 'Mencatat belanja & SPJ', ikon: 'ShoppingCart', warna: '#22A08D', rute: '/belanja/daftar', kelompok: 'Pelaksanaan',
+    judul: 'Mencatat belanja & SPJ', ikon: 'ShoppingCart', warna: '#22A08D', rute: '/belanja/semua', kelompok: 'Pelaksanaan',
     ket: 'Belanja Non-SIPLah/SIPLah, tanggal bertahap, paket dokumen SPJ.',
     langkah: [
-      { pilih: [TAB], judul: 'Bagian belanja', isi: 'Daftar Belanja, Honor & Transpor, serta Kelengkapan.' },
-      { pilih: ['#bulan-belanja'], judul: 'Saring per bulan', isi: 'Bawaannya 3 bulan terakhir. Pilih bulan untuk melihat transaksi tertentu.' },
+      { pilih: [TAB], judul: 'Bagian belanja', isi: 'Transaksi (belanja, honor, dan transpor), Kelengkapan, Tautkan RKAS & BNU, dan Cetak Massal SPJ.' },
+      { pilih: ['[data-tur="belanja-jenis"]'], judul: 'Jenis transaksi', isi: 'Tampilkan semuanya, hanya belanja, atau hanya honor & transpor.' },
+      { pilih: ['#bulan-belanja'], judul: 'Saring per bulan', isi: 'Pilih bulan, jenis, atau status untuk melihat transaksi tertentu.' },
       { pilih: ['a[href*="belanja/baru"]', 'button.tombol-utama'], judul: 'Belanja baru', isi: 'Isi penyedia, pilih item dari uraian RKAS atau Standar Harga, lalu isi tanggal bertahap: pesanan → BAST → invoice → lunas. Status berubah otomatis.' },
       { judul: 'Nomor & dokumen otomatis', isi: 'Saat disimpan, nomor Surat Pesanan, SHP, BAST, kwitansi, dan invoice diberikan otomatis lalu tercatat di Agenda Surat. Cetak paket SPJ F4 sekali klik.' },
       { judul: 'Lengkapi arsip', isi: 'Unggah foto BAST/kegiatan dan paket SPJ bertanda tangan. Kelengkapan ini menaikkan skor Kesiapan SPJ di menu Laporan.' },
@@ -46,7 +47,7 @@ export const TUR = {
     judul: 'Honor & transpor', ikon: 'Wallet', warna: '#7C5CFA', rute: '/belanja/honor', kelompok: 'Pelaksanaan',
     ket: 'Daftar penerima, PPh 21 otomatis, syarat honor Juknis.',
     langkah: [
-      { pilih: [TAB], judul: 'Tab Honor & Transpor', isi: 'Berisi semua pembayaran kepada orang: honor bulanan, narasumber, transpor, upah, uang saku.' },
+      { pilih: ['[data-tur="belanja-jenis"]'], judul: 'Honor & transpor', isi: 'Berisi semua pembayaran kepada orang: honor bulanan, narasumber, transpor, upah, uang saku.' },
       { judul: 'Pilih jenis & uraian RKAS', isi: 'Jenis menentukan dokumen yang dibuat (daftar penerimaan, daftar hadir, tanda terima transpor) dan perlakuan PPh 21.' },
       { judul: 'Penerima', isi: 'Pilih dari Data Pegawai atau daftar orang luar. PPh 21 dihitung per penerima menurut status (PNS, PPPK, Honorer, bukan pegawai). Syarat honor Pasal 43 diperiksa otomatis.' },
     ],
@@ -251,7 +252,7 @@ export function turUntukRute(path) {
 export const ALUR_BULANAN = [
   { ikon: 'ClipboardList', judul: 'Pastikan RKAS berlaku', isi: 'Impor versi terbaru dari ARKAS setiap ada pergeseran/perubahan.', ke: '/rkas/versi' },
   { ikon: 'Landmark', judul: 'Catat penerimaan dana', isi: 'Penerimaan tahap I/II, bunga, dan pajak bunga di Buku Kas.', ke: '/buku-kas/bku' },
-  { ikon: 'ShoppingCart', judul: 'Catat belanja & cetak SPJ', isi: 'Isi tanggal bertahap sampai Lunas, cetak paket SPJ F4.', ke: '/belanja/daftar' },
+  { ikon: 'ShoppingCart', judul: 'Catat belanja & cetak SPJ', isi: 'Isi tanggal bertahap sampai Lunas, cetak paket SPJ F4.', ke: '/belanja/semua' },
   { ikon: 'ReceiptText', judul: 'Setor pajak', isi: 'PPh paling lambat tanggal 15, PPN akhir bulan berikutnya.', ke: '/pajak/terutang' },
   { ikon: 'FileSearch', judul: 'Cocokkan rekening koran', isi: 'Impor PDF Bank Sulselbar dan tindak lanjuti mutasi yang belum cocok.', ke: '/buku-kas/koran' },
   { ikon: 'CalendarCheck', judul: 'Tutup buku', isi: 'Isi saldo ARKAS & SIMAKDA, cocokkan, lalu tutup bulan.', ke: '/buku-kas/tutup' },
