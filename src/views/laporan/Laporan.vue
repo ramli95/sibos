@@ -1,5 +1,5 @@
 <script setup>
-// Menu Laporan: realisasi, tahap & tahunan, rekap, kesiapan & reviu SPJ, dan monev. Cetakan ARKAS/SIMAKDA ada di Pusat Cetak.
+// Menu Laporan: realisasi, tahap & tahunan, rekap SIPLah, kesiapan & reviu SPJ, dan monev. Cetakan ARKAS/SIMAKDA ada di Pusat Cetak.
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TAB_LAPORAN } from '@/config/laporan'
@@ -17,7 +17,6 @@ import TabTahunan from './TabTahunan.vue'
 import TabKesiapan from './TabKesiapan.vue'
 import TabReviu from './TabReviu.vue'
 import TabSiplah from './TabSiplah.vue'
-import TabRekapLain from './TabRekapLain.vue'
 import TabMonev from './TabMonev.vue'
 
 const route = useRoute()
@@ -75,7 +74,6 @@ onMounted(() => muat())
     <TabReviu v-else-if="aktif === 'reviu'" />
 
     <TabSiplah v-else-if="aktif === 'siplah'" />
-    <TabRekapLain v-else-if="aktif === 'rekap-lain'" />
     <TabMonev v-else-if="aktif === 'monev'" />
     <TabRealisasi v-else />
   </div>

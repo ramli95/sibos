@@ -8,7 +8,6 @@ export const TAB_LAPORAN = [
   { kunci: 'realisasi', judul: 'Realisasi', ikon: 'ChartPie' },
   { kunci: 'tahunan', judul: 'Tahap & Tahunan', ikon: 'CalendarRange' },
   { kunci: 'siplah', judul: 'Rekap SIPLah', ikon: 'ShoppingBag' },
-  { kunci: 'rekap-lain', judul: 'Rekap, Matriks & SK', ikon: 'Sheet' },
   { kunci: 'kesiapan', judul: 'Kesiapan SPJ', ikon: 'Gauge' },
   { kunci: 'reviu', judul: 'Reviu SPJ', ikon: 'ScanSearch' },
   { kunci: 'monev', judul: 'Monev', ikon: 'ClipboardCheck' },
@@ -59,7 +58,7 @@ export const NADA_SKOR = {
 }
 export const nadaSkor = (n) => (n >= AMBANG_SKOR.hijau ? 'hijau' : n >= AMBANG_SKOR.kuning ? 'kuning' : 'merah')
 
-// Pilihan periode untuk rekap SIPLah & rekap lain: [kunci, judul, dari, sampai]
+// Pilihan periode untuk rekap SIPLah: [kunci, judul, dari, sampai]
 export const PERIODE_BUKU = [
   ['tahun', 'Setahun', 0, 11], ['tahap1', 'Tahap I (Jan–Jun)', 0, 5], ['tahap2', 'Tahap II (Jul–Des)', 6, 11],
   ['tw1', 'Triwulan I', 0, 2], ['tw2', 'Triwulan II', 3, 5], ['tw3', 'Triwulan III', 6, 8], ['tw4', 'Triwulan IV', 9, 11],

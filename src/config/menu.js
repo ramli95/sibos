@@ -53,7 +53,6 @@ export const MENU = [
       { judul: 'Realisasi', ikon: 'ChartPie', ke: '/laporan/realisasi', fase: 5 },
       { judul: 'Tahap & Tahunan', ikon: 'CalendarRange', ke: '/laporan/tahunan', fase: 5 },
       { judul: 'Rekap SIPLah', ikon: 'ShoppingBag', ke: '/laporan/siplah', fase: 5 },
-      { judul: 'Rekap, Matriks & SK', ikon: 'Sheet', ke: '/laporan/rekap-lain', fase: 7 },
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
       { judul: 'Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/reviu', fase: 5 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },

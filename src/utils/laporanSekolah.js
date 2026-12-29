@@ -180,7 +180,7 @@ export function laporanKategori(c) {
   }
 }
 
-export const KOMP = Object.keys(KOMPONEN_ARKAS)
+const KOMP = Object.keys(KOMPONEN_ARKAS)
 export function laporanMatriks(c, isi = 'anggaran') {
   const m = {}, tambah = (snp, komp, n) => { m[snp] ??= {}; m[snp][komp] = (m[snp][komp] || 0) + n }
   if (isi === 'anggaran') c.uraian.forEach((u) => tambah(u.snp, u.komponen, u.jumlah || 0))
