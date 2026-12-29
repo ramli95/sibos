@@ -573,3 +573,27 @@ export async function kembalikanBnu(daftar) {
   }
   return isi.map(({ b, data }) => ({ ...b, ...data }))
 }
+
+/* ---------------- Samakan tanggal lunas dengan rekening koran ---------------- */
+/** Simpan perubahan kecil banyak transaksi sekaligus. isi: [{ b, data }] → transaksi terbaru. Tanggal di Agenda Surat (kwitansi) ikut. */
+async function perbaruiBanyak(isi, ket) {
+  const baru = isi.map(({ b, data }) => { const x = { ...b, ...data }; return { b, data: { ...data, persen_lengkap: persenLengkap(kelengkapan(x)) } } })
+  if (modePratinjau) { const c = await dataContoh(); baru.forEach(({ b, data }) => { const x = c.daftar.find((y) => y.id === b.id); if (x) Object.assign(x, salin(data)) }) } else {
+    for (let i = 0; i < baru.length; i += 100) {
+      const bt = writeBatch(db), bagian = baru.slice(i, i + 100)
+      bagian.forEach(({ b, data }) => {
+        bt.update(doc(db, 'belanja', b.id), { ...data, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+        if (b.nomor?.kwitansi_kecil && b.nomor_urut?.kwitansi_kecil && data.tgl_kwitansi !== b.tgl_kwitansi) bt.set(doc(db, 'agenda_surat', `${b.id}_kwitansi_kecil`), { tanggal: data.tgl_kwitansi || '' }, { merge: true })
+      })
+      log(bt, 'ubah', `${ket} (${bagian.length} transaksi)`, 'belanja', bagian.length === 1 ? bagian[0].b.id : null)
+      await bt.commit()
+    }
+  }
+  return baru.map(({ b, data }) => ({ ...b, ...data }))
+}
+/** daftar: [{ b, data:{ tgl_lunas, tgl_kwitansi } }]. Tanggal sebelumnya disimpan di tgl_bank agar bisa dikembalikan */
+export const simpanTanggalBank = (daftar) => {
+  const waktu = new Date().toISOString()
+  return perbaruiBanyak(daftar.map(({ b, data }) => ({ b, data: { ...data, tgl_bank: { waktu, sebelum: { tgl_lunas: b.tgl_lunas || '', tgl_kwitansi: b.tgl_kwitansi || '' } } } })), 'Menyamakan tanggal lunas dengan rekening koran')
+}
+export const kembalikanTanggal = (daftar) => perbaruiBanyak(daftar.map((b) => ({ b, data: { ...salin(b.tgl_bank?.sebelum || {}), tgl_bank: null } })), 'Mengembalikan tanggal lunas')

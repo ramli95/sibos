@@ -204,6 +204,14 @@ export const TUR = {
       { pilih: ['[data-tur="bnu-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai atau ketik nomornya dengan ikon pensil, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
     ],
   },
+  tanggalbank: {
+    judul: 'Samakan tanggal dengan bank', ikon: 'Landmark', warna: '#0E7490', rute: '/belanja/tautkan?bagian=bank', kelompok: 'Pelaksanaan', peran: ['bendahara', 'bendahara_pembantu'],
+    ket: 'Bandingkan SIBOS dengan rekening koran, BKU ARKAS, dan jurnal, lalu samakan tanggal lunasnya.',
+    langkah: [
+      { pilih: ['[data-tur="bank-total"]'], judul: 'Empat sumber', isi: 'Jumlah uang keluar setahun menurut rekening koran, BKU ARKAS, jurnal, dan SIBOS. Rekening koran menjadi rujukan.' },
+      { pilih: ['[data-tur="bank-usulan"]'], judul: 'Samakan', isi: 'Hilangkan centang yang tidak sesuai, lalu tekan Samakan. Hasilnya bisa dikembalikan dari Riwayat.' },
+    ],
+  },
   pusatcetak: {
     judul: 'Pusat Cetak', ikon: 'Printer', warna: '#F97316', rute: '/cetak/arkas', kelompok: 'Laporan',
     ket: 'Satu pintu cetak RKAS, laporan ARKAS, SIMAKDA, sekolah, dan grafik.',

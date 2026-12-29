@@ -78,11 +78,11 @@ function transaksiSibos(b) {
   const orang = (b.penerima || []).filter((p) => Number(p.bruto) > 0).map((p) => ({ nama: `${p.jabatan || ''} ${p.nama || ''}`.trim(), orang: p.nama || '', rkas: p.uraian?.uraian_rkas || b.uraian_honor?.uraian_rkas || b.item?.[0]?.uraian_rkas || '', jumlah: Number(p.bruto) || 0, kegiatan: p.uraian?.kode_kegiatan || '' }))
   const total = Number(b.total) || jml(item, (i) => i.jumlah)
   const teks = [b.nama_pekerjaan, b.uraian_pembayaran, b.uraian_honor?.uraian_rkas, ...item.flatMap((i) => [i.nama, i.rkas])].filter(Boolean)
-  // Panjar/pembayaran bertahap: ARKAS sering mencatatnya pada tanggal pembayaran pertama
+  // Panjar/pembayaran bertahap: ARKAS sering mencatatnya pada tanggal pembayaran pertama; begitu pula yang tanggal lunasnya sudah disamakan dengan bank
   const lunas = tanggalRealisasi(b), th = String(b.tahun || '')
   // Tanggal lunas di luar tahun anggarannya (salah ketik, mis. 2027) → pakai tanggal terima/pesanan
   const salahTahun = !!th && !!lunas && !lunas.startsWith(th)
-  const tanggal = (salahTahun ? [b.tgl_terima, b.tgl_kwitansi, b.tgl_kegiatan, b.tgl_pesanan].filter((d) => String(d || '').startsWith(th)).slice(0, 1).concat(lunas) : [lunas, b.pembayaran?.tgl_panjar]).filter(Boolean)
+  const tanggal = (salahTahun ? [b.tgl_terima, b.tgl_kwitansi, b.tgl_kegiatan, b.tgl_pesanan].filter((d) => String(d || '').startsWith(th)).slice(0, 1).concat(lunas) : [lunas, b.pembayaran?.tgl_panjar, b.tgl_bank?.sebelum?.tgl_lunas]).filter(Boolean)
   const lama = [...new Set(kunciBnu(b).concat(Object.keys(b.bnu || {})).flatMap((k) => uraiBnu(b.bnu?.[k])))].sort((x, y) => x - y)
   return { id: b.id, b, tanggal, lunas, salahTahun, total, bulan: bulanSebut(b.nama_pekerjaan), khas: khas(teks.join(' ')), item, orang: orang.length > 1 && jml(orang, (p) => p.jumlah) === total ? orang : [], teks, gabung: teks.join(' ; '), jenis: jenisTeks(teks.join(' ; ')), kegiatan: new Set([...item.map((i) => i.kegiatan), b.uraian_honor?.kode_kegiatan].filter((k) => /^\d/.test(k || ''))), lama, urut: Number(b.baris_sumber) || lama[0] || 0 }
 }
