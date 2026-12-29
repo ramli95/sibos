@@ -2,6 +2,7 @@
 // Isi popup "Atur dokumen" — dipakai Belanja Baru/Ubah Belanja ("Dokumen Pendukung") dan Honor & Transpor
 // ("Dokumen pendukung"). Satu komponen agar kedua formulir selalu sama.
 // kunci: dokumen yang sedang diatur · f: formulir (reaktif) · items: item belanja yang sudah dirapikan
+import InputTanggal from '@/components/InputTanggal.vue'
 import { computed, watch } from 'vue'
 import InputAngka from '@/components/InputAngka.vue'
 import Ikon from '@/components/Ikon.vue'
@@ -27,6 +28,7 @@ const props = defineProps({
   penerima: { type: Array, default: () => [] }, // penerima honor (untuk "Ambil dari penerima")
 })
 const f = props.f
+const acuanTgl = computed(() => f.tgl_kegiatan || f.tgl_terima || f.tgl_lunas || f.tgl_pesanan || '')
 f.lampiran ||= {}
 const L = f.lampiran
 const pegawai = computed(() => (props.bahan?.pegawai || []).filter((p) => p.aktif !== false))
@@ -131,7 +133,7 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
           <input :id="`hari-${kunci}`" v-model.number="jumlahHari" type="number" min="1" max="14" class="masukan angka w-20 py-1" /><span class="text-sm">hari</span>
           <span class="text-xs text-slate-500">— satu lembar per hari (daftar hadir &amp; penerima konsumsi)</span></div>
         <div v-if="L.hari_kegiatan.length > 1" class="mt-2 flex flex-wrap gap-2">
-          <label v-for="(t, i) in L.hari_kegiatan" :key="i" class="flex items-center gap-1 text-xs"><span class="font-semibold">Hari {{ i + 1 }}</span><input v-model="L.hari_kegiatan[i]" type="date" class="masukan w-auto py-1 text-xs" :aria-label="`Tanggal hari ${i + 1}`" /></label>
+          <label v-for="(t, i) in L.hari_kegiatan" :key="i" class="flex items-center gap-1 text-xs"><span class="font-semibold">Hari {{ i + 1 }}</span><InputTanggal v-model="L.hari_kegiatan[i]" :label="`Tanggal hari ${i + 1}`" :acuan="L.hari_kegiatan[i - 1] || L.hari_kegiatan.find(Boolean) || acuanTgl" kelas="py-1 text-xs" /></label>
         </div>
       </div>
       <PilihPenanggungJawab v-model="L[h[3]]" :id="`pj-${kunci}`" :pegawai="pegawai" label="Penanggung jawab" :bawaan="kunci === 'daftar_hadir' ? 'tanpa' : 'bendahara_bosp'" />
@@ -285,7 +287,7 @@ const TATA_FOTO = { 2: [1, 2], 4: [2, 2], 6: [2, 3] }
     <!-- Honor: daftar hadir pekanan -->
     <template v-else-if="kunci === 'hadir_pekanan'">
       <div class="grid grid-cols-2 gap-3">
-        <div><label class="label text-xs" for="hp-m">Pekan mulai</label><input id="hp-m" v-model="L.pekan_mulai" type="date" class="masukan" /></div>
+        <div><label class="label text-xs" for="hp-m">Pekan mulai</label><InputTanggal id="hp-m" v-model="L.pekan_mulai" :acuan="acuanTgl" /></div>
         <div><label class="label text-xs" for="hp-n">Jumlah pekan</label><input id="hp-n" v-model.number="L.jumlah_pekan" type="number" min="1" class="masukan angka" /></div>
         <div><label class="label text-xs" for="hp-h">Hari kerja</label><select id="hp-h" v-model.number="L.hari_kerja" class="masukan"><option :value="7">7 hari</option><option :value="6">6 hari (tanpa Minggu)</option></select></div>
         <div><label class="label text-xs" for="hp-p">Pengawas pekerjaan</label><PilihOrang id="hp-p" v-model="L.pengawas" :pegawai="pegawai" placeholder="Pilih pegawai atau ketik nama" @pilih="(p) => { L.pengawas_jabatan = p.jabatan || ''; L.pengawas_nip = p.nip || '' }" /></div>

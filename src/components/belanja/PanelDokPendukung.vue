@@ -2,6 +2,7 @@
 // Isian popup Dokumen Pendukung (surat dasar kegiatan, surat tugas/SPPD, TOR, RAB, SPK, sewa, berita acara, laporan).
 // Data disimpan di f.pendukung[kunci]; nilai awal diambil dari transaksi (isiAwalPendukung) dan bisa diubah.
 // Undangan, surat permohonan & permohonan narasumber bisa lebih dari satu surat (tab Surat 1, Surat 2, …).
+import InputTanggal from '@/components/InputTanggal.vue'
 import { computed, ref } from 'vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
@@ -15,6 +16,7 @@ import { NAMA_BULAN, rupiah } from '@/utils/format'
 
 const props = defineProps({ kunci: { type: String, required: true }, f: { type: Object, required: true }, bahan: { type: Object, default: null } })
 const f = props.f
+const acuanTgl = computed(() => f.tgl_kegiatan || f.tgl_terima || f.tgl_lunas || f.tgl_pesanan || '')
 const profil = computed(() => props.bahan?.profil || {})
 f.pendukung ||= {}
 if (!f.pendukung[props.kunci]) f.pendukung[props.kunci] = isiAwalPendukung(props.kunci, f, { profil: profil.value })
@@ -90,7 +92,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
     <section v-if="LETTER.includes(kunci) || kunci === 'surat_tugas'" class="grid gap-3 sm:grid-cols-[1fr_11rem]">
       <div v-if="kunci === 'surat_tugas'"><label class="label text-xs" for="dp-no">Nomor surat tugas</label><input id="dp-no" v-model="s.nomor_st" class="masukan kode py-2" placeholder="400.3.5.08/…/UPTD.SPF.SMPN.19/…" /></div>
       <div v-else><label class="label text-xs" for="dp-no">Nomor</label><input id="dp-no" v-model="s.nomor" class="masukan kode py-2" placeholder="421/…/UPTD.SPF.SMPN.19/…" /></div>
-      <div><label class="label text-xs" for="dp-tg">Tanggal surat</label><input id="dp-tg" v-model="s.tanggal" type="date" class="masukan py-2" /></div>
+      <div><label class="label text-xs" for="dp-tg">Tanggal surat</label><InputTanggal id="dp-tg" v-model="s.tanggal" :acuan="acuanTgl" kelas="py-2" /></div>
     </section>
 
     <!-- Kepada & perihal (undangan, permohonan) -->
@@ -186,7 +188,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
         <div v-if="S.dasar.ada" class="grid gap-2 sm:grid-cols-2">
           <input v-model="S.dasar.asal" class="masukan py-2 sm:col-span-2" placeholder="Surat dari, mis. Dinas Pendidikan Kota Makassar" aria-label="Surat dari" />
           <input v-model="S.dasar.nomor" class="masukan kode py-2" placeholder="Nomor surat" aria-label="Nomor surat dasar" />
-          <input v-model="S.dasar.tanggal" type="date" class="masukan py-2" aria-label="Tanggal surat dasar" />
+          <InputTanggal v-model="S.dasar.tanggal" label="Tanggal surat dasar" :acuan="acuanTgl" kelas="py-2" />
           <input v-model="S.dasar.perihal" class="masukan py-2 sm:col-span-2" placeholder="Perihal" aria-label="Perihal surat dasar" />
         </div>
         <p v-else class="text-xs text-slate-500">Tidak dicentang = surat rekomendasi tanpa dasar surat.</p>
@@ -221,7 +223,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
           <label class="label mb-0 self-center text-xs" for="st-da">Surat dari</label><input id="st-da" v-model="S.dasar.asal" class="masukan py-2" placeholder="mis. Dinas Pendidikan Kota Makassar" />
           <label class="label mb-0 self-center text-xs" for="st-dn">Nomor</label><input id="st-dn" v-model="S.dasar.nomor" class="masukan kode py-2" placeholder="Nomor surat" />
           <label class="label mb-0 self-center text-xs" for="st-dp">Perihal</label><input id="st-dp" v-model="S.dasar.perihal" class="masukan py-2" placeholder="Perihal" />
-          <label class="label mb-0 self-center text-xs" for="st-dt">Tanggal</label><input id="st-dt" v-model="S.dasar.tanggal" type="date" class="masukan py-2" />
+          <label class="label mb-0 self-center text-xs" for="st-dt">Tanggal</label><InputTanggal id="st-dt" v-model="S.dasar.tanggal" :acuan="acuanTgl" kelas="py-2" />
         </div>
         <input v-else v-model="S.dasar.teks" class="masukan py-2" placeholder="Instruksi Kepala UPT SPF SMP Negeri 19 Makassar" aria-label="Dasar penugasan" />
       </section>
@@ -279,8 +281,8 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
     <template v-if="['undangan', 'permohonan_narasumber', 'rekomendasi', 'surat_tugas', 'izin_siswa', 'ba_kegiatan', 'laporan_kegiatan', 'tor'].includes(kunci)">
       <div v-if="['rekomendasi', 'surat_tugas', 'izin_siswa'].includes(kunci)"><label class="label text-xs" for="dp-untuk">Untuk (keperluan){{ kunci !== 'surat_tugas' ? ' — dicetak tebal' : '' }}</label><textarea id="dp-untuk" v-model="s.untuk" rows="2" class="masukan" /></div>
       <div class="grid gap-3 sm:grid-cols-3">
-        <div><label class="label text-xs" for="dp-m">Tanggal mulai</label><input id="dp-m" v-model="s.tanggal_mulai" type="date" class="masukan py-2" /></div>
-        <div><label class="label text-xs" for="dp-s">Tanggal selesai</label><input id="dp-s" v-model="s.tanggal_selesai" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="dp-m">Tanggal mulai</label><InputTanggal id="dp-m" v-model="s.tanggal_mulai" :acuan="acuanTgl" kelas="py-2" /></div>
+        <div><label class="label text-xs" for="dp-s">Tanggal selesai</label><InputTanggal id="dp-s" v-model="s.tanggal_selesai" :acuan="s.tanggal_mulai || acuanTgl" kelas="py-2" /></div>
         <div v-if="['undangan', 'permohonan_narasumber', 'surat_tugas', 'izin_siswa'].includes(kunci)"><label class="label text-xs" for="dp-w">Waktu</label><input id="dp-w" v-model="s.waktu" class="masukan py-2" placeholder="08.00 WITA – Selesai" /></div>
       </div>
       <p v-if="s.tanggal_mulai" class="-mt-2 text-xs text-slate-500">Tercetak: {{ hariTanggal(s.tanggal_mulai, s.tanggal_selesai) }}</p>
@@ -350,7 +352,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
     <template v-if="kunci === 'rab'">
       <div class="grid gap-3 sm:grid-cols-[1fr_11rem]">
         <div><label class="label text-xs" for="dp-lok">Lokasi pekerjaan</label><input id="dp-lok" v-model="S.lokasi" class="masukan py-2 placeholder:text-slate-700 dark:placeholder:text-slate-300" :placeholder="profil.nama_dokumen || 'Nama sekolah'" /></div>
-        <div><label class="label text-xs" for="dp-trab">Tanggal RAB</label><input id="dp-trab" v-model="S.tanggal" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="dp-trab">Tanggal RAB</label><InputTanggal id="dp-trab" v-model="S.tanggal" :acuan="acuanTgl" kelas="py-2" /></div>
       </div>
       <section class="kotak-isi border-sky-200 bg-sky-50/40 dark:border-sky-900 dark:bg-sky-950/20">
         <div class="bagian text-sky-800 dark:text-sky-200"><Ikon nama="ListChecks" :ukuran="16" /> Rincian dari item belanja <span class="text-xs font-normal text-slate-500">({{ itemRab.length }} item)</span></div>
@@ -371,8 +373,8 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
     <template v-if="kunci === 'perjanjian_kerja'">
       <div><label class="label text-xs" for="dp-lk">Lingkup pekerjaan</label><textarea id="dp-lk" v-model="S.lingkup" rows="2" class="masukan" /></div>
       <div class="grid gap-3 sm:grid-cols-2">
-        <div><label class="label text-xs" for="dp-pm">Mulai</label><input id="dp-pm" v-model="S.mulai" type="date" class="masukan py-2" /></div>
-        <div><label class="label text-xs" for="dp-ps">Selesai</label><input id="dp-ps" v-model="S.selesai" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="dp-pm">Mulai</label><InputTanggal id="dp-pm" v-model="S.mulai" :acuan="acuanTgl" kelas="py-2" /></div>
+        <div><label class="label text-xs" for="dp-ps">Selesai</label><InputTanggal id="dp-ps" v-model="S.selesai" :acuan="S.mulai || acuanTgl" kelas="py-2" /></div>
       </div>
       <div><label class="label text-xs" for="dp-cb">Cara pembayaran</label><textarea id="dp-cb" v-model="S.cara_bayar" rows="2" class="masukan" /></div>
       <div><label class="label text-xs" for="dp-tb">Ketentuan tambahan (opsional)</label><textarea id="dp-tb" v-model="S.tambahan" rows="2" class="masukan" placeholder="mis. bahan disediakan sekolah" /></div>
@@ -384,8 +386,8 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
       <div><label class="label text-xs" for="sw-o">Barang/kendaraan yang disewa</label><input id="sw-o" v-model="S.objek" class="masukan py-2" placeholder="mis. Sewa mobil Toyota Avanza / sewa baju adat 20 pasang" /></div>
       <div><label class="label text-xs" for="sw-g">Untuk keperluan</label><input id="sw-g" v-model="S.penggunaan" class="masukan py-2" placeholder="mis. transportasi peserta O2SN tingkat kota" /></div>
       <div class="grid gap-3 sm:grid-cols-3">
-        <div><label class="label text-xs" for="sw-m">Mulai sewa</label><input id="sw-m" v-model="S.mulai" type="date" class="masukan py-2" /></div>
-        <div><label class="label text-xs" for="sw-s">Selesai sewa</label><input id="sw-s" v-model="S.selesai" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="sw-m">Mulai sewa</label><InputTanggal id="sw-m" v-model="S.mulai" :acuan="acuanTgl" kelas="py-2" /></div>
+        <div><label class="label text-xs" for="sw-s">Selesai sewa</label><InputTanggal id="sw-s" v-model="S.selesai" :acuan="S.mulai || acuanTgl" kelas="py-2" /></div>
         <div><label class="label text-xs" for="sw-sl">Satuan lama</label><select id="sw-sl" v-model="S.satuan_lama" class="masukan py-2"><option>hari</option><option>jam</option><option>minggu</option><option>bulan</option></select></div>
       </div>
       <div><label class="label text-xs" for="sw-l">Lama sewa (opsional, kosong = dihitung dari tanggal)</label><input id="sw-l" v-model="S.lama" class="masukan py-2" placeholder="mis. 8 (delapan) jam" /></div>
@@ -433,7 +435,7 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
     <!-- Daftar hadir penerima honor (per pekan) -->
     <template v-if="kunci === 'hadir_honor'">
       <div class="grid gap-3 sm:grid-cols-2">
-        <div><label class="label text-xs" for="hh-m">Mulai tanggal (pekan pertama)</label><input id="hh-m" v-model="S.mulai" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="hh-m">Mulai tanggal (pekan pertama)</label><InputTanggal id="hh-m" v-model="S.mulai" :acuan="acuanTgl" kelas="py-2" /></div>
         <div><label class="label text-xs" for="hh-n">Dicetak berapa pekan</label><input id="hh-n" v-model.number="S.jumlah_pekan" type="number" min="1" max="6" class="masukan angka py-2" /></div>
         <div><label class="label text-xs" for="hh-h">Hari kerja</label><select id="hh-h" v-model.number="S.hari_kerja" class="masukan py-2"><option :value="5">5 hari (Senin–Jumat)</option><option :value="6">6 hari (tanpa Minggu)</option><option :value="7">7 hari</option></select></div>
         <div><label class="label text-xs" for="hh-k">Judul kolom keterangan</label><input id="hh-k" v-model="S.kolom" class="masukan py-2" list="dl-hh-k" /><datalist id="dl-hh-k"><option>Jabatan</option><option>Tugas</option><option>Mata Pelajaran</option><option>Keterangan</option></datalist></div>
@@ -504,9 +506,9 @@ const jumlahItem = (x) => x.jumlah ?? (Number(x.volume) || 0) * (Number(x.harga)
       <div><label class="label text-xs" for="tb-d">Berkas yang diserahkan</label><input id="tb-d" v-model="S.dokumen" class="masukan py-2" list="dl-berkas" /><datalist id="dl-berkas"><option v-for="d in DOKUMEN_TANDA_TERIMA" :key="d" :value="d" /></datalist></div>
       <div class="grid gap-3 sm:grid-cols-2">
         <div><label class="label text-xs" for="tb-n">Nomor surat pengantar</label><input id="tb-n" v-model="S.nomor_surat" class="masukan kode py-2" /></div>
-        <div><label class="label text-xs" for="tb-t">Tanggal surat</label><input id="tb-t" v-model="S.tanggal_surat" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="tb-t">Tanggal surat</label><InputTanggal id="tb-t" v-model="S.tanggal_surat" :acuan="acuanTgl" kelas="py-2" /></div>
         <div><label class="label text-xs" for="tb-s">Satuan pendidikan</label><input id="tb-s" v-model="S.satdik" class="masukan py-2" /></div>
-        <div><label class="label text-xs" for="tb-tt">Tanggal diterima</label><input id="tb-tt" v-model="S.tanggal_terima" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="tb-tt">Tanggal diterima</label><InputTanggal id="tb-tt" v-model="S.tanggal_terima" :acuan="acuanTgl" kelas="py-2" /></div>
       </div>
       <div class="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-2 dark:bg-slate-800/50">
         <p class="text-sm font-semibold sm:col-span-2">Penerima di instansi tujuan</p>

@@ -1,4 +1,5 @@
 <script setup>
+import InputTanggal from '@/components/InputTanggal.vue'
 import { masihAktif, cocokPegawai } from '@/utils/pegawai'
 // Formulir honor, narasumber, transpor & insentif: penerima dari data pegawai atau orang luar (tersimpan otomatis),
 // besaran dari Standar Harga, PPh 21 dihitung, syarat honor Pasal 43 diperiksa untuk komponen pembayaran honor.
@@ -76,6 +77,7 @@ onMounted(async () => {
       if (!x) { router.replace('/belanja/honor'); return }
       sebelum.value = x
       Object.assign(f, salin(x))
+      f.tgl_kegiatan = x.tgl_kegiatan || '' // data lama tanpa tanggal kegiatan tidak diisi tanggal hari ini
       lengkapiBaru()
       // Data pindahan: penerima belum tertaut ke Data Pegawai → tautkan lewat NIP/kemiripan nama
       f.penerima.forEach((p) => { if (p.sumber !== 'luar' && !p.id) { const g = cocokPegawai(p, b.pegawai || []); if (g) p.id = g.id } })
@@ -224,6 +226,8 @@ const sisa = computed(() => {
   if (!u) return null
   return sisaUraian(u)
 })
+// Tanggal lain pada transaksi ini, bisa dipakai langsung di kalender
+const cepatTgl = (k) => [['tgl_kegiatan', 'Kegiatan'], ['tgl_lunas', 'Lunas'], ['tgl_kwitansi', 'Kwitansi']].filter(([x], i, a) => x !== k && f[x] && a.findIndex(([y]) => y !== k && f[y] === f[x]) === i).map(([x, label]) => ({ iso: f[x], label }))
 // Tanggal kwitansi mengikuti tanggal lunas: dulu hanya terisi sekali sehingga bila tanggal lunas diubah ke tanggal
 // yang lebih akhir, muncul galat "Tanggal kwitansi tidak boleh sebelum tanggal lunas bayar" dan transaksi tak bisa disimpan.
 watch(() => f.tgl_lunas, (baru, lama) => {
@@ -357,9 +361,9 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
       <section v-show="langkah === 3" class="kartu space-y-4 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip-kuning"><Ikon nama="CalendarDays" :ukuran="17" /></span> Tanggal, BNU &amp; pembayaran</h2>
         <div class="grid gap-3 sm:grid-cols-3">
-          <div><label class="label" for="tk">Tanggal kegiatan</label><input id="tk" v-model="f.tgl_kegiatan" type="date" class="masukan" /></div>
-          <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><input id="tl" v-model="f.tgl_lunas" type="date" class="masukan" /></div>
-          <div><label class="label" for="tkw">Tanggal kwitansi</label><input id="tkw" v-model="f.tgl_kwitansi" type="date" class="masukan" :min="f.tgl_lunas || undefined" /></div>
+          <div><label class="label" for="tk">Tanggal kegiatan</label><InputTanggal id="tk" v-model="f.tgl_kegiatan" :acuan="f.tgl_lunas || f.tgl_kwitansi" :cepat="cepatTgl('tgl_kegiatan')" /></div>
+          <div><label class="label" for="tl">Tanggal dibayar (lunas)</label><InputTanggal id="tl" v-model="f.tgl_lunas" :acuan="f.tgl_kegiatan || f.tgl_kwitansi" :min="f.tgl_kegiatan" :cepat="cepatTgl('tgl_lunas')" /></div>
+          <div><label class="label" for="tkw">Tanggal kwitansi</label><InputTanggal id="tkw" v-model="f.tgl_kwitansi" :acuan="f.tgl_lunas || f.tgl_kegiatan" :min="f.tgl_lunas" :cepat="cepatTgl('tgl_kwitansi')" /></div>
           <div v-if="kunciBnu"><label class="label" for="bnu">Nomor Buku Kas (BNU ARKAS)</label>
             <div class="flex items-stretch overflow-hidden rounded-xl border border-slate-300 focus-within:border-biru focus-within:ring-2 focus-within:ring-biru/20 dark:border-slate-600">
               <span class="grid place-items-center bg-slate-100 px-2.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">BNU</span>

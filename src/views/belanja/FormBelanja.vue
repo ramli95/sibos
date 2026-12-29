@@ -1,5 +1,7 @@
 <script setup>
 import InputAngka from '@/components/InputAngka.vue'
+import InputTanggal from '@/components/InputTanggal.vue'
+import { tanggalSekitar, lengkapiTanggal } from '@/utils/tanggalInput'
 import { peringatanPajak, kandidatPajak, centangDariManual } from '@/utils/pajak'
 import CentangPajak from '@/components/pajak/CentangPajak.vue'
 import { reviuTransaksi } from '@/utils/reviuSpj'
@@ -116,6 +118,7 @@ onMounted(async () => {
       if (x.jenis === 'honor') { router.replace(`/belanja/honor/ubah/${x.id}`); return }
       sebelum.value = x
       Object.assign(f, salin(x))
+      f.tgl_pesanan = x.tgl_pesanan || '' // data lama tanpa tanggal pesanan tidak diisi tanggal hari ini
       lengkapiBaru()
       f.item = lepasTandaLuar(f.item, rkas.uraian)
     } else {
@@ -361,6 +364,12 @@ function isiTanggal(k) {
   if (k === 'tgl_lunas' && !f.tgl_kwitansi) f.tgl_kwitansi = f.tgl_lunas
   if (k === 'tgl_terima' && !f.tgl_proforma && f.dokumen.proforma) f.tgl_proforma = f.tgl_terima
 }
+// Kalender isian kosong dibuka di sekitar tanggal lain pada transaksi ini; tanggal lain bisa dipakai langsung
+const SEBUT_TGL = { tgl_pesanan: 'Pesanan', tgl_terima: 'BAST', tgl_proforma: 'Proforma', tgl_invoice: 'Invoice', tgl_lunas: 'Lunas', tgl_kwitansi: 'Kwitansi' }
+const sekitar = (k) => tanggalSekitar(f, k, URUTAN_TANGGAL)?.iso || ''
+const tglSebelum = (k) => tanggalSekitar(f, k, URUTAN_TANGGAL.slice(0, URUTAN_TANGGAL.findIndex(([x]) => x === k) + 1))?.iso || ''
+const cepatTgl = (k) => { const m = new Map(); tanggalTampil.value.forEach(([x]) => { if (x !== k && f[x] && !m.has(f[x])) m.set(f[x], SEBUT_TGL[x]) }); return [...m].map(([iso, label]) => ({ iso, label })) }
+const bisaDilengkapi = computed(() => lengkapiTanggal(f, tanggalTampil.value))
 const galatTanggal = computed(() => periksaUrutanTanggal(f))
 const status = computed(() => statusBelanja(f))
 const dokumen = computed(() => dokumenTransaksi({ ...f, item: items.value }))
@@ -608,9 +617,10 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <div v-for="([k, l], i) in tanggalTampil" :key="k">
             <label class="label text-xs" :for="k"><span class="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-[10px] dark:bg-slate-800">{{ i + 1 }}</span>{{ l }}</label>
-            <input :id="k" v-model="f[k]" type="date" class="masukan" @change="isiTanggal(k)" />
+            <InputTanggal :id="k" v-model="f[k]" :acuan="sekitar(k)" :min="tglSebelum(k)" :cepat="cepatTgl(k)" @change="isiTanggal(k)" />
           </div>
         </div>
+        <button v-if="Object.keys(bisaDilengkapi).length" type="button" class="tombol-garis max-w-full whitespace-normal px-3 py-1.5 text-left text-xs" title="Disamakan dengan tanggal sebelumnya; masih bisa diubah" @click="Object.assign(f, bisaDilengkapi)"><Ikon nama="CalendarCheck" :ukuran="15" class="shrink-0 text-emerald-600" /> <span>Isi {{ Object.keys(bisaDilengkapi).length }} tanggal kosong: {{ Object.keys(bisaDilengkapi).map((k) => `${SEBUT_TGL[k].toLowerCase()} ${bisaDilengkapi[k].slice(8, 10)}/${bisaDilengkapi[k].slice(5, 7)}`).join(', ') }}</span></button>
         <p class="text-xs text-slate-500">Urutan dikunci: pesanan ≤ serah terima ≤ proforma ≤ invoice ≤ lunas ≤ kwitansi. Isi tanggal lunas bila sudah dibayar.</p>
         <div v-for="g in galatTanggal" :key="g" class="flex gap-2 rounded-xl bg-rose-50 p-2.5 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"><Ikon nama="CircleX" :ukuran="17" /> {{ g }}</div>
 

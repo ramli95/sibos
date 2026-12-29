@@ -1,6 +1,7 @@
 <script setup>
 // Tanda Terima Barang: barang hasil belanja diserahkan ke pemakai (mis. foto siswa / map rapor ke wali kelas).
 // Kolektif dalam satu daftar atau satu lembar per penerima. Ikut Paket SPJ bila dicentang.
+import InputTanggal from '@/components/InputTanggal.vue'
 import { computed, ref } from 'vue'
 import Ikon from '@/components/Ikon.vue'
 import PilihOrang from '@/components/PilihOrang.vue'
@@ -8,6 +9,7 @@ import PilihPenanggungJawab from '@/components/PilihPenanggungJawab.vue'
 
 const props = defineProps({ f: { type: Object, required: true }, pegawai: { type: Array, default: () => [] }, item: { type: Array, default: () => [] } })
 const f = props.f
+const acuanTgl = computed(() => f.tgl_kegiatan || f.tgl_terima || f.tgl_lunas || f.tgl_pesanan || '')
 if (!Array.isArray(f.lampiran.terima_barang)) f.lampiran.terima_barang = []
 const daftar = computed(() => f.lampiran.terima_barang)
 const barangAwal = computed(() => props.item[0] || {})
@@ -45,7 +47,7 @@ function pilihBarang(y, nama) { y.barang = nama; const it = props.item.find((i) 
           <input v-model="f.lampiran.mode_terima_barang" type="radio" :value="m[0]" class="sr-only" />{{ m[1] }}</label>
       </div>
       <div class="grid gap-2 sm:grid-cols-[12rem_1fr]">
-        <div><label class="label text-xs" for="tgl-tb">Tanggal diterima</label><input id="tgl-tb" v-model="f.lampiran.tgl_terima_barang" type="date" class="masukan py-2" /></div>
+        <div><label class="label text-xs" for="tgl-tb">Tanggal diterima</label><InputTanggal id="tgl-tb" v-model="f.lampiran.tgl_terima_barang" :acuan="acuanTgl" kelas="py-2" /></div>
         <p class="self-end pb-2 text-xs text-slate-500">Kosong = tanggal serah terima/BAST transaksi.</p>
       </div>
       <div v-for="(x, i) in daftar" :key="i" :class="['overflow-hidden rounded-lg bg-white ring-1 dark:bg-slate-900', buka === i ? 'ring-biru/40' : 'ring-slate-200 dark:ring-slate-700']">

@@ -1,6 +1,7 @@
 <script setup>
 // Gelombang 3 (no. 32, 56, 25, 34): sumber dana, tahap, cara bayar, biaya admin bank, dan pembayaran dua kali (panjar + pelunasan).
 // Dipakai di formulir belanja dan honor. f = objek reaktif formulir.
+import InputTanggal from '@/components/InputTanggal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { muatReferensi } from '@/services/referensi'
 import { tahapTransaksi, CARA_BAYAR, SUMBER_DANA_AWAL } from '@/utils/belanja'
@@ -13,6 +14,7 @@ const props = defineProps({ f: { type: Object, required: true }, total: { type: 
 // Cara untuk pajak di luar SIPLah; transaksi SIPLah lama yang tersimpan 'siplah' dianggap Dibayar Rekanan
 const caraLain = computed(() => (props.f.cara === 'siplah' && (!props.f.cara_pajak || props.f.cara_pajak === 'siplah') ? 'titip' : props.f.cara_pajak || 'potong'))
 const f = props.f
+const acuanTgl = computed(() => f.tgl_kegiatan || f.tgl_terima || f.tgl_lunas || f.tgl_pesanan || '')
 const sumber = ref([])
 onMounted(async () => {
   try { sumber.value = (await muatReferensi('sumber_dana')).butir.filter((x) => x.aktif !== false || x.kode === f.sumber_dana) } catch { sumber.value = [{ kode: SUMBER_DANA_AWAL, nama: 'BOSP Reguler' }] }
@@ -68,7 +70,7 @@ const sisa = computed(() => Math.max(0, props.total - (Number(f.pembayaran?.panj
           <span><b class="text-sm">Panjar &amp; Pelunasan</b><span class="block text-xs text-slate-500">Dibayar 2 kali. Kwitansi besar tetap satu; kwitansi kecil dibuat dua (pembayaran I dan II).</span></span></label>
         <div v-if="f.pembayaran.bertahap" class="mt-3 grid gap-3 sm:grid-cols-3">
           <div><label class="label text-xs" for="pj-n">Nilai panjar</label><InputAngka id="pj-n" v-model="f.pembayaran.panjar" class="masukan angka" /></div>
-          <div><label class="label text-xs" for="pj-t">Tanggal panjar</label><input id="pj-t" v-model="f.pembayaran.tgl_panjar" type="date" class="masukan" /></div>
+          <div><label class="label text-xs" for="pj-t">Tanggal panjar</label><InputTanggal id="pj-t" v-model="f.pembayaran.tgl_panjar" :acuan="acuanTgl" /></div>
           <div><span class="label text-xs">Pelunasan (tgl lunas)</span><p class="masukan angka bg-slate-50 dark:bg-slate-800">{{ rupiah(sisa) }}</p></div>
         </div>
       </div>
