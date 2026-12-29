@@ -1,7 +1,7 @@
 // Ekspor seluruh data SIBOS ke satu berkas Excel dan impor kembali hasil perbaikannya (khusus Bendahara).
 // Susunan berkas: lembar "Petunjuk", satu lembar per koleksi (+ lembar anak "~"), dan lembar tersembunyi
 // _lembar (peta lembar → koleksi), _tipe (jenis kolom), _info (versi & waktu ekspor).
-import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp, Timestamp } from '@/services/basisdata'
+import { collection, doc, getDocs, getDocsGrup, indukBerisi, writeBatch, serverTimestamp, Timestamp } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 import { DEF_KOLEKSI, KOLOM_SISTEM, VERSI_FORMAT } from '@/config/dataSibos'
 import { susunLembar, bacaKembali, gabung, sama, objekBiasa } from '@/utils/dataSibos'
@@ -19,15 +19,14 @@ async function muatKoleksi(id) {
   const s = await getDocs(collection(db, id))
   const docs = s.docs.map((d) => ({ id: d.id, data: d.data() }))
   if (def.rahasia) {
-    await Promise.all(docs.map(async (d) => {
-      const r = await getDoc(doc(db, id, d.id, 'rahasia', 'data'))
-      if (r.exists()) d.data.rahasia = r.data()
-    }))
+    const rahasia = await getDocsGrup(id, 'rahasia')
+    docs.forEach((d) => { if (rahasia.has(d.id)) d.data.rahasia = rahasia.get(d.id) })
   }
   const hasil = [{ nama: id, koleksi: id, sub: '', docs }]
   for (const sub of def.sub || []) {
     const isi = []
-    for (const d of docs) {
+    const berisi = await indukBerisi(id, sub)
+    for (const d of docs.filter((x) => berisi.has(x.id))) {
       const ss = await getDocs(collection(db, id, d.id, sub))
       ss.docs.forEach((x) => isi.push({ id: `${d.id}/${x.id}`, data: x.data() }))
     }
@@ -185,11 +184,11 @@ export async function rencanakan(berkas) {
     const r = bacaKembali(k.lembar, buatWaktu)
     const lama = new Map()
     if (k.sub) {
-      const s = await getDocs(collection(db, k.koleksi))
-      for (const d of s.docs) (await getDocs(collection(db, k.koleksi, d.id, k.sub))).docs.forEach((x) => lama.set(`${d.id}/${x.id}`, x.data()))
+      const s = await getDocs(collection(db, k.koleksi)), berisi = await indukBerisi(k.koleksi, k.sub)
+      for (const d of s.docs.filter((x) => berisi.has(x.id))) (await getDocs(collection(db, k.koleksi, d.id, k.sub))).docs.forEach((x) => lama.set(`${d.id}/${x.id}`, x.data()))
     } else {
       (await getDocs(collection(db, k.koleksi))).docs.forEach((d) => lama.set(d.id, d.data()))
-      if (def.rahasia) await Promise.all([...lama.keys()].map(async (id) => { const x = await getDoc(doc(db, k.koleksi, id, 'rahasia', 'data')); if (x.exists()) lama.get(id).rahasia = x.data() }))
+      if (def.rahasia) (await getDocsGrup(k.koleksi, 'rahasia')).forEach((x, id) => { if (lama.has(id)) lama.get(id).rahasia = x })
     }
     const p = { nama: k.nama, koleksi: k.koleksi, sub: k.sub, def, baru: [], ubah: [], sama: 0, hilang: [], galat: [...r.galat] }
     r.docs.forEach((x, id) => {

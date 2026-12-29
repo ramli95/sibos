@@ -9,9 +9,29 @@ const kunci = import.meta.env.VITE_SUPABASE_KUNCI
 
 export const modePratinjau = !url || !kunci
 
+// Permintaan yang tidak kunjung dijawab dihentikan, supaya layar tidak "Memuat…" selamanya saat sinyal putus-sambung.
+// Pembacaan → dianggap jaringan putus (beralih ke salinan di perangkat). Penulisan TIDAK diantrekan ulang karena bisa jadi sudah masuk.
+const BATAS_BACA = 20000, BATAS_TULIS = 90000
+export async function ambilBerbatas(alamat, opsi = {}) {
+  const baca = !opsi.method || /^(GET|HEAD)$/i.test(opsi.method), henti = new AbortController()
+  let habis = false
+  const jam = setTimeout(() => { habis = true; henti.abort() }, baca ? BATAS_BACA : BATAS_TULIS)
+  const luar = opsi.signal
+  if (luar) { if (luar.aborted) henti.abort(); else luar.addEventListener('abort', () => henti.abort(), { once: true }) }
+  try {
+    const r = await fetch(alamat, { ...opsi, signal: henti.signal })
+    // isi jawaban ikut dibatasi waktunya: sambungan bisa berhenti di tengah unduhan
+    return new Response([101, 204, 205, 304].includes(r.status) ? null : await r.arrayBuffer(), { status: r.status, statusText: r.statusText, headers: r.headers })
+  } catch (e) {
+    if (!habis) throw e
+    // AbortError: pustaka Supabase tidak mengulang-ulang permintaan yang sudah kehabisan waktu
+    throw baca ? Object.assign(new Error('Failed to fetch (waktu habis)'), { name: 'AbortError' }) : Object.assign(new Error('Koneksi terlalu lambat, jadi belum pasti tersimpan. Muat ulang halaman ini lalu periksa sebelum menyimpan lagi.'), { name: 'Perhatian' })
+  } finally { clearTimeout(jam) }
+}
+
 export const supabase = modePratinjau
   ? null
-  : createClient(url, kunci, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'sibos-auth' } })
+  : createClient(url, kunci, { global: { fetch: ambilBerbatas }, auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'sibos-auth' } })
 
 let sesi = null
 // Sesi kosong karena token gagal diperbarui tanpa jaringan tidak menghapus sesi yang ada (mode luring);

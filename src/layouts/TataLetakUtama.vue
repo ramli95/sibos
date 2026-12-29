@@ -19,6 +19,7 @@ import { nada } from '@/config/nada'
 import TurPanduan from '@/components/TurPanduan.vue'
 import KeluarOtomatis from '@/components/KeluarOtomatis.vue'
 import SinkronJurnal from '@/components/SinkronJurnal.vue'
+import PagarGalat from '@/components/PagarGalat.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -127,7 +128,7 @@ async function keluar() {
       </header>
 
       <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 sm:px-6 sm:pt-6 lg:py-8">
-        <RouterView />
+        <PagarGalat><RouterView /></PagarGalat>
       </main>
       <NavBawah @lainnya="laciTerbuka = true" />
     </div>

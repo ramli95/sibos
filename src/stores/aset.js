@@ -17,7 +17,7 @@ export const useAset = defineStore('aset', () => {
   const galat = ref('')
   let dimuat = null
 
-  async function muat({ segar = false, tahun, latar = false } = {}) {
+  async function muat({ segar = false, tahun, latar = false, ikutBelanja = true } = {}) {
     if (tahun) await belanja.muat({ tahun }); else await belanja.muat()
     const t = belanja.tahun
     if (dimuat === t && !segar) return
@@ -26,7 +26,7 @@ export const useAset = defineStore('aset', () => {
     try {
       const [a, r, k, b, p] = await Promise.all([muatAset(), muatRuang(), muatKelas(t), muatBast(t), muatPersediaan(t)])
       aset.value = a; ruang.value = r; kelas.value = k; bast.value = b; persediaan.value = p
-      if (segar) await belanja.muat({ segar: true, latar })
+      if (segar && ikutBelanja) await belanja.muat({ segar: true, latar })
       dimuat = t
     } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }

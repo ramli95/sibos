@@ -233,7 +233,10 @@ export function cocokkanKoran(mutasi, calon) {
   const terpakai = new Set(mutasi.map((m) => m.id_bku).filter(Boolean))
   const barisTerpakai = new Set()
   calon.filter((c) => terpakai.has(c.id)).forEach((c) => c.baris.forEach((x) => barisTerpakai.add(x)))
-  const hari = (a, b) => Math.abs((dariIso(a) - dariIso(b)) / 86400000)
+  const hariKe = new Map(), ke = (t) => { if (!hariKe.has(t)) hariKe.set(t, dariIso(t) / 86400000); return hariKe.get(t) }
+  const hari = (a, b) => Math.abs(ke(a) - ke(b))
+  const perNilai = new Map()
+  calon.forEach((c) => { if (!perNilai.has(c.bank)) perNilai.set(c.bank, []); perNilai.get(c.bank).push(c) })
   const bebas = (c) => !terpakai.has(c.id) && !c.baris.some((x) => barisTerpakai.has(x))
   const pakai = (c) => { terpakai.add(c.id); c.baris.forEach((x) => barisTerpakai.add(x)) }
   // 1) satu mutasi ↔ satu transaksi (nilai sama, tanggal terdekat ±7 hari)
@@ -241,7 +244,7 @@ export function cocokkanKoran(mutasi, calon) {
     if (m.id_bku) return { ...m, pasangan: calon.find((c) => c.id === m.id_bku) || null, cara: 'manual' }
     if (m.abaikan) return { ...m, pasangan: null, cara: 'abaikan' }
     const nilai = m.kredit ? m.kredit : -m.debit
-    const p = calon.filter((c) => bebas(c) && c.bank === nilai && hari(c.tanggal, m.tanggal) <= 7)
+    const p = (perNilai.get(nilai) || []).filter((c) => bebas(c) && hari(c.tanggal, m.tanggal) <= 7)
       .sort((a, b) => (a.cadangan ? 1 : 0) - (b.cadangan ? 1 : 0) || hari(a.tanggal, m.tanggal) - hari(b.tanggal, m.tanggal))[0] || null
     if (p) pakai(p)
     return { ...m, pasangan: p, cara: p ? 'otomatis' : '' }

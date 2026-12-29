@@ -17,9 +17,9 @@ const PETA = {
   bahan: ['rekanan', 'pegawai', 'standar_harga', 'pejabat', 'orang_luar', 'sekolah', 'penomoran', 'referensi'],
   belanja: ['belanja', 'agenda_surat', 'penomoran'],
   rkas: ['rkas', 'rkas_pergeseran', 'referensi'],
-  kas: ['kas', 'setoran_pajak', 'tutup_buku', 'rekening_koran', 'referensi', 'belanja'],
+  kas: ['kas', 'setoran_pajak', 'tutup_buku', 'rekening_koran', 'referensi'], // hitungannya mengikuti daftar belanja dengan sendirinya
   gaji: ['pegawai', 'gaji_dasar', 'gaji', 'kgb', 'skpg', 'sekolah'],
-  aset: ['aset', 'aset_ruang', 'persediaan', 'barang_kelas', 'bast_barang', 'belanja'],
+  aset: ['aset', 'aset_ruang', 'persediaan', 'barang_kelas', 'bast_barang'],
 }
 const kena = (akar, k) => PETA[k].some((x) => akar.has(x))
 
@@ -41,8 +41,10 @@ export function pasangPenyegar(pinia) {
     const store = { belanja: useBelanja(pinia), rkas: useRkas(pinia), kas: useKas(pinia), gaji: useGaji(pinia), aset: useAset(pinia) }
     for (const k of daftar) {
       const s = store[k]
-      if (!s.sudahDimuat?.() || s.memuat) continue
-      try { await s.muat({ segar: true, latar: true }) } catch { /* abaikan */ }
+      if (!s.sudahDimuat?.()) continue
+      if (s.memuat) { tertunda.add(k); continue } // sedang dimuat: disegarkan sesudahnya, jangan sampai terlewat
+      try { await s.muat({ segar: true, latar: true, ikutBelanja: false }) } catch { /* abaikan */ }
     }
+    if (tertunda.size) { clearTimeout(jeda); jeda = setTimeout(jalankan, 1500) }
   }
 }

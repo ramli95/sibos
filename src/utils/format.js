@@ -4,9 +4,10 @@ export const NAMA_BULAN = BULAN
 
 const keTanggal = (t) => (t?.toDate ? t.toDate() : t instanceof Date ? t : t ? new Date(t) : null)
 
+const ANGKA = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }) // dibuat sekali: pembuatannya jauh lebih lambat daripada pemakaiannya
 /** Rp2.510.000 (penulisan EYD: tanpa spasi; selalu angka utuh, tidak pernah disingkat) */
 export function rupiah(n, { tanpaRp = false } = {}) {
-  const s = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0))
+  const s = ANGKA.format(Math.round(Number(n) || 0))
   return tanpaRp ? s : `Rp${s}`
 }
 

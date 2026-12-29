@@ -2,7 +2,7 @@
 // Data sensitif pegawai (NIK, NPWP pribadi, status keluarga, alamat, rekening) disimpan terpisah di
 // pegawai/{id}/rahasia/data, yang hanya bisa dibaca Bendahara (lihat firestore.rules).
 import {
-  collection, doc, getDocs, getDoc, writeBatch, serverTimestamp, query, orderBy, where,
+  collection, doc, getDocs, getDocsGrup, writeBatch, serverTimestamp, query, orderBy, where,
 } from '@/services/basisdata'
 import { db, auth } from './supabase'
 import { masihAktif } from '@/utils/pegawai'
@@ -50,10 +50,8 @@ export async function muatPegawai({ denganRahasia }) {
     p.aktif = masihAktif(p) // dihitung ulang setiap dimuat: nonaktif berlaku mulai tanggal_nonaktif
   })
   if (denganRahasia) {
-    await Promise.all(daftar.map(async (p) => {
-      const r = await getDoc(doc(db, 'pegawai', p.id, 'rahasia', 'data'))
-      if (r.exists()) Object.assign(p, ambil(r.data(), KOLOM_PEGAWAI_RAHASIA))
-    }))
+    const rahasia = await getDocsGrup('pegawai', 'rahasia') // sekali jalan, bukan satu permintaan per pegawai
+    daftar.forEach((p) => { if (rahasia.has(p.id)) Object.assign(p, ambil(rahasia.get(p.id), KOLOM_PEGAWAI_RAHASIA)) })
   }
   return daftar
 }

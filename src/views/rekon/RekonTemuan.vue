@@ -21,7 +21,7 @@ const cari = ref('')
 const hanyaBaru = ref(false)
 const hanyaKecuali = ref(false)
 const isiAlasan = ref({}) // { kunci: alasan yang sedang diketik }
-const batas = ref(60)
+const batas = ref(30)
 const buka = ref(new Set())
 const temuan = computed(() => {
   const q = cari.value.trim().toLowerCase()
@@ -29,7 +29,7 @@ const temuan = computed(() => {
     && (hanyaKecuali.value ? r.kecuali.has(t.kunci) : (!sembunyikan.value || (!r.selesai.has(t.kunci) && !r.kecuali.has(t.kunci)))) && (!hanyaBaru.value || r.kunciBaru.has(t.kunci)) && (!q || `${t.pesan} ${t.saran || ''}`.toLowerCase().includes(q)))
 })
 const pasanganAda = computed(() => [...new Set((r.hasil?.temuan || []).map((t) => t.pasangan))])
-watch([filterTingkat, filterPasangan, cari, () => r.pilihBulan], () => { batas.value = 60 })
+watch([filterTingkat, filterPasangan, cari, () => r.pilihBulan], () => { batas.value = 30 })
 function mulaiKecuali(t) { isiAlasan.value = { ...isiAlasan.value, [t.kunci]: '' } }
 function batalIsi(k) { const s = { ...isiAlasan.value }; delete s[k]; isiAlasan.value = s }
 async function simpanKecuali(t) {
@@ -110,6 +110,6 @@ async function unduhExcel() {
         </div>
       </div>
     </article>
-    <button v-if="temuan.length > batas" type="button" class="tombol-garis w-full justify-center" @click="batas += 60"><Ikon nama="ChevronDown" :ukuran="16" /> Tampilkan lagi ({{ temuan.length - batas }} tersisa)</button>
+    <button v-if="temuan.length > batas" type="button" class="tombol-garis w-full justify-center" @click="batas += 30"><Ikon nama="ChevronDown" :ukuran="16" /> Tampilkan lagi ({{ temuan.length - batas }} tersisa)</button>
   </section>
 </template>

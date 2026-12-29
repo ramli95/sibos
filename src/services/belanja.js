@@ -19,6 +19,7 @@ import { dokSetoran } from '@/config/setoranPajak'
 import { POLA_NOMOR_AWAL, JENIS_NOMOR } from '@/config/belanja'
 import { salin, rapikanItem, totalItem, terapkanDiskon, kategoriBelanja, statusBelanja, kelengkapan, persenLengkap, dokumenTransaksi, isiPola, perkiraanPajak, rapikanPenerima, kunciUraian } from '@/utils/belanja'
 import { cadanganTautan } from '@/utils/tautRkas'
+import { pecahTransaksi } from '@/utils/pecah'
 import { kecilkanGambar, dataUrlKeBerkas } from '@/utils/gambar'
 import { NAMA_BULAN, dariIso } from '@/utils/format'
 
@@ -70,7 +71,8 @@ export async function muatPenghitung(tahun) {
 export async function muatDaftarBelanja(tahun) {
   if (modePratinjau) return (await dataContoh()).daftar.filter((b) => b.tahun === Number(tahun)).map((b) => salin(b))
   const s = await getDocs(query(collection(db, 'belanja'), where('tahun', '==', Number(tahun))))
-  return s.docs.map((d) => ({ id: d.id, ...d.data() }))
+  // Kelengkapan dihitung dari isinya, bukan dari angka yang tersimpan (bisa usang, mis. bila BNU atau kaitan RKAS diisi dari halaman lain)
+  return s.docs.map((d) => { const b = { id: d.id, ...d.data() }; return { ...b, persen_lengkap: persenLengkap(kelengkapan(b)) } })
 }
 
 export async function muatBelanja(id) {
@@ -224,6 +226,33 @@ export async function hapusBelanja(b) {
   log(bt, 'hapus', `Menghapus belanja "${b.nama_pekerjaan}" Rp ${Number(b.total).toLocaleString('id-ID')} (nomor di Agenda Surat ikut dihapus; penghitung tidak mundur)`, 'belanja', b.id,
     { nama_pekerjaan: b.nama_pekerjaan, total: b.total, nomor: salin(b.nomor) || null })
   await bt.commit()
+}
+
+/* ---------------- Pecah per orang / per langganan ---------------- */
+const tanpaId = ({ id: _i, ...isi }) => isi
+/** Satu transaksi → beberapa transaksi (lihat utils/pecah). Hasil: semua bagian, yang pertama ber-id transaksi asal */
+export async function pecahBelanja(b) {
+  const bagian = pecahTransaksi(b, rapikanBelanja)
+  if (modePratinjau) { const c = await dataContoh(), i = c.daftar.findIndex((x) => x.id === b.id); c.daftar.splice(i, 1, ...salin(bagian)); return bagian }
+  const bt = writeBatch(db), siapa = auth.currentUser.uid
+  bagian.forEach((x) => bt.set(doc(db, 'belanja', x.id), { ...tanpaId(x), diperbarui: serverTimestamp(), diperbarui_oleh: siapa }))
+  log(bt, 'ubah', `Memecah "${b.nama_pekerjaan}" menjadi ${bagian.length} transaksi (jumlah tetap Rp ${Number(b.total).toLocaleString('id-ID')})`, 'belanja', b.id)
+  await bt.commit()
+  return bagian
+}
+/** Kembalikan bagian-bagiannya menjadi satu transaksi seperti sebelum dipecah. Hasil: transaksi asal */
+export async function gabungBelanja(anggota) {
+  const asal = anggota.find((x) => x.pecahan?.sebelum)
+  if (!asal || anggota.length !== asal.pecahan.jumlah) throw new Error('Bagian transaksinya tidak lengkap, jadi tidak bisa digabungkan.')
+  const isi = { ...salin(asal.pecahan.sebelum), jumlah_foto: asal.jumlah_foto || 0 }
+  delete isi.id
+  if (modePratinjau) { const c = await dataContoh(), id = new Set(anggota.map((x) => x.id)); c.daftar.splice(0, c.daftar.length, { ...isi, id: asal.id }, ...c.daftar.filter((x) => !id.has(x.id))); return { ...isi, id: asal.id } }
+  const bt = writeBatch(db)
+  bt.set(doc(db, 'belanja', asal.id), { ...isi, diperbarui: serverTimestamp(), diperbarui_oleh: auth.currentUser.uid })
+  anggota.filter((x) => x.id !== asal.id).forEach((x) => bt.delete(doc(db, 'belanja', x.id)))
+  log(bt, 'ubah', `Menggabungkan kembali ${anggota.length} bagian menjadi "${isi.nama_pekerjaan}"`, 'belanja', asal.id)
+  await bt.commit()
+  return { ...isi, id: asal.id }
 }
 
 /* ---------------- Foto dokumentasi ---------------- */

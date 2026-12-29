@@ -34,29 +34,30 @@ describe('luring — aturan penulisan sama dengan database', () => {
 })
 
 /* ---------- basisdata dengan Supabase tiruan: luring → antrean → sinkron ---------- */
-const server = new Map()
+const server = new Map(), versi = new Map(), diminta = []
 let putus = false
 const galatPutus = { message: 'TypeError: Failed to fetch', code: '' }
 function pembangun() {
   const s = { saring: [] }
   const b = {
-    select: () => b, eq: (k, v) => { s.saring.push([k, v]); return b }, neq: () => b, not: () => b, gte: () => b, order: () => b, contains: () => b, filter: () => b, or: () => b,
+    select: (k) => { s.kolom = k; return b }, in: async (_k, j) => { diminta.push(`isi:${j.length}`); return { data: j.filter((x) => server.has(x)).map((x) => ({ jalur: x, data: server.get(x), versi: versi.get(x) || 1 })), error: null } }, eq: (k, v) => { s.saring.push([k, v]); return b }, neq: () => b, not: () => b, gte: () => b, order: () => b, contains: () => b, filter: () => b, or: () => b,
     range: async () => {
       if (putus) return { data: null, error: galatPutus }
-      const kol = s.saring.find((x) => x[0] === 'koleksi')?.[1]
-      return { data: [...server.entries()].filter(([j]) => !kol || j.startsWith(`${kol}/`)).map(([jalur, d]) => ({ jalur, koleksi: jalur.split('/')[0], data: d, versi: 1, diperbarui: '2026-01-01T00:00:00+00:00' })), error: null }
+      const cari = (n) => s.saring.find((x) => x[0] === n)?.[1], kol = cari('koleksi'), akar = cari('akar'), sub = cari('sub')
+      diminta.push(s.kolom === 'jalur,versi' ? 'daftar' : 'utuh')
+      return { data: [...server.entries()].filter(([j]) => (!kol || (j.startsWith(`${kol}/`) && j.split('/').length === kol.split('/').length + 1)) && (!akar || (j.startsWith(`${akar}/`) && j.split('/')[2] === sub))).map(([jalur, d]) => ({ jalur, koleksi: jalur.split('/')[0], akar_id: jalur.split('/')[1], data: d, versi: versi.get(jalur) || 1, diperbarui: '2026-01-01T00:00:00+00:00' })), error: null }
     },
     maybeSingle: async () => {
       if (putus) return { data: null, error: galatPutus }
       const j = s.saring.find((x) => x[0] === 'jalur')[1]
-      return { data: server.has(j) ? { jalur: j, data: server.get(j), versi: 1 } : null, error: null }
+      return { data: server.has(j) ? { jalur: j, data: server.get(j), versi: versi.get(j) || 1 } : null, error: null }
     },
   }
   return b
 }
 const rpc = vi.fn(async (_n, { ops }) => {
   if (putus) return { data: null, error: galatPutus }
-  ops.forEach((o) => { if (o.jenis === 'delete') server.delete(o.jalur); else server.set(o.jalur, { ...(o.merge ? server.get(o.jalur) : {}), ...o.data }) })
+  ops.forEach((o) => { versi.set(o.jalur, (versi.get(o.jalur) || 0) + 1); if (o.jenis === 'delete') server.delete(o.jalur); else server.set(o.jalur, { ...(o.merge ? server.get(o.jalur) : {}), ...o.data }) })
   return { data: { ok: true }, error: null }
 })
 vi.mock('@/services/supabase', () => ({
@@ -65,7 +66,7 @@ vi.mock('@/services/supabase', () => ({
 }))
 
 describe('basisdata — mode luring', () => {
-  beforeEach(() => { server.clear(); putus = false })
+  beforeEach(async () => { server.clear(); versi.clear(); diminta.length = 0; putus = false; await (await import('@/services/luring')).kosongkanSemua() })
   it('baca dari salinan saat luring, antrekan tulisan, kirim saat online', async () => {
     const B = await import('@/services/basisdata')
     const { keadaanLuring } = await import('@/services/luring')
@@ -92,5 +93,35 @@ describe('basisdata — mode luring', () => {
     expect(server.get('belanja/a').nama).toBe('ATK 2')
     expect(keadaanLuring.antrean).toBe(0)
     vi.restoreAllMocks()
+  })
+  it('menyegarkan koleksi besar hanya mengunduh yang berubah', async () => {
+    const B = await import('@/services/basisdata')
+    for (let i = 0; i < 60; i++) server.set(`belanja/t${i}`, { nama: `Transaksi ${i}`, tahun: 2026 })
+    const q = B.query(B.collection(null, 'belanja'), B.where('tahun', '==', 2026))
+    expect((await B.getDocs(q)).size).toBe(60)
+    await new Promise((r) => setTimeout(r, 20)) // salinan & tanda "utuh" ditulis di latar
+    expect(diminta).toEqual(['utuh'])
+    // diubah perangkat lain, dihapus, ditambah
+    server.set('belanja/t3', { nama: 'Diubah', tahun: 2026 }); versi.set('belanja/t3', 2)
+    server.delete('belanja/t9'); server.set('belanja/baru', { nama: 'Baru', tahun: 2026 })
+    diminta.length = 0
+    const s = await B.getDocs(q), nama = s.docs.map((d) => d.data().nama)
+    expect(diminta).toEqual(['daftar', 'isi:2'])
+    expect(s.size).toBe(60); expect(nama).toContain('Diubah'); expect(nama).toContain('Baru'); expect(nama).not.toContain('Transaksi 9'); expect(nama).not.toContain('Transaksi 3')
+    // tulisan sendiri: isi pastinya diambil dari database
+    await B.updateDoc(B.doc(null, 'belanja', 't5'), { nama: 'Ditulis' })
+    server.set('belanja/t5', { ...server.get('belanja/t5'), tahun: 2026, nama: 'Ditulis (server)' })
+    diminta.length = 0
+    expect((await B.getDocs(q)).docs.map((d) => d.data().nama)).toContain('Ditulis (server)')
+    expect(diminta).toEqual(['daftar', 'isi:1'])
+    diminta.length = 0
+    expect((await B.getDocs(q)).size).toBe(60); expect(diminta).toEqual(['daftar'])
+  })
+  it('subkoleksi sejenis diambil dalam satu permintaan', async () => {
+    const B = await import('@/services/basisdata')
+    server.set('pegawai/a', { nama: 'A' }); server.set('pegawai/a/rahasia/data', { bank: 'X' }); server.set('pegawai/b/rahasia/data', { bank: 'Y' }); server.set('belanja/c/foto/1', { data: '-' })
+    const m = await B.getDocsGrup('pegawai', 'rahasia')
+    expect([...m]).toEqual([['a', { bank: 'X' }], ['b', { bank: 'Y' }]]); expect(diminta.length).toBe(1)
+    expect([...(await B.indukBerisi('belanja', 'foto'))]).toEqual(['c'])
   })
 })

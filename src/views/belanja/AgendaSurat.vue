@@ -12,6 +12,8 @@ import { isiPola } from '@/utils/belanja'
 import { tanggalPendek, NAMA_BULAN, keIso, dariIso } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 import TabHalaman from '@/components/TabHalaman.vue'
 import PilihTahun from '@/components/PilihTahun.vue'
 import PitaArsip from '@/components/PitaArsip.vue'
@@ -60,6 +62,7 @@ const hasil = computed(() => {
     .filter((a) => !q || [a.nomor, a.perihal, a.tujuan].some((v) => String(v || '').toLowerCase().includes(q)))
     .sort(urutkan)
 })
+const { tampil, sisa, lagi } = useBertahap(hasil, () => [cari.value, jenis.value, bulan.value])
 const jenisAda = computed(() => [...new Set(daftar.value.map((a) => a.jenis))])
 const statistik = computed(() => {
   const d = daftar.value
@@ -158,7 +161,7 @@ async function simpanPola() {
         <p class="font-semibold">{{ daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada nomor terpakai tahun ini.' }}</p>
       </div>
       <div v-else class="kartu divide-y divide-slate-100 dark:divide-slate-800">
-        <button v-for="a in hasil" :key="a.id" type="button" class="flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="buka(a)">
+        <button v-for="a in tampil" :key="a.id" type="button" class="flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="buka(a)">
           <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl', a.sumber === 'manual' ? 'ikon-chip-peringatan' : 'ikon-chip']"><Ikon :nama="a.id_belanja ? 'ShoppingCart' : 'FileText'" :ukuran="18" /></span>
           <div class="min-w-0 flex-1">
             <p class="kode truncate text-sm font-bold">{{ a.nomor }}</p>
@@ -167,6 +170,7 @@ async function simpanPola() {
           </div>
           <span :class="['lencana shrink-0', a.sumber === 'manual' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300']">{{ a.sumber === 'manual' ? 'Manual' : 'Otomatis' }}</span>
         </button>
+        <PemuatBertahap :sisa="sisa" @lagi="lagi" />
       </div>
     </template>
 

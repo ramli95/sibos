@@ -194,9 +194,24 @@ function gabunganBaris(baris, target, maks = 5) {
   return null
 }
 
+/** Langkah 0: transaksi satu uraian yang berulang tiap bulan (gaji satu orang, langganan satu media) ↔ baris ARKAS uraian itu
+ *  pada urutan bulannya. Satu nota bisa memuat dua bulan media yang sama. Hasil: baris yang sudah terpakai */
+function pasangSeri(nota, trx, hasil) {
+  const baris = new Map(), terpakai = new Set()
+  nota.forEach((n) => n.baris.forEach((l) => { if (l.seri != null) baris.set(`${rapi(l.uraian)}|${l.jumlah}|${l.seri}`, { n, l }) }))
+  trx.forEach((t) => {
+    if (t.bulan < 0 || t.item.length !== 1) return
+    const x = baris.get(`${rapi(t.item[0].rkas)}|${t.total}|${t.bulan}`)
+    if (!x || terpakai.has(x.l)) return
+    terpakai.add(x.l)
+    hasil.push({ t, nota: [x.n], hr: hariTerbaik(x.n, t), isi: null, yakin: x.n.sumber === 'barang' ? 'sedang' : 'tinggi', kembar: 0, ragu: false, lain: [], cara: 'rinci', bagian: [{ n: x.n.n, uraian: x.l.uraian, jumlah: x.l.jumlah }] })
+  })
+  return terpakai
+}
+
 /** Langkah 2: rincian transaksi ↔ baris nota yang tersisa */
-function pasangRinci(nota, trx, hasil) {
-  const sisa = nota.flatMap((n) => n.baris.map((l) => ({ n, l, pakai: false })))
+function pasangRinci(nota, trx, hasil, terpakai = new Set()) {
+  const sisa = nota.flatMap((n) => n.baris.filter((l) => !terpakai.has(l)).map((l) => ({ n, l, pakai: false })))
   const x12 = (x) => x.l.seri != null
   const coba = (t, unit, maksHari) => {
     const dapat = []
@@ -244,9 +259,10 @@ export function usulanBnu(belanja = [], dok = {}) {
   const bulan = new Set([...(dok.objek?.bulan || []), ...(dok.arkas?.baris || []).map((b) => b.tanggal.slice(0, 7)), ...nota.map((n) => n.tanggal.slice(0, 7))])
   const trx = belanja.map(transaksiSibos).filter((t) => t.total > 0 && t.tanggal.length)
   const hasil = []
-  pasangUtuh(nota, trx, hasil)
+  const seri = pasangSeri(nota, trx, hasil), sebagian = (n) => n.baris.some((l) => seri.has(l)), trxSeri = new Set(hasil.map((h) => h.t))
+  pasangUtuh(nota.filter((n) => !sebagian(n)), trx.filter((t) => !trxSeri.has(t)), hasil)
   const notaPakai = new Set(hasil.flatMap((h) => h.nota)), trxPakai = new Set(hasil.map((h) => h.t))
-  const sisa = pasangRinci(nota.filter((n) => !notaPakai.has(n)), trx.filter((t) => !trxPakai.has(t)), hasil)
+  const sisa = pasangRinci(nota.filter((n) => sebagian(n) || !notaPakai.has(n)), trx.filter((t) => !trxPakai.has(t)), hasil, seri)
   hasil.forEach((h) => trxPakai.add(h.t))
   // Satu nota dipakai beberapa transaksi → kwitansi besarnya digabung
   const pemakai = new Map()

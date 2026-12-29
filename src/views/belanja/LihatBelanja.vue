@@ -22,7 +22,8 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { muatBahan } from '@/services/bahanBelanja'
 import PanelMultiTransaksi from '@/components/belanja/PanelMultiTransaksi.vue'
 import { simpanMultiTransaksi } from '@/services/belanja'
-import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja } from '@/services/belanja'
+import { muatBelanja, muatFoto, tambahFoto, ubahFoto, hapusFoto, unggahArsip, hapusArsip, hapusBelanja, pecahBelanja, gabungBelanja } from '@/services/belanja'
+import { alasanTakPecah, anggotaPecahan, bagianPecah } from '@/utils/pecah'
 import { NAMA_REKENING } from '@/services/rkas'
 import { STATUS, DOKUMEN, DOKUMEN_SIPLAH, ARSIP, KATEGORI_LABEL, JENIS_HONOR, JENIS_NOMOR } from '@/config/belanja'
 import { kelengkapan, persenLengkap, kelompokRekening, rapikanItem, kategoriBelanja, kunciUraian, urutTglBnu, biayaKirim } from '@/utils/belanja'
@@ -436,6 +437,26 @@ async function hapus() {
   if (!(await konfirmasi(`Hapus transaksi "${b.value.nama_pekerjaan}"? Nomor suratnya dihapus dari Agenda Surat dan tidak dipakai ulang.`))) return
   try { await hapusBelanja(b.value); belanja.buang(b.value.id); notif.kabari('Transaksi dihapus.'); router.replace(honor.value ? '/belanja/honor' : '/belanja/daftar') } catch (e) { notif.kabari(e.message, 'galat') }
 }
+// Gaji beberapa orang / beberapa langganan dalam satu transaksi → satu transaksi tiap orang/langganan, seperti BNU di ARKAS
+const bisaPecah = computed(() => !!b.value && !alasanTakPecah(b.value, kas.setoran || []))
+const satuanPecah = computed(() => (honor.value ? 'orang' : 'langganan'))
+const pecahan = computed(() => anggotaPecahan(belanja.daftar, b.value))
+async function pecah() {
+  const n = bagianPecah(b.value).length
+  if (!(await konfirmasi(`Pecah menjadi ${n} transaksi, satu per ${satuanPecah.value}? Jumlahnya tetap ${rupiah(b.value.total)}. BNU tiap bagian diisi lewat Tautan → BNU ARKAS, dan bisa digabungkan kembali.`))) return
+  sibuk.value = 'pecah'
+  try { const h = await pecahBelanja(b.value); h.forEach((x) => belanja.ganti(x)); b.value = h[0]; notif.kabari(`Menjadi ${h.length} transaksi.`) } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }
+}
+async function gabungkan() {
+  if (!(await konfirmasi(`Gabungkan ${pecahan.value.length} bagian menjadi satu transaksi lagi? BNU, tanggal, dan berkas yang diisi sesudah dipecah tidak ikut.`))) return
+  sibuk.value = 'pecah'
+  try {
+    const lama = pecahan.value.map((x) => x.id), h = await gabungBelanja(pecahan.value)
+    lama.filter((id) => id !== h.id).forEach((id) => belanja.buang(id)); belanja.ganti(h)
+    notif.kabari('Digabungkan kembali.')
+    if (route.params.id === h.id) b.value = h; else router.replace(`/belanja/lihat/${h.id}`)
+  } catch (e) { notif.kabari(e.message, 'galat') } finally { sibuk.value = '' }
+}
 // Salah tempat: dibuka di formulir satunya, tersimpan setelah penerima/penyedianya dilengkapi. SIPLah selalu belanja
 const pindahKe = computed(() => (siplah.value ? '' : honor.value ? `/belanja/ubah/${b.value?.id}?alih=1` : `/belanja/honor/ubah/${b.value?.id}?alih=1`))
 const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}` : `/belanja/ubah/${b.value?.id}`))
@@ -474,7 +495,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <h1 class="mt-1.5 text-lg font-extrabold leading-snug sm:text-xl">{{ b.nama_pekerjaan }}
               <button type="button" class="kembali ml-1 inline-grid h-7 w-7 place-items-center rounded-lg align-middle" title="Salin nama pekerjaan" @click="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="15" /></button>
             </h1>
-            <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length} penerima · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
+            <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length === 1 ? b.penerima[0].nama : `${(b.penerima || []).length} penerima`} · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
           </div>
           <div class="flex w-full items-baseline justify-between gap-2 border-t border-white/30 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right"><p class="text-xs text-slate-500">Jumlah{{ admin ? ' (termasuk biaya admin)' : '' }}</p><p class="angka text-xl font-extrabold">{{ rupiah(jumlahKeluar(b)) }}</p></div>
         </div>
@@ -487,6 +508,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <template v-if="auth.bisa('belanja')">
             <RouterLink :to="ubahKe" class="tombol-garis"><Ikon nama="Pencil" :ukuran="17" class="text-biru" /> Ubah</RouterLink>
             <RouterLink v-if="pindahKe" :to="pindahKe" class="tombol-garis"><Ikon nama="ArrowLeftRight" :ukuran="17" class="text-violet-600 dark:text-violet-300" /> Pindah ke {{ honor ? 'Belanja' : 'Honor & Transpor' }}</RouterLink>
+            <button v-if="bisaPecah" class="tombol-garis" :disabled="sibuk === 'pecah'" @click="pecah"><Ikon :nama="sibuk === 'pecah' ? 'RefreshCw' : 'Split'" :ukuran="17" :class="['text-sky-600 dark:text-sky-300', sibuk === 'pecah' && 'animate-spin']" /> Pecah per {{ satuanPecah }}</button>
+            <button v-if="pecahan.length > 1" class="tombol-garis" :disabled="sibuk === 'pecah'" @click="gabungkan"><Ikon :nama="sibuk === 'pecah' ? 'RefreshCw' : 'Combine'" :ukuran="17" :class="['text-sky-600 dark:text-sky-300', sibuk === 'pecah' && 'animate-spin']" /> Gabungkan {{ pecahan.length }} bagian</button>
             <button v-if="auth.isAdmin" class="tombol text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapus"><Ikon nama="Trash2" :ukuran="17" /> <span class="hidden sm:inline">Hapus</span></button>
           </template>
         </div>

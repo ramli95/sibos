@@ -26,6 +26,7 @@ import './gaya-spj.css'
 const props = defineProps({
   b: { type: Object, default: null },
   massal: { type: Array, default: null }, // [{ b, foto }] — cetak massal
+  bagian: { type: Object, default: null }, // { ke, dari } — cetak massal yang dibagi beberapa berkas
   judulMassal: { type: String, default: '' },
   bahan: { type: Object, required: true }, // { profil, pejabat, pegawai }
   foto: { type: Array, default: () => [] },
@@ -36,7 +37,7 @@ const props = defineProps({
   namaRek: { type: Function, default: () => '' },
   hanya: { type: Array, default: null }, // kunci dokumen tertentu (cetak satu dokumen)
 })
-const emit = defineEmits(['tutup'])
+const emit = defineEmits(['tutup', 'bagian'])
 const notif = useNotifikasi()
 const auth = useAuth()
 const kas = useKas()
@@ -263,6 +264,11 @@ async function excel() {
       <header class="bilah flex flex-wrap items-center gap-2 bg-[#2B2B2B] px-4 py-3 text-white shadow-lg sm:gap-3 sm:px-6">
         <div class="min-w-0 flex-1">
           <h2 class="truncate text-base font-bold sm:text-lg">{{ judul }}</h2>
+        </div>
+        <div v-if="props.massal && props.bagian?.dari > 1" class="order-last flex w-full items-center gap-1.5 rounded-xl bg-white/10 p-1 sm:order-none sm:w-auto">
+          <button class="tb-ikon h-8 w-8" :disabled="!!sibuk || props.bagian.ke <= 1" title="Berkas sebelumnya" aria-label="Berkas sebelumnya" @click="emit('bagian', props.bagian.ke - 1)"><Ikon nama="ChevronLeft" :ukuran="17" /></button>
+          <span class="min-w-0 flex-1 px-1 text-center text-xs leading-tight sm:w-44 sm:flex-none"><b class="block truncate">Berkas {{ props.bagian.ke }} dari {{ props.bagian.dari }}</b><span class="text-white/60">{{ props.massal.length }} transaksi · dicetak per berkas</span></span>
+          <button class="tb-ikon h-8 w-8" :disabled="!!sibuk || props.bagian.ke >= props.bagian.dari" title="Berkas berikutnya" aria-label="Berkas berikutnya" @click="emit('bagian', props.bagian.ke + 1)"><Ikon nama="ChevronRight" :ukuran="17" /></button>
         </div>
         <!-- Telusuri Paket SIBOS ↔ PDF unggahan transaksi ini -->
         <div v-if="berkasUnggah.length && !props.hanya" class="order-last flex w-full items-center gap-1.5 rounded-xl bg-white/10 p-1 sm:order-none sm:w-auto">

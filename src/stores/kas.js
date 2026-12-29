@@ -1,7 +1,7 @@
 import { pesanRamah } from '@/utils/pesanGalat'
 // Pajak & Buku Kas per tahun. Dimuat sekali per tahun (hemat baca Spark), dihitung di peramban.
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 import { useBelanja } from './belanja'
 import { muatAturanPajak, muatSetoran, muatKas, muatTutupBuku, muatKoran, simpanKoran, hapusKoran } from '@/services/kas'
 import { daftarKewajiban } from '@/utils/pajak'
@@ -16,32 +16,33 @@ const namaBulan = (id) => NAMA_BULAN[Number(id.slice(5, 7)) - 1]
 export const useKas = defineStore('kas', () => {
   const belanja = useBelanja()
   const aturan = ref(ATURAN_PAJAK_AWAL)
-  const setoran = ref([])
-  const kas = ref([])
+  const setoran = shallowRef([])
+  const kas = shallowRef([])
   const tutup = ref([])
-  const koran = ref([])
+  const koran = shallowRef([])
   const memuat = ref(false)
   const galat = ref('')
   let dimuat = null, berjalan = null
 
-  async function muat({ segar = false, tahun, latar = false } = {}) {
+  // ikutBelanja: false bila daftar belanjanya disegarkan sendiri oleh pemanggil (lihat services/penyegar)
+  async function muat({ segar = false, tahun, latar = false, ikutBelanja = true } = {}) {
     if (tahun) await belanja.muat({ tahun })
     else await belanja.muat()
     const t = belanja.tahun
     if (dimuat === t && !segar) return
     if (berjalan?.t === t && !segar) return berjalan.janji // dua halaman meminta bersamaan: cukup sekali muat
-    const janji = ambil(t, { segar, latar })
+    const janji = ambil(t, { segar, latar, ikutBelanja })
     berjalan = { t, janji }
     await janji
     if (berjalan?.janji === janji) berjalan = null
   }
-  async function ambil(t, { segar, latar }) {
+  async function ambil(t, { segar, latar, ikutBelanja }) {
     if (!latar) memuat.value = true
     galat.value = ''
     try {
       const [a, s, k, tb, kr] = await Promise.all([muatAturanPajak(), muatSetoran(t), muatKas(t), muatTutupBuku(t), muatKoran(t)])
       aturan.value = a; setoran.value = s; kas.value = k; tutup.value = tb; koran.value = kr
-      if (segar) await belanja.muat({ segar: true, latar })
+      if (segar && ikutBelanja) await belanja.muat({ segar: true, latar })
       dimuat = t
     } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }

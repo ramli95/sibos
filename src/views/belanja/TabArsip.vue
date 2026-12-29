@@ -7,6 +7,8 @@ import { rupiah, tanggalPendek, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import PilihTampilan from '@/components/PilihTampilan.vue'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 
 const belanja = useBelanja()
 const saring = ref('belum')
@@ -27,6 +29,8 @@ const baris = computed(() => belanja.daftar.filter(cocok).map((b) => { const c =
   .sort((a, x) => urutan.value === 'kurang' ? a.p - x.p || tgl(x.b).localeCompare(tgl(a.b)) : urutan.value === 'lama' ? urutTglBnu(a.b, x.b) : urutTglBnu(x.b, a.b)))
 const kurang = (k) => baris.value.filter((x) => x.c.some((c) => c.kunci === k && !c.ok)).length
 const hasil = computed(() => baris.value.filter((x) => saring.value === 'semua' || (saring.value === 'belum' ? x.p < 100 : saring.value === 'lengkap' ? x.p === 100 : x.c.some((c) => c.kunci === saring.value && !c.ok))))
+
+const { tampil, sisa, lagi } = useBertahap(hasil, () => [cari.value, bulan.value, saring.value, urutan.value])
 
 const statistik = computed(() => {
   const n = baris.value.length
@@ -73,7 +77,7 @@ const statistik = computed(() => {
       <p class="font-semibold">{{ belanja.daftar.length ? 'Tidak ada transaksi pada saringan ini.' : 'Belum ada transaksi.' }}</p>
     </div>
     <div v-else :class="tampilan === 'kartu' ? 'grid gap-3 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'">
-      <RouterLink v-for="{ b, c, p } in hasil" :key="b.id" :to="`/belanja/lihat/${b.id}`" class="kartu block p-4 transition hover:shadow-md">
+      <RouterLink v-for="{ b, c, p } in tampil" :key="b.id" :to="`/belanja/lihat/${b.id}`" class="kartu block p-4 transition hover:shadow-md">
         <div class="flex items-start gap-3">
           <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-extrabold', p === 100 ? 'ikon-chip-sukses' : p >= 60 ? 'ikon-chip' : 'ikon-chip-peringatan']">{{ p }}%</span>
           <div class="min-w-0 flex-1">
@@ -93,5 +97,6 @@ const statistik = computed(() => {
         </div>
       </RouterLink>
     </div>
+    <PemuatBertahap :sisa="sisa" @lagi="lagi" />
   </div>
 </template>

@@ -27,6 +27,7 @@ const AKSI = {
   ubah_password: { label: 'Password', ikon: 'KeyRound', warna: 'ikon-chip' },
   reset_password: { label: 'Reset password', ikon: 'KeyRound', warna: 'ikon-chip' },
   penyiapan_awal: { label: 'Penyiapan', ikon: 'Sparkles', warna: 'ikon-chip' },
+  galat: { label: 'Galat', ikon: 'TriangleAlert', warna: 'ikon-chip-bahaya' },
   serah_terima_bendahara: { label: 'Serah terima', ikon: 'Repeat', warna: 'ikon-chip' },
 }
 const gaya = (a) => AKSI[a] || { label: a, ikon: 'History', warna: 'ikon-chip' }

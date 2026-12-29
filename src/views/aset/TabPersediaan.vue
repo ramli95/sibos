@@ -16,6 +16,8 @@ import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokPesananBarang from '@/components/cetak/DokPesananBarang.vue'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 import GridStat from '@/components/GridStat.vue'
 import Laci from '@/components/Laci.vue'
 import CetakBuku from '@/components/cetak/CetakBuku.vue'
@@ -28,6 +30,7 @@ const bolehUbah = computed(() => auth.punyaPeran('bendahara', 'pengurus_barang',
 const barang = computed(() => [...aset.buku.values()].sort((a, b) => a.nama.localeCompare(b.nama, 'id')))
 const cari = ref('')
 const tampil = computed(() => { const q = cari.value.trim().toLowerCase(); return barang.value.filter((g) => !q || g.nama.toLowerCase().includes(q)) })
+const { tampil: terlihat, sisa, lagi } = useBertahap(tampil, () => cari.value)
 const statistik = computed(() => [
   { judul: 'Jenis barang', nilai: barang.value.length, sub: `${barang.value.filter((g) => g.saldo > 0).length} masih ada stok`, ikon: 'Package', nada: 'gelap' },
   { judul: 'Nilai persediaan', nilai: rupiahRingkas(barang.value.reduce((s, g) => s + g.nilai, 0)), sub: 'harga rata-rata', ikon: 'Warehouse', nada: 'primer', ringkas: true },
@@ -146,11 +149,12 @@ async function excel() {
 
     <section class="kartu overflow-hidden" data-tur="persediaan-daftar">
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
-        <button v-for="g in tampil" :key="g.kunci" class="flex w-full items-center gap-3 p-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="kartu = g">
+        <button v-for="g in terlihat" :key="g.kunci" class="flex w-full items-center gap-3 p-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" @click="kartu = g">
           <span :class="['grid h-10 w-10 shrink-0 place-items-center rounded-xl', g.saldo > 0 ? 'ikon-chip-kuning' : 'ikon-chip']"><Ikon nama="Package" :ukuran="18" /></span>
           <div class="min-w-0 flex-1"><p class="truncate font-semibold">{{ g.nama }}</p><p class="text-xs text-slate-500">Masuk {{ g.masuk }} · keluar {{ g.keluar }} · {{ g.baris.length }} catatan</p></div>
           <div class="shrink-0 text-right"><p class="angka font-bold">{{ g.saldo }} {{ g.satuan }}</p><p class="angka text-xs text-slate-500">{{ rupiah(g.nilai) }}</p></div>
         </button>
+        <PemuatBertahap :sisa="sisa" @lagi="lagi" />
         <p v-if="!tampil.length" class="p-8 text-center text-sm text-slate-500">Belum ada barang persediaan. Kelompokkan barang belanja sebagai Persediaan di tab Barang dari Belanja.</p>
       </div>
     </section>

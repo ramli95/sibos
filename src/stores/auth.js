@@ -1,4 +1,3 @@
-import { keIso } from '@/utils/format'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { doc, getDoc, updateDoc, serverTimestamp, panggilFungsi, bersihkanLuring, hangatkan } from '@/services/basisdata'
@@ -11,16 +10,6 @@ import { HAK } from '@/config/peran'
 //  - email asli bila pengguna mendaftarkan email (koleksi akun_login/{username})
 //  - email sintetis username@akun.sibos-smpn19.id bila tidak punya email (reset oleh Admin)
 // Login & sesi memakai Supabase Auth. UID SIBOS = UID lama Firebase (app_metadata.uid_sibos) atau id akun Supabase.
-// Tabel per jenis di Table Editor Supabase (view hanya-baca) disegarkan sekali sehari saat Bendahara membuka SIBOS
-function segarkanTabelHarian() {
-  try {
-    const hari = keIso()
-    if (localStorage.getItem('sibos.tabelDisegarkan') === hari) return
-    panggilFungsi('sibos_segarkan_tabel').then(() => localStorage.setItem('sibos.tabelDisegarkan', hari)).catch(() => {})
-    panggilFungsi('sibos_kapasitas').catch(() => {}) // catat ukuran database harian (grafik kapasitas)
-  } catch { /* abaikan */ }
-}
-
 export const useAuth = defineStore('auth', () => {
   const pengguna = ref(null) // { uid, username, nama, peran[], wajib_ganti_password, email }
   const siap = ref(false)
@@ -47,12 +36,13 @@ export const useAuth = defineStore('auth', () => {
   async function muatProfil(userSupabase) {
     const user = { uid: uidDari(userSupabase), email: (userSupabase.email || '').toLowerCase() }
     akunFirebase.value = user
-    // Luring dan profil belum ada di perangkat: jangan keluarkan akun, cukup gagal muat
-    const snap = await getDoc(doc(db, 'pengguna', user.uid)).catch((e) => { if (e?.code === 'luring') throw e; return null })
-    if (snap?.exists() && snap.data().aktif !== false) {
+    // Akun hanya dikeluarkan bila database benar-benar menjawab bahwa akunnya tidak ada/nonaktif. Database sibuk atau jaringan
+    // putus bukan alasan keluar: salinan di perangkat dipakai (lihat getDoc), dan bila belum ada cukup gagal muat.
+    const snap = await getDoc(doc(db, 'pengguna', user.uid))
+    if (!snap.exists() && snap.metadata.fromCache) throw new Error('Profil akun belum bisa dimuat. Periksa jaringan lalu coba lagi.')
+    if (snap.exists() && snap.data().aktif !== false) {
       pengguna.value = { uid: user.uid, ...snap.data(), ...(pemulihan.value ? { wajib_ganti_password: true } : {}) }
       setTimeout(() => hangatkan(), 4000) // salin data ke perangkat untuk dipakai luring
-      if ((pengguna.value.peran || []).includes('bendahara')) segarkanTabelHarian()
       return
     }
     await supabase.auth.signOut()

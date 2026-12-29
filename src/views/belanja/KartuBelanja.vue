@@ -12,7 +12,7 @@ const emit = defineEmits(['wa'])
 const st = computed(() => STATUS[props.b.status] || STATUS.draf)
 const honor = computed(() => props.b.jenis === 'honor')
 const ikon = computed(() => (honor.value ? JENIS_HONOR[props.b.jenis_honor]?.ikon || 'Wallet' : props.b.cara === 'siplah' ? 'ShoppingBag' : (props.b.item || []).some((i) => i.jenis === 'konsumsi') ? 'UtensilsCrossed' : (props.b.item || []).some((i) => i.jenis === 'jasa') ? 'Wrench' : 'Package'))
-const sub = computed(() => (honor.value ? `${(props.b.penerima || []).length} penerima · ${JENIS_HONOR[props.b.jenis_honor]?.label || 'Honor'}` : props.b.rekanan?.nama_usaha || 'Penyedia belum dipilih'))
+const sub = computed(() => (honor.value ? `${(props.b.penerima || []).length === 1 ? props.b.penerima[0].nama : `${(props.b.penerima || []).length} penerima`} · ${JENIS_HONOR[props.b.jenis_honor]?.label || 'Honor'}` : props.b.rekanan?.nama_usaha || 'Penyedia belum dipilih'))
 const lengkap = computed(() => props.b.persen_lengkap || 0)
 </script>
 

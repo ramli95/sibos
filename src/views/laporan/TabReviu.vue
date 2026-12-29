@@ -18,6 +18,8 @@ import { muatProfilSekolah } from '@/services/cetak'
 import { muatSatu, simpanSatu } from '@/services/catatan'
 import { tanggalPanjang, keIso, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 import CetakSurat from '@/components/cetak/CetakSurat.vue'
 import DokReviuSpj from '@/components/cetak/DokReviuSpj.vue'
 
@@ -74,6 +76,7 @@ const tampil = computed(() => {
     .filter((t) => (status.value === 'semua' ? true : status.value === 'terbuka' ? ['perlu', 'dijelaskan'].includes(t.status) : t.status === status.value))
     .filter((t) => !q || `${t.judul} ${t.kondisi}`.toLowerCase().includes(q))
 })
+const { tampil: terlihat, sisa, lagi } = useBertahap(tampil, () => [cari.value, kelompok.value, prioritas.value, status.value], 25)
 const hitung = computed(() => {
   const terbuka = temuan.value.filter((t) => t.status === 'perlu')
   return {
@@ -220,7 +223,7 @@ const hariIni = keIso()
         <div v-if="!tampil.length" class="kartu flex items-center gap-3 p-6 text-sm text-slate-500">
           <Ikon nama="ShieldCheck" :ukuran="22" class="text-emerald-500" /> {{ temuan.length ? 'Tidak ada temuan untuk saringan ini.' : 'Tidak ada potensi temuan dari data yang tercatat. Tetap periksa dokumen asli sebelum SPJ diserahkan.' }}
         </div>
-        <article v-for="(t, i) in tampil" :key="t.id" :class="['kartu border-l-4 p-4', PRIORITAS[t.prioritas].garis, ['selesai', 'diterima'].includes(t.status) && 'opacity-70']">
+        <article v-for="(t, i) in terlihat" :key="t.id" :class="['kartu border-l-4 p-4', PRIORITAS[t.prioritas].garis, ['selesai', 'diterima'].includes(t.status) && 'opacity-70']">
           <button class="flex w-full items-start gap-3 text-left" :aria-expanded="!!buka[t.id]" @click="buka[t.id] = !buka[t.id]">
             <span :class="['grid h-9 w-9 shrink-0 place-items-center rounded-xl', KELOMPOK_TEMUAN[t.kelompok].chip]"><Ikon :nama="KELOMPOK_TEMUAN[t.kelompok].ikon" :ukuran="18" /></span>
             <span class="min-w-0 flex-1">
@@ -259,6 +262,7 @@ const hariIni = keIso()
             </div>
           </div>
         </article>
+        <PemuatBertahap :sisa="sisa" @lagi="lagi" />
       </div>
 
       <!-- Riwayat per bulan -->

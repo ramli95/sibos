@@ -3,7 +3,7 @@ import { pesanRamah } from '@/utils/pesanGalat'
 // Realisasi = transaksi berstatus Lunas, dibukukan pada bulan tanggal lunas.
 // Pemakaian pagu (untuk peringatan sisa pagu) = transaksi yang sudah dipesan/diterima/lunas; draf tidak dihitung.
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 import { muatDaftarBelanja } from '@/services/belanja'
 import { kunciUraian, tanggalRealisasi, jumlahKeluar, itemRealisasi } from '@/utils/belanja'
 import { dariIso } from '@/utils/format'
@@ -11,7 +11,7 @@ import { useTahun } from './tahun'
 
 export const useBelanja = defineStore('belanja', () => {
   const tahun = ref(2026)
-  const daftar = ref([])
+  const daftar = shallowRef([]) // isinya tidak dibungkus reaktif satu per satu (ratusan transaksi × puluhan kolom); perubahan selalu mengganti daftarnya
   const memuat = ref(false)
   const galat = ref('')
   let dimuat = null
@@ -61,8 +61,7 @@ export const useBelanja = defineStore('belanja', () => {
   })
 
   function ganti(b) {
-    const i = daftar.value.findIndex((x) => x.id === b.id)
-    if (i >= 0) daftar.value[i] = b; else daftar.value.unshift(b)
+    daftar.value = daftar.value.some((x) => x.id === b.id) ? daftar.value.map((x) => (x.id === b.id ? b : x)) : [b, ...daftar.value]
   }
   function buang(id) { daftar.value = daftar.value.filter((x) => x.id !== id) }
 

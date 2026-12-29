@@ -12,11 +12,16 @@ const TOKO = ['dok', 'antrean', 'gagal', 'meta']
 let janjiDb = null
 const memori = { dok: new Map(), antrean: new Map(), gagal: new Map(), meta: new Map() }
 let noMemori = 0
+const BATAS_TRANSAKSI = 15000
 
 function bukaDb() {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null)
-  return (janjiDb ??= new Promise((ok) => {
-    let r
+  return (janjiDb ??= new Promise((beri) => {
+    // Pembukaan yang tidak pernah dijawab peramban (penyimpanan HP penuh/terkunci) tidak boleh menahan aplikasi:
+    // sesudah 4 detik SIBOS jalan tanpa salinan perangkat, dan dicoba lagi 1 menit kemudian.
+    let r, beres = false
+    const ok = (d) => { if (beres) { d?.close?.(); return } beres = true; clearTimeout(jam); if (!d) setTimeout(() => { if (!memori.antrean.size) janjiDb = null }, 60000); beri(d) }
+    const jam = setTimeout(() => ok(null), 4000)
     try { r = indexedDB.open(NAMA_DB, 1) } catch { ok(null); return }
     r.onupgradeneeded = () => {
       const d = r.result
@@ -26,7 +31,12 @@ function bukaDb() {
       d.createObjectStore('gagal', { keyPath: 'no', autoIncrement: true })
       d.createObjectStore('meta')
     }
-    r.onsuccess = () => ok(r.result)
+    r.onsuccess = () => {
+      const d = r.result
+      d.onclose = () => { janjiDb = null } // ditutup paksa peramban → dibuka lagi saat diperlukan
+      d.onversionchange = () => { d.close(); janjiDb = null }
+      ok(d)
+    }
     r.onerror = () => ok(null)
     r.onblocked = () => ok(null)
   }))
@@ -37,11 +47,15 @@ const janji = (req) => new Promise((ok, gagal) => { req.onsuccess = () => ok(req
 async function kerjakan(toko, mode, fn) {
   const db = await bukaDb()
   if (!db) return fn(null)
-  const t = db.transaction(toko, mode)
+  let t
+  try { t = db.transaction(toko, mode) } catch (e) { janjiDb = null; throw e } // sambungan lama sudah tertutup
   const selesai = new Promise((ok, gagal) => { t.oncomplete = ok; t.onerror = () => gagal(t.error); t.onabort = () => gagal(t.error) })
-  const hasil = await fn(t.objectStore(toko))
-  await selesai
-  return hasil
+  selesai.catch(() => {})
+  let jam
+  const batas = new Promise((_, gagal) => { jam = setTimeout(() => { try { t.abort() } catch { /* sudah selesai */ } gagal(new Error('Penyimpanan perangkat tidak menjawab.')) }, BATAS_TRANSAKSI) })
+  try {
+    return await Promise.race([(async () => { const hasil = await fn(t.objectStore(toko)); await selesai; return hasil })(), batas])
+  } finally { clearTimeout(jam) }
 }
 
 export async function simpanDok(baris) {
@@ -59,6 +73,8 @@ export async function hapusDok(jalur) {
 }
 export const ambilDok = (jalur) => kerjakan('dok', 'readonly', async (s) => (s ? (await janji(s.get(jalur))) || null : memori.dok.get(jalur) || null))
 export const dokKoleksi = (koleksi) => kerjakan('dok', 'readonly', async (s) => (s ? janji(s.index('koleksi').getAll(koleksi)) : [...memori.dok.values()].filter((d) => d.koleksi === koleksi)))
+/** Dokumen subkoleksi bernama sama di satu akar, mis. pegawai/<id>/rahasia */
+export const dokGrup = (akar, sub) => kerjakan('dok', 'readonly', async (s) => (s ? await janji(s.index('koleksi').getAll(IDBKeyRange.bound(`${akar}/`, `${akar}/\uffff`))) : [...memori.dok.values()]).filter((d) => d.koleksi.startsWith(`${akar}/`) && d.koleksi.endsWith(`/${sub}`)))
 export const semuaJalur = () => kerjakan('dok', 'readonly', async (s) => (s ? janji(s.getAllKeys()) : [...memori.dok.keys()]))
 export const kosongkanDok = () => kerjakan('dok', 'readwrite', (s) => { if (s) s.clear(); else memori.dok.clear() })
 

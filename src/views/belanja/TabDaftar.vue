@@ -16,6 +16,8 @@ import { condongHonor } from '@/utils/alihJenis'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import { salinTeks } from '@/utils/salin'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 
 const props = defineProps({ jenis: { type: String, default: 'pengadaan' } })
 const belanja = useBelanja()
@@ -53,6 +55,7 @@ const hasil = computed(() => {
 const KUNCI_URUT = 'sibos.urutBelanja'
 const urutNaik = ref((() => { try { return localStorage.getItem(KUNCI_URUT) === 'naik' } catch { return false } })())
 function balikUrut() { urutNaik.value = !urutNaik.value; try { localStorage.setItem(KUNCI_URUT, urutNaik.value ? 'naik' : 'turun') } catch { /* abaikan */ } }
+const { tampil, sisa, lagi } = useBertahap(hasil, () => [cari.value, bulan.value, saring.value, jenisPilih.value, urutNaik.value, tampilan.value, props.jenis])
 // Urutan hasil dipakai juga oleh tombol Sebelumnya/Berikutnya di Rincian Belanja
 watch(hasil, (h) => { try { sessionStorage.setItem('sibos.urutanLihat', JSON.stringify(h.map((b) => b.id))) } catch { /* abaikan */ } }, { immediate: true })
 
@@ -162,7 +165,7 @@ async function ekspor() {
       <RouterLink v-if="!sumber.length && auth.bisa('belanja')" :to="honor ? '/belanja/honor/baru' : '/belanja/baru'" class="tombol-utama"><Ikon nama="CirclePlus" :ukuran="17" /> {{ honor ? 'Catat honor/transpor' : 'Catat belanja pertama' }}</RouterLink>
     </div>
     <div v-else-if="tampilan === 'kartu'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      <KartuBelanja v-for="b in hasil" :key="b.id" :b="b" @wa="waB = $event" />
+      <KartuBelanja v-for="b in tampil" :key="b.id" :b="b" @wa="waB = $event" />
     </div>
     <div v-else-if="semua" class="kartu overflow-x-auto">
       <table class="w-full min-w-[900px] text-sm">
@@ -170,7 +173,7 @@ async function ekspor() {
           <tr><th class="w-10 p-2.5 text-center">No.</th><th class="p-2.5 text-left">Tanggal</th><th class="p-2.5 text-left">BNU</th><th class="p-2.5 text-left">Kegiatan / Pekerjaan</th><th class="p-2.5 text-left">Penyedia / Penerima</th><th class="p-2.5 text-left">Jenis</th><th class="p-2.5">Status</th><th class="p-2.5 text-right">Jumlah</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(b, i) in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
+          <tr v-for="(b, i) in tampil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
             <td class="p-2.5 text-center text-xs text-slate-400">{{ i + 1 }}</td>
             <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
             <td class="kode whitespace-nowrap p-2.5 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
@@ -192,13 +195,13 @@ async function ekspor() {
           <tr><th class="p-2.5 text-left">Tanggal</th><th class="p-2.5 text-left">BNU</th><th class="p-2.5 text-left">{{ honor ? 'Kegiatan' : 'Pekerjaan' }}</th><th class="p-2.5 text-left">{{ honor ? 'Jenis' : 'Penyedia' }}</th><th class="p-2.5">Status</th><th class="p-2.5">Lengkap</th><th class="p-2.5 text-right">Jumlah</th></tr>
         </thead>
         <tbody>
-          <tr v-for="b in hasil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
+          <tr v-for="b in tampil" :key="b.id" class="cursor-pointer border-t border-slate-100 hover:bg-emerald-50/50 dark:border-slate-800 dark:hover:bg-slate-800/50" @click="router.push(`/belanja/lihat/${b.id}`)">
             <td class="whitespace-nowrap p-2.5 text-slate-500">{{ tanggalPendek(tanggalRealisasi(b)) || '—' }}</td>
             <td class="kode whitespace-nowrap p-2.5 text-xs">{{ bnuTransaksi(b) || '—' }}</td>
             <td class="p-2.5"><span class="flex items-center gap-1.5"><span class="line-clamp-1 font-semibold">{{ b.nama_pekerjaan || 'Tanpa nama' }}</span>
               <button type="button" class="grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-blue-50 hover:text-biru" title="Salin nama pekerjaan" @click.stop="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="13" /></button></span>
               <span v-if="b.cara === 'siplah'" class="lencana mt-0.5 bg-biru/10 text-biru dark:bg-blue-400/15 dark:text-blue-300"><Ikon nama="ShoppingBag" :ukuran="11" /> SIPLah{{ b.mitra_siplah ? ` · ${b.mitra_siplah}` : '' }}</span></td>
-            <td class="p-2.5"><span class="line-clamp-1">{{ honor ? `${JENIS_HONOR[b.jenis_honor]?.label || 'Honor'} · ${(b.penerima || []).length} org` : b.rekanan?.nama_usaha || '—' }}</span></td>
+            <td class="p-2.5"><span class="line-clamp-1">{{ honor ? `${JENIS_HONOR[b.jenis_honor]?.label || 'Honor'} · ${(b.penerima || []).length === 1 ? b.penerima[0].nama : `${(b.penerima || []).length} org`}` : b.rekanan?.nama_usaha || '—' }}</span></td>
             <td class="p-2.5 text-center"><span :class="['lencana', (STATUS[b.status] || STATUS.draf).lencana]"><Ikon :nama="(STATUS[b.status] || STATUS.draf).ikon" :ukuran="11" /> {{ (STATUS[b.status] || STATUS.draf).label }}</span></td>
             <td class="p-2.5"><div class="flex items-center gap-1.5"><div class="h-1.5 w-14 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div :class="['h-full rounded-full', (b.persen_lengkap || 0) === 100 ? 'bg-emerald-500' : (b.persen_lengkap || 0) >= 60 ? 'bg-biru' : 'bg-amber-500']" :style="{ width: Math.max(b.persen_lengkap || 0, 4) + '%' }" /></div><span class="text-[11px] text-slate-500">{{ b.persen_lengkap || 0 }}%</span></div></td>
             <td class="angka whitespace-nowrap p-2.5 text-right font-bold">{{ rupiah(jumlahKeluar(b)) }}</td>
@@ -206,6 +209,8 @@ async function ekspor() {
         </tbody>
       </table>
     </div>
+
+    <PemuatBertahap :sisa="sisa" @lagi="lagi" />
 
     <CetakDaftar v-if="cetakTerbuka" :judul="semua ? 'Daftar Semua Transaksi' : honor ? 'Daftar Honor dan Transpor' : 'Daftar Belanja'" :subjudul="`Tahun Anggaran ${belanja.tahun}`" :kolom="kolomCetak" :baris="hasil" excel
                  @tutup="cetakTerbuka = false" @excel="ekspor" />

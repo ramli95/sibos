@@ -61,7 +61,16 @@
         <div class="nama"><b>SIBOS</b></div>
         <div class="sub">Sistem Informasi Bantuan Operasional Sekolah</div>
         <div class="muat"><i></i></div>
+        <div id="pembuka-lama" hidden style="text-align:center;font-size:13px;line-height:1.5;color:#DCE7FF;padding:0 24px">
+          Belum juga terbuka? Jaringan mungkin sedang lambat.<br />
+          <button type="button" id="pembuka-ulang" style="margin-top:10px;padding:10px 18px;border-radius:12px;border:0;background:#fff;color:#1E3A8A;font:inherit;font-weight:700">Muat ulang</button>
+        </div>
       </div>
+      <script>
+        // Tetap jalan walau berkas utama SIBOS gagal diunduh
+        setTimeout(function () { var l = document.getElementById('pembuka-lama'); if (l) l.hidden = false }, 12000)
+        document.getElementById('pembuka-ulang').onclick = function () { location.reload() }
+      </script>
     </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>

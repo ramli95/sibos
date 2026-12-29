@@ -5,7 +5,7 @@
 // Mode luring: setiap pembacaan disalin ke IndexedDB; tanpa jaringan, pembacaan dilayani dari salinan itu dan
 // penulisan masuk antrean (diterapkan ke salinan) lalu dikirim berurutan begitu online lagi.
 import { supabase, auth } from './supabase'
-import { pesanRamah } from '@/utils/pesanGalat'
+import { pesanRamah, galatSibuk } from '@/utils/pesanGalat'
 import * as L from './luring'
 
 /* ======================= Waktu ======================= */
@@ -184,6 +184,19 @@ function galatLuring() {
   return e
 }
 
+// Pembacaan yang punya salinan di perangkat tidak ditunggu lebih dari 8 detik: salinannya dipakai dulu
+const BATAS_TUNGGU = 8000
+const LAMBAT = Symbol('lambat')
+async function denganBatas(janji, adaLokal) {
+  let jam
+  const lambat = new Promise((ok) => { jam = setTimeout(async () => { if (await amanCache(adaLokal)) ok(LAMBAT) }, BATAS_TUNGGU) })
+  try {
+    const h = await Promise.race([janji, lambat])
+    if (h === LAMBAT) { janji.catch(() => {}); tandaiLuring() }
+    return h
+  } finally { clearTimeout(jam) }
+}
+
 async function barisLokal(q) {
   const saring = q._saring.map((x) => ({ ...x, value: keDb(x.value) }))
   const semua = (await amanCache(() => L.dokKoleksi(q.path))) || []
@@ -207,7 +220,7 @@ async function terapkanKeCache(ops) {
       const lama = await L.ambilDok(op.jalur)
       const baru = L.terapkanOp(lama?.data ?? null, op)
       if (baru === null) await L.hapusDok([op.jalur])
-      else await L.simpanDok([{ jalur: op.jalur, data: baru, versi: (lama?.versi || 0) + 1 }])
+      else await L.simpanDok([{ jalur: op.jalur, data: baru, versi: 0 }]) // versi 0 = isi pastinya diambil ulang dari database pada pembacaan berikutnya
     }
   })
 }
@@ -318,10 +331,10 @@ if (typeof window !== 'undefined' && supabase) {
   amanCache(async () => { L.keadaanLuring.siap = !!(await L.bacaMeta('hangat')); await perbaruiKeadaan() })
 }
 
-async function ambilServer(q) {
+async function ambilServer(q, kolom = 'jalur,data,versi') {
   const hasil = []
   for (let dari = 0; ; dari += HALAMAN) {
-    let r = supabase.from('dokumen').select('jalur,data,versi').eq('koleksi', q.path)
+    let r = supabase.from('dokumen').select(kolom).eq('koleksi', q.path)
     for (const s of q._saring) r = terapkanSaring(r, s)
     for (const u of q._urut) r = r.order(kolomJson(u.field, false), { ascending: u.arah !== 'desc', nullsFirst: false })
     r = r.order('jalur', { ascending: true })
@@ -335,33 +348,73 @@ async function ambilServer(q) {
   return hasil
 }
 
+/* Koleksi besar: cukup daftar versinya yang diminta (± 20 KB), lalu hanya dokumen yang berubah yang diunduh; sisanya dari
+   salinan di perangkat. Sebelumnya setiap menyimpan satu transaksi mengunduh ulang ± 2 MB. Sekali sehari tetap dimuat utuh. */
+const BESAR = /^(belanja|rekonsiliasi|rekening_koran|standar_harga|agenda_surat)$|\/foto$/
+const SEHARI = 24 * 3600 * 1000
+const kunciUtuh = (q) => `utuh:${q.path}:${JSON.stringify(q._saring.map((s) => [s.field, s.op, keDb(s.value)]))}`
+async function ambilHemat(q) {
+  if (!BESAR.test(q.path) || q._batas != null) return null
+  const utuh = await amanCache(() => L.bacaMeta(kunciUtuh(q)))
+  if (!(Date.now() - utuh < SEHARI)) return null
+  const lokal = new Map(((await amanCache(() => L.dokKoleksi(q.path))) || []).map((b) => [b.jalur, b]))
+  if (!lokal.size) return null
+  const daftar = await ambilServer(q, 'jalur,versi')
+  const ubah = daftar.filter((b) => lokal.get(b.jalur)?.versi !== b.versi).map((b) => b.jalur)
+  if (ubah.length > Math.max(20, daftar.length * 0.3)) return null // banyak yang berubah: sekalian utuh
+  const baru = new Map()
+  for (let i = 0; i < ubah.length; i += 40) {
+    const { data, error } = await supabase.from('dokumen').select('jalur,data,versi').in('jalur', ubah.slice(i, i + 40))
+    if (error) throw salahDb(error)
+    data.forEach((b) => baru.set(b.jalur, b))
+  }
+  if (baru.size) await amanCache(() => L.simpanDok([...baru.values()].map((b) => ({ ...b, koleksi: q.path }))))
+  if (!q._saring.length) { const ada = new Set(daftar.map((b) => b.jalur)); await amanCache(() => L.hapusDok([...lokal.keys()].filter((j) => !ada.has(j)))) }
+  const diminta = new Set(ubah) // yang diminta tetapi tidak kembali = baru saja dihapus
+  tandaiOnline()
+  return daftar.map((b) => baru.get(b.jalur) || (diminta.has(b.jalur) ? null : lokal.get(b.jalur))).filter(Boolean)
+}
+
 /** Baca dari database bila online (salinan diperbarui); dari perangkat bila luring atau antrean belum terkirim */
 async function ambilBaris(q) {
   if (!luringAktif() && (await adaAntrean())) await sinkronAntrean()
   if (luringAktif() || L.keadaanLuring.antrean > 0) return barisLokal(q)
+  const adaLokal = async () => (await L.dokKoleksi(q.path)).length > 0
   try {
-    const hasil = await ambilServer(q)
-    tandaiOnline()
-    simpanHasil(q, hasil)
-    return hasil
+    const hasil = await denganBatas((async () => (await ambilHemat(q)) || ambilUtuh(q))(), adaLokal)
+    return hasil === LAMBAT ? barisLokal(q) : hasil
   } catch (e) {
-    if (!L.galatJaringan(e.asli || e)) throw e
+    const asli = e.asli || e
+    if (galatSibuk(asli) && (await amanCache(adaLokal))) return barisLokal(q)
+    if (!L.galatJaringan(asli)) throw e
     tandaiLuring()
     return barisLokal(q)
   }
+}
+async function ambilUtuh(q) {
+  const hasil = await ambilServer(q)
+  tandaiOnline()
+  simpanHasil(q, hasil).then(() => BESAR.test(q.path) && q._batas == null && amanCache(() => L.tulisMeta(kunciUtuh(q), Date.now())))
+  return hasil
 }
 
 async function dokLokal(ref) {
   const d = await amanCache(() => L.ambilDok(ref.path))
   if (!d && !L.keadaanLuring.siap) throw galatLuring()
-  return new DocumentSnapshot(ref, d)
+  const s = new DocumentSnapshot(ref, d)
+  s.metadata.fromCache = true
+  return s
 }
 
 export async function getDoc(ref) {
   if (!luringAktif() && (await adaAntrean())) await sinkronAntrean()
   if (luringAktif() || L.keadaanLuring.antrean > 0) return dokLokal(ref)
-  const { data, error } = await supabase.from('dokumen').select('jalur,data,versi').eq('jalur', ref.path).maybeSingle()
+  const adaLokal = async () => !!(await L.ambilDok(ref.path))
+  const jawab = await denganBatas((async () => supabase.from('dokumen').select('jalur,data,versi').eq('jalur', ref.path).maybeSingle())(), adaLokal)
+  if (jawab === LAMBAT) return dokLokal(ref)
+  const { data, error } = jawab
   if (error) {
+    if (galatSibuk(error) && (await amanCache(adaLokal))) return dokLokal(ref)
     if (!L.galatJaringan(error)) throw salahDb(error)
     tandaiLuring()
     return dokLokal(ref)
@@ -374,6 +427,38 @@ export async function getDoc(ref) {
 export async function getDocs(q) {
   const baris = await ambilBaris(q)
   return new QuerySnapshot(baris.map((b) => new DocumentSnapshot(new DocumentReference(b.jalur), b)))
+}
+
+/** Subkoleksi bernama sama di satu akar (mis. pegawai → rahasia) dalam satu permintaan. Hasil: Map id induk → data */
+export async function getDocsGrup(akar, sub) {
+  const peta = (baris) => new Map(baris.map((b) => [b.jalur.split('/')[1], dariDb(b.data || {})]))
+  const lokal = async () => peta((await amanCache(() => L.dokGrup(akar, sub))) || [])
+  if (!luringAktif() && (await adaAntrean())) await sinkronAntrean()
+  if (luringAktif() || L.keadaanLuring.antrean > 0) return lokal()
+  const baris = []
+  for (let dari = 0; ; dari += HALAMAN) {
+    const { data, error } = await supabase.from('dokumen').select('jalur,data,versi').eq('akar', akar).eq('sub', sub).order('jalur').range(dari, dari + HALAMAN - 1)
+    if (error) {
+      if (!L.galatJaringan(error)) throw salahDb(error)
+      tandaiLuring()
+      return lokal()
+    }
+    baris.push(...data)
+    if (data.length < HALAMAN) break
+  }
+  tandaiOnline()
+  amanCache(() => L.simpanDok(baris))
+  return peta(baris)
+}
+/** Id induk yang punya isi pada subkoleksinya (mis. belanja yang berfoto), tanpa mengunduh isinya */
+export async function indukBerisi(akar, sub) {
+  const id = new Set()
+  for (let dari = 0; ; dari += HALAMAN) {
+    const { data, error } = await supabase.from('dokumen').select('akar_id').eq('akar', akar).eq('sub', sub).order('jalur').range(dari, dari + HALAMAN - 1)
+    if (error) throw salahDb(error)
+    data.forEach((b) => id.add(b.akar_id))
+    if (data.length < HALAMAN) return id
+  }
 }
 
 /* ======================= Pemberitahuan perubahan ======================= */

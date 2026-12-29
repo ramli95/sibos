@@ -1,6 +1,7 @@
 <script setup>
 // Kop surat dinas: logo Pemkot (kiri), baris-baris instansi (tengah), logo Tut Wuri (kanan).
-import { computed, ref, onMounted, onUpdated, nextTick } from 'vue'
+import { computed, ref, onMounted, onUpdated } from 'vue'
+import { ukurSerentak } from '@/utils/ukurSerentak'
 import { kopBawaan } from '@/config/sekolahAwal'
 
 const props = defineProps({ profil: { type: Object, required: true } })
@@ -20,20 +21,30 @@ const gayaDalam = computed(() => {
 // Setiap baris kop dibuat satu baris: bila terlalu panjang, hurufnya dikecilkan sedikit demi sedikit (min. 6 pt)
 const wadah = ref(null)
 const ukuranPas = ref({})
-async function paskan() {
-  await nextTick()
-  const el = wadah.value
-  if (!el) return
-  el.querySelectorAll('[data-baris]').forEach((d) => {
-    const i = +d.dataset.baris
+const kunciUkur = Symbol('kop')
+const lebarBaris = () => wadah.value?.querySelector('[data-baris]')?.clientWidth ?? null
+function paskan() {
+  ukurSerentak(kunciUkur, lebarBaris, (lebar) => {
+    // Kop yang sama dengan lebar yang sama cukup dihitung sekali untuk semua lembar (paket sebulan memuat ratusan kop)
+    const k = `${lebar}|${document.fonts?.status}|${kop.value.huruf}|${JSON.stringify(kop.value.baris)}`
+    if (!HASIL_PAS.has(k)) HASIL_PAS.set(k, hitungPas())
+    const pas = HASIL_PAS.get(k)
+    if (pas.join() !== kop.value.baris.map((_, i) => ukuranPas.value[i]).join()) ukuranPas.value = { ...pas }
+  })
+}
+function hitungPas() {
+  return [...wadah.value.querySelectorAll('[data-baris]')].map((d, i) => {
     let pt = kop.value.baris[i]?.ukuran || 11
     d.style.fontSize = pt + 'pt'
     while (d.scrollWidth > d.clientWidth + 1 && pt > 6) { pt -= 0.25; d.style.fontSize = pt + 'pt' }
-    ukuranPas.value[i] = pt
+    return pt
   })
 }
 onMounted(() => { paskan(); document.fonts?.ready.then(paskan) })
 onUpdated(paskan)
+</script>
+<script>
+const HASIL_PAS = new Map() // dipakai bersama semua kop di halaman
 </script>
 
 <template>

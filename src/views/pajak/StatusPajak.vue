@@ -18,6 +18,8 @@ import { konfirmasi } from '@/utils/konfirmasi'
 import { rupiah, rupiahRingkas, tanggalPendek, keIso, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
+import { useBertahap } from '@/composables/bertahap'
+import PemuatBertahap from '@/components/PemuatBertahap.vue'
 import GridStat from '@/components/GridStat.vue'
 import PratinjauDrive from '@/components/PratinjauDrive.vue'
 import FormSetoran from '@/components/pajak/FormSetoran.vue'
@@ -54,6 +56,7 @@ function semuakan() { status.value = 'semua'; jenis.value = ''; bulan.value = ''
 const kewajiban = computed(() => pajakBulan(kas.kewajiban, bulan.value, menurut.value))
 const perJenis = computed(() => ringkasJenis(kewajiban.value))
 const baris = computed(() => pajakPerTransaksi(belanja.daftar, kas.kewajiban, satuTransaksi.value ? { id: satuTransaksi.value } : { bulan: bulan.value, menurut: menurut.value, status: status.value, jenis: jenis.value, cari: cari.value, tanpaPajak: tanpaPajak.value }))
+const { tampil, sisa, lagi } = useBertahap(baris, () => [status.value, bulan.value, jenis.value, cari.value, satuTransaksi.value], 25)
 const totalBaris = computed(() => ({ jumlah: baris.value.reduce((s, r) => s + r.jumlah, 0), pajak: baris.value.reduce((s, r) => s + r.pajak.reduce((n, p) => n + p.nilai, 0), 0), belum: baris.value.reduce((s, r) => s + r.belum, 0) }))
 const statistik = computed(() => {
   const daftar = jenis.value ? kewajiban.value.filter((p) => p.jenis === jenis.value) : kewajiban.value
@@ -253,7 +256,7 @@ async function excel() {
             <th class="px-3 py-3">BNU</th><th class="px-3 py-3">Tanggal</th><th class="px-3 py-3">Transaksi & kegiatan</th><th class="hidden px-3 py-3 2xl:table-cell">Rekening belanja</th><th class="px-3 py-3 text-right">Dibelanjakan</th><th class="px-3 py-3">Pajak</th><th class="px-3 py-3" />
           </tr></thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="r in baris" :key="r.id" :class="['align-top', r.belum ? 'bg-rose-50/60 dark:bg-rose-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40']">
+            <tr v-for="r in tampil" :key="r.id" :class="['align-top', r.belum ? 'bg-rose-50/60 dark:bg-rose-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40']">
               <td :class="['kode whitespace-nowrap border-l-4 px-3 py-3 text-xs', r.belum ? 'border-l-rose-500' : r.pajak.length ? 'border-l-emerald-400' : 'border-l-transparent']">{{ r.bnu || '—' }}</td>
               <td class="whitespace-nowrap px-3 py-3 text-slate-600 dark:text-slate-300">{{ tanggalPendek(r.tanggal) }}</td>
               <td class="min-w-[15rem] px-3 py-3 2xl:max-w-[26rem]"><RouterLink :to="`/belanja/lihat/${r.id}`" class="line-clamp-2 font-semibold hover:text-biru">{{ r.uraian }}</RouterLink><span class="mt-0.5 line-clamp-1 text-xs text-slate-500">{{ [r.pihak, namaKeg(r)].filter(Boolean).join(' · ') }}</span></td>
@@ -277,7 +280,7 @@ async function excel() {
       </div>
       <!-- HP & tablet -->
       <div class="divide-y divide-slate-100 xl:hidden dark:divide-slate-800">
-        <article v-for="r in baris" :key="r.id" :class="['border-l-4 p-3.5', r.belum ? 'border-l-rose-500 bg-rose-50/60 dark:bg-rose-950/20' : r.pajak.length ? 'border-l-emerald-400' : 'border-l-transparent']">
+        <article v-for="r in tampil" :key="r.id" :class="['border-l-4 p-3.5', r.belum ? 'border-l-rose-500 bg-rose-50/60 dark:bg-rose-950/20' : r.pajak.length ? 'border-l-emerald-400' : 'border-l-transparent']">
           <RouterLink :to="`/belanja/lihat/${r.id}`" class="line-clamp-2 text-sm font-semibold">{{ r.uraian }}</RouterLink>
           <p class="mt-0.5 text-xs text-slate-500">{{ [r.bnu, tanggalPendek(r.tanggal), r.pihak, rupiah(r.jumlah)].filter(Boolean).join(' · ') }}</p>
           <ButirPajak v-for="p in r.pajak" :key="p.id" :p="p" class="mt-2" :bisa-pilih="bisaPilih(p)" :dipilih="pilih.has(p.id)" :bersama="bersama(p)" @pilih="toggle(p)" @seberkas="seberkas(p)" />
@@ -291,6 +294,7 @@ async function excel() {
         </article>
         <p class="flex justify-between p-3.5 text-sm font-bold"><span>Belum dibayar</span><span :class="['angka', totalBaris.belum ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600']">{{ rupiah(totalBaris.belum) }}</span></p>
       </div>
+      <PemuatBertahap :sisa="sisa" @lagi="lagi" />
     </div>
 
     <section v-if="!kas.memuat && menunggu.length" class="kartu divide-y divide-slate-100 dark:divide-slate-800">
