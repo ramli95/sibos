@@ -14,7 +14,9 @@ import { muatBelanja, simpanBelanja, simpanOrangLuar, rapikanBelanja } from '@/s
 import { NAMA_REKENING } from '@/services/rkas'
 import { JENIS_HONOR, DOKUMEN, STATUS } from '@/config/belanja'
 import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening, galatPembiayaan, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
-import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
+import { keHonor } from '@/utils/alihJenis'
+import { konfirmasi } from '@/utils/konfirmasi'
+import { angkaBnu, bnuSemua, bnuUsulan } from '@/utils/bnu'
 import { ptkpDari } from '@/utils/pajak'
 import { KATEGORI_PPH21, PTKP } from '@/config/pajak'
 import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
@@ -40,6 +42,7 @@ const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
 const menyimpan = ref(false)
+const alih = shallowRef(null) // transaksi Belanja yang sedang dipindahkan ke sini
 
 const f = reactive({
   jenis: 'honor', jenis_honor: 'narasumber', nama_pekerjaan: '', uraian_pembayaran: '', tempat: 'UPT SPF SMP Negeri 19 Makassar',
@@ -75,9 +78,12 @@ onMounted(async () => {
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
       if (!x) { router.replace('/belanja/honor'); return }
+      if (x.jenis !== 'honor' && (!route.query.alih || x.cara === 'siplah')) { router.replace(`/belanja/ubah/${x.id}`); return }
       sebelum.value = x
       Object.assign(f, salin(x))
-      f.tgl_kegiatan = x.tgl_kegiatan || '' // data lama tanpa tanggal kegiatan tidak diisi tanggal hari ini
+      // Dipindahkan dari Belanja: baru tersimpan saat tombol Simpan ditekan
+      if (x.jenis !== 'honor') { Object.assign(f, keHonor(x)); alih.value = x }
+      f.tgl_kegiatan = f.tgl_kegiatan && alih.value ? f.tgl_kegiatan : x.tgl_kegiatan || '' // data lama tanpa tanggal kegiatan tidak diisi tanggal hari ini
       lengkapiBaru()
       // Data pindahan: penerima belum tertaut ke Data Pegawai → tautkan lewat NIP/kemiripan nama
       f.penerima.forEach((p) => { if (p.sumber !== 'luar' && !p.id) { const g = cocokPegawai(p, b.pegawai || []); if (g) p.id = g.id } })
@@ -244,6 +250,7 @@ const galat = computed(() => {
   if (!f.nama_pekerjaan.trim()) g.push('Nama kegiatan belum diisi.')
   if (!f.uraian_honor) g.push('Pilih uraian RKAS.')
   if (!penerima.value.length) g.push('Tambahkan minimal satu penerima.')
+  if (penerima.value.some((p) => !p.nama)) g.push('Nama penerima belum diisi.')
   if (penerima.value.some((p) => !p.bruto)) g.push('Besaran & volume setiap penerima harus diisi.')
   if (f.tgl_lunas && f.tgl_kegiatan && f.tgl_lunas < f.tgl_kegiatan) g.push('Tanggal bayar tidak boleh sebelum tanggal kegiatan.')
   g.push(...galatPembiayaan(f, jumlahBruto.value))
@@ -261,6 +268,7 @@ const peringatan = computed(() => {
 
 async function simpan() {
   if (galat.value.length) { notif.kabari(galat.value[0], 'galat'); return }
+  if (selisihAlih.value && !(await konfirmasi(`Jumlah penerima ${rupiah(jumlahBruto.value)}, sedangkan nilai transaksi semula ${rupiah(alih.value.total || 0)}. Buku kas akan memakai jumlah yang baru.`, { judul: 'Jumlahnya berbeda', ya: 'Tetap simpan', tidak: 'Periksa lagi', nada: 'peringatan' }))) return
   menyimpan.value = true
   try {
     if (bnuSatu.value) isiBnu(bnuSatu.value) // satu BNU untuk semua rekening
@@ -277,6 +285,8 @@ async function simpan() {
   } catch (e) { notif.kabari('Gagal menyimpan: ' + e.message, 'galat') } finally { menyimpan.value = false }
 }
 const pratinjau = computed(() => rapikanBelanja({ ...f }))
+const selisihAlih = computed(() => (alih.value ? Math.round((alih.value.total || 0) - jumlahBruto.value) : 0))
+const pajakSemula = computed(() => (alih.value?.pajak || []).filter((p) => p.nilai > 0).map((p) => `${p.jenis} ${rupiah(p.nilai)}`).join(', '))
 const status = computed(() => pratinjau.value.status)
 // BNU: cukup angka, satu BNU untuk seluruh transaksi; terisi otomatis dari BNU terakhir (tetap bisa diubah)
 const kunciBnuSemua = computed(() => kelompokRekening(pratinjau.value.item || []).map((g) => g.kunci))
@@ -287,7 +297,7 @@ const isiBnu = (v) => { f.bnu = bnuSemua(kunciBnuSemua.value, v) }
 watch(() => langkah.value === 3 && kunciBnuSemua.value.join(), (v) => {
   if (!v) return
   if (bnuSatu.value) { if (kunciBnuSemua.value.some((k) => angkaBnu(f.bnu?.[k]) !== bnuSatu.value)) isiBnu(bnuSatu.value); return }
-  const n = bnuBerikut(bnuTerakhir(belanja.daftar, idUbah.value))
+  const n = bnuUsulan(belanja.daftar, idUbah.value, f.tgl_lunas)
   if (n) { isiBnu(n); bnuOtomatis.value = true }
 })
 const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200', peringatan: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' }
@@ -342,6 +352,22 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
           <span>{{ l.judul }}</span>
         </button>
       </nav>
+
+      <!-- Dipindahkan dari Belanja: nilai & rincian semula tetap terlihat sampai disimpan -->
+      <section v-if="alih" class="space-y-2 rounded-2xl border border-violet-300 bg-violet-50 p-4 text-sm text-violet-950 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-100" data-uji="alih">
+        <p class="flex items-center gap-2 font-bold"><Ikon nama="ArrowLeftRight" :ukuran="17" /> Dipindahkan dari Belanja — belum tersimpan sampai Anda menekan Simpan</p>
+        <p class="text-xs">Foto, arsip, BNU, dan tanggalnya ikut. Isi penerimanya di langkah 2.</p>
+        <ul class="space-y-0.5 text-xs">
+          <li v-for="(i, n) in alih.item || []" :key="n" class="flex justify-between gap-3"><span class="min-w-0">{{ i.nama }} · {{ i.volume }} {{ i.satuan }} × {{ rupiah(i.harga) }}</span><b class="angka shrink-0">{{ rupiah(i.jumlah) }}</b></li>
+        </ul>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 border-t border-violet-200 pt-2 text-xs dark:border-violet-800">
+          <span>Nilai semula <b class="angka">{{ rupiah(alih.total || 0) }}</b></span>
+          <span>Penerima terisi <b class="angka">{{ rupiah(jumlahBruto) }}</b></span>
+          <span v-if="selisihAlih" class="flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-300"><Ikon nama="TriangleAlert" :ukuran="13" /> {{ selisihAlih > 0 ? 'Kurang' : 'Lebih' }} {{ rupiah(Math.abs(selisihAlih)) }}</span>
+          <span v-else class="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300"><Ikon nama="CircleCheck" :ukuran="13" /> Sudah sama</span>
+          <span v-if="pajakSemula || jumlahPph">Pajak semula {{ pajakSemula || 'tidak ada' }}, menjadi PPh 21 {{ rupiah(jumlahPph) }}</span>
+        </div>
+      </section>
 
       <section v-show="langkah === 1" class="kartu space-y-4 p-4 sm:p-5">
         <h2 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg ikon-chip"><Ikon nama="Wallet" :ukuran="17" /></span> Jenis &amp; kegiatan</h2>

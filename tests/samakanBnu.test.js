@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { bacaObjekArkas, bandingObjek } from '@/utils/rekon/objek'
 import { kenaliDokumen, gabungDok } from '@/utils/rekon/muat'
 import { usulanBnu, notaArkas, dataBnu, tugaskan } from '@/utils/samakanBnu'
-import { uraiBnu, teksBnu, bnuTerakhir, bnuSemua } from '@/utils/bnu'
+import { uraiBnu, teksBnu, bnuTerakhir, bnuSemua, bnuUsulan } from '@/utils/bnu'
 import { grupKwitansiBesar } from '@/components/spj/paket'
 
 const t = (s, x, y, w = 40) => ({ s, x, y, w, h: 9 })
@@ -52,6 +52,8 @@ describe('teks BNU', () => {
   it('isian formulir & nomor berikutnya', () => {
     expect(bnuSemua(['a', 'b'], '16-20')).toEqual({ a: 'BNU 16-20', b: 'BNU 16-20' }); expect(bnuSemua(['a'], 'abc')).toEqual({ a: '' }); expect(bnuSemua(['a'], 'BNU 07')).toEqual({ a: 'BNU 07' })
     expect(bnuTerakhir([{ id: 1, bnu: { x: 'BNU 505–509' } }, { id: 2, bnu: { x: 'BNU 12' } }])).toEqual({ maks: 509, lebar: 3 })
+    const d = [{ id: 1, tgl_lunas: '2026-12-20', bnu: { x: 'BNU 411' } }, { id: 2, tgl_lunas: '2026-02-06', bnu: {} }]
+    expect([bnuUsulan(d, 2, '2026-02-06'), bnuUsulan(d, 3, '2026-12-21'), bnuUsulan(d, 3, '')]).toEqual(['', '412', '412']) // transaksi lama tidak diberi nomor terakhir
   })
 })
 

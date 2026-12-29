@@ -198,7 +198,7 @@ export async function simpanBelanja(id, data, sebelum, pola) {
     // 5. Log
     tx.set(doc(collection(db, 'log_aktivitas')), {
       uid: auth.currentUser.uid, aksi: id ? 'ubah' : 'tambah',
-      keterangan: `${id ? 'Mengubah' : 'Menambah'} belanja "${b.nama_pekerjaan}" Rp ${b.total.toLocaleString('id-ID')}${perlu.length ? ` · nomor baru: ${perlu.map((j) => JENIS_NOMOR[j].singkat).join(', ')}` : ''}`,
+      keterangan: `${id ? 'Mengubah' : 'Menambah'} belanja "${b.nama_pekerjaan}" Rp ${b.total.toLocaleString('id-ID')}${sebelum && (sebelum.jenis === 'honor') !== (b.jenis === 'honor') ? ` · dipindahkan ke ${b.jenis === 'honor' ? 'Honor & Transpor' : 'Belanja'}` : ''}${perlu.length ? ` · nomor baru: ${perlu.map((j) => JENIS_NOMOR[j].singkat).join(', ')}` : ''}`,
       koleksi: 'belanja', id_dokumen: ref.id,
       sebelum: sebelum ? { total: sebelum.total, status: sebelum.status } : null, sesudah: { total: b.total, status: b.status },
       waktu: serverTimestamp(), perangkat: perangkat(),

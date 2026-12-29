@@ -387,6 +387,8 @@ async function hapus() {
   if (!(await konfirmasi(`Hapus transaksi "${b.value.nama_pekerjaan}"? Nomor suratnya dihapus dari Agenda Surat dan tidak dipakai ulang.`))) return
   try { await hapusBelanja(b.value); belanja.buang(b.value.id); notif.kabari('Transaksi dihapus.'); router.replace(honor.value ? '/belanja/honor' : '/belanja/daftar') } catch (e) { notif.kabari(e.message, 'galat') }
 }
+// Salah tempat: dibuka di formulir satunya, tersimpan setelah penerima/penyedianya dilengkapi. SIPLah selalu belanja
+const pindahKe = computed(() => (siplah.value ? '' : honor.value ? `/belanja/ubah/${b.value?.id}?alih=1` : `/belanja/honor/ubah/${b.value?.id}?alih=1`))
 const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}` : `/belanja/ubah/${b.value?.id}`))
 </script>
 
@@ -435,7 +437,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
           <button class="tombol-garis" :disabled="bukaFolder" title="Buka folder Drive transaksi ini" @click="folderDrive"><Ikon :nama="bukaFolder ? 'RefreshCw' : 'FolderOpen'" :ukuran="17" :class="['text-amber-500', bukaFolder && 'animate-spin']" /> Folder Drive</button>
           <template v-if="auth.bisa('belanja')">
             <RouterLink :to="ubahKe" class="tombol-garis"><Ikon nama="Pencil" :ukuran="17" class="text-biru" /> Ubah</RouterLink>
-
+            <RouterLink v-if="pindahKe" :to="pindahKe" class="tombol-garis"><Ikon nama="ArrowLeftRight" :ukuran="17" class="text-violet-600 dark:text-violet-300" /> Pindah ke {{ honor ? 'Belanja' : 'Honor & Transpor' }}</RouterLink>
             <button v-if="auth.isAdmin" class="tombol text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" @click="hapus"><Ikon nama="Trash2" :ukuran="17" /> <span class="hidden sm:inline">Hapus</span></button>
           </template>
         </div>

@@ -40,7 +40,8 @@ import {
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
   lepasTandaLuar,
 } from '@/utils/belanja'
-import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
+import { keBelanja } from '@/utils/alihJenis'
+import { angkaBnu, bnuSemua, bnuUsulan } from '@/utils/bnu'
 import { rupiah, keIso, dariIso, terbilang, tanggalPendek } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
 import { teksPolos } from '@/utils/teksKaya'
@@ -62,6 +63,7 @@ const bahan = ref(null)
 const sebelum = shallowRef(null)
 const memuat = ref(true)
 const menyimpan = ref(false)
+const alih = shallowRef(null) // transaksi Honor & Transpor yang sedang dipindahkan ke sini
 
 const hariIni = keIso()
 const f = reactive({
@@ -117,10 +119,12 @@ onMounted(async () => {
     if (idUbah.value) {
       const x = await muatBelanja(idUbah.value)
       if (!x) { notif.kabari('Transaksi tidak ditemukan.', 'galat'); router.replace('/belanja/daftar'); return }
-      if (x.jenis === 'honor') { router.replace(`/belanja/honor/ubah/${x.id}`); return }
+      if (x.jenis === 'honor' && !route.query.alih) { router.replace(`/belanja/honor/ubah/${x.id}`); return }
       sebelum.value = x
       Object.assign(f, salin(x))
-      f.tgl_pesanan = x.tgl_pesanan || '' // data lama tanpa tanggal pesanan tidak diisi tanggal hari ini
+      // Dipindahkan dari Honor & Transpor: baru tersimpan saat tombol Simpan ditekan
+      if (x.jenis === 'honor') { Object.assign(f, keBelanja(x)); alih.value = x }
+      f.tgl_pesanan = (alih.value ? f.tgl_pesanan : x.tgl_pesanan) || '' // data lama tanpa tanggal pesanan tidak diisi tanggal hari ini
       lengkapiBaru()
       f.item = lepasTandaLuar(f.item, rkas.uraian)
     } else {
@@ -266,7 +270,7 @@ const isiBnu = (v) => { f.bnu = bnuSemua(kelompok.value.map((g) => g.kunci), v) 
 const bnuOtomatis = ref(false)
 function isiBnuOtomatis() {
   if (bnuSatu.value) { if (bnuBeda.value || kelompok.value.some((g) => angkaBnu(f.bnu?.[g.kunci]) !== bnuSatu.value)) isiBnu(bnuSatu.value); return }
-  const n = bnuBerikut(bnuTerakhir(belanja.daftar, idUbah.value))
+  const n = bnuUsulan(belanja.daftar, idUbah.value, f.tgl_lunas)
   if (!n) return
   isiBnu(n)
   bnuOtomatis.value = true
@@ -488,6 +492,11 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           <span>{{ l.judul }}</span>
         </button>
       </nav>
+
+      <section v-if="alih" class="space-y-1 rounded-2xl border border-violet-300 bg-violet-50 p-4 text-sm text-violet-950 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-100" data-uji="alih">
+        <p class="flex items-center gap-2 font-bold"><Ikon nama="ArrowLeftRight" :ukuran="17" /> Dipindahkan dari Honor &amp; Transpor — belum tersimpan sampai Anda menekan Simpan</p>
+        <p class="text-xs">Foto, arsip, BNU, dan tanggalnya ikut. Nilai semula <b class="angka">{{ rupiah(alih.total || 0) }}</b>, sekarang <b class="angka">{{ rupiah(total) }}</b>. Lengkapi penyedia dan rinciannya.</p>
+      </section>
 
       <!-- 1. Cara & pekerjaan -->
       <section v-show="langkah === 1" class="kartu space-y-4 p-4 sm:p-5">

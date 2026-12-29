@@ -38,3 +38,9 @@ export function bnuSemua(kunci, isi) {
 }
 
 export const bnuBerikut = ({ maks, lebar }) => (maks ? String(maks + 1).padStart(lebar, '0') : '')
+
+/** Usulan BNU otomatis: nomor berikutnya hanya untuk transaksi terbaru. Transaksi lama yang belum ber-BNU dibiarkan kosong (nomornya sudah ada di ARKAS) */
+export function bnuUsulan(daftar, id, tanggal) {
+  if (tanggal && (daftar || []).some((x) => x.id !== id && x.tgl_lunas > tanggal)) return ''
+  return bnuBerikut(bnuTerakhir(daftar, id))
+}

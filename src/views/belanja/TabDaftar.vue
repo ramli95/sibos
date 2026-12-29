@@ -11,6 +11,8 @@ import { eksporExcel } from '@/utils/excel'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import KartuBelanja from './KartuBelanja.vue'
+import AmbilDariBelanja from './AmbilDariBelanja.vue'
+import { condongHonor } from '@/utils/alihJenis'
 import WaTransaksi from '@/components/WaTransaksi.vue'
 import CetakDaftar from '@/components/cetak/CetakDaftar.vue'
 import { salinTeks } from '@/utils/salin'
@@ -25,6 +27,9 @@ const honor = computed(() => props.jenis === 'honor')
 // No. 3: daftar gabungan semua transaksi (belanja barang/jasa/modal + honor, transpor, narasumber, upah, …)
 const semua = computed(() => props.jenis === 'semua')
 const jenisPilih = ref('')
+// Honor & Transpor: transaksi yang masih tercatat di Belanja
+const bukaAmbil = ref(false)
+const salahTempat = computed(() => (honor.value ? belanja.daftar.filter((b) => condongHonor(b)?.yakin).length : 0))
 
 const cari = ref('')
 const bulan = ref('')
@@ -113,6 +118,7 @@ async function ekspor() {
 
 <template>
   <div class="space-y-5">
+    <AmbilDariBelanja v-if="bukaAmbil" @tutup="bukaAmbil = false" />
     <GridStat :daftar="statistik" :memuat="belanja.memuat" :aktif="(s) => saring === s.s && s.s !== 'semua'" @klik="(s) => (saring = s.s)" />
 
     <div class="kartu space-y-3 p-3">
@@ -137,6 +143,7 @@ async function ekspor() {
         <button class="tombol-garis w-11 justify-center px-0" :title="urutNaik ? 'Urut tanggal A–Z (terlama di atas). Klik untuk Z–A.' : 'Urut tanggal Z–A (terbaru di atas). Klik untuk A–Z.'" :aria-label="urutNaik ? 'Urutan A sampai Z' : 'Urutan Z sampai A'" @click="balikUrut">
           <Ikon :nama="urutNaik ? 'ArrowDownAZ' : 'ArrowDownZA'" :ukuran="19" class="text-biru" />
         </button>
+        <button v-if="honor && auth.bisa('belanja')" class="tombol-garis" title="Pindahkan transaksi yang tercatat di Belanja ke sini" @click="bukaAmbil = true"><Ikon nama="ArrowLeftRight" :ukuran="17" class="text-violet-600 dark:text-violet-300" /> Ambil dari Belanja<span v-if="salahTempat" class="lencana bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-200">{{ salahTempat }}</span></button>
         <button class="tombol-garis" @click="cetakTerbuka = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Preview</span></button>
       </div>
       <div class="tanpa-penggulir flex gap-1.5 overflow-x-auto">
