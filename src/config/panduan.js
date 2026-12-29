@@ -68,7 +68,8 @@ export const TUR = {
       { pilih: [TAB], judul: 'Buku kas', isi: 'BKU, Buku Bank, Kas Tunai, Tutup Buku, dan Rekening Koran.' },
       { judul: 'BKU tersusun otomatis', isi: 'Belanja Lunas, pajak dipungut, dan setoran pajak masuk sendiri. Anda cukup mencatat penerimaan dana BOSP, bunga, pajak bunga, dan tarik/setor tunai.' },
       { judul: 'BNU sama dengan ARKAS', isi: 'Isi nomor BNU setiap baris agar urutannya sama dengan ARKAS dan SIMAKDA.' },
-      { judul: 'Tutup buku bulanan', isi: 'Di tab Tutup Buku: periksa checklist, lalu tutup. Saldo ARKAS & SIMAKDA terisi sendiri bila BKU-nya sudah diunggah di Rekonsiliasi. Laporan Pemda bulanan disusun dari buku yang sudah ditutup.' },
+      { judul: 'Tutup buku bulanan', isi: 'Di tab Tutup Buku, setiap bulan punya kartu. Klik kartunya untuk melihat transaksi, memeriksa, lalu menutup bulan itu. Saldo ARKAS & SIMAKDA terisi sendiri bila BKU-nya sudah diunggah di Rekonsiliasi.' },
+      { judul: 'Bundel laporan', isi: 'Di dalam kartu bulan: sampul, daftar kelengkapan, rekening koran, BKU ARKAS, BKU SIMAKDA, pajak, dan penutupan kas dicetak sekaligus. PDF asli dari bank atau ARKAS bisa menggantikan buatan SIBOS.' },
     ],
   },
   laporan: {

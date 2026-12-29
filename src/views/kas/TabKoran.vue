@@ -46,6 +46,7 @@ const statistik = computed(() => [
 const masukan = ref(null)
 const pratinjau = ref(null)
 const membaca = ref(false)
+let asli = null
 const susunan = computed(() => (pratinjau.value ? susunKoran(pratinjau.value, kas.tahun, kas.koran, pratinjau.value.nama_berkas) : []))
 async function pilihBerkas(e) {
   const f = e.target.files?.[0]
@@ -56,6 +57,7 @@ async function pilihBerkas(e) {
     const { hasil: isi, tebakan } = await bacaDokumen(f, { jenis: 'koran', tahun: kas.tahun })
     if (tebakan && tebakan !== 'koran') throw new Error(`Berkas ini terlihat seperti ${JENIS_DOK[tebakan].judul}, bukan rekening koran.`)
     pratinjau.value = { ...isi, nama_berkas: f.name }
+    asli = f
   } catch (err) { notif.kabari(err.message, 'galat') } finally { membaca.value = false }
 }
 async function simpanImpor() {
@@ -63,6 +65,7 @@ async function simpanImpor() {
     const tersimpan = await kas.terimaKoran(pratinjau.value, pratinjau.value.nama_berkas)
     if (tersimpan.length) bulan.value = Number(tersimpan.at(-1).id.slice(5, 7)) - 1
     pratinjau.value = null
+    if (asli && auth.isAdmin) useRekon().simpanKeBundel([{ file: asli, jenis: 'koran' }], kas.tahun)
     notif.kabari(tersimpan.length ? `Rekening koran ${tersimpan.length} bulan tersimpan, terpakai juga di Rekonsiliasi.` : 'Tidak ada bulan yang diganti.')
   } catch (e) { notif.kabari(e.message, 'galat') }
 }

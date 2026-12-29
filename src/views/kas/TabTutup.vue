@@ -1,192 +1,50 @@
 <script setup>
-import { konfirmasi } from '@/utils/konfirmasi'
-// Tutup buku bulanan: daftar periksa → rekonsiliasi ARKAS–SIMAKDA–bank → tutup → cetak laporan F4 → arsip PDF ke Drive.
-// Tanpa kunci periode: Bendahara tetap bisa membuka kembali; semuanya tercatat di Log Aktivitas.
-import InputAngka from '@/components/InputAngka.vue'
-import { ref, computed, watch } from 'vue'
+// Tutup Buku: dua belas kartu bulan (seperti Penatausahaan ARKAS). Kartu diklik → rincian bulan (?bulan=1–12).
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useKas } from '@/stores/kas'
-import { useBelanja } from '@/stores/belanja'
-import { useAuth } from '@/stores/auth'
-import { useNotifikasi } from '@/stores/notifikasi'
-import { simpanTutupBuku } from '@/services/kas'
-import { muatCetak, buatPdfPaket } from '@/services/cetak'
-import { unggahBerkas } from '@/services/penghubung'
-import { ringkasanBulan, calonBank, cocokkanKoran } from '@/utils/bku'
-import { useRkas } from '@/stores/rkas'
-import { useRekon } from '@/stores/rekon'
-import { saldoLuar } from '@/utils/rekonsiliasi'
-import { useRingkasReviu } from '@/composables/reviu'
-import { rupiah, tanggalPendek, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
+import { useBulanBuku, STATUS_BULAN } from '@/composables/bulanBuku'
+import { rupiah } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
-import CetakBuku from '@/components/cetak/CetakBuku.vue'
-import { laporanPenutupan } from '@/utils/laporanSekolah'
+import RincianBulan from './RincianBulan.vue'
 
+const route = useRoute()
+const router = useRouter()
 const kas = useKas()
-const belanja = useBelanja()
-const auth = useAuth()
-const notif = useNotifikasi()
-const rkas = useRkas()
-const reviu = useRingkasReviu({ kas, belanja, rkas })
-reviu.muat().catch(() => {})
-const sekarang = new Date()
-const bulan = ref(kas.tahun === sekarang.getFullYear() ? Math.max(0, sekarang.getMonth() - 1) : 0)
-const id = computed(() => `${kas.tahun}-${String(bulan.value + 1).padStart(2, '0')}`)
-const akhir = computed(() => keIso(new Date(kas.tahun, bulan.value + 1, 0)))
-const awal = computed(() => `${id.value}-01`)
-
-const ringkas = (m) => ringkasanBulan(kas.baris, m, kas.tahun)
-const r = computed(() => ringkas(bulan.value))
-const tb = computed(() => kas.tutupBulan(id.value) || {})
-
-// Saldo ARKAS & SIMAKDA: dari BKU yang diunggah di Rekonsiliasi; bulan tanpa dokumen diisi tangan (sama dengan Rekonsiliasi → Saldo & Input)
-const rekon = useRekon()
-watch(() => kas.tahun, (t) => rekon.muat(t).catch(() => {}), { immediate: true })
-const saldoDok = computed(() => (rekon.hasilSemua?.saldo || []).find((s) => s.bulan === id.value) || null)
-const luar = computed(() => saldoLuar(tb.value, saldoDok.value))
-const isian = ref({ saldo_arkas: '', saldo_simakda: '', catatan: '' })
-watch([id, () => kas.tutup, luar], () => { isian.value = { saldo_arkas: luar.value.arkas ?? '', saldo_simakda: luar.value.simakda ?? '', catatan: tb.value.catatan || '' } }, { immediate: true })
-
-const dalamBulan = (iso) => iso && iso >= awal.value && iso <= akhir.value
-const draf = computed(() => belanja.daftar.filter((b) => b.status !== 'lunas' && dalamBulan(b.tgl_pesanan || b.tgl_kegiatan || b.tgl_terima)))
-const terutang = computed(() => kas.terutang.filter((p) => p.tgl_pungut <= akhir.value))
-const koran = computed(() => kas.koran.find((k) => k.id === id.value) || null)
-const cocok = computed(() => (koran.value ? cocokkanKoran(koran.value.mutasi || [], calonBank(kas.baris)) : []))
-const belumCocok = computed(() => cocok.value.filter((m) => !m.pasangan && m.cara !== 'abaikan').length)
-const angka = (v) => (v === '' || v == null ? null : Number(v))
-const selisih = (v) => (angka(v) == null ? null : angka(v) - r.value.saldo_akhir) // saldo BKU: bank + tunai, seperti ARKAS
-
-// Temuan Reviu SPJ prioritas tinggi yang masih terbuka dan menyangkut transaksi bulan ini
-const tglLunas = computed(() => new Map(belanja.daftar.map((b) => [b.id, b.tgl_lunas])))
-const reviuBulan = computed(() => reviu.terbuka.value.filter((t) => t.prioritas === 'tinggi' && (t.tautan || []).some((x) => dalamBulan(tglLunas.value.get(x.id)))))
-const periksa = computed(() => [
-  { judul: 'Transaksi bulan ini sudah Lunas', ok: !draf.value.length, ket: draf.value.length ? `${draf.value.length} masih Draf/Dipesan/Diterima` : 'Tidak ada transaksi tertunda', ke: '/belanja/semua', ikon: 'ListChecks' },
-  { judul: 'Semua belanja ber-BNU ARKAS', ok: !r.value.tanpa_bnu, ket: r.value.tanpa_bnu ? `${r.value.tanpa_bnu} baris belum ber-BNU` : 'Lengkap', ke: '/buku-kas/bku', ikon: 'Hash' },
-  { judul: 'Pajak sudah disetor', ok: !terutang.value.length, ket: terutang.value.length ? `${terutang.value.length} kewajiban ${rupiah(terutang.value.reduce((s, p) => s + p.nilai, 0))}` : 'Tidak ada pajak terutang', ke: '/pajak/terutang', ikon: 'ReceiptText' },
-  { judul: 'Rekening koran dicocokkan', ok: !!koran.value && !belumCocok.value && koran.value.saldo_akhir === r.value.saldo_bank,
-    ket: !koran.value ? 'Belum diimpor' : belumCocok.value ? `${belumCocok.value} mutasi belum berpasangan` : koran.value.saldo_akhir === r.value.saldo_bank ? 'Saldo koran = buku bank' : `Selisih ${rupiah(koran.value.saldo_akhir - r.value.saldo_bank)}`, ke: '/buku-kas/koran', ikon: 'FileSearch' },
-  { judul: 'Saldo sama dengan ARKAS', ok: selisih(isian.value.saldo_arkas) === 0, ket: selisih(isian.value.saldo_arkas) == null ? 'Isi saldo ARKAS di bawah' : selisih(isian.value.saldo_arkas) === 0 ? 'Cocok' : `Selisih ${rupiah(selisih(isian.value.saldo_arkas))}`, ikon: 'ClipboardList' },
-  { judul: 'Reviu SPJ bulan ini', ok: reviu.siap.value && !reviuBulan.value.length, ket: !reviu.siap.value ? 'Memeriksa…' : reviuBulan.value.length ? `${reviuBulan.value.length} potensi temuan prioritas tinggi belum ditindaklanjuti` : 'Tidak ada temuan prioritas tinggi', ke: '/laporan/reviu', ikon: 'ScanSearch' },
-  { judul: 'Saldo sama dengan SIMAKDA', ok: selisih(isian.value.saldo_simakda) === 0, ket: selisih(isian.value.saldo_simakda) == null ? 'Isi saldo SIMAKDA di bawah' : selisih(isian.value.saldo_simakda) === 0 ? 'Cocok' : `Selisih ${rupiah(selisih(isian.value.saldo_simakda))}`, ikon: 'Landmark' },
-])
-const siap = computed(() => periksa.value.every((p) => p.ok))
-
-const status = (m) => {
-  const t = kas.tutupBulan(`${kas.tahun}-${String(m + 1).padStart(2, '0')}`)
-  if (t?.status === 'ditutup') return 'ditutup'
-  if (kas.tahun > sekarang.getFullYear() || (kas.tahun === sekarang.getFullYear() && m > sekarang.getMonth())) return 'nanti'
-  return t?.status === 'dibuka' ? 'dibuka' : 'terbuka'
-}
-const GAYA = { ditutup: ['ikon-chip-sukses', 'Lock', 'Ditutup'], terbuka: ['ikon-chip-kuning', 'LockOpen', 'Terbuka'], dibuka: ['ikon-chip-peringatan', 'LockOpen', 'Dibuka kembali'], nanti: ['bg-slate-100 text-slate-400 dark:bg-slate-800', 'Clock', 'Belum'] }
-
-const menyimpan = ref(false)
-const dataIsian = () => ({ saldo_arkas: angka(isian.value.saldo_arkas), saldo_simakda: angka(isian.value.saldo_simakda), catatan: isian.value.catatan })
-async function simpanIsian() {
-  menyimpan.value = true
-  try { await simpanTutupBuku(id.value, { ...dataIsian(), status: tb.value.status || 'terbuka' }, `Memperbarui rekonsiliasi ${NAMA_BULAN[bulan.value]} ${kas.tahun}`); await kas.segarkan(); notif.kabari('Rekonsiliasi tersimpan.') }
-  catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
-}
-async function tutupBuku() {
-  if (!siap.value && !(await konfirmasi('Masih ada daftar periksa yang belum beres. Tetap tutup buku bulan ini?'))) return
-  menyimpan.value = true
-  try {
-    await simpanTutupBuku(id.value, { ...dataIsian(), status: 'ditutup', ringkasan: r.value, ditutup_pada: keIso(), peringatan: periksa.value.filter((p) => !p.ok).map((p) => `${p.judul}: ${p.ket}`) },
-      `Menutup buku ${NAMA_BULAN[bulan.value]} ${kas.tahun}: saldo bank ${rupiah(r.value.saldo_bank)}`)
-    await kas.segarkan()
-    notif.kabari(`Buku ${NAMA_BULAN[bulan.value]} ditutup. Cetak laporan lalu arsipkan PDF-nya.`)
-  } catch (e) { notif.kabari(e.message, 'galat') } finally { menyimpan.value = false }
-}
-async function bukaKembali() {
-  const alasan = prompt('Alasan membuka kembali buku bulan ini (tercatat di log):')
-  if (alasan == null) return
-  try { await simpanTutupBuku(id.value, { status: 'dibuka', alasan_buka: alasan }, `Membuka kembali buku ${NAMA_BULAN[bulan.value]} ${kas.tahun}: ${alasan}`); await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
-}
-
-/* ---------- Laporan bulanan ---------- */
-const cetak = ref(false)
-const laporan = computed(() => laporanPenutupan({ tahun: kas.tahun, sampai: bulan.value, baris: kas.baris, bku: kas.bku, kewajiban: kas.kewajiban, isian: isian.value, koran: koran.value }))
-const judulLaporan = computed(() => laporan.value.judul)
-const mengarsip = ref(false)
-async function arsipkan() {
-  const el = document.querySelector('.jendela-cetak .isi-dokumen')
-  if (!el) return
-  mengarsip.value = true
-  try {
-    const pengaturan = await muatCetak()
-    const blob = await buatPdfPaket([{ el, orientasi: 'landscape' }], pengaturan, { namaBerkas: judulLaporan.value, kembalikan: true })
-    const nama = `${judulLaporan.value}.pdf`
-    const h = await unggahBerkas(new File([blob], nama, { type: 'application/pdf' }), [String(kas.tahun), `${String(bulan.value + 1).padStart(2, '0')} ${NAMA_BULAN[bulan.value]}`, 'Laporan'], nama)
-    await simpanTutupBuku(id.value, { arsip_pdf: { nama, tautan: h.tautan, id: h.id_berkas_drive, waktu: new Date().toISOString() } }, `Mengarsipkan laporan penutupan kas ${NAMA_BULAN[bulan.value]} ke Drive`)
-    await kas.segarkan()
-    notif.kabari('PDF laporan tersimpan di Drive.')
-  } catch (e) { notif.kabari('Arsip gagal: ' + e.message, 'galat') } finally { mengarsip.value = false }
-}
+const { semua } = useBulanBuku()
+const NADA = ['biru', 'langit', 'tosca', 'hijau', 'kuning', 'jingga', 'mawar', 'ungu', 'biru', 'tosca', 'jingga', 'ungu']
+const dipilih = computed(() => { const n = Number(route.query.bulan); return n >= 1 && n <= 12 ? semua.value[n - 1] : null })
+const ke = (m, bagian = route.query.bagian) => router.push({ path: '/buku-kas/tutup', query: { bulan: m + 1, ...(bagian && { bagian }) } })
+const jumlahOk = (b) => b.periksa.filter((p) => p.ok).length
+const TAHAP = [{ judul: 'Tahap I', ket: 'Januari–Juni', dari: 0 }, { judul: 'Tahap II', ket: 'Juli–Desember', dari: 6 }]
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div class="grid grid-cols-4 gap-2 sm:grid-cols-6 xl:grid-cols-12">
-      <button v-for="(n, m) in NAMA_BULAN" :key="n" type="button" @click="bulan = m"
-              :class="['kartu flex flex-col items-center gap-1 p-2.5 text-center transition', bulan === m ? 'ring-2 ring-biru' : 'hover:-translate-y-0.5']">
-        <span :class="['grid h-8 w-8 place-items-center rounded-lg', GAYA[status(m)][0]]"><Ikon :nama="GAYA[status(m)][1]" :ukuran="16" /></span>
-        <span class="text-xs font-bold">{{ n.slice(0, 3) }}</span>
-        <span class="angka text-[10px] text-slate-500">{{ status(m) === 'nanti' ? GAYA.nanti[2] : rupiah(ringkas(m).saldo_bank, { tanpaRp: true }) }}</span>
-      </button>
-    </div>
-
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-      <section class="kartu min-w-0 space-y-4 p-4 sm:p-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="judul-bagian flex-1"><span :class="['grid h-9 w-9 place-items-center rounded-xl', GAYA[status(bulan)][0]]"><Ikon :nama="GAYA[status(bulan)][1]" :ukuran="18" /></span>
-            {{ NAMA_BULAN[bulan] }} {{ kas.tahun }} <span class="hidden text-sm font-normal text-slate-500 sm:inline">· {{ GAYA[status(bulan)][2] }}</span></h2>
-          <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Laporan</button>
-        </div>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div v-for="[l, v] in [['Saldo awal', r.saldo_awal], ['Penerimaan', r.masuk], ['Pengeluaran', r.keluar], ['Saldo akhir', r.saldo_akhir]]" :key="l" class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50">
-            <p class="text-[11px] text-slate-500">{{ l }}</p><p class="angka text-sm font-bold">{{ rupiah(v) }}</p></div>
-        </div>
-        <p class="text-xs text-slate-500">Saldo bank {{ rupiah(r.saldo_bank) }} · kas tunai {{ rupiah(r.saldo_tunai) }} · {{ r.jumlah_baris }} baris BKU</p>
-
-        <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
-          <component :is="p.ke ? 'RouterLink' : 'div'" v-for="p in periksa" :key="p.judul" :to="p.ke" class="flex items-center gap-3 p-3 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <span :class="['grid h-8 w-8 shrink-0 place-items-center rounded-lg', p.ok ? 'ikon-chip-sukses' : 'ikon-chip-peringatan']"><Ikon :nama="p.ok ? 'CircleCheck' : p.ikon" :ukuran="16" /></span>
-            <div class="min-w-0 flex-1"><p class="text-sm font-semibold">{{ p.judul }}</p><p class="text-xs text-slate-500">{{ p.ket }}</p></div>
-            <Ikon v-if="p.ke" nama="ChevronRight" :ukuran="16" class="text-slate-400" />
-          </component>
-        </div>
-        <p v-if="tb.status === 'ditutup'" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-          Ditutup {{ tanggalPanjang(tb.ditutup_pada) }} dengan saldo bank {{ rupiah(tb.ringkasan?.saldo_bank) }}.
-          <template v-if="tb.ringkasan && tb.ringkasan.saldo_bank !== r.saldo_bank"> <b>Perhatian:</b> saldo sekarang {{ rupiah(r.saldo_bank) }} (ada perubahan setelah ditutup).</template>
-        </p>
-        <p v-if="tb.alasan_buka && tb.status === 'dibuka'" class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">Dibuka kembali: {{ tb.alasan_buka }}</p>
-      </section>
-
-      <section class="sorot nada-tosca space-y-4 p-4 sm:p-5">
-        <h3 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg sorot-chip"><Ikon nama="Scale" :ukuran="17" /></span> Rekonsiliasi akhir bulan</h3>
-        <div><label class="label" for="tb-arkas">Saldo ARKAS per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-arkas" v-model="isian.saldo_arkas" class="masukan angka" :disabled="!auth.isAdmin || luar.dariDokumen.arkas" />
-          <p v-if="luar.dariDokumen.arkas" class="mt-1 flex items-center gap-1 text-xs text-slate-500"><Ikon nama="FileCheck" :ukuran="13" class="text-emerald-600" /> Dari BKU ARKAS yang diunggah</p>
-          <p v-if="selisih(isian.saldo_arkas) != null" :class="['mt-1 text-xs font-semibold', selisih(isian.saldo_arkas) ? 'text-rose-600' : 'text-emerald-600']">{{ selisih(isian.saldo_arkas) ? `Selisih ${rupiah(selisih(isian.saldo_arkas))}` : 'Sama dengan SIBOS' }}</p></div>
-        <div><label class="label" for="tb-sim">Saldo SIMAKDA per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-sim" v-model="isian.saldo_simakda" class="masukan angka" :disabled="!auth.isAdmin || luar.dariDokumen.simakda" />
-          <p v-if="luar.dariDokumen.simakda" class="mt-1 flex items-center gap-1 text-xs text-slate-500"><Ikon nama="FileCheck" :ukuran="13" class="text-emerald-600" /> Dari BKU SIMAKDA yang diunggah</p>
-          <p v-if="selisih(isian.saldo_simakda) != null" :class="['mt-1 text-xs font-semibold', selisih(isian.saldo_simakda) ? 'text-rose-600' : 'text-emerald-600']">{{ selisih(isian.saldo_simakda) ? `Selisih ${rupiah(selisih(isian.saldo_simakda))}` : 'Sama dengan SIBOS' }}</p></div>
-        <div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
-          <p class="flex justify-between"><span class="text-slate-500">Saldo bank SIBOS</span><b class="angka">{{ rupiah(r.saldo_bank) }}</b></p>
-          <p class="flex justify-between"><span class="text-slate-500">Saldo rekening koran</span><b class="angka">{{ koran ? rupiah(koran.saldo_akhir) : saldoDok?.koran != null ? rupiah(saldoDok.koran) : '—' }}</b></p>
-        </div>
-        <div><label class="label" for="tb-cat">Catatan</label><textarea id="tb-cat" v-model="isian.catatan" rows="2" class="masukan" :disabled="!auth.isAdmin" /></div>
-        <p v-if="tb.arsip_pdf" class="flex items-center gap-2 text-xs"><Ikon nama="FileCheck" :ukuran="15" class="text-emerald-600" /><a :href="tb.arsip_pdf.tautan" target="_blank" rel="noopener" class="truncate text-biru underline">{{ tb.arsip_pdf.nama }}</a></p>
-        <div v-if="auth.isAdmin" class="flex flex-wrap gap-2">
-          <button class="tombol-garis" :disabled="menyimpan" @click="simpanIsian"><Ikon nama="Save" :ukuran="16" class="text-biru" /> Simpan</button>
-          <button v-if="tb.status !== 'ditutup'" class="tombol-utama" :disabled="menyimpan || status(bulan) === 'nanti'" @click="tutupBuku"><Ikon nama="Lock" :ukuran="17" /> Tutup buku</button>
-          <button v-else class="tombol-garis" @click="bukaKembali"><Ikon nama="LockOpen" :ukuran="16" class="text-amber-600" /> Buka kembali</button>
-        </div>
-      </section>
-    </div>
-
-    <CetakBuku v-if="cetak" :judul="judulLaporan" :subjudul="laporan.subjudul" :kolom="laporan.kolom" :baris="laporan.baris" :tanggal="akhir" kecil :ringkasan="laporan.ringkasan" @tutup="cetak = false">
-      <template #alat>
-        <button v-if="auth.isAdmin" type="button" class="tb-ikon bg-emerald-600 ring-emerald-500 hover:bg-emerald-700" :disabled="mengarsip" title="Arsipkan ke Drive" aria-label="Arsipkan ke Drive" @click="arsipkan">
-          <Ikon :nama="mengarsip ? 'RefreshCw' : 'Archive'" :ukuran="18" :class="mengarsip && 'animate-spin'" /></button>
-      </template>
-    </CetakBuku>
+  <RincianBulan v-if="dipilih && !kas.memuat" :b="dipilih" @pindah="ke" @semua="router.push('/buku-kas/tutup')" />
+  <div v-else-if="kas.memuat" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Memuat"><div v-for="i in 6" :key="i" class="h-64 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800" /></div>
+  <div v-else class="space-y-6" data-tur="tutup-kartu">
+    <section v-for="t in TAHAP" :key="t.judul" class="space-y-3">
+      <h2 class="judul-bagian"><Ikon nama="CalendarDays" :ukuran="18" class="text-[#0F766E] dark:text-[#5EEAD4]" /> {{ t.judul }} <span class="font-normal text-slate-500">{{ t.ket }}</span></h2>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <button v-for="b in semua.slice(t.dari, t.dari + 6)" :key="b.id" type="button" :class="['kepala-halaman group relative overflow-hidden p-5 text-left transition hover:-translate-y-0.5 hover:shadow-angkat', `nada-${NADA[b.m]}`, b.status === 'nanti' && 'opacity-60']" :aria-label="`Buka ${b.nama} ${kas.tahun}`" @click="ke(b.m, '')">
+          <span class="angka pointer-events-none absolute right-3 top-2 text-7xl font-black leading-none sorot-teks opacity-10" aria-hidden="true">{{ b.m + 1 }}</span>
+          <span class="flex items-center gap-3">
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon :nama="STATUS_BULAN[b.status].ikon" :ukuran="22" /></span>
+            <span class="min-w-0 flex-1"><span class="block text-xl font-extrabold leading-tight">{{ b.nama }}</span><span :class="['lencana mt-1', STATUS_BULAN[b.status].kelas]">{{ STATUS_BULAN[b.status].judul }}</span></span>
+          </span>
+          <span class="mt-4 block text-xs text-slate-500">Dibelanjakan</span>
+          <span class="angka block text-2xl font-extrabold">{{ rupiah(b.trx.nontunai + b.trx.tunai) }}</span>
+          <span class="mt-3 grid grid-cols-2 gap-3 text-sm">
+            <span><span class="block text-xs text-slate-500">Transaksi</span><b class="angka">{{ b.trx.transaksi }}</b></span>
+            <span><span class="block text-xs text-slate-500">Saldo akhir</span><b class="angka">{{ rupiah(b.trx.sisa) }}</b></span>
+          </span>
+          <span class="mt-4 block">
+            <span class="flex items-center justify-between text-xs"><span class="text-slate-500">Siap ditutup</span><b class="angka">{{ jumlahOk(b) }}/{{ b.periksa.length }}</b></span>
+            <span class="mt-1 block h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700"><span class="block h-full rounded-full" :style="{ width: `${(jumlahOk(b) / b.periksa.length) * 100}%`, background: 'var(--n)' }" /></span>
+          </span>
+          <span class="mt-3 flex items-center gap-1.5 text-xs font-semibold"><Ikon :nama="b.kurang.length ? 'Files' : 'CircleCheck'" :ukuran="14" :class="b.kurang.length ? 'text-slate-400' : 'text-emerald-600'" /> <span class="min-w-0 flex-1 truncate">{{ b.kurang.length ? `Bundel: ${b.kurang.map((x) => x.judul.replace(/ \(.*/, '')).join(', ')} belum lengkap` : 'Bundel lengkap' }}</span><Ikon nama="ChevronRight" :ukuran="17" class="sorot-teks transition group-hover:translate-x-0.5" /></span>
+        </button>
+      </div>
+    </section>
   </div>
 </template>

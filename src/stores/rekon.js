@@ -166,8 +166,17 @@ export const useRekon = defineStore('rekon', () => {
     await simpanRiwayatRekon(tahun.value ?? kas.tahun, riwayat.value).catch((e) => notif.kabari('Riwayat rekonsiliasi gagal disimpan: ' + e.message, 'galat'))
   }
 
+  /** PDF aslinya ikut disimpan ke bundel bulanan (Tutup Buku); berjalan di belakang agar pembacaan tidak menunggu Drive */
+  async function simpanKeBundel(daftar, t) {
+    const { simpanAsliDariBaca } = await import('@/services/bundel')
+    const bulan = new Set(), gagal = []
+    for (const x of daftar) try { (await simpanAsliDariBaca({ ...x, tahun: t, tutup: kas.tutupBulan })).forEach((b) => bulan.add(b)) } catch (e) { gagal.push(`${x.file.name}: ${e.message}`) }
+    if (bulan.size) { await kas.segarkanTutup().catch(() => {}); notif.kabari(`Berkas aslinya tersimpan di bundel ${bulan.size} bulan.`) }
+    if (gagal.length) notif.kabari(`Isinya sudah terbaca, tetapi berkas aslinya belum masuk Drive. ${gagal.join('; ')}`, 'peringatan')
+  }
+
   async function unggah(files, jenisPaksa = null, konfirmasiJenis = null) {
-    const nama = []
+    const nama = [], asli = []
     for (const f of files) {
       sibuk.value = jenisPaksa || 'semua'
       kemajuan.value = `Membaca ${f.name}…`
@@ -176,12 +185,13 @@ export const useRekon = defineStore('rekon', () => {
         if (jenisPaksa && r.tebakan && r.tebakan !== jenisPaksa && konfirmasiJenis && !(await konfirmasiJenis(f, r.tebakan))) continue
         if (r.jenis === 'koran') await kas.terimaKoran(r.hasil, f.name)
         else { const d = await simpanDokRekon(tahun.value ?? kas.tahun, r.jenis, f.name, r.hasil); berkas.value = [...berkas.value.filter((b) => b.id !== d.id), d] }
-        nama.push(f.name)
+        nama.push(f.name); asli.push({ file: f, jenis: r.jenis, hasil: r.hasil })
         const rg = ringkasDok(r.jenis, r.hasil)
         notif.kabari(`${JENIS_DOK[r.jenis].judul}: ${rg.baris} baris terbaca${rg.peringatan ? `, ${rg.peringatan} catatan pembacaan` : ''}.`)
       } catch (err) { notif.kabari(`${f.name}: ${err.message}`, 'galat') }
     }
     sibuk.value = ''; kemajuan.value = ''
+    if (asli.length && useAuth().isAdmin) simpanKeBundel(asli, tahun.value ?? kas.tahun)
     if (nama.length) {
       const lama = riwayat.value.length ? riwayat.value.at(-1).kunci?.length : null
       await catatRiwayat(nama.length > 1 ? `${nama.length} berkas` : nama[0])
@@ -205,5 +215,5 @@ export const useRekon = defineStore('rekon', () => {
   }
   function alihBulan(b) { const s = new Set(pilihBulan.value); if (s.has(b)) s.delete(b); else s.add(b); pilihBulan.value = [...s].sort() }
 
-  return { atur, kecuali, pasangManual, hapusManual, tolakPasangan, batalTolak, kecualikan, batalKecuali, pajak, sibosPajak, tautan, riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, kemajuan, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, satukanKoranLama, alihSelesai, alihBulan }
+  return { atur, kecuali, pasangManual, hapusManual, tolakPasangan, batalTolak, kecualikan, batalKecuali, pajak, sibosPajak, tautan, riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, simpanKeBundel, kemajuan, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, satukanKoranLama, alihSelesai, alihBulan }
 })

@@ -149,13 +149,17 @@ export async function muatTutupBuku(tahun) {
   return s.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
-/** Simpan angka rekonsiliasi / tutup / buka kembali. id = 'yyyy-mm' */
+// Mode Pratinjau: penggabungan sama dengan basis data (objek digabung sampai ke dalam, larik & null menggantikan)
+const objek = (v) => v && typeof v === 'object' && !Array.isArray(v)
+const gabungDalam = (lama, baru) => Object.entries(baru).reduce((h, [k, v]) => ({ ...h, [k]: objek(v) && objek(h[k]) ? gabungDalam(h[k], v) : v }), lama || {})
+
+/** Simpan angka rekonsiliasi / tutup / buka kembali. id = 'yyyy-mm' · bundel: catatan bundel laporan (services/bundel.js) */
 export async function simpanTutupBuku(id, data, keterangan) {
   const isi = bersih({ ...data, tahun: Number(id.slice(0, 4)), bulan: Number(id.slice(5, 7)) })
   if (modePratinjau) {
     const c = await dataContoh()
     const i = c.tutup.findIndex((x) => x.id === id)
-    const baru = { ...(i >= 0 ? c.tutup[i] : {}), ...isi, id }
+    const baru = gabungDalam(i >= 0 ? c.tutup[i] : {}, { ...isi, id })
     if (i >= 0) c.tutup[i] = baru; else c.tutup.push(baru)
     return
   }

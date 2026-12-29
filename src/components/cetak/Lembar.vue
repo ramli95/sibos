@@ -12,6 +12,7 @@ const isi = ref(null)
 const batas = ref([])
 const jumlahLembar = ref(1)
 let pengamat = null
+let terukur = false
 function ukur() {
   const el = lembarEl.value, isiEl = isi.value
   if (!el || !isiEl) return
@@ -30,7 +31,8 @@ function ukur() {
   })
   const n = Math.max(1, Math.ceil((isiEl.offsetHeight - 2) / area))
   const posisi = Array.from({ length: n - 1 }, (_, i) => Math.round(pt + (i + 1) * area))
-  if (n !== jumlahLembar.value || posisi.join() !== batas.value.join()) { jumlahLembar.value = n; batas.value = posisi; emit('lembar', n) }
+  if (!terukur || n !== jumlahLembar.value || posisi.join() !== batas.value.join()) {
+    terukur = true; jumlahLembar.value = n; batas.value = posisi; emit('lembar', n) }
 }
 onMounted(() => { nextTick(ukur); if (window.ResizeObserver) { pengamat = new ResizeObserver(() => ukur()); if (isi.value) pengamat.observe(isi.value) } })
 onBeforeUnmount(() => pengamat?.disconnect())

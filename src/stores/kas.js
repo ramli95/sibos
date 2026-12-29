@@ -46,6 +46,8 @@ export const useKas = defineStore('kas', () => {
     } catch (e) { galat.value = pesanRamah(e.message) } finally { memuat.value = false }
   }
   const segarkan = () => muat({ segar: true })
+  /** Muat ulang catatan tutup buku & bundel saja */
+  const segarkanTutup = async () => { tutup.value = await muatTutupBuku(belanja.tahun) }
   /** Perbarui setoran di layar tanpa memuat ulang semuanya: daftar [{ id, …kolom yang berubah }] */
   const ubahSetoranLokal = (daftar) => { const p = new Map((daftar || []).map((s) => [s.id, s])); if (p.size) setoran.value = setoran.value.map((s) => (p.has(s.id) ? { ...s, ...p.get(s.id) } : s)) }
 
@@ -80,5 +82,5 @@ export const useKas = defineStore('kas', () => {
   const saldoTunai = computed(() => tunai.value.at(-1)?.saldo || 0)
   const tutupBulan = (id) => tutup.value.find((t) => t.id === id) || null
 
-  return { sudahDimuat: () => dimuat != null, tahun: computed(() => belanja.tahun), aturan, setoran, kas, tutup, koran, memuat, galat, muat, segarkan, ubahSetoranLokal, terimaKoran, lepasKoran, kewajiban, terutang, totalTerutang, baris, bku, bank, tunai, saldoBank, saldoTunai, tutupBulan }
+  return { sudahDimuat: () => dimuat != null, tahun: computed(() => belanja.tahun), aturan, setoran, kas, tutup, koran, memuat, galat, muat, segarkan, segarkanTutup, ubahSetoranLokal, terimaKoran, lepasKoran, kewajiban, terutang, totalTerutang, baris, bku, bank, tunai, saldoBank, saldoTunai, tutupBulan }
 })

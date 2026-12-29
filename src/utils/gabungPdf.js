@@ -33,14 +33,15 @@ export async function gabungPdf(daftar, { kemajuan = () => {} } = {}) {
   return { blob: new Blob([await hasil.save()], { type: 'application/pdf' }), gagal }
 }
 
-/** Ambil satu halaman PDF menjadi berkas sendiri (berkas satu halaman dikembalikan apa adanya) */
+/** Ambil halaman tertentu (nomor atau [nomor…]) menjadi berkas sendiri; bila seluruh halaman terpakai, berkas dikembalikan apa adanya */
 export async function ambilHalaman(file, halaman) {
+  const pilih = [halaman].flat()
   const { PDFDocument } = await import('pdf-lib')
   const sumber = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
-  if (sumber.getPageCount() < 2) return file
+  if (sumber.getPageCount() <= pilih.length) return file
   const hasil = await PDFDocument.create()
-  hasil.addPage((await hasil.copyPages(sumber, [halaman - 1]))[0])
-  return new File([await hasil.save()], `${String(file.name || 'berkas').replace(/\.pdf$/i, '')} hal ${halaman}.pdf`, { type: 'application/pdf' })
+  ;(await hasil.copyPages(sumber, pilih.map((h) => h - 1))).forEach((h) => hasil.addPage(h))
+  return new File([await hasil.save()], `${String(file.name || 'berkas').replace(/\.pdf$/i, '')} hal ${pilih.length > 1 ? `${pilih[0]}-${pilih.at(-1)}` : pilih[0]}.pdf`, { type: 'application/pdf' })
 }
 
 let urlCetak = ''

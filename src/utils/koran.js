@@ -20,7 +20,7 @@ export function uangKeAngka(s) {
   return Math.round(neg ? -n : n)
 }
 
-function tanggalDari(baris, tahun) {
+export function tanggalDari(baris, tahun) {
   let m = baris.match(RE_TGL)
   if (m) {
     let [, d, b, y] = m

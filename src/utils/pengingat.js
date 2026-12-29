@@ -33,7 +33,7 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
   if (Number(tahun) === hariIni.getFullYear()) {
     for (let m = Math.max(0, hariIni.getMonth() - 3); m < hariIni.getMonth(); m++) {
       const id = `${tahun}-${String(m + 1).padStart(2, '0')}`
-      if (!tutup.some((t) => t.id === id && t.status === 'ditutup')) out.push({ kunci: `tutup-${id}`, nada: 'peringatan', ikon: 'CalendarCheck', judul: `Buku ${NAMA_BULAN[m]} belum ditutup`, isi: 'Tutup BKU & buku pembantu sebelum menyusun laporan bulanan.', ke: '/buku-kas/tutup' })
+      if (!tutup.some((t) => t.id === id && t.status === 'ditutup')) out.push({ kunci: `tutup-${id}`, nada: 'peringatan', ikon: 'CalendarCheck', judul: `Buku ${NAMA_BULAN[m]} belum ditutup`, isi: 'Tutup BKU & buku pembantu sebelum menyusun laporan bulanan.', ke: `/buku-kas/tutup?bulan=${m + 1}&bagian=periksa` })
     }
   }
 
