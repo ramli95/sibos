@@ -1,7 +1,7 @@
 // Pengolahan uraian RKAS: pohon 5 tingkat (SNP → Komponen → Kegiatan → Rekening → Uraian),
 // ringkasan bulan/tahap/kategori, matriks SNP × komponen, dan proporsi juknis.
 import { NAMA_KODE_ARKAS } from '@/config/kodeArkas'
-import { NAMA_REKENING } from '@/config/rekening'
+import { NAMA_REKENING, NAMA_REKENING_LAMA } from '@/config/rekening'
 
 const NOL12 = () => Array(12).fill(0)
 const tambahBulan = (a, b) => { if (b) for (let i = 0; i < 12; i++) a[i] += b[i] || 0 }
@@ -9,7 +9,7 @@ const tambahBulan = (a, b) => { if (b) for (let i = 0; i < 12; i++) a[i] += b[i]
 /** Buat fungsi pencari nama kode dari tabel referensi + cadangan bawaan */
 export function pencariNama(refKegiatan = [], refRekening = []) {
   const keg = new Map(refKegiatan.map((k) => [k.kode, k.nama]))
-  const rek = new Map(refRekening.map((k) => [k.kode, k.nama]))
+  const rek = new Map(refRekening.filter((k) => k.nama !== NAMA_REKENING_LAMA[k.kode]).map((k) => [k.kode, k.nama]))
   return {
     kegiatan: (kode) => keg.get(kode) || NAMA_KODE_ARKAS[kode] || '',
     rekening: (kode) => rek.get(kode) || NAMA_REKENING[kode] || '',
@@ -61,6 +61,25 @@ export function barisDatar(pohon, { denganRekening = false } = {}) {
   }
   pohon.forEach(jalan)
   return out
+}
+
+const modalkah = (kode) => String(kode || '').startsWith('5.2')
+/**
+ * Baris Kertas Kerja ARKAS (semua sumber dana) sampai rekening & uraian bernomor, dengan Belanja Modal (5.2) terpisah.
+ * [{ t: 1 SNP | 2 komponen | 3 kegiatan | 4 rekening | 5 uraian, kode (kegiatan), rek, teks, jumlah, modal }]
+ */
+export function barisKertasKerja(uraian, nama, kategori = 'semua') {
+  const ikut = (u) => u.jumlah > 0 && (kategori === 'semua' || u.kategori === kategori)
+  const modal = new Map() // kode induk → belanja modal di bawahnya
+  uraian.filter((u) => ikut(u) && modalkah(u.kode_rekening)).forEach((u) => { const s = u.kode_kegiatan.split('.'); [s[0], `${s[0]}.${s[1]}`, u.kode_kegiatan].forEach((k) => modal.set(k, (modal.get(k) || 0) + u.jumlah)) })
+  let no = 0, kegiatan = ''
+  return barisDatar(bangunPohon(uraian, nama, { saring: ikut }), { denganRekening: true }).map((b) => {
+    if (!b.induk) return { t: 5, kode: b.kode_kegiatan, rek: b.kode_rekening, teks: `${String(++no).padStart(3, '0')}. ${b.uraian}`, jumlah: b.jumlah, modal: modalkah(b.kode_rekening) ? b.jumlah : 0 }
+    no = 0
+    if (b.tingkat === 4) return { t: 4, kode: kegiatan, rek: b.kode, teks: b.nama || b.kode, jumlah: b.jumlah, modal: modalkah(b.kode) ? b.jumlah : 0 }
+    if (b.tingkat === 3) kegiatan = b.kode
+    return { t: b.tingkat, kode: b.kode, rek: '', teks: b.nama, jumlah: b.jumlah, modal: modal.get(b.kode) || 0 }
+  })
 }
 
 export function ringkasan(uraian) {

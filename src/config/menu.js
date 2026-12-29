@@ -66,6 +66,7 @@ export const MENU = [
   {
     judul: 'Pusat Cetak', ikon: 'Printer', nada: 'jingga', fase: 9,
     anak: [
+      { judul: 'RKAS', ikon: 'ClipboardList', ke: '/cetak/rkas', fase: 9 },
       { judul: 'ARKAS', ikon: 'BookOpenText', ke: '/cetak/arkas', fase: 9 },
       { judul: 'SIMAKDA', ikon: 'Building2', ke: '/cetak/simakda', fase: 9 },
       { judul: 'Laporan Sekolah', ikon: 'School', ke: '/cetak/sekolah', fase: 9 },

@@ -7,9 +7,9 @@ import { bangunPohon, ringkasan } from '@/utils/rkasPohon'
 import { KATEGORI } from '@/utils/arkas'
 import { rupiah, rupiahRingkas, persen } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
-import CetakRkas from './CetakRkas.vue'
 import CetakTabelRkas from './CetakTabelRkas.vue'
-import { eksporRkas } from './eksporRkas'
+import { eksporRkas } from '@/utils/excelRkas'
+import { keCetak } from '@/config/pusatCetak'
 
 const rkas = useRkas()
 const notif = useNotifikasi()
@@ -43,7 +43,6 @@ const porsiCetak = computed(() => ({
 }))
 const perKategori = computed(() => Object.keys(KATEGORI).map((k) => ({ k, ...KATEGORI[k], nilai: rkas.uraian.filter((u) => u.kategori === k).reduce((s, u) => s + nilai(u), 0) })))
 const total = computed(() => (tahap.value === 1 ? r.value.tahap1 : r.value.tahap2))
-const cetak = ref(null)
 async function ekspor() { try { await eksporRkas(rkas, { tahap: tahap.value }) } catch (e) { notif.kabari(e.message, 'galat') } }
 const TAHAP = [
   { n: 1, judul: 'Tahap I', periode: 'Januari – Juni', ikon: 'Flag', lembut: 'border-sky-200 bg-sky-50/80 dark:border-sky-400/25 dark:bg-sky-400/[0.07]', terang: 'border-emerald-400 bg-emerald-50 ring-4 ring-emerald-100 dark:border-emerald-400/60 dark:bg-emerald-400/15 dark:ring-emerald-400/15', chip: 'bg-emerald-600', batang: 'bg-sky-500' },
@@ -75,7 +74,7 @@ const TAHAP = [
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="tombol-garis" @click="cetakPorsi = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
-        <button class="tombol-garis" @click="cetak = { mode: 'tahap', tahap }"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-biru" /> Kertas Kerja</button>
+        <RouterLink class="tombol-garis" :to="keCetak('rkas', 'tahap', `tahap${tahap}`, { versi: rkas.idVersi })"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Kertas Kerja</RouterLink>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
     </div>
@@ -108,7 +107,6 @@ const TAHAP = [
       </table>
     </div>
 
-    <CetakRkas v-if="cetak" v-bind="cetak" @tutup="cetak = null" @excel="ekspor" />
     <CetakTabelRkas v-if="cetakPorsi" v-bind="porsiCetak" @tutup="cetakPorsi = false" />
   </div>
 </template>

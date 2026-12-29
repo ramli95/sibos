@@ -8,9 +8,10 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { simpanRencanaPendapatan, NAMA_REKENING } from '@/services/rkas'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
+import { excelLembar } from '@/utils/excelRkas'
+import { keCetak } from '@/config/pusatCetak'
 import { rincianRekening, rencanaPelaksanaan, programKegiatan, rincianPerRekening, RENCANA_AWAL } from '@/utils/lembarKerja'
 import Ikon from '@/components/Ikon.vue'
-import CetakLembarKerja from './CetakLembarKerja.vue'
 
 const rkas = useRkas()
 const auth = useAuth()
@@ -58,37 +59,8 @@ const rencana = computed(() => rencanaPelaksanaan(rkas.uraian, pagu.value, perio
 const program = computed(() => programKegiatan(rkas.uraian, rkas.nama))
 const perRekening = computed(() => rincianPerRekening(rkas.uraian, rkas.nama, NAMA_REKENING))
 
-const cetak = ref(false)
-async function ekspor() {
-  const nama = `RKAS ${rkas.tahun} ${v.value?.nama || ''}`
-  try {
-    if (dokumen.value === 'unit') {
-      const kol = labelKolom.value
-      const baris = [
-        ...rekening.value.map((r) => ({ kode: r.kode, uraian: r.nama, jumlah: r.nilai })),
-        { kode: '', uraian: 'JUMLAH BELANJA', jumlah: total.value },
-        { kode: '', uraian: '' },
-        { kode: 'No.', uraian: `RENCANA PELAKSANAAN ANGGARAN PER ${PERIODE.find((p) => p.k === periode.value).j.toUpperCase()}` },
-        { kode: '1', uraian: 'Pendapatan', ...Object.fromEntries(rencana.value.pendapatan.map((x, i) => [`p${i}`, x])) },
-        { kode: '2.1', uraian: 'Belanja Operasi', jumlah: rencana.value.jumlahOperasi, ...Object.fromEntries(rencana.value.operasi.map((x, i) => [`p${i}`, x])) },
-        { kode: '2.2', uraian: 'Belanja Modal', jumlah: rencana.value.jumlahModal, ...Object.fromEntries(rencana.value.modal.map((x, i) => [`p${i}`, x])) },
-      ]
-      await eksporExcel({ judul: `Lembar Kertas Kerja Unit Kerja per ${PERIODE.find((p) => p.k === periode.value).j}`, namaBerkas: `${nama} - Lembar Kerja Unit ${periode.value}`, landscape: periode.value === 'bulan',
-        kolom: [{ kunci: 'kode', judul: 'Kode Rekening', lebar: 14 }, { kunci: 'uraian', judul: 'Uraian', lebar: 44 }, { kunci: 'jumlah', judul: 'Jumlah (Rp)', lebar: 17, jenis: 'uang' },
-          ...kol.map((j, i) => ({ kunci: `p${i}`, judul: j, lebar: periode.value === 'bulan' ? 13 : 16, jenis: 'uang' }))], baris })
-    } else if (dokumen.value === 'program') {
-      await eksporExcel({ judul: 'Rincian Anggaran Belanja Langsung Berdasarkan Program dan Kegiatan', namaBerkas: `${nama} - Lembar Kerja Program dan Kegiatan`,
-        kolom: [{ kunci: 'rekening', judul: 'Kode Rekening', lebar: 11 }, { kunci: 'kode', judul: 'Kode', lebar: 11 }, { kunci: 'nama', judul: 'Uraian', lebar: 52 },
-          { kunci: 'barang', judul: 'Barang & Jasa', lebar: 17, jenis: 'uang' }, { kunci: 'modal', judul: 'Modal', lebar: 16, jenis: 'uang' }, { kunci: 'jumlah', judul: 'Jumlah', lebar: 17, jenis: 'uang' }],
-        baris: [...program.value.map((b) => ({ ...b, kode: b.kode.join('.') + '.', jumlah: b.barang + b.modal })), { nama: 'Jumlah', barang: program.value.filter((b) => b.tingkat === 1).reduce((s, b) => s + b.barang, 0), modal: program.value.filter((b) => b.tingkat === 1).reduce((s, b) => s + b.modal, 0), jumlah: total.value }] })
-    } else {
-      await eksporExcel({ judul: 'Rincian Anggaran Belanja Langsung Menurut Program dan Per Kegiatan Unit Kerja', namaBerkas: `${nama} - Lembar Kerja Rincian per Rekening`, landscape: false,
-        kolom: [{ kunci: 'kode', judul: 'Kode Rekening', lebar: 18 }, { kunci: 'nama', judul: 'Uraian', lebar: 50 }, { kunci: 'volume', judul: 'Volume', lebar: 9, jenis: 'angka' },
-          { kunci: 'satuan', judul: 'Satuan', lebar: 12 }, { kunci: 'harga', judul: 'Harga Satuan', lebar: 15, jenis: 'uang' }, { kunci: 'nilai', judul: 'Jumlah (Rp)', lebar: 17, jenis: 'uang' }],
-        baris: [{ kode: '5.', nama: 'BELANJA', nilai: total.value }, ...perRekening.value.map((b) => ({ ...b, kode: b.kode || '' })), { nama: 'Jumlah', nilai: total.value }] })
-    }
-  } catch (e) { notif.kabari(e.message, 'galat') }
-}
+const keCetakLembar = computed(() => keCetak('rkas', dokumen.value === 'unit' ? `lembar-${periode.value}` : dokumen.value, 'tahun', { versi: rkas.idVersi }))
+const ekspor = () => eksporExcel(excelLembar({ uraian: rkas.uraian, nama: rkas.nama, versi: v.value, tahun: rkas.tahun }, dokumen.value, periode.value, persen.value.map(Number))).catch((e) => notif.kabari(e.message, 'galat'))
 </script>
 
 <template>
@@ -110,7 +82,7 @@ async function ekspor() {
       </div>
       <p class="text-xs text-slate-500">{{ v?.nama }} · {{ rkas.uraian.length }} uraian · {{ rupiah(total) }}</p>
       <div class="ml-auto flex gap-2">
-        <button class="tombol-garis" @click="cetak = true"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
+        <RouterLink class="tombol-garis" :to="keCetakLembar"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak</RouterLink>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
     </div>
@@ -195,6 +167,5 @@ async function ekspor() {
       </table>
     </section>
 
-    <CetakLembarKerja v-if="cetak" :jenis="dokumen" :periode="periode" @tutup="cetak = false" @excel="ekspor" />
   </div>
 </template>

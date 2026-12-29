@@ -1,4 +1,4 @@
-// Nama rekening belanja (Kepmendagri kodefikasi rekening APBD yang dipakai ARKAS).
+// Nama rekening belanja (Kepmendagri kodefikasi rekening APBD yang dipakai ARKAS), mengikuti Lembar Kertas Kerja 2.2.1 ARKAS TA 2026.
 // Hanya nama yang sudah dipastikan; sisanya diisi lewat Referensi → Rekening ARKAS (impor Excel dari ARKAS atau ketik manual).
 export const NAMA_REKENING = {
   '5.1.02.01.01.0001': 'Belanja Bahan-Bahan Bangunan dan Konstruksi',
@@ -9,17 +9,40 @@ export const NAMA_REKENING = {
   '5.1.02.01.01.0029': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Bahan Komputer',
   '5.1.02.01.01.0030': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Perabot Kantor',
   '5.1.02.01.01.0031': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Alat Listrik',
+  '5.1.02.01.01.0032': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Perlengkapan Dinas',
   '5.1.02.01.01.0036': 'Belanja Alat/Bahan untuk Kegiatan Kantor-Alat/Bahan untuk Kegiatan Kantor Lainnya',
   '5.1.02.01.01.0052': 'Belanja Makanan dan Minuman Rapat',
+  '5.1.02.01.02.0003': 'Belanja Komponen-Komponen Peralatan',
   '5.1.02.02.01.0003': 'Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia',
-  '5.1.02.02.01.0013': 'Belanja Jasa Tenaga Administrasi',
+  '5.1.02.02.01.0006': 'Honorarium Penyuluhan atau Pendampingan',
+  '5.1.02.02.01.0009': 'Honorarium Penyelenggara Ujian',
+  '5.1.02.02.01.0013': 'Belanja Jasa Tenaga Pendidikan / Honorarium Guru',
+  '5.1.02.02.01.0016': 'Belanja Jasa Tenaga Penanganan Prasarana dan Sarana Umum / Upah Tukang',
+  '5.1.02.02.01.0041': 'Belanja Jasa Pemasangan Instalasi Telepon, Air, dan Listrik',
   '5.1.02.02.01.0061': 'Belanja Tagihan Listrik',
   '5.1.02.02.01.0063': 'Belanja Kawat/Faksimili/Internet/TV Berlangganan',
   '5.1.02.02.04.0355': 'Belanja Sewa Peralatan Umum',
   '5.1.02.03.02.0121': 'Belanja Pemeliharaan Alat Kantor dan Rumah Tangga-Alat Rumah Tangga-Alat Pendingin',
   '5.1.02.03.02.0405': 'Belanja Pemeliharaan Komputer-Komputer Unit-Personal Computer',
-  '5.1.02.04.01.0003': 'Belanja Perjalanan Dinas Dalam Kota',
+  '5.1.02.03.04.0076': 'Belanja Pemeliharaan Instalasi-Instalasi Air Bersih/Air Baku-Instalasi Air Sumber/Mata Air',
+  '5.1.02.04.01.0003': 'Belanja Perjalanan Dinas Dalam Kota / Dalam Daerah',
+  '5.2.02.03.03.0010': 'Belanja Modal Alat Timbangan/Biara',
+  '5.2.02.05.01.0004': 'Belanja Modal Alat Penyimpan Perlengkapan Kantor',
+  '5.2.02.05.01.0005': 'Belanja Modal Alat Kantor Lainnya',
+  '5.2.02.05.02.0001': 'Belanja Modal Mebel',
+  '5.2.02.05.02.0004': 'Belanja Modal Alat Pendingin',
+  '5.2.02.05.02.0006': 'Belanja Modal Alat Rumah Tangga Lainnya (Home Use)',
+  '5.2.02.06.01.0004': 'Belanja Modal Peralatan Cetak',
+  '5.2.02.08.03.0011': 'Belanja Modal Alat Peraga Praktek Sekolah Bidang Studi:Olahraga',
+  '5.2.02.08.03.0016': 'Belanja Modal Alat Peraga Praktik Sekolah Lainnya',
+  '5.2.02.10.01.0001': 'Belanja Modal Komputer Jaringan',
+  '5.2.02.10.02.0005': 'Belanja Modal Peralatan Komputer Lainnya',
+  '5.2.05.01.01.0002': 'Belanja Modal Buku Filsafat',
+  '5.2.05.01.01.0006': 'Belanja Modal Buku Matematika dan Pengetahuan Alam',
+  '5.2.05.01.02.0001': 'Belanja Modal Audio Visual',
 }
+/** Nama bawaan lama yang ternyata berbeda dari ARKAS; bila masih tersimpan di Referensi, nama ARKAS di atas yang dipakai */
+export const NAMA_REKENING_LAMA = { '5.1.02.02.01.0013': 'Belanja Jasa Tenaga Administrasi', '5.1.02.04.01.0003': 'Belanja Perjalanan Dinas Dalam Kota' }
 
 // Golongan rekening (tingkat objek/rincian objek) — hanya penanda kelompok saat nama rinci belum diisi, bukan nama resmi
 const GOLONGAN = [

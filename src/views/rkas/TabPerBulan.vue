@@ -6,10 +6,10 @@ import { useNotifikasi } from '@/stores/notifikasi'
 import { bangunPohon, ringkasan } from '@/utils/rkasPohon'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
-import CetakRkas from './CetakRkas.vue'
 import DetailAnggaran from './DetailAnggaran.vue'
 import { pakaiDetail } from './pakaiDetail'
-import { eksporRkas } from './eksporRkas'
+import { eksporRkas } from '@/utils/excelRkas'
+import { keCetak } from '@/config/pusatCetak'
 
 const rkas = useRkas()
 const router = useRouter()
@@ -22,7 +22,6 @@ const pohon = computed(() => bangunPohon(rkas.uraian, rkas.nama, { saring: (u) =
 const kegiatan = computed(() => pohon.value.flatMap((s) => s.anak.flatMap((c) => c.anak.map((g) => ({ ...g, snp: s, uraian: g.anak.flatMap((x) => x.uraian) })))))
 const totalBulan = computed(() => r.value.bulan[bulan.value - 1])
 const jumlahItem = computed(() => kegiatan.value.reduce((s, g) => s + g.uraian.length, 0))
-const cetak = ref(null)
 const { detail, menyimpan, bolehUbah, buka, simpan, hapus } = pakaiDetail()
 const persen = (v) => (r.value.jumlah ? Math.round((v / r.value.jumlah) * 1000) / 10 : 0)
 
@@ -68,8 +67,8 @@ async function ekspor(b = bulan.value) { try { await eksporRkas(rkas, { bulan: b
         <p class="angka text-xl font-extrabold">{{ rupiah(totalBulan) }}</p>
         <div class="flex w-full flex-wrap gap-2 sm:w-auto">
           <button v-if="kegiatan.length" class="tombol-garis px-3" :title="semuaTertutup ? 'Buka semua' : 'Tutup semua'" :aria-label="semuaTertutup ? 'Buka semua' : 'Tutup semua'" @click="alihSemua"><Ikon :nama="semuaTertutup ? 'ChevronsUpDown' : 'ChevronsDownUp'" :ukuran="18" class="text-biru" /></button>
-          <button class="tombol-garis" @click="cetak = { mode: 'bulan', bulan }"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
-          <button class="tombol-garis" @click="cetak = { mode: 'rekap' }"><Ikon nama="Table2" :ukuran="17" class="text-biru" /> Rekapitulasi</button>
+          <RouterLink class="tombol-garis" :to="keCetak('rkas', 'bulan', `b${bulan}`, { versi: rkas.idVersi })"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak</RouterLink>
+          <RouterLink class="tombol-garis" :to="keCetak('rkas', 'rekap', 'tahun', { versi: rkas.idVersi })"><Ikon nama="Table2" :ukuran="17" class="text-biru" /> Rekapitulasi</RouterLink>
           <button class="tombol-garis" @click="ekspor()"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
         </div>
       </div>
@@ -99,6 +98,5 @@ async function ekspor(b = bulan.value) { try { await eksporRkas(rkas, { bulan: b
     </template>
 
     <DetailAnggaran v-if="detail" :uraian="detail.uraian" :dibelanjakan="detail.dibelanjakan" :boleh-ubah="bolehUbah" :menyimpan="menyimpan" @tutup="detail = null" @simpan="simpan" @hapus="hapus" />
-    <CetakRkas v-if="cetak" v-bind="cetak" @tutup="cetak = null" @excel="ekspor(cetak.mode === 'bulan' ? cetak.bulan : 0)" />
   </div>
 </template>

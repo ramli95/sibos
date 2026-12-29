@@ -5,15 +5,34 @@ import { kejadianPajak } from '@/utils/bku'
 import { AKUN_SIMAKDA, bkuSimakda, bukuPembantu, bukuPajakSimakda, spjBelanjaSimakda, bukuObjekSimakda, lrpbSimakda, sptjmSimakda, bmdSimakda, tanggalDmy } from '@/utils/simakda'
 import { laporanRealisasi, laporanPenggunaan, laporanSisa, laporanPengadaan, laporanSiplah, laporanNonSiplah, laporanKategori, laporanMatriks, laporanPenutupan } from '@/utils/laporanSekolah'
 import { susunGrafik } from '@/utils/grafikCetak'
+import { excelRkas, excelKertasKerja, excelRekap, excelLembar } from '@/utils/excelRkas'
 import DokArkas from '@/components/cetak/DokArkas.vue'
 import DokPajakArkas from '@/components/cetak/DokPajakArkas.vue'
 import DokSimakda from '@/components/cetak/DokSimakda.vue'
 import DokSts from '@/components/cetak/DokSts.vue'
 import DokBuku from '@/components/cetak/DokBuku.vue'
 import DokGrafik from '@/components/cetak/DokGrafik.vue'
+import DokRkas from '@/components/cetak/DokRkas.vue'
+import DokLembarKerja from '@/components/cetak/DokLembarKerja.vue'
 
 const K = (judul, nilai, uang = false, lebar) => ({ judul, nilai, jenis: uang ? 'uang' : 'teks', lebar: lebar || (uang ? 17 : 14) })
 const tgl = (s) => (s ? String(s).split('-').reverse().join('-') : '')
+
+/* ---------- RKAS ---------- */
+const KAKI_RKAS = { kk: 'Kertas Kerja', tahap: 'Kertas Kerja perTahap', triwulan: 'Kertas Kerja perTriwulan', bulan: 'Kertas Kerja perBulan', program: 'Kertas Kerja' }
+function susunRkas(kunci, x, per, opsi) {
+  if (!x.rkas) return null
+  const { uraian, versi } = x.rkas, k = { uraian, nama: x.nama, versi, tahun: x.tahun }, kategori = opsi.kategori || 'semua'
+  const umum = { ...k, profil: x.profil, tanggal: x.tanggal, ks: x.pejabat('kepala_sekolah', x.tanggal) }, kaki = KAKI_RKAS[kunci], lembar = /^lembar-(\w+)$/.exec(kunci)?.[1]
+  if (lembar || kunci === 'program' || kunci === 'rekening') {
+    const jenis = lembar ? 'unit' : kunci
+    return { komponen: DokLembarKerja, kaki, kosong: !uraian.length, excel: excelLembar(k, jenis, lembar), props: { ...umum, jenis, periode: lembar || 'triwulan' } }
+  }
+  const tahap = kunci === 'tahap' ? { tahap1: 1, tahap2: 2 }[per.kunci] || 0 : 0, bulan = per.bulanDari + 1, jumlahBulan = per.bulanSampai - per.bulanDari + 1
+  const excel = { kk: () => excelKertasKerja(k, { kategori }), rekap: () => excelRekap(k), tahap: () => excelRkas(k, { tahap, kategori }), triwulan: () => excelRkas(k, { format: 'triwulan', kategori }), bulan: () => excelRkas(k, { bulan, kategori }),
+    kolom: () => excelRkas(k, { kategori, kolomBulan: Array.from({ length: jumlahBulan }, (_, i) => per.bulanDari + i) }) }[kunci]()
+  return { komponen: DokRkas, kaki, excel, kosong: !excel.baris.length, props: { ...umum, mode: kunci, kategori, tahap, bulan, bulanDari: bulan, jumlahBulan, komite: x.pejabat('ketua_komite', x.tanggal), bendahara: x.pejabat('bendahara_bosp', x.tanggal) } }
+}
 
 /* ---------- ARKAS ---------- */
 const KAKI = { bku: 'BKU', bank: 'BKU Pembantu Bank', tunai: 'BKU Pembantu Tunai', pajak: 'BKU Pembantu Pajak', objek: 'Buku Pembantu Rincian Objek', bhp: 'BHP', bhm: 'BHM', k7: 'Rekapitulasi Penggunaan Dana BOSP', realisasi: 'Laporan Realisasi Penerimaan dan Belanja Dana BOSP Reguler' }
@@ -99,19 +118,19 @@ function susunCetakGrafik(kunci, x, per) {
 }
 
 /**
- * x: { data:{ belanja, kewajiban, setoran, baris, kas, bku, uraian, namaKegiatan }, profil, pejabat(jabatan, tanggal), tanggal, sumberDana, nama, versi, tahun, kodePajak, tutup(bulan), bulanKini, antarTahun }
+ * x: { data:{ belanja, kewajiban, setoran, baris, kas, bku, uraian, namaKegiatan }, profil, pejabat(jabatan, tanggal), tanggal, sumberDana, nama, versi, tahun, kodePajak, tutup(bulan), bulanKini, antarTahun, rkas: { uraian, versi } }
  * → { id, judul, namaBerkas, orientasi, komponen, props, kaki, kosong, excel } | null
  */
 export function susunDokumen(format, kunci, x, per, opsi = {}) {
   const def = DOK_CETAK[format]?.find((d) => d.kunci === kunci)
   if (!def || !x.profil) return null
-  const h = { arkas: susunArkas, simakda: susunSimakda, sekolah: susunSekolah, grafik: susunCetakGrafik }[format](kunci, x, per, opsi)
+  const h = { rkas: susunRkas, arkas: susunArkas, simakda: susunSimakda, sekolah: susunSekolah, grafik: susunCetakGrafik }[format](kunci, x, per, opsi)
   if (!h) return null
-  const label = { arkas: 'ARKAS', simakda: 'SIMAKDA' }[format], judul = h.judul || def.judul
-  const namaBerkas = `${judul}${label ? ` ${label}` : ''} ${kunci === 'sts' ? opsi.sts.nomor || opsi.sts.tanggal : h.judul && /\d{4}/.test(h.judul) ? '' : per.berkas}`.replace(/[\\/:*?"<>|×]/g, '-').replace(/\s+/g, ' ').trim()
+  const label = { arkas: 'ARKAS', simakda: 'SIMAKDA' }[format], judul = h.judul || def.judul, npsn = `NPSN : ${x.profil.npsn}, Nama Sekolah : ${String(x.profil.nama_arkas || '').toUpperCase()}`
+  const namaBerkas = format === 'rkas' ? h.excel.namaBerkas.replace(/[\\/:*?"<>|×]/g, '-') : `${judul}${label ? ` ${label}` : ''} ${kunci === 'sts' ? opsi.sts.nomor || opsi.sts.tanggal : h.judul && /\d{4}/.test(h.judul) ? '' : per.berkas}`.replace(/[\\/:*?"<>|×]/g, '-').replace(/\s+/g, ' ').trim()
   return {
     id: `${format}-${kunci}`, judul, namaBerkas, orientasi: h.orientasi || def.orientasi || 'portrait', komponen: h.komponen, props: h.props, kosong: !!h.kosong,
-    kaki: format === 'arkas' && KAKI[kunci] ? `${KAKI[kunci]} ${per.berkas} - NPSN : ${x.profil.npsn}, Nama Sekolah : ${String(x.profil.nama_arkas || '').toUpperCase()}` : '',
-    excel: h.excel ? { judul: h.excel.judul && ['sekolah', 'grafik'].includes(format) ? h.excel.judul : `${h.excel.judul || judul} — ${per.label}`, namaBerkas: h.excel.namaBerkas || namaBerkas, kolom: h.excel.kolom, baris: h.excel.baris } : null,
+    kaki: h.kaki ? `${h.kaki} - ${npsn}` : format === 'arkas' && KAKI[kunci] ? `${KAKI[kunci]} ${per.berkas} - ${npsn}` : '',
+    excel: format === 'rkas' ? h.excel : h.excel ? { judul: h.excel.judul && ['sekolah', 'grafik'].includes(format) ? h.excel.judul : `${h.excel.judul || judul} — ${per.label}`, namaBerkas: h.excel.namaBerkas || namaBerkas, kolom: h.excel.kolom, baris: h.excel.baris } : null,
   }
 }

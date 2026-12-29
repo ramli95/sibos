@@ -1,8 +1,9 @@
-// Pusat Cetak: satu pintu untuk laporan format ARKAS, SIMAKDA, laporan sekolah, dan grafik.
-// dok: { kunci, judul, ikon, orientasi, opsi (pilihan tambahan), periode ('bulan'|'tahun' = hanya itu), paket (ikut "Satu paket" bawaan), excel }
+// Pusat Cetak: satu pintu untuk RKAS, laporan format ARKAS & SIMAKDA, laporan sekolah, dan grafik.
+// dok: { kunci, judul, ikon, orientasi, opsi (pilihan tambahan), periode ('bulan'|'tahun'|[kunci…] = hanya itu), paket (ikut "Satu paket" bawaan), excel }
 import { NAMA_BULAN, dariIso, keIso } from '@/utils/format'
 
 export const TAB_CETAK = [
+  { kunci: 'rkas', judul: 'RKAS', ikon: 'ClipboardList' },
   { kunci: 'arkas', judul: 'ARKAS', ikon: 'BookOpenText' },
   { kunci: 'simakda', judul: 'SIMAKDA', ikon: 'Building2' },
   { kunci: 'sekolah', judul: 'Laporan Sekolah', ikon: 'School' },
@@ -10,6 +11,20 @@ export const TAB_CETAK = [
 ]
 
 export const DOK_CETAK = {
+  // Penganggaran: susunan cetakan Kertas Kerja & Lembar Kertas Kerja ARKAS, ditambah dua bentuk SIBOS (rekap & kolom). kategori: bisa disaring per kategori belanja
+  rkas: [
+    { kunci: 'tahap', judul: 'Kertas Kerja per Tahap', ikon: 'Layers', orientasi: 'landscape', periode: ['tahun', 'tahap1', 'tahap2'], paket: true, excel: true, kategori: true },
+    { kunci: 'triwulan', judul: 'Kertas Kerja per Triwulan', ikon: 'LayoutGrid', orientasi: 'landscape', periode: 'tahun', excel: true, kategori: true },
+    { kunci: 'bulan', judul: 'Rincian Kertas Kerja per Bulan', ikon: 'CalendarDays', orientasi: 'landscape', periode: 'bulan', excel: true, kategori: true },
+    { kunci: 'kk', judul: 'Kertas Kerja RKAS (Semua Sumber Dana)', ikon: 'ListTree', orientasi: 'landscape', periode: 'tahun', excel: true, kategori: true },
+    { kunci: 'lembar-tahap', judul: 'Lembar Kertas Kerja per Tahap', ikon: 'Building2', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'lembar-triwulan', judul: 'Lembar Kertas Kerja per Triwulan', ikon: 'Building2', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'lembar-bulan', judul: 'Lembar Kertas Kerja per Bulan', ikon: 'Building2', orientasi: 'landscape', periode: 'tahun', excel: true },
+    { kunci: 'program', judul: 'Lembar Kertas Kerja 2.2 (Program & Kegiatan)', ikon: 'FolderTree', orientasi: 'landscape', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'rekening', judul: 'Lembar Kertas Kerja 2.2.1 (Rincian Belanja)', ikon: 'NotebookTabs', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'rekap', judul: 'Rekapitulasi 12 Bulan', ikon: 'Table2', orientasi: 'landscape', periode: 'tahun', excel: true },
+    { kunci: 'kolom', judul: 'Uraian per Bulan', ikon: 'Columns3', orientasi: 'landscape', periode: ['tahap1', 'tahap2', 'tw1', 'tw2', 'tw3', 'tw4'], excel: true, kategori: true },
+  ],
   arkas: [
     { kunci: 'bku', judul: 'Buku Kas Umum', ikon: 'BookOpenText', orientasi: 'landscape', paket: true, excel: true },
     { kunci: 'bank', judul: 'Buku Kas Pembantu Bank', ikon: 'Landmark', orientasi: 'landscape', paket: true, excel: true },
@@ -59,6 +74,8 @@ export const DOK_CETAK = {
 }
 /** Format yang bisa memakai rentang tanggal bebas (yang lain dihitung per bulan) */
 export const BISA_RENTANG = ['arkas', 'simakda']
+/** Apakah periode k bisa dipakai dokumen d */
+export const cocokPeriode = (format, d, k) => (k !== 'rentang' || BISA_RENTANG.includes(format)) && (!d.periode || (d.periode === 'bulan' ? /^b\d/.test(k) : [d.periode].flat().includes(k)))
 
 const pad = (n) => String(n).padStart(2, '0')
 /** Pilihan periode (kunci dipakai di alamat halaman): b1–b12, tw1–tw4, tahap1, tahap2, tahun, rentang */

@@ -1,5 +1,5 @@
 <script setup>
-// Pusat Cetak: satu pintu cetak laporan ARKAS, SIMAKDA, sekolah, dan grafik. Pilih dokumen → periode → pratinjau langsung tampil.
+// Pusat Cetak: satu pintu cetak RKAS, laporan ARKAS & SIMAKDA, laporan sekolah, dan grafik. Pilih dokumen → periode → pratinjau langsung tampil.
 // Alamat: /cetak/<format>?dok=<kunci>&periode=<b1–b12|tahap1|tahap2|tahun|rentang> sehingga tombol cetak di halaman lain bisa langsung ke sini.
 import { ref, reactive, computed, watch, onMounted, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -15,12 +15,14 @@ import { muatCetak, muatProfilSekolah, CETAK_AWAL } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { muatReferensi } from '@/services/referensi'
 import { muatAntarTahun } from '@/services/antarTahun'
+import { muatUraian } from '@/services/rkas'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
-import { TAB_CETAK, DOK_CETAK, PILIHAN_PERIODE, BISA_RENTANG, periodeCetak } from '@/config/pusatCetak'
+import { TAB_CETAK, DOK_CETAK, PILIHAN_PERIODE, BISA_RENTANG, cocokPeriode, periodeCetak } from '@/config/pusatCetak'
 import { SUSUNAN_REALISASI } from '@/config/laporan'
 import { AKUN_SIMAKDA, KODE_PAJAK_SIMAKDA, paguAkun } from '@/utils/simakda'
 import { sumberDanaArkas } from '@/utils/laporanArkas'
 import { ringkasRekening, akhirBulanIso } from '@/utils/laporan'
+import { KATEGORI } from '@/utils/arkas'
 import { bandingBelanja } from '@/utils/bandingCetak'
 import { rupiah, keIso, NAMA_BULAN } from '@/utils/format'
 import { eksporExcel } from '@/utils/excel'
@@ -79,14 +81,13 @@ const periodeDipilih = computed(() => String(route.query.periode || terakhir.per
 const kunciPeriode = computed(() => { // laporan setahun/bulanan memakai periodenya sendiri tanpa mengubah pilihan pengguna
   const k = periodeDipilih.value
   if (paket.value) return k
-  if (def.value.periode === 'tahun') return 'tahun'
-  if (def.value.periode === 'bulan' && !/^b\d/.test(k)) return bulanBawaan()
-  return !BISA_RENTANG.includes(format.value) && k === 'rentang' ? 'tahun' : k
+  if (cocokPeriode(format.value, def.value, k)) return k
+  return def.value.periode === 'bulan' ? bulanBawaan() : Array.isArray(def.value.periode) ? def.value.periode[0] : 'tahun'
 })
 const dari = ref(String(route.query.dari || `${kas.tahun}-01-01`)), sampai = ref(String(route.query.sampai || keIso(kini)))
 watch(() => kas.tahun, (t) => { if (!dari.value.startsWith(String(t))) { dari.value = `${t}-01-01`; sampai.value = t === kini.getFullYear() ? keIso(kini) : `${t}-12-31` } })
 const per = computed(() => periodeCetak(kunciPeriode.value, kas.tahun, { dari: dari.value, sampai: sampai.value }))
-const pilihanPeriode = computed(() => PILIHAN_PERIODE.map((g) => ({ ...g, isi: g.isi.filter((p) => (p.kunci !== 'rentang' || BISA_RENTANG.includes(format.value)) && (paket.value || !def.value.periode || (def.value.periode === 'bulan' ? /^b\d/.test(p.kunci) : p.kunci === 'tahun'))) })).filter((g) => g.isi.length))
+const pilihanPeriode = computed(() => PILIHAN_PERIODE.map((g) => ({ ...g, isi: g.isi.filter((p) => (paket.value ? p.kunci !== 'rentang' || BISA_RENTANG.includes(format.value) : cocokPeriode(format.value, def.value, p.kunci))) })).filter((g) => g.isi.length))
 /** Pindah format: dokumen sejenis (mis. Buku Kas Umum) & periodenya ikut terbawa */
 function gantiFormat(f) { router.replace({ path: `/cetak/${f}`, query: { ...(DOK_CETAK[f].some((d) => d.kunci === kunciDok.value) && { dok: kunciDok.value }), periode: periodeDipilih.value } }) }
 function pilih(ubah) { router.replace({ path: `/cetak/${format.value}`, query: { dok: kunciDok.value, periode: periodeDipilih.value, ...ubah } }) }
@@ -98,7 +99,7 @@ watch([format, kunciDok, kunciPeriode], ([f, d, p]) => {
 })
 
 /* ---------- Pilihan tambahan per dokumen ---------- */
-const opsi = reactive({ rekening: '', akun: AKUN_SIMAKDA[0].kode, nomor: '', susunan: 'snp', isi: 'realisasi', mitra: String(route.query.mitra || ''), hanyaLunas: route.query.lunas === '1',
+const opsi = reactive({ kategori: KATEGORI[route.query.kategori] ? route.query.kategori : 'semua', rekening: '', akun: AKUN_SIMAKDA[0].kode, nomor: '', susunan: 'snp', isi: 'realisasi', mitra: String(route.query.mitra || ''), hanyaLunas: route.query.lunas === '1',
   sts: { nomor: '', tanggal: keIso(), bank: 'Rekening Kas Umum Daerah Kota Makassar', rekening: '', penyetor: '', keterangan: '', baris: [{ kode: '', uraian: '', nilai: 0 }] } })
 if (SUSUNAN_REALISASI.some((s) => s.kunci === route.query.susunan)) opsi.susunan = route.query.susunan
 if (route.query.isi === 'anggaran') opsi.isi = 'anggaran'
@@ -106,15 +107,23 @@ const rekening = computed(() => (def.value.opsi === 'rekening' ? ringkasRekening
 const mitra = computed(() => [...new Set(belanja.daftar.filter((b) => b.cara === 'siplah').map((b) => b.mitra_siplah || 'Tanpa mitra'))].sort())
 const pagu = computed(() => paguAkun(rkas.uraian))
 const akun = computed(() => AKUN_SIMAKDA.filter((a) => pagu.value[a.kode]))
+// RKAS: versi yang dicetak (bawaan: versi berlaku) tanpa mengubah versi yang dipakai belanja & laporan
+const idVersi = ref(String(route.query.versi || ''))
+const versiCetak = computed(() => rkas.daftarVersi.find((v) => v.id === idVersi.value) || rkas.versiBerlaku)
+const rkasCetak = shallowRef(null)
+watch(() => [format.value === 'rkas' && !memuat.value && versiCetak.value, rkas.uraian], async ([v]) => {
+  if (!v) return
+  try { const uraian = v.id === rkas.idVersi ? rkas.uraian : await muatUraian(v.id); if (v === versiCetak.value) rkasCetak.value = { versi: v, uraian } } catch (e) { notif.kabari(e.message, 'galat') }
+}, { immediate: true })
 const tglTtd = ref('')
-const tanggal = computed(() => tglTtd.value || per.value.sampai)
-watch(() => per.value.sampai, () => { tglTtd.value = '' })
+const tanggal = computed(() => tglTtd.value || (format.value === 'rkas' && versiCetak.value?.tanggal_dokumen_iso) || per.value.sampai)
+watch([() => per.value.sampai, format, versiCetak], () => { tglTtd.value = '' })
 
 /* ---------- Dokumen ---------- */
 const konteks = computed(() => ({
   data: { belanja: belanja.daftar, kewajiban: kas.kewajiban, setoran: kas.setoran, baris: kas.baris, kas: kas.kas, bku: kas.bku, uraian: rkas.uraian || [], namaKegiatan: (k) => rkas.nama.kegiatan(k) },
   profil: profil.value, pejabat: (j, t) => pejabatPada(daftarPejabat.value, j, t), tanggal: tanggal.value, sumberDana: sumberDanaArkas(rkas.daftarVersi), nama: rkas.nama, versi: rkas.versiBerlaku, tahun: kas.tahun, kodePajak: kodePajak.value,
-  bulanKini: kas.tahun === kini.getFullYear() ? kini.getMonth() : 11, antarTahun: antarTahun.value,
+  bulanKini: kas.tahun === kini.getFullYear() ? kini.getMonth() : 11, antarTahun: antarTahun.value, rkas: rkasCetak.value,
   tutup: (m) => { const id = `${kas.tahun}-${String(m + 1).padStart(2, '0')}`; return { isian: kas.tutupBulan(id), koran: kas.koran.find((k) => k.id === id) || null } },
 }))
 // Grafik antar tahun memuat data tahun lain, hanya saat dibuka
@@ -124,20 +133,26 @@ watch(() => format.value === 'grafik' && !paket.value && kunciDok.value === 'tah
   try { const ta = useTahun(); await ta.muat(); antarTahun.value = (await muatAntarTahun(ta, belanja)).map((d) => d.ringkas) } catch (e) { notif.kabari(e.message, 'galat') }
 }, { immediate: true })
 const isiPaket = ref(new Set())
-const bolehPaket = computed(() => daftar.value.filter((d) => d.paket && !(d.periode === 'bulan' && !per.value.bulanan)))
+const bolehPaket = computed(() => daftar.value.filter((d) => (d.paket || format.value === 'rkas') && !(format.value !== 'rkas' && d.periode === 'bulan' && !per.value.bulanan)))
 watch([paket, format], () => { isiPaket.value = new Set(daftar.value.filter((d) => d.paket).map((d) => d.kunci)) })
 function alih(k) { const s = new Set(isiPaket.value); if (s.has(k)) s.delete(k); else s.add(k); isiPaket.value = s }
 const dokumen = computed(() => {
   if (memuat.value) return []
-  const susun = (k, o = opsi) => susunDokumen(format.value, k, konteks.value, per.value, o)
+  const susun = (k, o = opsi, p = per.value) => susunDokumen(format.value, k, konteks.value, p, o)
   if (!paket.value) return [susun(kunciDok.value)].filter(Boolean)
+  const berkas = bolehPaket.value.filter((d) => isiPaket.value.has(d.kunci))
+  // RKAS: dokumen setahun tetap setahun; rincian per bulan & uraian per bulan dibuat untuk setiap bulan/tahap di periode terpilih
+  if (format.value === 'rkas') return berkas.flatMap((d) => {
+    const kunci = d.periode === 'bulan' ? Array.from({ length: per.value.bulanSampai - per.value.bulanDari + 1 }, (_, i) => `b${per.value.bulanDari + i + 1}`) : d.kunci === 'kolom' ? ['tahap1', 'tahap2'] : [cocokPeriode('rkas', d, per.value.kunci) ? per.value.kunci : 'tahun']
+    return kunci.map((k) => { const x = susun(d.kunci, opsi, periodeCetak(k, kas.tahun)); return x && { ...x, id: `${x.id}-${k}` } })
+  }).filter(Boolean)
   // Buku Subrincian Objek SIMAKDA: satu buku per akun yang ada transaksinya
-  return bolehPaket.value.filter((d) => isiPaket.value.has(d.kunci)).flatMap((d) => (d.opsi === 'akun'
+  return berkas.flatMap((d) => (d.opsi === 'akun'
     ? akun.value.map((a) => ({ ...susun(d.kunci, { ...opsi, akun: a.kode }), id: `${d.kunci}-${a.kode}` })).filter((x, i, arr) => !x.kosong || arr.every((y) => y.kosong) && i === 0)
     : [susun(d.kunci, { ...opsi, rekening: '' })])).filter(Boolean)
 })
 const satu = computed(() => (paket.value ? null : dokumen.value[0] || null))
-const namaPaket = computed(() => `Paket Laporan ${{ arkas: 'ARKAS', simakda: 'SIMAKDA', sekolah: 'Sekolah', grafik: 'Grafik' }[format.value]} ${per.value.berkas}`)
+const namaPaket = computed(() => format.value === 'rkas' ? `Paket RKAS ${kas.tahun} ${versiCetak.value?.nama || ''} ${per.value.berkas}` : `Paket Laporan ${{ arkas: 'ARKAS', simakda: 'SIMAKDA', sekolah: 'Sekolah', grafik: 'Grafik' }[format.value]} ${per.value.berkas}`)
 
 /* ---------- Tindakan ---------- */
 const pratinjau = ref(null)
@@ -150,7 +165,7 @@ async function jalankan(nama, fn, gagal) {
 const cetakSekarang = () => jalankan('cetak', () => pratinjau.value.cetak(), 'Gagal mencetak')
 const unduhPdf = () => jalankan('pdf', () => pratinjau.value.unduh(), 'PDF gagal dibuat')
 const simpanDrive = () => jalankan('drive', async () => {
-  const p = per.value, jalur = [String(kas.tahun), ...(p.bulanan ? [`${String(p.bulanDari + 1).padStart(2, '0')} ${NAMA_BULAN[p.bulanDari]}`] : []), 'Laporan']
+  const p = per.value, jalur = [String(kas.tahun), ...(p.bulanan && format.value !== 'rkas' ? [`${String(p.bulanDari + 1).padStart(2, '0')} ${NAMA_BULAN[p.bulanDari]}`] : []), format.value === 'rkas' ? 'RKAS' : 'Laporan']
   const h = await pratinjau.value.keDrive(jalur)
   notif.kabari(`Tersimpan di Drive: ${jalur.join(' / ')} / ${h.nama}`)
 }, 'Gagal menyimpan ke Drive')
@@ -196,6 +211,10 @@ const akhirTahun = computed(() => akhirBulanIso(kas.tahun, 11))
           </select>
         </div>
         <div v-if="kunciDok !== 'sts' || paket"><label class="label" for="pc-ttd">Tanggal tanda tangan</label><input id="pc-ttd" :value="tanggal" type="date" class="masukan" @input="tglTtd = $event.target.value" /></div>
+        <div v-if="format === 'rkas'"><label class="label" for="pc-versi">Versi RKAS</label>
+          <select id="pc-versi" :value="versiCetak?.id" class="masukan" @change="idVersi = $event.target.value"><option v-for="v in rkas.daftarVersi" :key="v.id" :value="v.id">{{ v.nama }}{{ v.berlaku ? ' (berlaku)' : v.draf ? ' (draf)' : '' }}</option></select></div>
+        <div v-if="format === 'rkas' && (paket || def.kategori)"><label class="label" for="pc-kategori">Kategori belanja</label>
+          <select id="pc-kategori" v-model="opsi.kategori" class="masukan"><option value="semua">Semua kategori</option><option v-for="(v, k) in KATEGORI" :key="k" :value="k">{{ v.nama }}</option></select></div>
         <template v-if="kunciPeriode === 'rentang'">
           <div><label class="label" for="pc-dari">Tanggal mulai</label><input id="pc-dari" v-model="dari" type="date" class="masukan" :min="`${kas.tahun}-01-01`" :max="akhirTahun" /></div>
           <div><label class="label" for="pc-sampai">Tanggal akhir</label><input id="pc-sampai" v-model="sampai" type="date" class="masukan" :min="`${kas.tahun}-01-01`" :max="akhirTahun" /></div>

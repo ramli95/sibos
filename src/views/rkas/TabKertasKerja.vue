@@ -10,8 +10,8 @@ import { barisDatar } from '@/utils/rkasPohon'
 import DetailAnggaran from './DetailAnggaran.vue'
 import { pakaiDetail } from './pakaiDetail'
 import Ikon from '@/components/Ikon.vue'
-import CetakRkas from './CetakRkas.vue'
-import { eksporRkas } from './eksporRkas'
+import { eksporRkas } from '@/utils/excelRkas'
+import { keCetak } from '@/config/pusatCetak'
 
 const rkas = useRkas()
 const notif = useNotifikasi()
@@ -64,7 +64,6 @@ watch([kategori, () => cari.value.trim() !== ''], ([kat, adaCari]) => { if (kat 
 watch(cari, () => { if (cari.value.trim()) bukaSemua(true) })
 const k = (n) => n.kode + '@' + n.tingkat
 
-const cetak = ref(null)
 const { detail, menyimpan, bolehUbah, buka: bukaDetail, simpan: simpanDetail, hapus: hapusDetail } = pakaiDetail()
 
 const datar = computed(() => barisDatar(pohon.value))
@@ -82,7 +81,12 @@ const datarTampil = computed(() => {
   return out
 })
 const volBln = (u, i) => { const x = (u.bulan?.[i] || 0) / (u.harga || 1); return x ? Math.round(x * 100) / 100 : '' }
-function bukaCetak() { cetak.value = tampilan.value === 'kolom' ? { mode: 'kolom', kategori: kategori.value, bulanDari: per.value.dari, jumlahBulan: per.value.n } : { mode: format.value === 'triwulan' ? 'triwulan' : 'tahap', kategori: kategori.value } }
+// Cetak di Pusat Cetak mengikuti tampilan: rincian (tahapan/triwulan) atau kolom bulan, versi & kategori yang sedang dibuka
+const keCetakRkas = computed(() => {
+  const lain = { versi: rkas.idVersi, ...(kategori.value !== 'semua' && { kategori: kategori.value }) }
+  if (tampilan.value === 'kolom') return keCetak('rkas', 'kolom', { t1: 'tahap1', t2: 'tahap2' }[periode.value] || periode.value, lain)
+  return keCetak('rkas', format.value === 'triwulan' ? 'triwulan' : 'tahap', 'tahun', lain)
+})
 // Excel mengikuti tampilan: kolom bulan → bulan terpilih; rincian → tahapan atau triwulan
 async function ekspor() {
   try {
@@ -110,7 +114,7 @@ const saringKat = [
       </div>
       <div class="ml-auto flex flex-wrap gap-2">
         <button class="tombol-garis px-3" :title="semuaDibuka ? 'Tutup semua' : 'Buka semua'" :aria-label="semuaDibuka ? 'Tutup semua' : 'Buka semua'" @click="alihSemua"><Ikon :nama="semuaDibuka ? 'ChevronsDownUp' : 'ChevronsUpDown'" :ukuran="18" class="text-biru" /></button>
-        <button class="tombol-garis" @click="bukaCetak"><Ikon nama="ScanEye" :ukuran="17" class="text-biru" /> Preview</button>
+        <RouterLink class="tombol-garis" :to="keCetakRkas"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> Cetak</RouterLink>
         <button class="tombol-garis" @click="ekspor"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
       </div>
     </div>
@@ -234,6 +238,5 @@ const saringKat = [
     </section>
 
     <DetailAnggaran v-if="detail" :uraian="detail.uraian" :dibelanjakan="detail.dibelanjakan" :boleh-ubah="bolehUbah" :menyimpan="menyimpan" @tutup="detail = null" @simpan="simpanDetail" @hapus="hapusDetail" />
-    <CetakRkas v-if="cetak" v-bind="cetak" @tutup="cetak = null" @excel="ekspor" />
   </div>
 </template>

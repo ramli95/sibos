@@ -5,6 +5,7 @@ import { konfirmasi } from '@/utils/konfirmasi'
 // di ARKAS, draf ditetapkan sebagai versi berlaku. Belanja "di luar RKAS" dan yang melebihi anggaran
 // ditampilkan sebagai daftar yang perlu dimasukkan.
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
@@ -13,14 +14,15 @@ import { modePratinjau } from '@/services/supabase'
 import { buatDraf, simpanUraianDraf, tetapkanDraf, muatUraian, muatPergeseran, JENIS_VERSI } from '@/services/rkas'
 import { kunciUraian, tanggalRealisasi } from '@/utils/belanja'
 import { KATEGORI } from '@/utils/arkas'
+import { keCetak } from '@/config/pusatCetak'
 import { rupiah, NAMA_BULAN, formatWaktuRelatif, dariIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
 import DetailAnggaran from './DetailAnggaran.vue'
-import CetakRkas from './CetakRkas.vue'
 import TabGrafik from './TabGrafik.vue'
 import { muatDaftarRapor } from '@/services/raporPendidikan'
 
 const rkas = useRkas()
+const router = useRouter()
 const belanja = useBelanja()
 const auth = useAuth()
 const notif = useNotifikasi()
@@ -87,8 +89,7 @@ const WARNA_KAT = {
 const review = ref(false)
 const pilihCetak = ref(false)
 const bulanCetak = ref(new Date().getMonth() + 1)
-const cetak = ref(null)
-function bukaCetak(c) { pilihCetak.value = false; cetak.value = c }
+const bukaCetak = (dok, periode = 'tahun') => router.push(keCetak('rkas', dok, periode, { versi: rkas.idVersi })) // draf yang sedang dibuka
 const tampilPerlu = ref(false) // daftar "Belanja yang perlu disesuaikan" (klik judul untuk tampil/sembunyi)
 
 /* ---------- Tabel per bulan ---------- */
@@ -397,18 +398,17 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
             <button class="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup" @click="pilihCetak = false"><Ikon nama="X" :ukuran="19" /></button>
           </div>
           <div class="space-y-2">
-            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'tahap' })"><Ikon nama="Layers" :ukuran="17" class="text-sky-600" /> Tahapan <span class="ml-auto text-xs font-normal text-slate-500">Tahap I & II</span></button>
-            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'triwulan' })"><Ikon nama="LayoutGrid" :ukuran="17" class="text-teal-600" /> Triwulan <span class="ml-auto text-xs font-normal text-slate-500">Triwulan I–IV</span></button>
-            <button class="tombol-garis w-full justify-start" @click="bukaCetak({ mode: 'rekap' })"><Ikon nama="Table2" :ukuran="17" class="text-violet-600" /> Bulanan (rekapitulasi) <span class="ml-auto text-xs font-normal text-slate-500">Januari–Desember</span></button>
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak('tahap')"><Ikon nama="Layers" :ukuran="17" class="text-sky-600" /> Tahapan <span class="ml-auto text-xs font-normal text-slate-500">Tahap I & II</span></button>
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak('triwulan')"><Ikon nama="LayoutGrid" :ukuran="17" class="text-teal-600" /> Triwulan <span class="ml-auto text-xs font-normal text-slate-500">Triwulan I–IV</span></button>
+            <button class="tombol-garis w-full justify-start" @click="bukaCetak('rekap')"><Ikon nama="Table2" :ukuran="17" class="text-violet-600" /> Bulanan (rekapitulasi) <span class="ml-auto text-xs font-normal text-slate-500">Januari–Desember</span></button>
             <div class="flex gap-2">
               <select v-model.number="bulanCetak" class="masukan flex-1" aria-label="Bulan"><option v-for="(n, i) in NAMA_BULAN" :key="i" :value="i + 1">{{ n }}</option></select>
-              <button class="tombol-garis" @click="bukaCetak({ mode: 'bulan', bulan: bulanCetak })"><Ikon nama="CalendarDays" :ukuran="17" class="text-amber-600" /> Per bulan</button>
+              <button class="tombol-garis" @click="bukaCetak('bulan', `b${bulanCetak}`)"><Ikon nama="CalendarDays" :ukuran="17" class="text-amber-600" /> Per bulan</button>
             </div>
           </div>
         </section>
       </div>
     </Teleport>
-    <CetakRkas v-if="cetak" v-bind="cetak" @tutup="cetak = null" />
 
     <DetailAnggaran v-if="detail" :uraian="detail.uraian" :usulan="detail.usulan" :dibelanjakan="detail.dibelanjakan" :boleh-ubah="!!draf && auth.isAdmin" :menyimpan="menyimpan"
                     @tutup="detail = null" @simpan="simpanDetail" @hapus="hapusDetail" />

@@ -2,7 +2,7 @@
 // Laporan dengan susunan cetakan ARKAS 4 (F4, Times New Roman): BKU, Buku Kas Pembantu Bank/Tunai, Rincian Objek Belanja,
 // Barang Habis Pakai/Modal, Rekapitulasi Penggunaan Dana (K7), Laporan Realisasi, dan SPTJM. Buku Pembantu Pajak: DokPajakArkas.
 import { computed } from 'vue'
-import { kotaTtd } from '@/services/cetak'
+import { kecamatanArkas } from '@/utils/identitasArkas'
 import { rupiah, tanggalPanjang, dariIso, NAMA_HARI } from '@/utils/format'
 import { PROGRAM_K7 } from '@/utils/laporanArkas'
 
@@ -21,7 +21,7 @@ const tgl = (s) => String(s || '').split('-').reverse().join('-')
 const nm = (p) => (p ? [p.gelar_depan, p.nama].filter(Boolean).join(' ') + (p.gelar ? ', ' + p.gelar : '') : '……………………')
 const sekolah = computed(() => String(props.profil.nama_arkas || 'UPT SPF SMP NEGERI 19 MAKASSAR').toUpperCase())
 const alamat = computed(() => String(props.profil.alamat || '').split(/,\s*Kec\./i)[0])
-const kecamatan = computed(() => `Kec. ${props.profil.kecamatan || (String(props.profil.alamat || '').match(/Kec\.\s*([^,]+)/i) || [])[1] || 'Manggala'}`)
+const kecamatan = computed(() => kecamatanArkas(props.profil))
 const kota = computed(() => (/^(kota|kab)/i.test(props.profil.kota || '') ? props.profil.kota : `Kota ${props.profil.kota || 'Makassar'}`))
 const provinsi = computed(() => (/^prov/i.test(props.profil.provinsi || '') ? props.profil.provinsi : `Prov. ${props.profil.provinsi || 'Sulawesi Selatan'}`))
 const PENDEK = ['bku', 'bank', 'tunai', 'bhp', 'bhm']
@@ -160,7 +160,7 @@ const tglSingkat = (s) => tanggalPanjang(s).replace(/^(\d) /, '0$1 ')
       </table>
       <p class="isi">Bukti-bukti atas belanja tersebut pada huruf C disimpan pada Sekolah {{ sekolah }} untuk kelengkapan administrasi dan keperluan pemeriksaan sesuai peraturan perundang-undangan. Apabila bukti-bukti tersebut tidak benar yang mengakibatkan kerugian daerah, saya bertanggung jawab sepenuhnya atas kerugian daerah dimaksud sesuai kewenangan saya berdasarkan ketentuan peraturan perundang-undangan.</p>
       <p class="isi">Demikian surat pernyataan ini dibuat dengan sebenarnya.</p>
-      <table class="ttd"><tr><td /><td>{{ kotaTtd }}, {{ tanggalPanjang(tanggal) }}<br />Kepala Sekolah,<div class="ruang" /><u>{{ nm(ks) }}</u><br />{{ ks?.nip ? `NIP. ${ks.nip}` : '' }}</td></tr></table>
+      <table class="ttd"><tr><td /><td>{{ kecamatan }}, {{ tanggalPanjang(tanggal) }}<br />Kepala Sekolah,<div class="ruang" /><u>{{ nm(ks) }}</u><br />{{ ks?.nip ? `NIP. ${ks.nip}` : '' }}</td></tr></table>
     </template>
 
     <div v-if="jenis !== 'sptjm'" class="jangan-potong">
@@ -181,7 +181,7 @@ const tglSingkat = (s) => tanggalPanjang(s).replace(/^(\d) /, '0$1 ')
       <table class="ttd">
         <tr>
           <td>Menyetujui,<br />Kepala Sekolah<div class="ruang" /><u>{{ nm(ks) }}</u><br />{{ ks?.nip ? `NIP. ${ks.nip}` : '' }}</td>
-          <td>{{ kotaTtd }}, {{ tanggalPanjang(tanggal) }}<br />{{ jenis === 'k7' ? 'Bendahara / Penanggung Jawab Kegiatan' : 'Bendahara,' }}<div class="ruang" /><u>{{ nm(bendahara) }}</u><br />{{ bendahara?.nip ? `NIP. ${bendahara.nip}` : '' }}</td>
+          <td>{{ kecamatan }}, {{ tanggalPanjang(tanggal) }}<br />{{ jenis === 'k7' ? 'Bendahara / Penanggung Jawab Kegiatan' : 'Bendahara,' }}<div class="ruang" /><u>{{ nm(bendahara) }}</u><br />{{ bendahara?.nip ? `NIP. ${bendahara.nip}` : '' }}</td>
         </tr>
       </table>
     </div>
