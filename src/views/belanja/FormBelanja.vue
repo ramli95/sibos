@@ -20,13 +20,14 @@ import PanelPerantara from '@/components/belanja/PanelPerantara.vue'
 import { modePratinjau } from '@/services/supabase'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
-import { bandingkanSiplah, teksBeda, kunciItem, idTergantikan } from '@/utils/gabungSiplah'
+import { bandingkanSiplah, teksBeda, kunciItem, rincianSudahCocok, idTergantikan, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
 import { reactive, ref, shallowRef, computed, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
+import { useKas } from '@/stores/kas'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, nomorGanda, rapikanBelanja } from '@/services/belanja'
@@ -35,12 +36,12 @@ import { pejabatPada } from '@/services/pejabat'
 import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
-  rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, perkiraanPajak, statusBelanja, dokumenTransaksi,
+  rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, urutanTerkunci, perkiraanPajak, statusBelanja, dokumenTransaksi,
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
   lepasTandaLuar,
 } from '@/utils/belanja'
 import { angkaBnu, bnuTerakhir, bnuSemua, bnuBerikut } from '@/utils/bnu'
-import { rupiah, keIso, dariIso, terbilang } from '@/utils/format'
+import { rupiah, keIso, dariIso, terbilang, tanggalPendek } from '@/utils/format'
 import { hanyaAngka } from '@/utils/validasi'
 import { teksPolos } from '@/utils/teksKaya'
 import Ikon from '@/components/Ikon.vue'
@@ -51,6 +52,7 @@ const route = useRoute()
 const router = useRouter()
 const rkas = useRkas()
 const belanja = useBelanja()
+const kas = useKas()
 const notif = useNotifikasi()
 
 const idUbah = computed(() => route.params.id || null)
@@ -197,7 +199,6 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
   }
   mengisiSiplah.value = true
   const catatan = []
-  const isiKosong = (k, v) => { if (v && (pakaiBaru || !f[k])) f[k] = v }
   try {
     f.cara = 'siplah'
     if (h.mitra && (pakaiBaru || !f.mitra_siplah)) f.mitra_siplah = h.mitra
@@ -209,10 +210,6 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     // Pajak jasa (PPh 21/23/4(2)) tidak bisa dipotong dari pembayaran Virtual Account SIPLah → dibayar rekanan
     // PPN & PPh 22 SIPLah otomatis dibayar sistem; pajak lain (mis. PPh 23 jasa) tidak bisa dipotong dari VA → dibayar rekanan
     if (!f.cara_pajak || f.cara_pajak === 'potong') f.cara_pajak = 'titip'
-    isiKosong('tgl_pesanan', h.tgl_pesanan)
-    isiKosong('tgl_terima', h.tgl_terima)
-    isiKosong('tgl_invoice', h.tgl_invoice)
-    if (h.tgl_lunas && (pakaiBaru || !f.tgl_lunas)) { f.tgl_lunas = h.tgl_lunas; f.tgl_kwitansi = h.tgl_lunas }
     // Penyedia: pakai rekanan yang cocok, atau tambahkan baru (hanya bila belum ada / pengguna memilih data baru)
     if (rekanan && (pakaiBaru || !f.rekanan)) pilihRekanan(rekanan)
     else if (!rekanan && h.penyedia.nama_usaha && (pakaiBaru || !f.rekanan)) {
@@ -228,14 +225,21 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
       } catch (e) { f.rekanan = { ...data }; f.id_rekanan = null; catatan.push(`rekanan belum tersimpan (${e.message})`) }
     }
     // Rincian barang: item yang sudah ada (nama & harga sama) tidak digandakan
-    const ada = new Set(f.item.map(kunciItem))
-    const baru = item.filter((it) => !ada.has(kunciItem(it)))
+    // dan bila jumlah rincian yang tercatat sudah sama dengan dokumen, tidak ada yang ditambahkan (total tidak jadi dobel)
+    const ada = new Set(f.item.map(kunciItem)), cocok = rincianSudahCocok(total.value, h)
+    const baru = cocok ? [] : item.filter((it) => !ada.has(kunciItem(it)))
     baru.forEach((it) => f.item.push(rapikanItem(it)))
     if (!f.nama_pekerjaan.trim() && baru.length) f.nama_pekerjaan = `Belanja ${baru[0].nama}${baru.length > 1 ? ` dan ${baru.length - 1} barang lainnya` : ''}`
     if (baru.length) catatan.push(`${baru.length} item ditambahkan`)
-    if (item.length - baru.length) catatan.push(`${item.length - baru.length} item sudah ada`)
+    if (cocok) catatan.push('rincian barang tetap (jumlahnya sudah cocok)')
+    else if (item.length - baru.length) catatan.push(`${item.length - baru.length} item sudah ada`)
     const nIsi = Object.keys(isi).length
     if (nIsi) catatan.push(`${nIsi} nomor dokumen dilengkapi`)
+    // Tanggal mengikuti dokumen (dan rekening koran untuk tanggal lunas), termasuk menggantikan tanggal lama yang tidak cocok
+    await kas.muat({ latar: true }).catch(() => {})
+    const tgl = tanggalSiplah(f, h, { mutasi: kas.koran.flatMap((k) => k.mutasi || []), nilai: (h.total || total.value) + ongkirSekolah.value })
+    Object.assign(f, tgl.isi)
+    if (teksTanggalUbah(tgl.ubah)) catatan.push(teksTanggalUbah(tgl.ubah))
     // PDF → Drive (folder SPJ transaksi / SIPLah). Jenis dokumen yang sama menggantikan berkas lama (tidak ganda).
     let naik = 0, diganti = 0
     for (const b of berkas) {
@@ -357,7 +361,7 @@ const pdfSiplah = computed(() => DOKUMEN_SIPLAH.filter((d) => f.siplah?.berkas?.
 const tanggalTampil = computed(() => URUTAN_TANGGAL.filter(([k]) => !siplah.value || ['tgl_pesanan', 'tgl_terima', 'tgl_lunas'].includes(k)))
 // Isi tanggal berikutnya otomatis (boleh diubah) agar urutan selalu benar
 function isiTanggal(k) {
-  const urut = URUTAN_TANGGAL.map(([x]) => x)
+  const urut = urutanTerkunci(f).map(([x]) => x)
   const i = urut.indexOf(k)
   if (!f[k]) return
   urut.slice(i + 1).forEach((n) => { if (f[n] && f[n] < f[k]) f[n] = f[k] })
@@ -621,7 +625,8 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
           </div>
         </div>
         <button v-if="Object.keys(bisaDilengkapi).length" type="button" class="tombol-garis max-w-full whitespace-normal px-3 py-1.5 text-left text-xs" title="Disamakan dengan tanggal sebelumnya; masih bisa diubah" @click="Object.assign(f, bisaDilengkapi)"><Ikon nama="CalendarCheck" :ukuran="15" class="shrink-0 text-emerald-600" /> <span>Isi {{ Object.keys(bisaDilengkapi).length }} tanggal kosong: {{ Object.keys(bisaDilengkapi).map((k) => `${SEBUT_TGL[k].toLowerCase()} ${bisaDilengkapi[k].slice(8, 10)}/${bisaDilengkapi[k].slice(5, 7)}`).join(', ') }}</span></button>
-        <p class="text-xs text-slate-500">Urutan dikunci: pesanan ≤ serah terima ≤ proforma ≤ invoice ≤ lunas ≤ kwitansi. Isi tanggal lunas bila sudah dibayar.</p>
+        <p v-if="siplah" class="text-xs text-slate-500">Tanggal mengikuti dokumen SIPLah yang diunggah<template v-if="f.tgl_invoice"> (invoice {{ tanggalPendek(f.tgl_invoice) }})</template>. Urutan: pesanan ≤ serah terima ≤ lunas.</p>
+        <p v-else class="text-xs text-slate-500">Urutan dikunci: pesanan ≤ serah terima ≤ proforma ≤ invoice ≤ lunas ≤ kwitansi. Isi tanggal lunas bila sudah dibayar.</p>
         <div v-for="g in galatTanggal" :key="g" class="flex gap-2 rounded-xl bg-rose-50 p-2.5 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"><Ikon nama="CircleX" :ukuran="17" /> {{ g }}</div>
 
         <div v-if="!siplah" class="grid gap-3 sm:grid-cols-2">

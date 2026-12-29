@@ -1,7 +1,7 @@
 <script setup>
 import { bacaBarisPdf } from '@/utils/bacaPdf'
 import { uraikanSiplah } from '@/utils/siplahPdf'
-import { bandingkanSiplah, teksBeda } from '@/utils/gabungSiplah'
+import { bandingkanSiplah, teksBeda, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
 import { pajakLewatKas, labelAsal, asalDariCara } from '@/config/setoranPajak'
 import { JENIS_DOK_PAJAK, LABEL_SUMBER, dokPajakTransaksi, arsipTertaut, siplahTertaut, lepasBerkasPajak, jenisArsipPajak, PAJAK_DI_SIPLAH } from '@/utils/dokPajak'
 import { kelompokPajak } from '@/utils/pajak'
@@ -315,10 +315,27 @@ async function unggah(e) {
       await unggahArsip(b.value, kelompok, kunci, f, { setoran: setoranPajak.value })
       b.value = await muatBelanja(b.value.id)
     }
+    // Satu PDF SIPLah juga dibaca tanggalnya; PDF dari pesanan lain atau yang tidak terbaca dilewati
+    let tgl = ''
+    if (kelompok === 'siplah' && ['sp', 'spk', 'bast', 'shp', 'invoice', 'kwitansi', 'bukti_bayar'].includes(kunci) && /pdf$/i.test(berkas[0].type || berkas[0].name)) {
+      const h = await bacaBarisPdf(berkas[0]).then((halaman) => uraikanSiplah([{ nama: berkas[0].name, halaman }])).catch(() => null)
+      if (h && !bandingkanSiplah(b.value, h).beda.length) tgl = await samakanTanggal(h)
+    }
     belanja.ganti(b.value)
     if (setoranPajak.value.length && (PAJAK_DI_SIPLAH[kunci] || jenisArsipPajak(b.value, kunci))) await kas.muat({ segar: true, latar: true })
-    notif.kabari(berkas.length > 1 && kelompok !== 'siplah' ? `${berkas.length} berkas diarsipkan ke Drive.` : `"${berkas[0].name}" diarsipkan ke Drive.`)
+    notif.kabari(berkas.length > 1 && kelompok !== 'siplah' ? `${berkas.length} berkas diarsipkan ke Drive.` : `"${berkas[0].name}" diarsipkan ke Drive${tgl ? ` · ${tgl}` : ''}.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
+}
+// Transaksi lunas: tanggalnya disamakan dengan dokumen SIPLah yang baru diunggah. Yang belum lunas tetap diisi lewat Ubah. Hasil: teks perubahan
+async function samakanTanggal(h) {
+  if (b.value.cara !== 'siplah' || !b.value.tgl_lunas) return ''
+  await kas.muat({ latar: true }).catch(() => {})
+  const { isi, ubah } = tanggalSiplah(b.value, h, { mutasi: kas.koran.flatMap((k) => k.mutasi || []), nilai: (b.value.total || 0) + biayaKirim(b.value) })
+  if (!ubah.length) return ''
+  const teks = teksTanggalUbah(ubah)
+  await simpanSatuCatatan('belanja', b.value.id, { ...isi, persen_lengkap: persenLengkap(kelengkapan({ ...b.value, ...isi })) }, `Tanggal "${b.value.nama_pekerjaan}" disamakan dengan dokumen SIPLah${teks ? ` (${teks.replace(/^[^:]*: /, '')})` : ''}`)
+  b.value = await muatBelanja(b.value.id)
+  return teks
 }
 // Unggah beberapa PDF SIPLah sekaligus — jenis dokumen dikenali dari isinya.
 // Boleh bertahap: unggahan berikutnya melengkapi yang sudah ada (nomor yang masih kosong diisi),
@@ -346,9 +363,10 @@ async function unggahBanyakSiplah(e) {
       b.value = await muatBelanja(b.value.id)
       hasil.push(jenis.map((j) => DOKUMEN_SIPLAH.find((x) => x.kunci === j)?.judul || j).join(' + ') + (lama ? ' (diganti)' : ''))
     }
+    const tgl = await samakanTanggal(h)
     belanja.ganti(b.value)
     const nomorBaru = Object.keys(isi).length ? ` · ${Object.keys(isi).length} nomor dokumen dilengkapi` : ''
-    notif.kabari(`Diunggah: ${hasil.join(', ')}${nomorBaru}.`)
+    notif.kabari(`Diunggah: ${hasil.join(', ')}${nomorBaru}${tgl ? ` · ${tgl}` : ''}.`)
   } catch (err) { notif.kabari(err.message, 'galat') } finally { sibuk.value = '' }
 }
 async function lepas(kelompok, kunci, entri) {

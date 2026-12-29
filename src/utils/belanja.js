@@ -217,11 +217,13 @@ export const URUTAN_TANGGAL = [
   ['tgl_invoice', 'Tanggal invoice'], ['tgl_lunas', 'Tanggal lunas bayar'], ['tgl_kwitansi', 'Tanggal kwitansi'],
 ]
 
+/** Tanggal yang urutannya dikunci. SIPLah: proforma & invoice diterbitkan sistem mitra (invoice bisa terbit sesudah dibayar), jadi tidak ikut mengunci */
+export const urutanTerkunci = (b) => URUTAN_TANGGAL.filter(([k]) => b.cara !== 'siplah' || (k !== 'tgl_proforma' && k !== 'tgl_invoice'))
 /** Urutan dikunci: pesanan ≤ BAST ≤ proforma ≤ invoice ≤ lunas ≤ kwitansi. Hasil: daftar pesan galat */
 export function periksaUrutanTanggal(b) {
   const galat = []
   let sebelum = null
-  URUTAN_TANGGAL.forEach(([k, label]) => {
+  urutanTerkunci(b).forEach(([k, label]) => {
     const v = b[k]
     if (!v) return
     if (sebelum && v < sebelum.v) galat.push(`${label} tidak boleh sebelum ${sebelum.label.toLowerCase()}.`)

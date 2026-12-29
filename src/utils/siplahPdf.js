@@ -244,7 +244,9 @@ export function uraikanSiplah(dok) {
   const berkas = dok.map((d) => {
     const bagian = []
     d.halaman.forEach((h, i) => {
-      const j = kenaliJenis([h], d.nama, { tanpaNama: true })
+      let j = kenaliJenis([h], d.nama, { tanpaNama: true })
+      // Halaman lanjutan proforma (catatan kaki "…dari nilai invoice…") bukan invoice: tanggal proforma bukan tanggal bayar
+      if (j === 'invoice' && bagian[bagian.length - 1]?.jenis === 'proforma' && h.some((x) => /proforma/i.test(x)) && !h.some((x) => sel(x).some((c) => /^(e-?)?invoice$|^(No\.?|Nomor)\s+Invoice/i.test(c)))) j = ''
       if (j || !bagian.length) bagian.push({ jenis: j || '', halaman: [h], mulai: i })
       else bagian[bagian.length - 1].halaman.push(h)
     })
