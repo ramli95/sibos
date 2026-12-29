@@ -2,8 +2,9 @@
 // Memilih/mengubah satu item belanja: dari Standar Harga (harga sekolah, pembanding SSH) lalu dikaitkan ke uraian RKAS.
 import InputAngka from '@/components/InputAngka.vue'
 import { reactive, ref, computed } from 'vue'
+import { volumeDariJumlah } from '@/utils/gabungSiplah'
 import { rupiah, NAMA_BULAN } from '@/utils/format'
-import { usulanUraian, uraianPersis, kunciUraian, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
+import { usulanUraian, uraianPersis, kunciUraian, petaPagu, rapikanNamaItem, bersihSpesifikasi, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { kategoriRekening, KATEGORI } from '@/utils/arkas'
 import { kunciNama, tanpaKembar } from '@/utils/hargaRkas'
 import { useBelanja } from '@/stores/belanja'
@@ -91,7 +92,11 @@ const cocokHarga = computed(() => {
   return [...d.filter(adaDiRkas), ...d.filter((h) => !adaDiRkas(h))] // yang ada di RKAS berlaku tampil lebih dulu
 })
 const hasilHarga = computed(() => cocokHarga.value.slice(0, BATAS_HARGA))
+const volumeIsi = ref('')
 function pilihHarga(h) {
+  const v = props.item ? volumeDariJumlah(f, h.harga) : null
+  volumeIsi.value = v ? `Volume diisi ${v} ${h.satuan || ''} supaya jumlahnya tetap ${rupiah(v * h.harga)}. Ubah bila tidak sesuai.` : ''
+  if (v) f.volume = v
   Object.assign(f, {
     id_harga: h.id, nama: rapikanNamaItem(h.nama_item, jenisDariHarga(h)), spesifikasi: bersihSpesifikasi(h.spesifikasi), jenis: jenisDariHarga(h), satuan: h.satuan,
     harga: h.harga, harga_ssh: h.harga_ssh || 0,
@@ -138,13 +143,15 @@ const takAda = computed(() => !!f.kode_rekening && !f.luar_rkas && props.uraian.
 const buka = ref(props.item && props.uraian.length && !f.luar_rkas && (!f.kode_rekening || takAda.value) ? 3 : 1)
 
 const jumlah = computed(() => Math.round((Number(f.volume) || 0) * (Number(f.harga) || 0)))
+const pagu = computed(() => petaPagu(props.uraian))
+const paguUraian = (u) => pagu.value.get(kunciUraian(u))?.jumlah ?? u.jumlah
 const info = computed(() => {
   const u = uraianTerpilih.value
   if (!u) return null
-  const p = props.pakai(kunciUraian(u))
-  const sisa = u.jumlah - p.komitmen
+  const p = props.pakai(kunciUraian(u)), g = pagu.value.get(kunciUraian(u)) || u
+  const sisa = g.jumlah - p.komitmen
   const m = props.bulan
-  const rencanaBulan = m != null && u.bulan ? u.bulan[m] : null
+  const rencanaBulan = m != null && u.bulan ? g.bulan[m] : null
   const sisaBulan = rencanaBulan != null ? rencanaBulan - p.bulanKomitmen[m] : null
   return { u, sisa, sisaBulan, rencanaBulan, lewat: jumlah.value > sisa, lewatBulan: sisaBulan != null && jumlah.value > sisaBulan }
 })
@@ -155,6 +162,7 @@ const peringatan = computed(() => {
   if (info.value?.lewat) w.push({ nada: 'bahaya', teks: `Melebihi sisa pagu uraian (${rupiah(info.value.sisa)}). Perlu pergeseran di ARKAS.` })
   else if (info.value?.lewatBulan) w.push({ nada: 'peringatan', teks: `Melebihi sisa rencana ${NAMA_BULAN[props.bulan]} (${rupiah(info.value.sisaBulan)}).` })
   if (f.harga_ssh && f.harga > f.harga_ssh) w.push({ nada: 'peringatan', teks: `Harga di atas SSH (${rupiah(f.harga_ssh)}). Siapkan alasan/pembanding harga.` })
+  if (volumeIsi.value) w.push({ nada: 'info', teks: volumeIsi.value })
   if (!f.id_harga && f.nama) w.push({ nada: 'info', teks: 'Item tidak diambil dari Standar Harga.' })
   return w
 })
@@ -273,7 +281,7 @@ const NADA = { bahaya: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-r
                     :class="['w-full rounded-xl border p-2.5 text-left text-sm transition', uraianTerpilih?.id === u.id ? 'border-biru bg-biru/5 ring-1 ring-biru/40 dark:bg-blue-950/30' : 'border-slate-200 hover:border-slate-300 dark:border-slate-700']">
               <span class="flex items-start justify-between gap-2"><b class="min-w-0 flex-1">{{ u.uraian }}</b><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
               <span class="kode mt-0.5 block text-[11px] text-slate-500">{{ u.kode_kegiatan }} · {{ u.kode_rekening }} · {{ props.namaRekening(u.kode_rekening) }}</span>
-              <span class="mt-0.5 block text-[11px] text-slate-500">Pagu {{ rupiah(u.jumlah) }} · sisa <b :class="u.jumlah - props.pakai(kunciUraian(u)).komitmen <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'">{{ rupiah(u.jumlah - props.pakai(kunciUraian(u)).komitmen) }}</b></span>
+              <span class="mt-0.5 block text-[11px] text-slate-500">Pagu {{ rupiah(paguUraian(u)) }} · sisa <b :class="paguUraian(u) - props.pakai(kunciUraian(u)).komitmen <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'">{{ rupiah(paguUraian(u) - props.pakai(kunciUraian(u)).komitmen) }}</b></span>
             </button>
           </div>
           <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ada usulan. Tekan “Semua” atau cari uraian RKAS.</p>

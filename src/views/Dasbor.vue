@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { sapaan, tanggalPanjang, rupiah, rupiahRingkas, persen as fPersen } from '@/utils/format'
 import { useRkas } from '@/stores/rkas'
@@ -11,7 +11,8 @@ import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 import { daftarPengingat } from '@/utils/pengingat'
 import { useRingkasReviu } from '@/composables/reviu'
-import { kirimPengingatHarian } from '@/services/catatan'
+import { kirimPengingatHarian, rapikanPengingat } from '@/services/catatan'
+import { useNotifikasi } from '@/stores/notifikasi'
 import { cekVersiPenghubung, VERSI_PENGHUBUNG } from '@/services/penghubung'
 import { modePratinjau } from '@/services/supabase'
 
@@ -27,10 +28,10 @@ const siapPengingat = ref(false)
 onMounted(async () => {
   if (auth.isAdmin) gaji.muat().catch(() => {})
   if (auth.isAdmin && !modePratinjau) cekVersiPenghubung().then((v) => { versiGs.value = v }).catch(() => {})
-  await Promise.all([rkas.muat().catch(() => {}), kas.muat().catch(() => {})])
+  await Promise.all([rkas.pastikanBerlaku().catch(() => {}), kas.muat().catch(() => {})]) // pagu selalu dibandingkan dengan RKAS yang berlaku
   if (auth.punyaPeran('bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos')) await reviu.muat().catch(() => {})
   siapPengingat.value = true
-  if (auth.isAdmin) kirimPengingatHarian(pengingat.value).catch(() => {})
+  if (auth.isAdmin) await kirimPengingatHarian(pengingat.value).catch(() => {})
 })
 // Pusat pengingat (Fase 8): pajak, tenggat, tutup buku, input ARKAS/SIMAKDA, pagu uraian, SPJ, rencana bulan ini
 // Reviu SPJ: potensi temuan yang masih perlu tindakan
@@ -47,6 +48,15 @@ const pengingatGs = computed(() => (versiGs.value != null && versiGs.value < VER
   ? [{ kunci: 'kode-gs', nada: 'peringatan', ikon: 'Code', judul: `Perbarui Kode.gs ke versi ${VERSI_PENGHUBUNG}`, isi: `Terpasang versi ${versiGs.value}. Tempel Kode.gs terbaru di Apps Script, lalu Terapkan → Kelola deployment → Versi baru.`, ke: '/pengaturan/drive' }] : []))
 const pengingat = computed(() => (siapPengingat.value ? [...pengingatGs.value, ...pengingatReviu.value, ...daftarPengingat({ belanja: belanja.daftar, kewajiban: kas.kewajiban, tutup: kas.tutup, uraian: rkas.uraian, pemakaian: belanja.pemakaian, tahun: kas.tahun })] : []))
 const semuaPengingat = ref(false)
+// Lonceng mengikuti hitungan ini: yang sudah dikoreksi tidak tersisa sebagai catatan lama. Hanya bila semua datanya termuat
+const notif = useNotifikasi()
+let jedaLonceng = null
+watch([pengingat, () => notif.mentah.length], () => {
+  if (!siapPengingat.value || !auth.isAdmin || !rkas.uraian.length || !belanja.daftar.length || rkas.galat || kas.galat || belanja.galat) return
+  notif.pengingatKini = pengingat.value
+  clearTimeout(jedaLonceng)
+  jedaLonceng = setTimeout(() => rapikanPengingat(pengingat.value, notif.mentah).catch(() => {}), 1500)
+}, { immediate: true })
 const NADA_P = {
   bahaya: { chip: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300', garis: 'border-l-rose-500' },
   peringatan: { chip: 'ikon-chip-peringatan', garis: 'border-l-amber-500' },

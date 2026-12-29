@@ -20,7 +20,7 @@ import PanelPerantara from '@/components/belanja/PanelPerantara.vue'
 import { modePratinjau } from '@/services/supabase'
 import { unggahBerkas } from '@/services/penghubung'
 import { namaFolder } from '@/services/belanja'
-import { bandingkanSiplah, teksBeda, kunciItem, rincianSudahCocok, idTergantikan, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
+import { bandingkanSiplah, teksBeda, kunciItem, rincianSudahCocok, rincianPengganti, idTergantikan, tanggalSiplah, teksTanggalUbah } from '@/utils/gabungSiplah'
 // Formulir belanja barang/jasa (Non-SIPLah & SIPLah). Satu formulir, boleh disimpan sebagian:
 // status Draf → Dipesan → Diterima → Lunas ditentukan otomatis dari tanggal yang terisi.
 import { reactive, ref, shallowRef, computed, onMounted, watch, watchEffect } from 'vue'
@@ -36,7 +36,7 @@ import { pejabatPada } from '@/services/pejabat'
 import { DOKUMEN_SIPLAH } from '@/config/belanja'
 import { CARA, MITRA_SIPLAH, DOKUMEN, DOKUMEN_PILIHAN, JENIS_NOMOR, BATAS, KATEGORI_LABEL, STATUS } from '@/config/belanja'
 import {
-  rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, urutanTerkunci, perkiraanPajak, statusBelanja, dokumenTransaksi,
+  rapikanItem, totalItem, terapkanDiskon, diskonItem, kunciUraian, petaPagu, kelompokRekening, periksaUrutanTanggal, URUTAN_TANGGAL, urutanTerkunci, perkiraanPajak, statusBelanja, dokumenTransaksi,
   salin, galatPembiayaan, biayaKirim, rapikanPenerima,
   lepasTandaLuar,
 } from '@/utils/belanja'
@@ -231,11 +231,15 @@ async function terapkanSiplah({ hasil: h, rekanan, item, berkas }) {
     // Rincian barang: item yang sudah ada (nama & harga sama) tidak digandakan
     // dan bila jumlah rincian yang tercatat sudah sama dengan dokumen, tidak ada yang ditambahkan (total tidak jadi dobel)
     const ada = new Set(f.item.map(kunciItem)), cocok = rincianSudahCocok(total.value, h)
+    // kecuali rinciannya masih borongan & belum dikaitkan ke RKAS → diganti barang, volume, dan harga dari dokumen
+    const pengganti = rincianPengganti(f.item, item, h)
+    if (pengganti) f.item = pengganti.map(rapikanItem)
     const baru = cocok ? [] : item.filter((it) => !ada.has(kunciItem(it)))
     baru.forEach((it) => f.item.push(rapikanItem(it)))
     if (!f.nama_pekerjaan.trim() && baru.length) f.nama_pekerjaan = `Belanja ${baru[0].nama}${baru.length > 1 ? ` dan ${baru.length - 1} barang lainnya` : ''}`
     if (baru.length) catatan.push(`${baru.length} item ditambahkan`)
-    if (cocok) catatan.push('rincian barang tetap (jumlahnya sudah cocok)')
+    if (pengganti) catatan.push(`rincian diganti ${pengganti.length} barang dari dokumen`)
+    else if (cocok) catatan.push('rincian barang tetap (jumlahnya sudah cocok)')
     else if (item.length - baru.length) catatan.push(`${item.length - baru.length} item sudah ada`)
     const nIsi = Object.keys(isi).length
     if (nIsi) catatan.push(`${nIsi} nomor dokumen dilengkapi`)
@@ -315,8 +319,9 @@ const namaRek = (k) => rkas.nama.rekening(k) || NAMA_REKENING[k] || ''
 const namaKeg = (k) => rkas.nama.kegiatan(k)
 
 // Peringatan per item: melebihi sisa pagu uraian
+const pagu = computed(() => petaPagu(rkas.uraian))
 const lewatPagu = computed(() => items.value.map((it, i) => {
-  const u = rkas.uraian.find((x) => kunciUraian(x) === kunciUraian(it))
+  const u = pagu.value.get(kunciUraian(it))
   if (!u) return { tidakAda: !it.luar_rkas, luar: it.luar_rkas }
   const p = pakai(kunciUraian(it), i)
   return { sisa: u.jumlah - p.komitmen, lewat: it.jumlah > u.jumlah - p.komitmen }
@@ -421,8 +426,16 @@ const galat = computed(() => {
   g.push(...galatPembiayaan(f, total.value + ongkirSekolah.value))
   return [...g, ...galatTanggal.value]
 })
+// Nilai yang sudah dibayar tidak boleh berubah diam-diam: dibandingkan dengan total dokumen SIPLah, atau nilai tersimpan bila sudah lunas
+const bedaNilai = computed(() => {
+  const dok = siplah.value ? Number(f.siplah?.total_dokumen) || 0 : 0, lunasLama = sebelum.value?.status === 'lunas' && !alih.value ? Number(sebelum.value.total) || 0 : 0
+  if (dok && Math.abs(total.value - dok) > Math.max(10, items.value.length * 2)) return `Jumlah rincian ${rupiah(total.value)} berbeda dengan total di dokumen SIPLah ${rupiah(dok)}. Periksa volume dan harganya.`
+  if (!dok && lunasLama && total.value !== lunasLama) return `Transaksi ini sudah lunas ${rupiah(lunasLama)}, sekarang rinciannya ${rupiah(total.value)}. Periksa volume dan harganya.`
+  return ''
+})
 const peringatan = computed(() => {
   const w = []
+  if (bedaNilai.value) w.push({ nada: 'bahaya', ikon: 'TriangleAlert', teks: bedaNilai.value })
   if (milikPegawai.value.length) w.push({ nada: 'info', ikon: 'Info', teks: `Usaha ini milik pegawai sekolah (${milikPegawai.value.map((p) => p.nama).join(', ')}). Tetap boleh; pastikan harga wajar dan dokumen lengkap.` })
   if (lewatPagu.value.some((x) => x.lewat)) w.push({ nada: 'bahaya', ikon: 'TriangleAlert', teks: 'Ada item yang melebihi sisa pagu uraian RKAS. Lakukan pergeseran di ARKAS sebelum dibayar.' })
   if (lewatPagu.value.some((x) => x.luar)) w.push({ nada: 'info', ikon: 'ClipboardList', teks: 'Ada item di luar RKAS. Tambahkan uraiannya di ARKAS saat pergeseran/perubahan — daftarnya ada di RKAS → Pergeseran.' })
@@ -435,6 +448,7 @@ const peringatan = computed(() => {
 
 async function simpan() {
   if (galat.value.length) { notif.kabari(galat.value[0], 'galat'); return }
+  if (bedaNilai.value && !(await konfirmasi(bedaNilai.value, { judul: 'Jumlahnya berbeda', ya: 'Tetap simpan', tidak: 'Periksa lagi', nada: 'peringatan' }))) return
   menyimpan.value = true
   try {
     if (bnuSatu.value) isiBnu(bnuSatu.value) // satu BNU untuk semua rekening

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rincianSudahCocok, tanggalBank, tanggalSiplah, teksTanggalUbah } from '../src/utils/gabungSiplah'
+import { rincianPengganti, rincianSudahCocok, volumeDariJumlah, tanggalBank, tanggalSiplah, teksTanggalUbah } from '../src/utils/gabungSiplah'
 import { periksaUrutanTanggal } from '../src/utils/belanja'
 import { uraikanSiplah } from '../src/utils/siplahPdf'
 
@@ -39,6 +39,18 @@ describe('tanggal transaksi SIPLah mengikuti dokumen', () => {
     const item = [{ volume: 10, harga: 1800000 }]
     expect(rincianSudahCocok(18000000, { total: 18000000, item })).toBe(true); expect(rincianSudahCocok(18000000, { item })).toBe(true); expect(rincianSudahCocok(17999997, { total: 18000000, item })).toBe(true)
     expect(rincianSudahCocok(0, { total: 18000000, item })).toBe(false); expect(rincianSudahCocok(9000000, { total: 18000000, item })).toBe(false); expect(rincianSudahCocok(5000, { item: [] })).toBe(false)
+  })
+  it('catatan borongan tanpa kaitan RKAS diganti rincian dokumen, id item tetap', () => {
+    const lama = [{ id: 'a1', nama: 'Belanja kertas', volume: 1, harga: 600000, kode_kegiatan: '', kode_rekening: '-' }], pdf = [{ nama: 'Kertas A', volume: 10, harga: 50000 }, { nama: 'Map', volume: 20, harga: 5000 }], h = { total: 600000, item: pdf }
+    expect(rincianPengganti(lama, pdf, h)).toEqual([{ ...pdf[0], id: 'a1' }, pdf[1]])
+    expect(rincianPengganti([{ ...lama[0], kode_kegiatan: '06.05.08', kode_rekening: '5.1.02.01.01.0012' }], pdf, h)).toBeNull()
+    expect(rincianPengganti([{ ...lama[0], harga: 500000 }], pdf, h)).toBeNull()
+    expect(rincianPengganti(lama, [pdf[0]], { total: 600000, item: [pdf[0]] })).toBeNull()
+    expect(rincianPengganti([], pdf, h)).toBeNull()
+  })
+  it('harga satuan dari Standar Harga: volume dihitung supaya jumlahnya tetap', () => {
+    expect(volumeDariJumlah({ volume: 1, harga: 4200000 }, 350000)).toBe(12)
+    expect([volumeDariJumlah({ volume: 2, harga: 4200000 }, 350000), volumeDariJumlah({ volume: 1, harga: 100000 }, 30000), volumeDariJumlah({ volume: 1, harga: 350000 }, 350000), volumeDariJumlah({ volume: 1, harga: 350000 }, 0)]).toEqual([null, null, null, null])
   })
   it('halaman lanjutan proforma tidak terbaca sebagai invoice', () => {
     const pro = [['PROFORMA INVOICE | Mitra Contoh', 'Nomor | : PRF-1', 'Tanggal Invoice | : 03 Februari 2026'], ['1. DPP Nilai Lain', '2. Dikenakan PPh Pasal 22 dari nilai invoice di luar PPN', 'https://contoh/proforma-invoice/unduh']]

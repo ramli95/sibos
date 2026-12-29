@@ -3,7 +3,7 @@
 // Pemeriksaan: (1) batas penggunaan dana per komponen, (2) syarat penerima honor bulanan, (3) urutan & tanggal dokumen,
 // (4) pajak & penyedia, (5) indikasi pemecahan nota/paket. Hanya penanda — tidak pernah memblokir apa pun.
 import { AMBANG_AWAL, DASAR } from '@/config/reviuSpj'
-import { periksaUrutanTanggal, kodeKegiatanTransaksi, tanggalRealisasi, kunciUraian, kelengkapan } from './belanja'
+import { periksaUrutanTanggal, kodeKegiatanTransaksi, tanggalRealisasi, kunciUraian, petaPagu, kelengkapan } from './belanja'
 import { JENIS_NOMOR } from '@/config/belanja'
 import { hitungPajak, jatuhTempo } from './pajak'
 import { itemLunas } from './laporan'
@@ -298,14 +298,14 @@ function periksaPaguUraian(d, out) {
   if (!d.uraian.length) return
   const pakai = new Map()
   const transaksi = new Map()
-  d.belanja.forEach((b) => (b.item || []).forEach((i) => {
+  d.belanja.filter((b) => b.status !== 'draf').forEach((b) => (b.item || []).forEach((i) => {
     const k = kunciUraian(i)
     if (!pakai.has(k)) { pakai.set(k, { lunas: 0, komitmen: 0 }); transaksi.set(k, new Set()) }
     pakai.get(k).komitmen += Number(i.jumlah) || 0
     if (b.status === 'lunas') pakai.get(k).lunas += Number(i.jumlah) || 0
     transaksi.get(k).add(b)
   }))
-  const lebih = d.uraian.map((u) => ({ u, p: pakai.get(kunciUraian(u)) || { lunas: 0, komitmen: 0 } })).filter((x) => x.p.komitmen > (x.u.jumlah || 0) + 1)
+  const lebih = [...petaPagu(d.uraian)].map(([k, x]) => ({ u: { ...x.u, jumlah: x.jumlah }, p: pakai.get(k) || { lunas: 0, komitmen: 0 } })).filter((x) => x.p.komitmen > (x.u.jumlah || 0) + 1)
   if (lebih.length) {
     const realLebih = lebih.filter((x) => x.p.lunas > (x.u.jumlah || 0) + 1)
     const teks = (x) => `${x.u.uraian || x.u.uraian_rkas || x.u.kode_rekening} (${x.u.kode_kegiatan}): pagu ${rupiah(x.u.jumlah || 0)}, ${x.p.lunas > (x.u.jumlah || 0) + 1 ? `realisasi ${rupiah(x.p.lunas)}` : `termasuk yang belum lunas ${rupiah(x.p.komitmen)}`}`

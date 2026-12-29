@@ -13,7 +13,7 @@ import { muatBahan, namaGelar } from '@/services/bahanBelanja'
 import { muatBelanja, simpanBelanja, simpanOrangLuar, rapikanBelanja } from '@/services/belanja'
 import { NAMA_REKENING } from '@/services/rkas'
 import { JENIS_HONOR, DOKUMEN, STATUS } from '@/config/belanja'
-import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, periksaUrutanTanggal, kelompokRekening, galatPembiayaan, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
+import { salin, rapikanPenerima, syaratHonor, uraianHonorBulanan, kunciUraian, petaPagu, periksaUrutanTanggal, kelompokRekening, galatPembiayaan, NAMA_SNP, NAMA_KOMPONEN } from '@/utils/belanja'
 import { keHonor } from '@/utils/alihJenis'
 import { konfirmasi } from '@/utils/konfirmasi'
 import { angkaBnu, bnuSemua, bnuUsulan } from '@/utils/bnu'
@@ -116,7 +116,9 @@ const warnaKomponen = (kk) => WARNA_KOMPONEN[(Number(kk) || 1) - 1] || WARNA_KOM
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const bulanRencana = (u) => (Array.isArray(u.bulan) ? u.bulan.map((v, i) => (Number(v) ? BLN[i] : '')).filter(Boolean).join(', ') : '')
 const pemakaian = computed(() => belanja.hitungPemakaian(idUbah.value))
-const sisaUraian = (u) => (u.jumlah || 0) - (pemakaian.value.get(kunciUraian(u))?.komitmen || 0)
+const pagu = computed(() => petaPagu(rkas.uraian))
+const paguUraian = (u) => pagu.value.get(kunciUraian(u))?.jumlah ?? (u.jumlah || 0)
+const sisaUraian = (u) => paguUraian(u) - (pemakaian.value.get(kunciUraian(u))?.komitmen || 0)
 const uraianCalon = computed(() => {
   const q = cariUraian.value.trim().toLowerCase()
   const pola = POLA[f.jenis_honor]
@@ -448,7 +450,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
               <button v-for="u in g.isi" :key="u.id" type="button" class="w-full rounded-xl border border-slate-200 p-2.5 text-left text-sm transition hover:border-biru hover:bg-biru/5 dark:border-slate-700 dark:hover:bg-blue-950/20" @click="pilihUraian(u)">
                 <span class="flex items-start justify-between gap-2"><span class="min-w-0 flex-1"><b>{{ u.uraian }}</b><span v-if="kembar(u)" class="lencana ml-1.5 bg-amber-100 align-middle text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"><Ikon nama="Copy" :ukuran="10" /> Nama sama</span></span><b class="angka shrink-0">{{ rupiah(u.harga) }}</b></span>
                 <span class="mt-0.5 block text-[11px] text-slate-500"><span class="kode">{{ u.kode_rekening }}</span> · {{ rkas.nama.rekening(u.kode_rekening) || NAMA_REKENING[u.kode_rekening] || 'Rekening' }}</span>
-                <span class="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-slate-500"><span>{{ u.volume }} {{ u.satuan }}</span><span>Pagu <b class="angka">{{ rupiah(u.jumlah) }}</b> · sisa <b :class="['angka', sisaUraian(u) <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(sisaUraian(u)) }}</b></span><span v-if="bulanRencana(u)"><Ikon nama="CalendarDays" :ukuran="11" class="inline" /> {{ bulanRencana(u) }}</span></span>
+                <span class="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-slate-500"><span>{{ u.volume }} {{ u.satuan }}</span><span>Pagu <b class="angka">{{ rupiah(paguUraian(u)) }}</b> · sisa <b :class="['angka', sisaUraian(u) <= 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400']">{{ rupiah(sisaUraian(u)) }}</b></span><span v-if="bulanRencana(u)"><Ikon nama="CalendarDays" :ukuran="11" class="inline" /> {{ bulanRencana(u) }}</span></span>
               </button>
             </div>
             <p v-if="!daftarUraian.length" class="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500 dark:bg-slate-800/50">Tidak ditemukan. Coba kata lain, mis. nama kegiatan atau komponen.</p>

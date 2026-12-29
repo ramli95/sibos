@@ -3,7 +3,7 @@
 import { jatuhTempo, luarBku } from './pajak'
 import { daftarTenggat } from './laporan'
 import { tanggalPanjang, rupiah, NAMA_BULAN } from './format'
-import { kunciUraian } from './belanja'
+import { kunciUraian, petaPagu } from './belanja'
 
 const hari = (a, b) => Math.round((new Date(`${a}T00:00:00`) - new Date(`${b}T00:00:00`)) / 86400000)
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -45,8 +45,8 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
   if (bA || bS) out.push({ kunci: 'input', nada: 'peringatan', ikon: 'GitCompareArrows', judul: 'Transaksi belum ditandai masuk ARKAS/SIMAKDA', isi: `Belum ARKAS ${bA} · belum SIMAKDA ${bS} (lunas sebelum bulan ini).`, ke: '/rekonsiliasi/input' })
 
   // 5. Uraian RKAS terlampaui
-  const lebih = uraian.filter((u) => (pemakaian.get(kunciUraian(u))?.komitmen || 0) > (u.jumlah || 0) + 1)
-  if (lebih.length) out.push({ kunci: 'lampaui', nada: 'bahaya', ikon: 'TriangleAlert', judul: `${lebih.length} uraian RKAS terlampaui`, isi: 'Belanja melebihi pagu uraian — lakukan pergeseran di ARKAS.', ke: '/rkas/pergeseran' })
+  const lebih = [...petaPagu(uraian)].filter(([k, x]) => (pemakaian.get(k)?.komitmen || 0) > x.jumlah + 1)
+  if (lebih.length) out.push({ kunci: 'lampaui', nada: 'bahaya', ikon: 'TriangleAlert', judul: `${lebih.length} uraian RKAS terlampaui`, isi: `${lebih.slice(0, 3).map(([, x]) => x.u.uraian).join(', ')}${lebih.length > 3 ? `, dan ${lebih.length - 3} lainnya` : ''}. Periksa tautan uraiannya, atau lakukan pergeseran di ARKAS.`, ke: '/rkas/pergeseran' })
 
   // 6. SPJ belum lengkap
   const kurang = belanja.filter((b) => b.status === 'lunas' && (b.persen_lengkap ?? 100) < 100).length
@@ -63,3 +63,28 @@ export function daftarPengingat({ belanja = [], kewajiban = [], tutup = [], urai
   const urut = { bahaya: 0, peringatan: 1, info: 2 }
   return out.sort((a, b) => urut[a.nada] - urut[b.nada])
 }
+
+/* ---------------- Lonceng: satu pengingat per hal, mengikuti keadaan sekarang ---------------- */
+const RE_ID = /^pengingat_.+_(\d{4}-\d{2}-\d{2})_(.+)$/
+/** Pengingat yang dihitung daftarPengingat (selain ini dibuat modul lain dan tidak ikut diselesaikan otomatis) */
+const DIHITUNG = /^(pajak-lewat|pajak-dekat|tenggat-|tutup-|input|lampaui|reviu|kode-gs)/
+export const kunciPengingat = (n) => { const m = String(n.id || '').match(RE_ID); return m ? { hari: m[1], kunci: m[2] } : null }
+/**
+ * Pengingat dibuat tiap hari; di lonceng cukup yang terbaru per hal. kini = daftar pengingat yang berlaku sekarang (null bila belum dihitung):
+ * isinya disamakan, dan yang sudah beres tidak ditampilkan lagi.
+ */
+export function rapikanLonceng(daftar, kini = null) {
+  const terbaru = new Map()
+  daftar.forEach((n) => { const p = kunciPengingat(n); if (p && !(terbaru.get(p.kunci)?.hari >= p.hari)) terbaru.set(p.kunci, { hari: p.hari, id: n.id }) })
+  const peta = kini && new Map(kini.map((x) => [x.kunci.replace(/[^\w-]/g, '_'), x]))
+  return daftar.flatMap((n) => {
+    const p = kunciPengingat(n)
+    if (!p) return [n]
+    if (terbaru.get(p.kunci).id !== n.id || n.selesai) return []
+    const x = peta?.get(p.kunci)
+    if (peta && !x && DIHITUNG.test(p.kunci)) return []
+    return [x ? { ...n, judul: x.judul, isi: x.isi } : n]
+  })
+}
+/** Pengingat tersimpan yang tidak berlaku lagi: sudah beres, atau sudah ada yang lebih baru → ditandai selesai */
+export const pengingatUsang = (daftar, kini) => { const tampil = new Set(rapikanLonceng(daftar, kini).map((n) => n.id)); return daftar.filter((n) => kunciPengingat(n) && !n.selesai && !tampil.has(n.id)) }

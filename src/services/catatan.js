@@ -1,6 +1,7 @@
 // Layanan data Fase 7: papan informasi publik, template & riwayat WhatsApp, berita acara serah terima,
 // catatan kas sekolah, dan catatan pribadi bendahara. Mode Pratinjau memakai penyimpanan di memori.
 import { keIso } from '@/utils/format'
+import { pengingatUsang, kunciPengingat } from '@/utils/pengingat'
 import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, deleteDoc, setDoc } from '@/services/basisdata'
 import { db, auth, modePratinjau } from './supabase'
 
@@ -89,4 +90,15 @@ export async function kirimPengingatHarian(daftar) {
   }
   try { localStorage.setItem(kunci, '1') } catch { /* abaikan */ }
   return n
+}
+/** Lonceng mengikuti keadaan sekarang: pengingat hari ini diperbarui isinya, yang sudah beres atau digantikan yang lebih baru ditandai selesai. ada = notifikasi tersimpan */
+export async function rapikanPengingat(daftar, ada) {
+  if (modePratinjau || !auth?.currentUser || !ada.length) return 0
+  const b = writeBatch(db), usang = pengingatUsang(ada, daftar).slice(0, 200), kini = new Map(daftar.map((x) => [x.kunci.replace(/[^\w-]/g, '_'), x])), hari = keIso()
+  usang.forEach((n) => b.update(doc(db, 'notifikasi', n.id), { dibaca: true, selesai: true }))
+  const ubah = ada.filter((n) => { const p = kunciPengingat(n), x = p?.hari === hari && kini.get(p.kunci); return x && (x.judul !== n.judul || x.isi !== n.isi || n.selesai) })
+  ubah.forEach((n) => { const x = kini.get(kunciPengingat(n).kunci); b.update(doc(db, 'notifikasi', n.id), { judul: x.judul, isi: x.isi, selesai: false }) })
+  if (!usang.length && !ubah.length) return 0
+  await b.commit()
+  return usang.length + ubah.length
 }

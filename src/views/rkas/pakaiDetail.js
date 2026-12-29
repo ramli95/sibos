@@ -7,7 +7,7 @@ import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { simpanUraianDraf } from '@/services/rkas'
-import { kunciUraian } from '@/utils/belanja'
+import { petaPagu, belanjaBaris } from '@/utils/belanja'
 
 export function pakaiDetail() {
   const rkas = useRkas()
@@ -18,7 +18,7 @@ export function pakaiDetail() {
   const detail = ref(null)
   const menyimpan = ref(false)
   const bolehUbah = computed(() => !!rkas.versi?.draf && auth.isAdmin)
-  const buka = (u) => { detail.value = { uraian: u, dibelanjakan: [...(belanja.pemakaian.get(kunciUraian(u))?.bulanKomitmen || Array(12).fill(0))] } }
+  const buka = (u) => { detail.value = { uraian: u, dibelanjakan: belanjaBaris(u, petaPagu(rkas.uraian), belanja.pemakaian) } }
   async function simpan(baru) {
     menyimpan.value = true
     try { rkas.pasangUraian(await simpanUraianDraf(rkas.versi, rkas.uraian, detail.value.uraian, baru)); await rkas.muatDaftar(); detail.value = null; notif.kabari('Draf diperbarui.') }

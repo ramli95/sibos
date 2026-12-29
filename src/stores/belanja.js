@@ -1,7 +1,7 @@
 import { pesanRamah } from '@/utils/pesanGalat'
 // Daftar belanja per tahun + realisasi (dipakai Belanja, RKAS, Dasbor).
 // Realisasi = transaksi berstatus Lunas, dibukukan pada bulan tanggal lunas.
-// Pemakaian pagu (untuk peringatan sisa pagu) = semua transaksi yang sudah dicatat, termasuk yang belum lunas.
+// Pemakaian pagu (untuk peringatan sisa pagu) = transaksi yang sudah dipesan/diterima/lunas; draf tidak dihitung.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { muatDaftarBelanja } from '@/services/belanja'
@@ -32,7 +32,7 @@ export const useBelanja = defineStore('belanja', () => {
   function hitungPemakaian(kecualiId = null) {
     const peta = new Map()
     daftar.value.forEach((b) => {
-      if (b.id === kecualiId) return
+      if (b.id === kecualiId || b.status === 'draf') return // draf belum menjadi komitmen
       const m = bulanDari(b)
       ;itemRealisasi(b).forEach((i) => {
         const k = kunciUraian(i)

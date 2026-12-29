@@ -50,6 +50,24 @@ export function rincianSudahCocok(jumlahTercatat, h) {
   return jumlahTercatat > 0 && dokumen > 0 && Math.abs(jumlahTercatat - dokumen) <= Math.max(10, item.length * 2)
 }
 
+/**
+ * Rincian lama yang belum dikaitkan ke RKAS (mis. catatan migrasi "1 paket") diganti rincian dari dokumen bila jumlahnya sama.
+ * Id item lama dipertahankan menurut urutannya. null = rincian lama tetap dipakai.
+ */
+export function rincianPengganti(lama, itemPdf, h) {
+  const terkait = (it) => /^\d+\.\d+/.test(String(it.kode_kegiatan || '')) && !!it.kode_rekening && it.kode_rekening !== '-'
+  const jumlah = (d) => d.reduce((s, x) => s + (Number(x.volume) || 0) * (Number(x.harga) || 0), 0)
+  if (!lama.length || !itemPdf.length || lama.some(terkait)) return null
+  if (!rincianSudahCocok(jumlah(lama), h) || !rincianSudahCocok(jumlah(itemPdf), h)) return null
+  return itemPdf.map((x, i) => (lama[i]?.id ? { ...x, id: lama[i].id } : x))
+}
+
+/** Item yang dicatat borongan (1 × jumlah) lalu diganti harga satuan: volumenya dihitung supaya jumlahnya tetap; null bila tidak habis dibagi */
+export function volumeDariJumlah(it, hargaBaru) {
+  const jumlah = Math.round((Number(it.volume) || 0) * (Number(it.harga) || 0)), h = Math.round(Number(hargaBaru) || 0)
+  return Number(it.volume) === 1 && h > 0 && jumlah > h && jumlah % h === 0 ? jumlah / h : null
+}
+
 /** Id berkas Drive lama yang tidak lagi dipakai jenis dokumen lain → aman dibuang ke Sampah */
 export function idTergantikan(berkas, kunciBaru) {
   const ids = new Set()

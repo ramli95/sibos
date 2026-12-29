@@ -12,7 +12,7 @@ import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { buatDraf, simpanUraianDraf, tetapkanDraf, muatUraian, muatPergeseran, JENIS_VERSI } from '@/services/rkas'
-import { kunciUraian, tanggalRealisasi } from '@/utils/belanja'
+import { kunciUraian, petaPagu, belanjaBaris, tanggalRealisasi } from '@/utils/belanja'
 import { KATEGORI } from '@/utils/arkas'
 import { keCetak } from '@/config/pusatCetak'
 import { rupiah, NAMA_BULAN, formatWaktuRelatif, dariIso } from '@/utils/format'
@@ -110,7 +110,8 @@ const nilaiBln = (u) => (bulanAktif.value < 0 ? u.jumlah : u.bulan?.[bulanAktif.
 /* ---------- Pop-up detail ---------- */
 const detail = ref(null) // { uraian, usulan }
 const menyimpan = ref(false)
-const pakaiUraian = (u) => [...(belanja.pemakaian.get(kunciUraian(u))?.bulanKomitmen || Array(12).fill(0))]
+const paguUraian = computed(() => petaPagu(rkas.uraian))
+const pakaiUraian = (u) => belanjaBaris(u, paguUraian.value, belanja.pemakaian)
 async function simpanDetail(baru) {
   menyimpan.value = true
   try {
@@ -140,10 +141,10 @@ const luarRkas = computed(() => {
   })
   return [...peta.values()]
 })
-const lewat = computed(() => rkas.uraian.map((u) => {
-  const p = belanja.pemakaian.get(kunciUraian(u))
-  const bln = (p?.bulanKomitmen || []).map((x, i) => Math.max(0, x - (u.bulan?.[i] || 0)))
-  return { u, komitmen: p?.komitmen || 0, lebih: (p?.komitmen || 0) - u.jumlah, bulanLebih: bln.reduce((a, b) => a + b, 0) }
+const lewat = computed(() => [...paguUraian.value].map(([k, g]) => {
+  const p = belanja.pemakaian.get(k)
+  const bln = (p?.bulanKomitmen || []).map((x, i) => Math.max(0, x - g.bulan[i]))
+  return { u: g.u, pagu: g.jumlah, komitmen: p?.komitmen || 0, lebih: (p?.komitmen || 0) - g.jumlah, bulanLebih: bln.reduce((a, b) => a + b, 0) }
 }).filter((x) => x.lebih > 0 || x.bulanLebih > 0))
 function masukkanLuar(x) {
   const vol = (rp) => (x.harga ? rp / x.harga : 0)
@@ -319,7 +320,7 @@ onMounted(async () => { if (rkas.versiBerlaku) riwayat.value = await muatPergese
         </div>
         <div v-for="x in lewat" :key="x.u.id" class="flex flex-wrap items-center gap-3 rounded-xl bg-rose-50/70 p-3 text-sm dark:bg-rose-950/30">
           <span class="lencana bg-rose-200 text-rose-900 dark:bg-rose-900/60 dark:text-rose-100">{{ x.lebih > 0 ? 'Melebihi pagu' : 'Melebihi rencana bulan' }}</span>
-          <div class="min-w-0 flex-1"><p class="font-semibold">{{ x.u.uraian }}</p><p class="text-xs text-slate-500">Anggaran {{ rupiah(x.u.jumlah) }} · dibelanjakan {{ rupiah(x.komitmen) }}</p></div>
+          <div class="min-w-0 flex-1"><p class="font-semibold">{{ x.u.uraian }}</p><p class="text-xs text-slate-500">{{ x.u.kode_kegiatan }} · Anggaran {{ rupiah(x.pagu) }} · dibelanjakan {{ rupiah(x.komitmen) }}</p></div>
           <b class="angka text-rose-600">+{{ rupiah(Math.max(x.lebih, x.bulanLebih)) }}</b>
           <button v-if="auth.isAdmin" class="tombol-garis" @click="detail = { uraian: x.u, dibelanjakan: pakaiUraian(x.u) }"><Ikon nama="Pencil" :ukuran="15" /> Sesuaikan</button>
         </div>

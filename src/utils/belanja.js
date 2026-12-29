@@ -15,6 +15,33 @@ const rapi = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
    Id uraian RKAS berubah setiap impor versi baru, jadi item dikaitkan dengan
    kode kegiatan + kode rekening + teks uraian (lalu harga bila teks sama). */
 export const kunciUraian = (x) => `${x.kode_kegiatan}|${x.kode_rekening}|${rapi(x.uraian_rkas ?? x.uraian)}`
+const nol12 = () => Array(12).fill(0)
+/**
+ * Pagu per uraian RKAS → Map(kunciUraian → { u: baris pertama, jumlah, bulan[12], baris: [uraian…] }).
+ * RKAS bisa memuat uraian bernama sama pada kegiatan & rekening yang sama dengan harga berbeda (mis. sewa mobil 150 rb & 200 rb);
+ * belanjanya tertaut ke nama itu, jadi pagunya dijumlahkan, bukan dibaca dari baris pertama saja.
+ */
+export function petaPagu(uraian = []) {
+  const peta = new Map()
+  uraian.forEach((u) => {
+    const k = kunciUraian(u)
+    if (!peta.has(k)) peta.set(k, { u, jumlah: 0, bulan: nol12(), baris: [] })
+    const x = peta.get(k)
+    x.jumlah += Number(u.jumlah) || 0; x.baris.push(u)
+    ;(u.bulan || []).forEach((v, i) => { x.bulan[i] += Number(v) || 0 })
+  })
+  return peta
+}
+/** Belanja per bulan milik satu baris uraian: untuk baris bernama sama, belanja dibagi berurutan sampai rencananya penuh; sisanya di baris terakhir */
+export function belanjaBaris(u, pagu, pemakaian) {
+  const k = kunciUraian(u), pakai = pemakaian.get(k)?.bulanKomitmen || nol12(), baris = pagu.get(k)?.baris || [u]
+  const i = baris.findIndex((x) => x === u || (x.id != null && x.id === u.id))
+  if (baris.length < 2 || i < 0) return [...pakai]
+  return pakai.map((n, m) => {
+    const sebelum = baris.slice(0, i).reduce((s, x) => s + (Number(x.bulan?.[m]) || 0), 0), sisa = Math.max(0, n - sebelum)
+    return i === baris.length - 1 ? sisa : Math.min(sisa, Number(u.bulan?.[m]) || 0)
+  })
+}
 
 const KATA_SAMBUNG = new Set(['dan', 'untuk', 'dari', 'dengan', 'isi', 'ukuran', 'biaya', 'pembelian'])
 /** Usulan uraian RKAS untuk item Standar Harga: nama paling mirip dulu, kode rekening & harga sebagai penentu bila seri */
