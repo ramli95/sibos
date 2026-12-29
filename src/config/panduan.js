@@ -208,8 +208,8 @@ export const TUR = {
     ket: 'Satu pintu cetak RKAS, laporan ARKAS, SIMAKDA, sekolah, dan grafik.',
     langkah: [
       { pilih: ['[data-tur="cetak-format"]'], judul: 'Pilih format', isi: 'RKAS, ARKAS, dan SIMAKDA susunannya mengikuti cetakan aslinya. Di RKAS, versinya bisa dipilih. Laporan Sekolah berisi realisasi, rekap SIPLah & Non-SIPLah, rekap kategori, matriks SNP × komponen, dan laporan tahunan. Grafik lengkap dengan tabel angkanya, bisa juga diunduh sebagai gambar.' },
-      { pilih: ['[data-tur="cetak-pilihan"]'], judul: 'Pilih dokumen & periode', isi: 'Seperti di ARKAS: pilih dokumennya, lalu bulannya. Bisa juga tahap, setahun, atau rentang tanggal. Pratinjau langsung tampil di bawah.' },
-      { pilih: ['[data-tur="cetak-tombol"]'], judul: 'Cetak, PDF, Excel, Drive', isi: 'Kertas F4 dan tanda tangan mengikuti pejabat pada tanggal dokumen.' },
+      { pilih: ['[data-tur="cetak-pilihan"]'], judul: 'Pilih dokumen & periode', isi: 'Seperti di ARKAS: pilih dokumennya, lalu bulannya. Bisa juga tahap, setahun, atau rentang tanggal.' },
+      { pilih: ['[data-tur="cetak-lihat"]'], judul: 'Pratinjau & cetak', isi: 'Dokumen tampil di popup. Di sana ada tombol Cetak, PDF, Excel, dan Drive; dokumen dan periodenya bisa diganti tanpa menutup popup. Tanda tangan mengikuti pejabat pada tanggal dokumen.' },
       { pilih: ['[data-tur="cetak-paket"]'], judul: 'Satu paket', isi: 'Gabungkan semua laporan satu periode menjadi satu PDF. Hilangkan centang yang tidak diperlukan.' },
     ],
   },

@@ -113,5 +113,5 @@ export function periodeCetak(kunci, tahun, { dari = '', sampai = '' } = {}) {
 }
 /** Kunci periode di tab Laporan (config/laporan.js → PERIODE_BUKU, b0 = Januari) → kunci Pusat Cetak (b1 = Januari) */
 export const periodeDariBuku = (k) => String(k).replace(/^b(\d+)$/, (_, n) => `b${Number(n) + 1}`)
-/** Alamat Pusat Cetak untuk tombol cetak di halaman lain. periode: 'b5' | bulan 0–11 | 'tahun' … */
-export const keCetak = (format, dok, periode, lain = {}) => ({ path: `/cetak/${format}`, query: { dok, ...(periode === '' || periode == null ? {} : { periode: typeof periode === 'number' ? `b${periode + 1}` : periode }), ...lain } })
+/** Alamat Pusat Cetak untuk tombol cetak di halaman lain (popup pratinjaunya langsung terbuka). periode: 'b5' | bulan 0–11 | 'tahun' … */
+export const keCetak = (format, dok, periode, lain = {}) => ({ path: `/cetak/${format}`, query: { dok, ...(periode === '' || periode == null ? {} : { periode: typeof periode === 'number' ? `b${periode + 1}` : periode }), lihat: 1, ...lain } })

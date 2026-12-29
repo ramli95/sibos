@@ -67,7 +67,7 @@ describe('Pusat Cetak', () => {
     expect(periodeCetak('rentang', 2026, { dari: '2026-05-10', sampai: '2026-03-02' })).toMatchObject({ dari: '2026-03-02', sampai: '2026-05-10', bulanDari: 2, bulanSampai: 4 })
     PILIHAN_PERIODE.flatMap((g) => g.isi).filter((p) => p.kunci !== 'rentang').forEach((p) => expect(periodeCetak(p.kunci, 2026).kunci).toBe(p.kunci))
     expect(periodeDariBuku('b0')).toBe('b1')
-    expect(keCetak('arkas', 'bku', 4)).toEqual({ path: '/cetak/arkas', query: { dok: 'bku', periode: 'b5' } })
+    expect(keCetak('arkas', 'bku', 4)).toEqual({ path: '/cetak/arkas', query: { dok: 'bku', periode: 'b5', lihat: 1 } })
   })
   it('kunci dokumen tidak ganda dalam satu format', () => { Object.values(DOK_CETAK).forEach((d) => expect(new Set(d.map((x) => x.kunci)).size).toBe(d.length)) })
   it('membandingkan belanja dengan dokumen ARKAS yang diunggah', () => {
