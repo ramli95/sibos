@@ -1,7 +1,7 @@
 // Rekonsiliasi dokumen: pembaca BKU ARKAS (item PDF tiruan) & mesin pencocokan (data tiruan, bukan data sekolah)
 import { describe, it, expect } from 'vitest'
 import { bacaBkuArkas, angkaId, normalBukti } from '@/utils/rekon/baca'
-import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon, sidik } from '@/utils/rekon/cocok'
+import { cocokkan, rekonsiliasi, arusArkas, panduanArkas, bahanBaRekon, sidik, bulanDokumen } from '@/utils/rekon/cocok'
 import { rekonPajak, jenisPajak } from '@/utils/rekon/pajak'
 import { indeksSibos, tautTemuan } from '@/utils/rekon/sibos'
 import { kenaliDokumen, gabungDok, peranBerkas } from '@/utils/rekon/muat'
@@ -221,5 +221,17 @@ describe('tautan ke transaksi SIBOS', () => {
   it('lewat nilai transfer & tanggal bila tanpa nomor bukti', () => {
     const t = { pesan: 'Rekening koran 16-03-2026 keluar Rp1.502.900', tanggal: '2026-03-16', nilai: 1502900, ref: { sumber: 'koran', nilai: 1502900 } }
     expect(tautTemuan(t, ix).map((x) => x.id)).toEqual(['b2'])
+  })
+})
+
+describe('Bulan dokumen', () => {
+  it('baris tanpa tanggal tidak membuat penghitungan bulan berputar tanpa henti', () => {
+    const x = (tanggal, jenis = 'belanja') => ({ tanggal, jenis })
+    expect(bulanDokumen([x('2025-11-20'), x(null), x('2026-02-03')])).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])
+    expect(bulanDokumen([x(null), x(''), x('2026-13-01'), x('2026-01-20', 'dana')])).toEqual([])
+    expect(bulanDokumen([x('0026-09-09'), x('2026-09-09')])).toEqual(['0026-09', '2026-09'])
+    const baris = [{ lunas: '2026-09-02', tanggal: '2026-09-02', bukti: 'BNU1', uraian: 'A', masuk: 0, keluar: 1000, saldo: 9000 }, { lunas: null, tanggal: null, bukti: 'BNU2', uraian: 'B', masuk: 0, keluar: 2000, saldo: 7000 }]
+    const koran = { saldo_awal: 10000, mutasi: [{ no: 1, tanggal: '2026-09-02', uraian: 'A', debit: 1000, kredit: 0, saldo: 9000 }] }
+    expect(rekonsiliasi({ koran, jurnal: { baris } }).cakup.jurnal).toEqual(['2026-09'])
   })
 })

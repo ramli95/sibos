@@ -234,15 +234,15 @@ export function cocokkan(A, B, { batasHari = 45, toleransiNominal = 0.1, paksa =
 /* ---------------- Periode ---------------- */
 
 /** Bulan yang benar-benar dicakup dokumen (ada transaksi selain saldo/dana), urut */
-function bulanDokumen(arus) {
-  const b = [...new Set(arus.filter((x) => x.jenis !== 'dana' && x.jenis !== 'saldo').map((x) => bulanDari(x.tanggal)))].sort()
+export function bulanDokumen(arus) {
+  // Baris yang tanggalnya tidak terbaca dilewati: bulan kosong pernah membuat penghitungan ini berputar tanpa henti
+  const b = [...new Set(arus.filter((x) => x.jenis !== 'dana' && x.jenis !== 'saldo').map((x) => bulanDari(x.tanggal)))].filter((x) => /^\d{4}-(0[1-9]|1[0-2])$/.test(x)).sort()
   if (!b.length) return []
+  const urut = (ym) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1
+  const awal = urut(b[0]), akhir = urut(b.at(-1))
+  if (akhir - awal > 24) return b // ada tahun yang salah baca: jangan isi bulan di antaranya
   // isi bulan kosong di antara bulan pertama & terakhir
-  const hasil = []
-  let [y, m] = b[0].split('-').map(Number)
-  const akhir = b.at(-1)
-  for (;;) { const k = `${y}-${String(m).padStart(2, '0')}`; hasil.push(k); if (k >= akhir) break; m++; if (m > 12) { m = 1; y++ } }
-  return hasil
+  return Array.from({ length: akhir - awal + 1 }, (_, i) => `${Math.floor((awal + i) / 12)}-${String(((awal + i) % 12) + 1).padStart(2, '0')}`)
 }
 const dalam = (bulan) => (x) => bulan.includes(bulanDari(x.tanggal))
 
