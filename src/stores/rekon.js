@@ -6,7 +6,8 @@ import { useKas } from './kas'
 import { useRkas } from './rkas'
 import { useNotifikasi } from './notifikasi'
 import { useBelanja } from './belanja'
-import { muatDokRekon, simpanDokRekon, hapusDokRekon, muatTandaRekon, simpanTandaRekon, muatRiwayatRekon, simpanRiwayatRekon, muatAturRekon, simpanAturRekon } from '@/services/rekonDokumen'
+import { useAuth } from './auth'
+import { muatDokRekon, simpanDokRekon, hapusDokRekon, muatKoranLama, tandaiKoranDisatukan, muatTandaRekon, simpanTandaRekon, muatRiwayatRekon, simpanRiwayatRekon, muatAturRekon, simpanAturRekon } from '@/services/rekonDokumen'
 import { JENIS_DOK, bacaDokumen, ringkasDok, gabungDok, koranDariBukuKas, peranBerkas } from '@/utils/rekon/muat'
 import { rekonsiliasi, kunciPasangan } from '@/utils/rekon/cocok'
 import { rekonPajak } from '@/utils/rekon/pajak'
@@ -25,7 +26,6 @@ export const useRekon = defineStore('rekon', () => {
   const memuat = ref(false)
   const sibuk = ref('')
   const kemajuan = ref('')
-  const pakaiBukuKas = ref(true)
   const pakaiRkasSibos = ref(true)
   const selesai = ref(new Set())
   const pilihBulan = ref([])
@@ -36,9 +36,10 @@ export const useRekon = defineStore('rekon', () => {
     if (tahun.value === t && !segar) return
     memuat.value = true
     try {
-      const [d, s, rw, at] = await Promise.all([muatDokRekon(t), muatTandaRekon(t).catch(() => []), muatRiwayatRekon(t).catch(() => []), muatAturRekon(t).catch(() => null)])
+      const [d, s, rw, at] = await Promise.all([muatDokRekon(t), muatTandaRekon(t).catch(() => []), muatRiwayatRekon(t).catch(() => []), muatAturRekon(t).catch(() => null), kas.muat({ tahun: t })]) // kas: rekening koran
       atur.value = at || { manual: [], tolak: [], kecuali: [] }
-      berkas.value = d
+      berkas.value = d.filter((b) => b.jenis_dok !== 'koran')
+      await satukanKoran(d.filter((b) => b.jenis_dok === 'koran' && !b.disatukan)).catch((e) => notif.kabari('Rekening koran belum disatukan: ' + e.message, 'galat'))
       selesai.value = new Set(s)
       riwayat.value = rw
       tahun.value = t
@@ -47,12 +48,35 @@ export const useRekon = defineStore('rekon', () => {
     } catch (e) { notif.kabari('Gagal memuat dokumen rekonsiliasi: ' + e.message, 'galat') } finally { memuat.value = false }
   }
 
-  const berkasJenis = (j) => berkas.value.filter((b) => b.jenis_dok === j)
-  const koranBukuKas = computed(() => koranDariBukuKas(kas.koran))
+  // Dulu rekening koran di sini disimpan terpisah dari Buku Kas. Bulan yang lebih baru dipindahkan sekali saja; dokumen lamanya hanya ditandai.
+  let menyatukan = false
+  async function satukanKoran(lama) {
+    if (!lama.length || menyatukan || !useAuth().isAdmin) return
+    menyatukan = true
+    const ms = (w) => Number(new Date(typeof w?.toDate === 'function' ? w.toDate() : w || 0)) || 0
+    try {
+      for (const b of lama) {
+        const waktu = new Map(kas.koran.map((k) => [k.id, ms(k.diperbarui)]))
+        await kas.terimaKoran(b.hasil, b.nama, { tanya: false, hanya: (x) => !x.sama && (waktu.get(x.id) || 0) < ms(b.diunggah) })
+        await tandaiKoranDisatukan(b.id)
+      }
+    } finally { menyatukan = false }
+  }
+
+  /** Dipanggil Buku Kas → Rekening Koran, tanpa memuat semua dokumen rekonsiliasi */
+  const satukanKoranLama = async (t) => satukanKoran(tahun.value === t ? [] : await muatKoranLama(t))
+
+  // Rekening koran: satu simpanan dengan Buku Kas, dikelompokkan per berkas asalnya
+  const berkasKoran = computed(() => {
+    const per = new Map()
+    kas.koran.forEach((k) => { const n = k.nama_berkas || 'Rekening koran'; per.set(n, [...(per.get(n) || []), k]) })
+    return [...per].map(([nama, k]) => ({ id: `koran-${nama}`, jenis_dok: 'koran', nama, bulan: k.map((x) => x.id), hasil: koranDariBukuKas(k) })).filter((b) => b.hasil)
+  })
+  const berkasJenis = (j) => (j === 'koran' ? berkasKoran.value : berkas.value.filter((b) => b.jenis_dok === j))
   const rkasSibos = computed(() => (rkasStore.uraian?.length ? { uraian: rkasStore.uraian, total: rkasStore.uraian.reduce((s, u) => s + (Number(u.jumlah) || 0), 0) } : null))
   const isiBerkas = (j) => berkasJenis(j).map((b) => ({ ...b.hasil, _id: b.id, _diunggah: b.diunggah }))
   /** { [id berkas]: { dipakai:[bulan], diganti:[bulan] } } */
-  const peran = computed(() => Object.assign({}, ...['koran', 'arkas', 'simakda', 'jurnal', 'bhm', 'bhp', 'objek'].map((j) => peranBerkas(j, isiBerkas(j)))))
+  const peran = computed(() => Object.assign({}, ...['arkas', 'simakda', 'jurnal', 'bhm', 'bhp', 'objek'].map((j) => peranBerkas(j, isiBerkas(j)))))
   /** Item belanja lunas tahun ini (untuk cek barang modal tiga arah) */
   const sibosBarang = computed(() => {
     const thn = String(tahun.value ?? kas.tahun)
@@ -62,7 +86,7 @@ export const useRekon = defineStore('rekon', () => {
   const dok = computed(() => {
     const g = (j) => gabungDok(j, isiBerkas(j))
     return {
-      koran: g('koran') || (pakaiBukuKas.value ? koranBukuKas.value : null),
+      koran: koranDariBukuKas(kas.koran),
       arkas: g('arkas'), simakda: g('simakda'), jurnal: g('jurnal'), bmd: g('bmd'), bhm: g('bhm'), bhp: g('bhp'), objek: g('objek'), sibosBarang: sibosBarang.value,
       rkas: g('rkas') || (pakaiRkasSibos.value ? rkasSibos.value : null),
     }
@@ -148,10 +172,10 @@ export const useRekon = defineStore('rekon', () => {
       sibuk.value = jenisPaksa || 'semua'
       kemajuan.value = `Membaca ${f.name}…`
       try {
-        const r = await bacaDokumen(f, { jenis: jenisPaksa, kemajuan: (i, n) => { kemajuan.value = `Membaca ${f.name} (halaman ${i}/${n})…` } })
+        const r = await bacaDokumen(f, { jenis: jenisPaksa, tahun: tahun.value ?? kas.tahun, kemajuan: (i, n) => { kemajuan.value = `Membaca ${f.name} (halaman ${i}/${n})…` } })
         if (jenisPaksa && r.tebakan && r.tebakan !== jenisPaksa && konfirmasiJenis && !(await konfirmasiJenis(f, r.tebakan))) continue
-        const d = await simpanDokRekon(tahun.value ?? kas.tahun, r.jenis, f.name, r.hasil)
-        berkas.value = [...berkas.value.filter((b) => b.id !== d.id), d]
+        if (r.jenis === 'koran') await kas.terimaKoran(r.hasil, f.name)
+        else { const d = await simpanDokRekon(tahun.value ?? kas.tahun, r.jenis, f.name, r.hasil); berkas.value = [...berkas.value.filter((b) => b.id !== d.id), d] }
         nama.push(f.name)
         const rg = ringkasDok(r.jenis, r.hasil)
         notif.kabari(`${JENIS_DOK[r.jenis].judul}: ${rg.baris} baris terbaca${rg.peringatan ? `, ${rg.peringatan} catatan pembacaan` : ''}.`)
@@ -166,8 +190,8 @@ export const useRekon = defineStore('rekon', () => {
     }
   }
   async function hapus(b) {
-    await hapusDokRekon(b.id, b.nama)
-    berkas.value = berkas.value.filter((x) => x.id !== b.id)
+    if (b.jenis_dok === 'koran') await kas.lepasKoran(b.bulan)
+    else { await hapusDokRekon(b.id, b.nama); berkas.value = berkas.value.filter((x) => x.id !== b.id) }
     await catatRiwayat(`hapus ${b.nama}`)
   }
 
@@ -181,5 +205,5 @@ export const useRekon = defineStore('rekon', () => {
   }
   function alihBulan(b) { const s = new Set(pilihBulan.value); if (s.has(b)) s.delete(b); else s.add(b); pilihBulan.value = [...s].sort() }
 
-  return { atur, kecuali, pasangManual, hapusManual, tolakPasangan, batalTolak, kecualikan, batalKecuali, pajak, sibosPajak, tautan, riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, kemajuan, pakaiBukuKas, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, koranBukuKas, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, alihSelesai, alihBulan }
+  return { atur, kecuali, pasangManual, hapusManual, tolakPasangan, batalTolak, kecualikan, batalKecuali, pajak, sibosPajak, tautan, riwayat, sebelumnya, kunciBaru, perubahan, peran, catatRiwayat, tahun, berkas, memuat, sibuk, kemajuan, pakaiRkasSibos, selesai, pilihBulan, berkasJenis, rkasSibos, dok, hasil, hasilSemua, semuaBulan, hitung, muat, unggah, hapus, satukanKoranLama, alihSelesai, alihBulan }
 })

@@ -1,14 +1,17 @@
 <script setup>
 import { konfirmasi } from '@/utils/konfirmasi'
 // Cocokkan rekening koran: impor mutasi (PDF bank / Excel), setiap mutasi dipasangkan ke transaksi bank SIBOS.
+// Rekening korannya satu simpanan dengan Rekonsiliasi → Dokumen: unggah di salah satu, keduanya terisi.
 // Bunga, pajak bunga & biaya bank tanpa pasangan bisa langsung dicatat ke Buku Kas; selisih ditandai.
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useKas } from '@/stores/kas'
+import { useRekon } from '@/stores/rekon'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { simpanKoran, hapusKoran, simpanKas } from '@/services/kas'
+import { simpanKoran, simpanKas } from '@/services/kas'
 import { calonBank, cocokkanKoran, tebakJenisMutasi, saldoSampai } from '@/utils/bku'
-import { uraiKoran, bacaBerkasKoran, pecahPerBulan } from '@/utils/koran'
+import { susunKoran } from '@/utils/koran'
+import { JENIS_DOK, bacaDokumen } from '@/utils/rekon/muat'
 import { JENIS_KAS } from '@/config/pajak'
 import { rupiah, rupiahRingkas, tanggalPendek, NAMA_BULAN, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
@@ -18,6 +21,7 @@ import Laci from '@/components/Laci.vue'
 const kas = useKas()
 const auth = useAuth()
 const notif = useNotifikasi()
+watch(() => !kas.memuat && kas.tahun, (t) => { if (t) useRekon().satukanKoranLama(t).catch(() => {}) }, { immediate: true })
 const sekarang = new Date()
 const bulan = ref(kas.tahun === sekarang.getFullYear() ? Math.max(0, sekarang.getMonth() - 1) : 0)
 const id = computed(() => `${kas.tahun}-${String(bulan.value + 1).padStart(2, '0')}`)
@@ -42,39 +46,29 @@ const statistik = computed(() => [
 const masukan = ref(null)
 const pratinjau = ref(null)
 const membaca = ref(false)
+const susunan = computed(() => (pratinjau.value ? susunKoran(pratinjau.value, kas.tahun, kas.koran, pratinjau.value.nama_berkas) : []))
 async function pilihBerkas(e) {
   const f = e.target.files?.[0]
   e.target.value = ''
   if (!f) return
   membaca.value = true
   try {
-    const hasilBaca = uraiKoran(await bacaBerkasKoran(f), kas.tahun)
-    if (!hasilBaca.mutasi.length) throw new Error('Tidak ada baris mutasi yang terbaca. Pastikan PDF berisi teks (bukan hasil pindai).')
-    const bln = hasilBaca.bulan && hasilBaca.bulan.startsWith(String(kas.tahun)) ? Number(hasilBaca.bulan.slice(5, 7)) - 1 : bulan.value
-    pratinjau.value = { ...hasilBaca, nama_berkas: f.name, bulan: bln }
+    const { hasil: isi, tebakan } = await bacaDokumen(f, { jenis: 'koran', tahun: kas.tahun })
+    if (tebakan && tebakan !== 'koran') throw new Error(`Berkas ini terlihat seperti ${JENIS_DOK[tebakan].judul}, bukan rekening koran.`)
+    pratinjau.value = { ...isi, nama_berkas: f.name }
   } catch (err) { notif.kabari(err.message, 'galat') } finally { membaca.value = false }
 }
 async function simpanImpor() {
-  const p = pratinjau.value
-  // Rekening koran beberapa bulan sekaligus → disimpan per bulan
-  const bagian = pecahPerBulan({ ...p, mutasi: p.mutasi }).filter((x) => x.bulan.startsWith(String(kas.tahun)))
-  if (!bagian.length) { notif.kabari(`Tidak ada mutasi tahun ${kas.tahun}.`, 'galat'); return }
-  const ada = bagian.filter((x) => kas.koran.some((k) => k.id === x.bulan))
-  if (ada.length && !(await konfirmasi(`Rekening koran ${ada.map((x) => NAMA_BULAN[Number(x.bulan.slice(5, 7)) - 1]).join(', ')} sudah ada. Ganti?`))) return
   try {
-    for (const x of bagian) {
-      await simpanKoran(x.bulan, { nama_berkas: p.nama_berkas, saldo_awal: x.saldo_awal, saldo_akhir: x.saldo_akhir, mutasi: x.mutasi },
-        `Impor rekening koran ${NAMA_BULAN[Number(x.bulan.slice(5, 7)) - 1]} ${kas.tahun}: ${x.mutasi.length} mutasi`)
-    }
-    bulan.value = Number(bagian.at(-1).bulan.slice(5, 7)) - 1
+    const tersimpan = await kas.terimaKoran(pratinjau.value, pratinjau.value.nama_berkas)
+    if (tersimpan.length) bulan.value = Number(tersimpan.at(-1).id.slice(5, 7)) - 1
     pratinjau.value = null
-    await kas.segarkan()
-    notif.kabari(`Rekening koran tersimpan untuk ${bagian.length} bulan dan dicocokkan.`)
+    notif.kabari(tersimpan.length ? `Rekening koran ${tersimpan.length} bulan tersimpan, terpakai juga di Rekonsiliasi.` : 'Tidak ada bulan yang diganti.')
   } catch (e) { notif.kabari(e.message, 'galat') }
 }
 async function hapus() {
-  if (!(await konfirmasi(`Hapus rekening koran ${NAMA_BULAN[bulan.value]}?`))) return
-  try { await hapusKoran(id.value); await kas.segarkan() } catch (e) { notif.kabari(e.message, 'galat') }
+  if (!(await konfirmasi(`Hapus rekening koran ${NAMA_BULAN[bulan.value]}? Rekonsiliasi memakai data yang sama, jadi ikut terhapus.`))) return
+  try { await kas.lepasKoran([id.value]) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 
 /* ---------- Tindak lanjut mutasi ---------- */
@@ -161,7 +155,7 @@ async function lepas() {
           <div class="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/50"><p class="text-[11px] text-slate-500">Debet</p><p class="angka text-sm font-bold">{{ rupiah(pratinjau.mutasi.reduce((t, m) => t + m.debit, 0)) }}</p></div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <span v-for="x in pecahPerBulan(pratinjau)" :key="x.bulan" class="lencana bg-[#22A08D]/12 text-[#167A6C] dark:text-[#5FD3C0]">{{ NAMA_BULAN[Number(x.bulan.slice(5, 7)) - 1] }} · {{ x.mutasi.length }} mutasi · akhir {{ rupiah(x.saldo_akhir) }}</span>
+          <span v-for="x in susunan" :key="x.id" :class="['lencana', x.mundur ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-[#22A08D]/12 text-[#167A6C] dark:text-[#5FD3C0]']">{{ NAMA_BULAN[Number(x.id.slice(5, 7)) - 1] }} · {{ x.data.mutasi.length }} mutasi · akhir {{ rupiah(x.data.saldo_akhir) }}{{ x.mundur ? ' · tersimpan lebih lengkap' : x.sama ? ' · sama' : x.ada ? ' · diperbarui' : ' · baru' }}</span>
         </div>
         <div v-for="w in pratinjau.peringatan.slice(0, 6)" :key="w" class="flex items-start gap-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="15" class="shrink-0" /> {{ w }}</div>
         <div class="max-h-[50vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">

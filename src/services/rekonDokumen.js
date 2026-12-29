@@ -1,4 +1,4 @@
-// Penyimpanan hasil baca dokumen rekonsiliasi (rekening koran, BKU ARKAS/SIMAKDA, RKAS, catatan manual)
+// Penyimpanan hasil baca dokumen rekonsiliasi (BKU ARKAS/SIMAKDA, RKAS, catatan manual; rekening koran ada di rekening_koran/, lihat stores/kas.js)
 // di koleksi rekonsiliasi/ — id "dok-{tahun}-{jenis}-{nama berkas}" — agar tidak perlu mengunggah ulang.
 // Tanda temuan yang sudah diperbaiki: rekonsiliasi/tanda-{tahun}.
 import { muatSemua, muatSatu, simpanSatu, hapusSatu } from './catatan'
@@ -18,6 +18,11 @@ export async function simpanDokRekon(tahun, jenis, nama, hasil) {
   await simpanSatu('rekonsiliasi', id, data, `Rekonsiliasi dokumen: unggah ${nama}`)
   return { id, ...data }
 }
+
+/** Rekening koran yang dulu disimpan terpisah di Rekonsiliasi dan belum dipindah ke rekening_koran */
+export const muatKoranLama = async (tahun) => (await muatSemua('rekonsiliasi', ['jenis_dok', 'koran'])).filter((d) => String(d.id).startsWith(`dok-${tahun}-`) && !d.disatukan)
+/** Sudah dipindah: dokumennya tidak dihapus, hanya ditandai */
+export const tandaiKoranDisatukan = (id) => simpanSatu('rekonsiliasi', id, { disatukan: new Date().toISOString() }, 'Rekening koran Rekonsiliasi disatukan dengan Buku Kas')
 
 export const hapusDokRekon = (id, nama) => hapusSatu('rekonsiliasi', id, `Rekonsiliasi dokumen: hapus ${nama}`)
 

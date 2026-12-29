@@ -5,7 +5,7 @@ import { bacaObjekArkas } from './objek'
 import { bacaBkuArkas, bacaBkuSimakda, bacaJurnal, bacaBmd, teksBaris, jenisBarisArkas, jenisNotaSimakda } from './baca'
 
 export const JENIS_DOK = {
-  koran: { judul: 'Rekening Koran', ket: 'Mutasi bank (CMS Bank Sulselbar) — acuan utama', ikon: 'Landmark', warna: 'sky' },
+  koran: { judul: 'Rekening Koran', ket: 'Satu unggahan dengan Buku Kas', ikon: 'Landmark', warna: 'sky' },
   arkas: { judul: 'BKU ARKAS', ket: 'Buku Kas Umum dari ARKAS (tahunan/bulanan)', ikon: 'BookOpenText', warna: 'amber' },
   simakda: { judul: 'BKU SIMAKDA', ket: 'Buku Kas Umum dari SIMAKDA', ikon: 'Building2', warna: 'emerald' },
   rkas: { judul: 'RKAS', ket: 'Kertas Kerja RKAS per Tahap (ARKAS)', ikon: 'ClipboardList', warna: 'violet' },
@@ -48,13 +48,13 @@ export function ringkasDok(jenis, h) {
 }
 
 /** Baca satu berkas → { jenis, hasil } (jenis boleh dipaksa) */
-export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) {
+export async function bacaDokumen(file, { jenis: paksa = null, kemajuan, tahun = new Date().getFullYear() } = {}) {
   const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
   if (!pdf) {
     // rekening koran dari Excel/CSV tetap didukung
     if (paksa && paksa !== 'koran') throw new Error('Unggah dalam bentuk PDF.')
     const { bacaBerkasKoran, uraiKoran } = await import('@/utils/koran')
-    const h = uraiKoran(await bacaBerkasKoran(file), new Date().getFullYear())
+    const h = uraiKoran(await bacaBerkasKoran(file), tahun)
     if (!h.mutasi.length) throw new Error('Tidak ada mutasi yang terbaca dari berkas ini.')
     return { jenis: 'koran', hasil: h }
   }
@@ -67,8 +67,7 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
   let hasil
   if (jenis === 'koran') {
     const { uraiKoran } = await import('@/utils/koran')
-    const tahun = Number((awal.match(/\/(20\d{2})/) || [])[1]) || new Date().getFullYear()
-    hasil = uraiKoran(teksBaris(halaman), tahun)
+    hasil = uraiKoran(teksBaris(halaman), Number((awal.match(/\/(20\d{2})/) || [])[1]) || tahun)
     if (!hasil.mutasi.length) throw new Error('Mutasi rekening koran tidak terbaca.')
     hasil.no_rekening = (awal.match(/No\.?\s*Rekening\s*:\s*([\d.-]+)/i) || [])[1] || ''
     hasil.nama_rekening = ((awal.match(/Nama\s*:\s*(.+)/i) || [])[1] || '').trim()
@@ -103,7 +102,7 @@ export async function bacaDokumen(file, { jenis: paksa = null, kemajuan } = {}) 
 }
 
 /* ---------------- Penggabungan berkas sejenis ---------------- */
-const BARIS = { koran: (h) => h.mutasi, arkas: (h) => h.baris.filter((b) => b.jenis !== 'saldo'), simakda: (h) => h.nota, jurnal: (h) => h.baris, bhm: (h) => h.baris, bhp: (h) => h.baris, objek: (h) => h.baris }
+const BARIS = { arkas: (h) => h.baris.filter((b) => b.jenis !== 'saldo'), simakda: (h) => h.nota, jurnal: (h) => h.baris, bhm: (h) => h.baris, bhp: (h) => h.baris, objek: (h) => h.baris }
 const tglBaris = (jenis, b) => (jenis === 'jurnal' ? b.lunas || b.tanggal : b.tanggal) || ''
 const bulanBerkas = (jenis, h) => (Array.isArray(h.bulan) ? new Set(h.bulan) : new Set((BARIS[jenis]?.(h) || []).map((b) => tglBaris(jenis, b).slice(0, 7)).filter(Boolean)))
 /** Prioritas berkas: BKU bulanan > tahunan/periode, lalu yang paling baru diunggah */
@@ -172,10 +171,6 @@ export function gabungDok(jenis, daftar) {
     const baris = semua.sort(urut)
     return { ...terakhir, bulan_cetak: null, bulan: [...per.keys()].sort(), baris, total: baris.reduce((s, b) => s + b.jumlah, 0), peringatan: pr }
   }
-  if (jenis === 'koran') {
-    const mutasi = unik(semua, (m) => [m.tanggal, m.uraian, m.debit, m.kredit, m.saldo].join('|')).sort(urut).map((m, i) => ({ ...m, no: i + 1 }))
-    return { ...terakhir, mutasi, saldo_awal: terawal.saldo_awal, saldo_akhir: mutasi.at(-1)?.saldo ?? terakhir.saldo_akhir, peringatan: pr }
-  }
   if (jenis === 'arkas') {
     const baris = unik(semua, (b) => [b.tanggal, b.bukti, b.rekening, b.uraian, b.terima, b.keluar, b.saldo].join('|')).sort(urut).map((b, i) => ({ ...b, no: i + 1, jenis: b.jenis || jenisBarisArkas(b) }))
     return { ...terakhir, bulan_cetak: null, baris, peringatan: pr, draft: ada.some((h) => h.draft), total: { terima: baris.reduce((s, b) => s + b.terima, 0), keluar: baris.reduce((s, b) => s + b.keluar, 0) } }
@@ -194,5 +189,5 @@ export function koranDariBukuKas(daftar = []) {
   if (!urut.length) return null
   const mutasi = urut.flatMap((k) => k.mutasi.map((m) => ({ ...m })))
   mutasi.forEach((m, i) => { m.no = i + 1 })
-  return { mutasi, saldo_awal: Number(urut[0].saldo_awal) || 0, saldo_akhir: Number(urut.at(-1).saldo_akhir) || mutasi.at(-1)?.saldo || 0, peringatan: [], dari_buku_kas: urut.map((k) => k.id) }
+  return { mutasi, saldo_awal: Number(urut[0].saldo_awal) || 0, saldo_akhir: Number(urut.at(-1).saldo_akhir) || mutasi.at(-1)?.saldo || 0, peringatan: urut.flatMap((k) => k.peringatan || []), no_rekening: urut.findLast((k) => k.no_rekening)?.no_rekening || '', nama_rekening: urut.findLast((k) => k.nama_rekening)?.nama_rekening || '' }
 }

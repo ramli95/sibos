@@ -140,6 +140,31 @@ export function pecahPerBulan(hasil) {
   return [...per.values()]
 }
 
+const kunciMutasi = (m) => [m.tanggal, m.debit, m.kredit, m.saldo].join('|')
+/** Pasangan manual & mutasi yang diabaikan di rekening koran lama dibawa ke versi barunya */
+export function bawaTanda(lama = [], baru = []) {
+  const per = new Map((lama || []).filter((m) => m.id_bku || m.abaikan).map((m) => [kunciMutasi(m), m]))
+  return per.size ? baru.map((m) => { const t = per.get(kunciMutasi(m)); return t ? { ...m, id_bku: t.id_bku || null, abaikan: !!t.abaikan, alasan_abaikan: t.alasan_abaikan || '' } : m }) : baru
+}
+
+/**
+ * Hasil baca satu berkas → isi per bulan yang siap disimpan (satu rekening koran dipakai Buku Kas dan Rekonsiliasi).
+ * tersimpan: rekening koran yang sudah ada [{ id:'yyyy-mm', mutasi }]. Berkas yang mulai di tengah bulan disambung ke mutasi sebelumnya bila saldonya bersambung.
+ * → [{ id, ada, sama, mundur (isinya kurang lengkap daripada yang tersimpan), sampai, sampaiLama, data }]
+ */
+export function susunKoran(hasil, tahun, tersimpan = [], nama = '') {
+  return pecahPerBulan(hasil).filter((x) => x.bulan.startsWith(String(tahun))).map((x) => {
+    const lama = tersimpan.find((k) => k.id === x.bulan)?.mutasi || [], sebelum = lama.filter((m) => m.tanggal < x.mutasi[0].tanggal)
+    const sambung = sebelum.length > 0 && sebelum.at(-1).saldo === x.saldo_awal
+    const mutasi = bawaTanda(lama, sambung ? [...sebelum, ...x.mutasi] : x.mutasi).map((m, i) => ({ ...m, no: i + 1 }))
+    const saldoAwal = sambung ? sebelum[0].saldo - sebelum[0].kredit + sebelum[0].debit : x.saldo_awal
+    const sampai = mutasi.at(-1).tanggal, sampaiLama = lama.at(-1)?.tanggal || ''
+    return { id: x.bulan, ada: lama.length > 0, sama: lama.map(kunciMutasi).join() === mutasi.map(kunciMutasi).join(), sampai, sampaiLama,
+      mundur: lama.length > 0 && (sampai < sampaiLama || (sebelum.length > 0 && !sambung) || (sampai === sampaiLama && mutasi.length < lama.length)),
+      data: { nama_berkas: nama, no_rekening: hasil.no_rekening || '', nama_rekening: hasil.nama_rekening || '', saldo_awal: saldoAwal, saldo_akhir: x.saldo_akhir, mutasi, peringatan: (hasil.peringatan || []).filter((p) => p.startsWith(x.bulan)) } }
+  })
+}
+
 /** Berkas → array baris teks */
 export async function bacaBerkasKoran(file) {
   if (/\.pdf$/i.test(file.name)) {

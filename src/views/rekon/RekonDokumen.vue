@@ -23,7 +23,7 @@ async function unggah(e) {
   await r.unggah(files, jenis.value, (f, tebak) => konfirmasi(`${f.name} terlihat seperti ${JENIS_DOK[tebak].judul}, bukan ${JENIS_DOK[jenis.value].judul}. Tetap simpan sebagai ${JENIS_DOK[jenis.value].judul}?`, { judul: 'Jenis dokumen berbeda', ya: 'Tetap simpan', nada: 'peringatan' }))
 }
 async function hapus(b) {
-  if (!(await konfirmasi(`Hapus hasil baca ${b.nama} dari rekonsiliasi?`, { judul: 'Hapus dokumen?', ya: 'Hapus', nada: 'bahaya' }))) return
+  if (!(await konfirmasi(b.jenis_dok === 'koran' ? `Hapus ${b.nama} (${b.bulan.length} bulan)? Buku Kas → Rekening Koran memakai data yang sama, jadi ikut terhapus.` : `Hapus hasil baca ${b.nama} dari rekonsiliasi?`, { judul: 'Hapus dokumen?', ya: 'Hapus', nada: 'bahaya' }))) return
   try { await r.hapus(b) } catch (e) { notif.kabari(e.message, 'galat') }
 }
 </script>
@@ -69,8 +69,7 @@ async function hapus(b) {
               </div>
             </div>
             <template v-if="!r.berkasJenis(kunci).length">
-              <label v-if="kunci === 'koran' && r.koranBukuKas" class="flex items-start gap-2 rounded-lg bg-sky-50 p-2 text-sky-900 dark:bg-sky-950/30 dark:text-sky-200"><input v-model="r.pakaiBukuKas" type="checkbox" class="mt-0.5 h-4 w-4 accent-sky-600" /><span>Pakai rekening koran di Buku Kas ({{ r.koranBukuKas.dari_buku_kas.length }} bulan, {{ r.koranBukuKas.mutasi.length }} mutasi)</span></label>
-              <label v-else-if="kunci === 'rkas' && r.rkasSibos" class="flex items-start gap-2 rounded-lg bg-violet-50 p-2 text-violet-900 dark:bg-violet-950/30 dark:text-violet-200"><input v-model="r.pakaiRkasSibos" type="checkbox" class="mt-0.5 h-4 w-4 accent-violet-600" /><span>Pakai RKAS di SIBOS ({{ rkasStore.versiBerlaku?.nama || 'versi aktif' }}, {{ r.rkasSibos.uraian.length }} uraian)</span></label>
+              <label v-if="kunci === 'rkas' && r.rkasSibos" class="flex items-start gap-2 rounded-lg bg-violet-50 p-2 text-violet-900 dark:bg-violet-950/30 dark:text-violet-200"><input v-model="r.pakaiRkasSibos" type="checkbox" class="mt-0.5 h-4 w-4 accent-violet-600" /><span>Pakai RKAS di SIBOS ({{ rkasStore.versiBerlaku?.nama || 'versi aktif' }}, {{ r.rkasSibos.uraian.length }} uraian)</span></label>
               <p v-else class="text-slate-400">Belum diunggah.</p>
             </template>
             <button type="button" class="tombol-garis mt-auto justify-center py-1.5 text-xs" :disabled="!!r.sibuk" @click="pilih(kunci)"><Ikon nama="FileUp" :ukuran="14" /> {{ r.berkasJenis(kunci).length ? 'Tambah berkas' : 'Unggah PDF' }}</button>
