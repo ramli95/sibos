@@ -3,7 +3,7 @@ import { unduhBlob } from './excel'
 
 const SIFAT = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline']
 
-export async function unduhSvgPng(svg, namaBerkas, { skala = 3, latar = null } = {}) {
+export async function unduhSvgPng(svg, namaBerkas, { skala = 3, latar = null, tepi = 0 } = {}) {
   const klon = svg.cloneNode(true)
   const asli = [svg, ...svg.querySelectorAll('*')]
   const salin = [klon, ...klon.querySelectorAll('*')]
@@ -21,11 +21,11 @@ export async function unduhSvgPng(svg, namaBerkas, { skala = 3, latar = null } =
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(isi)
   await img.decode()
   const c = document.createElement('canvas')
-  c.width = w * skala; c.height = h * skala
+  c.width = (w + 2 * tepi) * skala; c.height = (h + 2 * tepi) * skala // tepi: ruang kosong di sekeliling gambar
   const ctx = c.getContext('2d')
   ctx.fillStyle = latar || getComputedStyle(svg.closest('.kartu') || document.body).backgroundColor || '#ffffff'
   ctx.fillRect(0, 0, c.width, c.height)
-  ctx.drawImage(img, 0, 0, c.width, c.height)
+  ctx.drawImage(img, tepi * skala, tepi * skala, w * skala, h * skala)
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'))
   unduhBlob(blob, `${namaBerkas}.png`, 'image/png')
 }

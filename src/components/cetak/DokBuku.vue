@@ -37,6 +37,7 @@ const awalTotal = computed(() => total.value.findIndex((t) => t != null))
     <table v-if="props.identitas.length" class="identitas">
       <tr v-for="[l, v] in props.identitas" :key="l"><td class="l">{{ l }}</td><td class="t">:</td><td>{{ v }}</td></tr>
     </table>
+    <slot name="atas" />
     <table class="tabel">
       <thead>
         <tr><th v-if="props.nomor" style="width: 0.8cm">No</th><th v-for="k in props.kolom" :key="k.judul" :style="{ width: k.lebar }">{{ k.judul }}</th></tr>

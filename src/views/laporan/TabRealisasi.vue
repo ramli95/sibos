@@ -128,6 +128,7 @@ async function excel() {
           <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded-sm" style="background: var(--viz-rencana)" /> Rencana</span>
           <span class="flex items-center gap-1.5"><i class="h-3 w-3 rounded-sm" style="background: var(--viz-realisasi)" /> Realisasi</span>
         </div>
+        <RouterLink class="tombol-garis px-2.5 py-1.5 text-xs" :to="keCetak('grafik', 'bulanan')"><Ikon nama="Printer" :ukuran="14" class="text-biru" /> Cetak grafik</RouterLink>
       </div>
       <GrafikBulanan :rencana="rencBulan" :realisasi="realBulan" :tinggi="230" />
     </section>

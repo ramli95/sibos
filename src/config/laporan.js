@@ -12,7 +12,6 @@ export const TAB_LAPORAN = [
   { kunci: 'kesiapan', judul: 'Kesiapan SPJ', ikon: 'Gauge' },
   { kunci: 'reviu', judul: 'Reviu SPJ', ikon: 'ScanSearch' },
   { kunci: 'monev', judul: 'Monev', ikon: 'ClipboardCheck' },
-  { kunci: 'input-simakda', judul: 'Input SIMAKDA', ikon: 'ClipboardCopy' },
 ]
 
 // Pengelompokan tabel realisasi

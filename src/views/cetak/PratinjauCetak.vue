@@ -4,6 +4,7 @@
 import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { pasangHalamanCetak, buatPdf, buatPdfPaket, simpanPdfKeDrive } from '@/services/cetak'
 import { cetakPdf, bersihkanCetakGabung } from '@/utils/gabungPdf'
+import { unduhSvgPng } from '@/utils/grafik'
 import SkalaPratinjau from '@/components/cetak/SkalaPratinjau.vue'
 import Lembar from '@/components/cetak/Lembar.vue'
 import Ikon from '@/components/Ikon.vue'
@@ -45,8 +46,12 @@ async function cetakSekarang() {
 }
 const unduh = () => susunPdf(false)
 const keDrive = async (jalur) => simpanPdfKeDrive(await susunPdf(true), nama(), jalur)
+/** Setiap grafik di pratinjau diunduh sebagai gambar PNG berlatar putih */
+async function gambar() {
+  for (const d of props.dokumen) for (const svg of el.get(d.id).isi.querySelectorAll('svg.grafik')) await unduhSvgPng(svg, `${d.namaBerkas} - ${svg.getAttribute('aria-label')}`, { latar: '#ffffff', tepi: 14 })
+}
 onBeforeUnmount(() => { lepas(); bersihkanCetakGabung(); document.body.classList.remove('sedang-cetak') })
-defineExpose({ cetak: cetakSekarang, unduh, keDrive, jumlah })
+defineExpose({ cetak: cetakSekarang, unduh, keDrive, gambar, jumlah })
 </script>
 
 <template>

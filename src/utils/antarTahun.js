@@ -7,8 +7,9 @@ import { KOMPONEN_ARKAS, WARNA_SNP } from '@/config/kodeArkas'
 import { NAMA_SNP } from './belanja'
 
 const dua = (k) => String(k || '').padStart(2, '0')
-const kodeSnp = (kode) => { const a = String(kode || '').split('.')[0]; return a ? dua(a) : '' }
-const kodeKomponen = (kode) => { const a = String(kode || '').split('.')[1]; return a ? dua(a) : '' }
+// Belanja yang belum tertaut RKAS (tanpa kode kegiatan) dikumpulkan di kode '-' supaya total realisasi tetap utuh
+const kodeSnp = (kode) => { const a = String(kode || '').split('.')[0]; return a === '-' ? '-' : a ? dua(a) : '' }
+const kodeKomponen = (kode) => { const a = String(kode || '').split('.')[1]; return kode === '-' ? '-' : a ? dua(a) : '' }
 
 export const KELOMPOK = {
   snp: {
@@ -52,7 +53,7 @@ export function ringkasTahun({ tahun, uraian = [], item = [], riwayat = null, na
   let sumberRealisasi = ''
   if (item.length) {
     const pKeg = {}
-    item.forEach((i) => tambah(pKeg, i.kode_kegiatan, i.jumlah))
+    item.forEach((i) => tambah(pKeg, i.kode_kegiatan || '-', i.jumlah))
     realisasi = kelompokkanKegiatan(pKeg)
     sumberRealisasi = 'Belanja lunas SIBOS'
   } else if (Object.keys(keObjek(riwayat?.realisasi_kegiatan)).length) {
@@ -82,7 +83,7 @@ export function bandingkan(ringkasan = [], mode = 'snp') {
   const K = KELOMPOK[mode]
   const urut = [...ringkasan].sort((a, b) => a.tahun - b.tahun)
   const kodeAda = new Set(urut.flatMap((x) => [...Object.keys(x.rencana[mode]), ...Object.keys(x.realisasi[mode])]))
-  const daftar = [...K.daftar, ...[...kodeAda].filter((k) => !K.daftar.some((d) => d.kode === k)).map((kode) => ({ kode, nama: `${K.singkat} ${kode}`, huruf: '-', warna: '#94a3b8' }))]
+  const daftar = [...K.daftar, ...[...kodeAda].filter((k) => !K.daftar.some((d) => d.kode === k)).map((kode) => ({ kode, nama: kode === '-' ? 'Belum tertaut RKAS' : `${K.singkat} ${kode}`, huruf: '-', warna: '#94a3b8' }))]
   const sel = (r, p, rl, pl) => ({ r, p, serap: pct(p, r), dR: naikTurun(r, rl), dP: naikTurun(p, pl) })
   const baris = daftar.map((d) => {
     const tahun = {}

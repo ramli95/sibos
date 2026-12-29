@@ -1,10 +1,10 @@
 // Perhitungan laporan Fase 5: realisasi per SNP/komponen/kegiatan/rekening, laporan tahap I & tahunan (Juknis 2026),
-// hasil pengadaan, dan baris bantu salin SIMAKDA.
+// dan hasil pengadaan.
 // Realisasi = belanja berstatus Lunas pada bulan tanggal lunas (sama dengan Buku Kas Umum).
 // Modul murni (tanpa DOM/Firestore) agar mudah diuji.
 import { KOMPONEN_ARKAS, NAMA_KODE_ARKAS } from '@/config/kodeArkas'
 import { NAMA_REKENING } from '@/services/rkas'
-import { kelompokRekening, tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, nomorBnu, itemRealisasi } from './belanja'
+import { tanggalRealisasi, bnuTransaksi, urutBarisTglBnu, itemRealisasi } from './belanja'
 import { dariIso } from './format'
 
 const jumlah = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0)
@@ -147,38 +147,6 @@ export function hasilPengadaan(belanja = []) {
     .sort(urutBarisTglBnu)
 }
 
-/* ---------------- Bantu salin SIMAKDA ---------------- */
-
-/**
- * Satu baris per BNU (kegiatan + rekening) dari belanja Lunas pada bulan tertentu (null = setahun),
- * beserta pajak transaksi (dicantumkan pada baris pertama transaksi agar tidak terhitung ganda).
- * Penerimaan dana ikut bila sertakanPenerimaan.
- */
-export function barisSimakda({ belanja = [], kas = [], bulan = null, sertakanPenerimaan = true }) {
-  const out = []
-  const cocokBulan = (iso) => bulan == null || bulanIso(iso) === Number(bulan)
-  if (sertakanPenerimaan) {
-    kas.filter((k) => ['terima_dana', 'saldo_awal', 'bunga', 'pajak_bunga'].includes(k.jenis) && cocokBulan(k.tanggal)).forEach((k) => out.push({
-      id: `k-${k.id}`, tanggal: k.tanggal, bnu: k.bnu || '', jenis: k.jenis === 'pajak_bunga' ? 'Pengeluaran' : 'Penerimaan', kode_kegiatan: '', kode_rekening: k.jenis === 'terima_dana' ? '4.3.1.01' : '',
-      uraian: k.uraian, penyedia: '', npwp: '', nilai: Number(k.nilai) || 0, PPN: 0, 'PPh 21': 0, 'PPh 22': 0, 'PPh 23': 0, 'PPh 4(2)': 0, cara_bayar: k.sumber || 'bank', no_bukti: '',
-    }))
-  }
-  belanja.forEach((b) => {
-    if (b.status !== 'lunas' || !cocokBulan(b.tgl_lunas)) return
-    const pajak = {}
-    ;(b.pajak || []).forEach((p) => { if (p.nilai && p.cara !== 'luar') pajak[p.jenis] = (pajak[p.jenis] || 0) + p.nilai })
-    kelompokRekening(itemRealisasi(b)).forEach((g, i) => out.push({
-      id: `${b.id}|${g.kunci}`, tanggal: b.tgl_lunas, bnu: b.bnu?.[g.kunci] || '', jenis: 'Belanja', kode_kegiatan: g.kode_kegiatan, kode_rekening: g.kode_rekening,
-      uraian: b.uraian_pembayaran || b.nama_pekerjaan, penyedia: b.jenis === 'honor' ? `${(b.penerima || []).length} penerima` : b.rekanan?.nama_usaha || '', npwp: b.jenis === 'honor' ? '' : b.rekanan?.npwp || '',
-      nilai: g.jumlah, PPN: i === 0 ? pajak.PPN || 0 : 0, 'PPh 21': i === 0 ? pajak['PPh 21'] || 0 : 0, 'PPh 22': i === 0 ? pajak['PPh 22'] || 0 : 0,
-      'PPh 23': i === 0 ? pajak['PPh 23'] || 0 : 0, 'PPh 4(2)': i === 0 ? pajak['PPh 4(2)'] || 0 : 0,
-      cara_bayar: b.cara_bayar || 'bank', no_bukti: b.nomor?.kwitansi_kecil || b.nomor?.invoice || '', id_belanja: b.id,
-    }))
-  })
-  const n = nomorBnu
-  return out.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || n(a.bnu) - n(b.bnu))
-}
-
 /** Tenggat & status penyampaian laporan untuk tahun anggaran */
 export function daftarTenggat(tahun, hariIni = new Date()) {
   const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
@@ -197,7 +165,7 @@ export function daftarTenggat(tahun, hariIni = new Date()) {
 
 /* ---------------- Rincian per rekening ---------------- */
 
-const katKode = (kode) => (/^5\.2\.02/.test(kode) ? 'alat_mesin' : /^5\.2/.test(kode) ? 'aset_lain' : 'operasional')
+export const katKode = (kode) => (/^5\.2\.02/.test(kode) ? 'alat_mesin' : /^5\.2/.test(kode) ? 'aset_lain' : 'operasional')
 
 /** Ringkasan semua kode rekening rinci: anggaran, realisasi s.d. akhir periode, sisa */
 export function ringkasRekening({ uraian = [], belanja = [], sampai = 11, nama }) {

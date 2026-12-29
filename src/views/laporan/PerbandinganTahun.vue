@@ -9,15 +9,14 @@ import { useRkas } from '@/stores/rkas'
 import { useBelanja } from '@/stores/belanja'
 import { useAuth } from '@/stores/auth'
 import { useNotifikasi } from '@/stores/notifikasi'
-import { muatDaftarVersi, muatUraian } from '@/services/rkas'
-import { muatDaftarBelanja } from '@/services/belanja'
-import { muatSatu, simpanSatu } from '@/services/catatan'
-import { itemLunas } from '@/utils/laporan'
-import { ringkasTahun, bandingkan, KELOMPOK, realisasiDariLembar, keObjek, keLarik } from '@/utils/antarTahun'
+import { muatAntarTahun } from '@/services/antarTahun'
+import { simpanSatu } from '@/services/catatan'
+import { bandingkan, KELOMPOK, realisasiDariLembar, keObjek, keLarik } from '@/utils/antarTahun'
 import { bacaBerkas, eksporExcel } from '@/utils/excel'
 import { unduhSvgPng } from '@/utils/grafik'
 import { rupiah, rupiahRingkas, persen } from '@/utils/format'
 import { konfirmasi } from '@/utils/konfirmasi'
+import { keCetak } from '@/config/pusatCetak'
 import Ikon from '@/components/Ikon.vue'
 import Laci from '@/components/Laci.vue'
 import InputAngka from '@/components/InputAngka.vue'
@@ -37,23 +36,12 @@ const aktifTahun = ref(new Set())
 
 const warnaTahun = (t) => `var(--viz-th-${((Number(t) - 2024) % 6 + 6) % 6})`
 
-async function muatTahun(t) {
-  const [versi, riwayat] = await Promise.all([muatDaftarVersi(t).catch(() => []), muatSatu('sekolah', `riwayat_${t}`).catch(() => null)])
-  const v = versi.filter((x) => !x.draf)
-  const pilih = v.find((x) => x.berlaku) || v.at(-1) || null
-  const uraian = pilih ? await muatUraian(pilih.id).catch(() => []) : []
-  const daftar = t === belanja.tahun && belanja.daftar.length ? belanja.daftar : await muatDaftarBelanja(t).catch(() => [])
-  const item = itemLunas(daftar)
-  return { tahun: t, riwayat, versi: pilih, ringkas: ringkasTahun({ tahun: t, uraian, item, riwayat, namaVersi: pilih?.nama || '' }) }
-}
 async function muat() {
   memuat.value = true
   try {
     await ta.muat()
-    const daftar = []
-    for (let t = Math.min(2024, ta.mulai); t <= ta.aktif; t++) daftar.push(t)
-    data.value = await Promise.all(daftar.map(muatTahun))
-    if (!aktifTahun.value.size) aktifTahun.value = new Set(daftar)
+    data.value = await muatAntarTahun(ta, belanja)
+    if (!aktifTahun.value.size) aktifTahun.value = new Set(data.value.map((d) => d.tahun))
   } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 }
 onMounted(muat)
@@ -197,6 +185,7 @@ const jmlManual = (k) => (manual.value?.baris || []).reduce((s, b) => s + (Numbe
       <div class="ml-auto flex gap-2">
         <button class="tombol-garis" :disabled="memuat" @click="muat"><Ikon nama="RefreshCw" :ukuran="16" :class="['text-biru', memuat && 'animate-spin']" /></button>
         <button class="tombol-garis" :disabled="memuat" @click="excel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> <span class="hidden sm:inline">Excel</span></button>
+        <RouterLink class="tombol-garis" :to="keCetak('grafik', 'tahun')"><Ikon nama="Printer" :ukuran="17" class="text-biru" /> <span class="hidden sm:inline">Cetak</span></RouterLink>
       </div>
     </div>
 

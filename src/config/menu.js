@@ -49,7 +49,6 @@ export const MENU = [
       { judul: 'Tutup Buku', ikon: 'CalendarCheck', ke: '/buku-kas/tutup', fase: 4 },
       { judul: 'Rekening Koran', ikon: 'FileSearch', ke: '/buku-kas/koran', fase: 4 },
       { judul: 'Uji Paralel', ikon: 'GitCompareArrows', ke: '/buku-kas/paralel', fase: 4 },
-      { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', ke: '/keuangan/bulanan', fase: 7 },
     ],
   },
   {
@@ -62,7 +61,6 @@ export const MENU = [
       { judul: 'Kesiapan SPJ', ikon: 'Gauge', ke: '/laporan/kesiapan', fase: 5 },
       { judul: 'Reviu SPJ', ikon: 'ScanSearch', ke: '/laporan/reviu', fase: 5 },
       { judul: 'Monev', ikon: 'ClipboardCheck', ke: '/laporan/monev', fase: 5 },
-      { judul: 'Input SIMAKDA', ikon: 'ClipboardCopy', ke: '/laporan/input-simakda', fase: 5 },
     ],
   },
   {
@@ -71,6 +69,7 @@ export const MENU = [
       { judul: 'ARKAS', ikon: 'BookOpenText', ke: '/cetak/arkas', fase: 9 },
       { judul: 'SIMAKDA', ikon: 'Building2', ke: '/cetak/simakda', fase: 9 },
       { judul: 'Laporan Sekolah', ikon: 'School', ke: '/cetak/sekolah', fase: 9 },
+      { judul: 'Grafik', ikon: 'ChartColumn', ke: '/cetak/grafik', fase: 9 },
     ],
   },
   {
@@ -223,7 +222,7 @@ export const TAB_WA = [
   { kunci: 'riwayat', judul: 'Riwayat', ikon: 'History' },
 ]
 
-// Tab Keuangan Bendahara (rute /keuangan/:tab) — Fase 7
+// Tab Kas Lain & Iuran (rute /kas-lain/:tab)
 export const TAB_KAS_LAIN = [
   { kunci: 'ringkasan', judul: 'Ringkasan', ikon: 'LayoutDashboard' },
   { kunci: 'tagihan', judul: 'Tagihan', ikon: 'ListTodo' },

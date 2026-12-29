@@ -75,7 +75,7 @@ export const TUR = {
     judul: 'Laporan', ikon: 'FileBarChart', warna: '#1A62E8', rute: '/laporan/realisasi', kelompok: 'Pelaporan',
     ket: 'Realisasi SNP/komponen, tahap & tahunan, kesiapan SPJ.',
     langkah: [
-      { pilih: ['[data-tur="laporan-tab"]'], judul: 'Bagian laporan', isi: 'Realisasi, Tahap & Tahunan, rekap SIPLah, Kesiapan & Reviu SPJ, Monev, dan bantu input SIMAKDA. Cetakan ARKAS dan SIMAKDA ada di Pusat Cetak.' },
+      { pilih: ['[data-tur="laporan-tab"]'], judul: 'Bagian laporan', isi: 'Realisasi, Tahap & Tahunan, rekap SIPLah, Kesiapan & Reviu SPJ, dan Monev. Cetakan ARKAS dan SIMAKDA ada di Pusat Cetak.' },
       { pilih: ['[data-tur="realisasi-pilihan"]'], judul: 'Periode', isi: 'Pilih bulanan, tahap/semester, atau tahunan. Semua laporan bisa dicetak F4 dan diunduh Excel.' },
       { pilih: ['[data-tur="realisasi-proporsi"]'], judul: 'Proporsi Juknis', isi: 'Buku minimal 10%, pemeliharaan sarpras maksimal 20%, honor maksimal 20% — dihitung dari realisasi, bukan rencana.' },
       { pilih: ['[data-tur="realisasi-tabel"]'], judul: 'Tabel realisasi', isi: 'Ganti susunan: per SNP, komponen Juknis, kegiatan, atau rekening belanja. Kolom menampilkan anggaran, realisasi lalu, periode ini, dan sisa.' },
@@ -178,13 +178,6 @@ export const TUR = {
       { pilih: [TAB], judul: 'Template & riwayat', isi: 'Ubah kalimat di tab Template; semua pesan yang dibuka tercatat di tab Riwayat.' },
     ],
   },
-  keuangan: {
-    judul: 'Dasbor bulanan', ikon: 'ChartColumn', warna: '#22A08D', rute: '/keuangan/bulanan', kelompok: 'Transparansi', peran: ['bendahara', 'kepala_sekolah'],
-    ket: 'Dasbor uang BOSP per bulan dari Buku Kas Umum.',
-    langkah: [
-      { pilih: ['[data-tur="bulanan-pilih"]'], judul: 'Pilih bulan', isi: 'Titik hijau = buku bulan itu sudah ditutup. Kartu menampilkan saldo awal, penerimaan, belanja, dan saldo akhir.' },
-    ],
-  },
   massal: {
     judul: 'Cetak massal Paket SPJ', ikon: 'Files', warna: '#1A62E8', rute: '/belanja/massal', kelompok: 'Belanja',
     ket: 'Gabungkan paket SPJ banyak transaksi menjadi satu PDF.',
@@ -212,9 +205,9 @@ export const TUR = {
   },
   pusatcetak: {
     judul: 'Pusat Cetak', ikon: 'Printer', warna: '#F97316', rute: '/cetak/arkas', kelompok: 'Laporan',
-    ket: 'Satu pintu cetak laporan ARKAS, SIMAKDA, dan sekolah.',
+    ket: 'Satu pintu cetak laporan ARKAS, SIMAKDA, sekolah, dan grafik.',
     langkah: [
-      { pilih: ['[data-tur="cetak-format"]'], judul: 'Pilih format', isi: 'ARKAS dan SIMAKDA susunannya mengikuti cetakan aslinya. Laporan Sekolah berisi realisasi, rekap SIPLah, dan laporan tahunan.' },
+      { pilih: ['[data-tur="cetak-format"]'], judul: 'Pilih format', isi: 'ARKAS dan SIMAKDA susunannya mengikuti cetakan aslinya. Laporan Sekolah berisi realisasi, rekap SIPLah, dan laporan tahunan. Grafik lengkap dengan tabel angkanya, bisa juga diunduh sebagai gambar.' },
       { pilih: ['[data-tur="cetak-pilihan"]'], judul: 'Pilih dokumen & periode', isi: 'Seperti di ARKAS: pilih dokumennya, lalu bulannya. Bisa juga tahap, setahun, atau rentang tanggal. Pratinjau langsung tampil di bawah.' },
       { pilih: ['[data-tur="cetak-tombol"]'], judul: 'Cetak, PDF, Excel, Drive', isi: 'Kertas F4 dan tanda tangan mengikuti pejabat pada tanggal dokumen.' },
       { pilih: ['[data-tur="cetak-paket"]'], judul: 'Satu paket', isi: 'Gabungkan semua laporan satu periode menjadi satu PDF. Hilangkan centang yang tidak diperlukan.' },

@@ -1,4 +1,4 @@
-// Pusat Cetak: satu pintu untuk laporan format ARKAS, SIMAKDA, dan laporan sekolah.
+// Pusat Cetak: satu pintu untuk laporan format ARKAS, SIMAKDA, laporan sekolah, dan grafik.
 // dok: { kunci, judul, ikon, orientasi, opsi (pilihan tambahan), periode ('bulan'|'tahun' = hanya itu), paket (ikut "Satu paket" bawaan), excel }
 import { NAMA_BULAN, dariIso, keIso } from '@/utils/format'
 
@@ -6,6 +6,7 @@ export const TAB_CETAK = [
   { kunci: 'arkas', judul: 'ARKAS', ikon: 'BookOpenText' },
   { kunci: 'simakda', judul: 'SIMAKDA', ikon: 'Building2' },
   { kunci: 'sekolah', judul: 'Laporan Sekolah', ikon: 'School' },
+  { kunci: 'grafik', judul: 'Grafik', ikon: 'ChartColumn' },
 ]
 
 export const DOK_CETAK = {
@@ -44,7 +45,20 @@ export const DOK_CETAK = {
     { kunci: 'matriks', judul: 'Matriks SNP × Komponen', ikon: 'Sheet', orientasi: 'landscape', excel: true, opsi: 'isi' },
     { kunci: 'penutupan', judul: 'Penutupan Kas Bulanan', ikon: 'CalendarCheck', orientasi: 'landscape', periode: 'bulan', paket: true, excel: true },
   ],
+  // Grafik + tabel angkanya (utils/grafikCetak.js); semuanya tegak
+  grafik: [
+    { kunci: 'bulanan', judul: 'Rencana & Realisasi per Bulan', ikon: 'ChartColumn', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'snp', judul: 'Anggaran & Realisasi per SNP', ikon: 'Layers', paket: true, excel: true },
+    { kunci: 'komponen', judul: 'Anggaran & Realisasi per Komponen', ikon: 'Grid3x3', paket: true, excel: true },
+    { kunci: 'jenis', judul: 'Jenis Belanja', ikon: 'ChartPie', paket: true, excel: true },
+    { kunci: 'juknis', judul: 'Batas Penggunaan Dana (Juknis)', ikon: 'Scale', paket: true, excel: true },
+    { kunci: 'arus', judul: 'Arus Uang & Saldo Kas', ikon: 'TrendingUp', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'pajak', judul: 'Pajak Dipungut & Disetor', ikon: 'ReceiptText', periode: 'tahun', paket: true, excel: true },
+    { kunci: 'tahun', judul: 'Perbandingan Antar Tahun', ikon: 'GitCompareArrows', periode: 'tahun', excel: true },
+  ],
 }
+/** Format yang bisa memakai rentang tanggal bebas (yang lain dihitung per bulan) */
+export const BISA_RENTANG = ['arkas', 'simakda']
 
 const pad = (n) => String(n).padStart(2, '0')
 /** Pilihan periode (kunci dipakai di alamat halaman): b1–b12, tw1–tw4, tahap1, tahap2, tahun, rentang */

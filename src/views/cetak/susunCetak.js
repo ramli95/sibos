@@ -4,11 +4,13 @@ import { bukuArkas, objekArkas, barangArkas, k7Arkas, realisasiArkas, sptjmArkas
 import { kejadianPajak } from '@/utils/bku'
 import { AKUN_SIMAKDA, bkuSimakda, bukuPembantu, bukuPajakSimakda, spjBelanjaSimakda, bukuObjekSimakda, lrpbSimakda, sptjmSimakda, bmdSimakda, tanggalDmy } from '@/utils/simakda'
 import { laporanRealisasi, laporanPenggunaan, laporanSisa, laporanPengadaan, laporanSiplah, laporanNonSiplah, laporanKategori, laporanMatriks, laporanPenutupan } from '@/utils/laporanSekolah'
+import { susunGrafik } from '@/utils/grafikCetak'
 import DokArkas from '@/components/cetak/DokArkas.vue'
 import DokPajakArkas from '@/components/cetak/DokPajakArkas.vue'
 import DokSimakda from '@/components/cetak/DokSimakda.vue'
 import DokSts from '@/components/cetak/DokSts.vue'
 import DokBuku from '@/components/cetak/DokBuku.vue'
+import DokGrafik from '@/components/cetak/DokGrafik.vue'
 
 const K = (judul, nilai, uang = false, lebar) => ({ judul, nilai, jenis: uang ? 'uang' : 'teks', lebar: lebar || (uang ? 17 : 14) })
 const tgl = (s) => (s ? String(s).split('-').reverse().join('-') : '')
@@ -87,19 +89,29 @@ function susunSekolah(kunci, x, per, opsi) {
   return { komponen: DokBuku, judul, orientasi, props: { ...isi, judul, profil: x.profil, tanggal: x.tanggal, ttd: { kiri: pj(TTD.kiri), kanan: pj(TTD.kanan) } }, kosong: !l.baris.length, excel: { ...excel, baris: l.baris } }
 }
 
+/* ---------- Grafik ---------- */
+function susunCetakGrafik(kunci, x, per) {
+  const g = susunGrafik(kunci, { ...konteksSekolah(x, per), bulanKini: x.bulanKini, antarTahun: x.antarTahun, ditutup: (m) => x.tutup(m).isian?.status === 'ditutup' })
+  if (!g) return null
+  const { excel, kosong, judul, subjudul, gambar, kolom, baris, ringkasan, rapat } = g
+  const pj = ([jab, label]) => ({ label, pejabat: x.pejabat(jab, x.tanggal) })
+  return { komponen: DokGrafik, judul, kosong, excel, props: { profil: x.profil, judul, subjudul, gambar, kolom, baris, ringkasan, rapat: !!rapat, tanggal: x.tanggal, ttd: { kiri: pj(TTD.kiri), kanan: pj(TTD.kanan) } } }
+}
+
 /**
- * x: { data:{ belanja, kewajiban, setoran, baris, kas, bku, uraian, namaKegiatan }, profil, pejabat(jabatan, tanggal), tanggal, sumberDana, nama, versi, tahun, kodePajak, tutup(bulan) }
+ * x: { data:{ belanja, kewajiban, setoran, baris, kas, bku, uraian, namaKegiatan }, profil, pejabat(jabatan, tanggal), tanggal, sumberDana, nama, versi, tahun, kodePajak, tutup(bulan), bulanKini, antarTahun }
  * → { id, judul, namaBerkas, orientasi, komponen, props, kaki, kosong, excel } | null
  */
 export function susunDokumen(format, kunci, x, per, opsi = {}) {
   const def = DOK_CETAK[format]?.find((d) => d.kunci === kunci)
   if (!def || !x.profil) return null
-  const h = { arkas: susunArkas, simakda: susunSimakda, sekolah: susunSekolah }[format](kunci, x, per, opsi)
-  const label = { arkas: 'ARKAS', simakda: 'SIMAKDA', sekolah: '' }[format], judul = h.judul || def.judul
+  const h = { arkas: susunArkas, simakda: susunSimakda, sekolah: susunSekolah, grafik: susunCetakGrafik }[format](kunci, x, per, opsi)
+  if (!h) return null
+  const label = { arkas: 'ARKAS', simakda: 'SIMAKDA' }[format], judul = h.judul || def.judul
   const namaBerkas = `${judul}${label ? ` ${label}` : ''} ${kunci === 'sts' ? opsi.sts.nomor || opsi.sts.tanggal : h.judul && /\d{4}/.test(h.judul) ? '' : per.berkas}`.replace(/[\\/:*?"<>|×]/g, '-').replace(/\s+/g, ' ').trim()
   return {
     id: `${format}-${kunci}`, judul, namaBerkas, orientasi: h.orientasi || def.orientasi || 'portrait', komponen: h.komponen, props: h.props, kosong: !!h.kosong,
     kaki: format === 'arkas' && KAKI[kunci] ? `${KAKI[kunci]} ${per.berkas} - NPSN : ${x.profil.npsn}, Nama Sekolah : ${String(x.profil.nama_arkas || '').toUpperCase()}` : '',
-    excel: h.excel ? { judul: h.excel.judul && format === 'sekolah' ? h.excel.judul : `${h.excel.judul || judul} — ${per.label}`, namaBerkas: h.excel.namaBerkas || namaBerkas, kolom: h.excel.kolom, baris: h.excel.baris } : null,
+    excel: h.excel ? { judul: h.excel.judul && ['sekolah', 'grafik'].includes(format) ? h.excel.judul : `${h.excel.judul || judul} — ${per.label}`, namaBerkas: h.excel.namaBerkas || namaBerkas, kolom: h.excel.kolom, baris: h.excel.baris } : null,
   }
 }

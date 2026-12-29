@@ -11,7 +11,7 @@ import { kolomExcel, ringkasanBulan, saldoSampai } from './bku'
 import { rupiah, persen, tanggalPendek, tanggalPanjang, NAMA_BULAN } from './format'
 
 const jml = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0)
-const lebarExcel = (kolom, ganti = {}) => kolomExcel(kolom).map((k) => ({ ...k, ...(ganti[k.judul] || {}) }))
+export const lebarExcel = (kolom, ganti = {}) => kolomExcel(kolom).map((k) => ({ ...k, ...(ganti[k.judul] || {}) }))
 const PERSEN = { '%': { lebar: 9, nilai: (r) => Number((r.persen || 0).toFixed(2)) } }
 
 /** c: { belanja, uraian, nama, versi, tahun, dari, sampai, label } (dari–sampai = bulan 0–11) */

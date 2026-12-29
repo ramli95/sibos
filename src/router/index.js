@@ -64,10 +64,8 @@ const routes = [
       { path: 'kas-lain', redirect: '/kas-lain/ringkasan' },
       { path: 'kas-lain/publik', redirect: '/informasi/kas' },
       { path: 'kas-lain/:tab', component: () => import('@/views/kaslain/KasLain.vue'), meta: { judul: 'Kas Lain & Iuran', ikon: 'Vault', peran: ['bendahara', 'kepala_sekolah', 'bendahara_kas'] } },
-      { path: 'keuangan', redirect: '/keuangan/bulanan' },
       { path: 'keuangan/kas-sekolah', redirect: '/kas-lain/catatan' },
-      { path: 'keuangan/pribadi', redirect: '/keuangan/bulanan' },
-      { path: 'keuangan/:tab', component: () => import('@/views/keuangan/Keuangan.vue'), meta: { judul: 'Dasbor Bulanan', ikon: 'ChartColumn', peran: ['bendahara', 'kepala_sekolah'] } },
+      { path: 'keuangan/:tab?', redirect: '/laporan/realisasi' }, // Dasbor Bulanan lama
       { path: 'notifikasi', component: () => import('@/views/Notifikasi.vue'), meta: { judul: 'Notifikasi', ikon: 'Bell' } },
     ],
   },

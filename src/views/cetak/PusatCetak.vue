@@ -1,5 +1,5 @@
 <script setup>
-// Pusat Cetak: satu pintu cetak laporan ARKAS, SIMAKDA, dan sekolah. Pilih dokumen → periode → pratinjau langsung tampil.
+// Pusat Cetak: satu pintu cetak laporan ARKAS, SIMAKDA, sekolah, dan grafik. Pilih dokumen → periode → pratinjau langsung tampil.
 // Alamat: /cetak/<format>?dok=<kunci>&periode=<b1–b12|tahap1|tahap2|tahun|rentang> sehingga tombol cetak di halaman lain bisa langsung ke sini.
 import { ref, reactive, computed, watch, onMounted, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,13 +8,15 @@ import { useBelanja } from '@/stores/belanja'
 import { useRkas } from '@/stores/rkas'
 import { useRekon } from '@/stores/rekon'
 import { useAuth } from '@/stores/auth'
+import { useTahun } from '@/stores/tahun'
 import { useNotifikasi } from '@/stores/notifikasi'
 import { modePratinjau } from '@/services/supabase'
 import { muatCetak, muatProfilSekolah, CETAK_AWAL } from '@/services/cetak'
 import { muatPejabat, pejabatPada } from '@/services/pejabat'
 import { muatReferensi } from '@/services/referensi'
+import { muatAntarTahun } from '@/services/antarTahun'
 import { PEJABAT_CONTOH } from '@/config/sekolahAwal'
-import { TAB_CETAK, DOK_CETAK, PILIHAN_PERIODE, periodeCetak } from '@/config/pusatCetak'
+import { TAB_CETAK, DOK_CETAK, PILIHAN_PERIODE, BISA_RENTANG, periodeCetak } from '@/config/pusatCetak'
 import { SUSUNAN_REALISASI } from '@/config/laporan'
 import { AKUN_SIMAKDA, KODE_PAJAK_SIMAKDA, paguAkun } from '@/utils/simakda'
 import { sumberDanaArkas } from '@/utils/laporanArkas'
@@ -79,12 +81,12 @@ const kunciPeriode = computed(() => { // laporan setahun/bulanan memakai periode
   if (paket.value) return k
   if (def.value.periode === 'tahun') return 'tahun'
   if (def.value.periode === 'bulan' && !/^b\d/.test(k)) return bulanBawaan()
-  return format.value === 'sekolah' && k === 'rentang' ? 'tahun' : k
+  return !BISA_RENTANG.includes(format.value) && k === 'rentang' ? 'tahun' : k
 })
 const dari = ref(String(route.query.dari || `${kas.tahun}-01-01`)), sampai = ref(String(route.query.sampai || keIso(kini)))
 watch(() => kas.tahun, (t) => { if (!dari.value.startsWith(String(t))) { dari.value = `${t}-01-01`; sampai.value = t === kini.getFullYear() ? keIso(kini) : `${t}-12-31` } })
 const per = computed(() => periodeCetak(kunciPeriode.value, kas.tahun, { dari: dari.value, sampai: sampai.value }))
-const pilihanPeriode = computed(() => PILIHAN_PERIODE.map((g) => ({ ...g, isi: g.isi.filter((p) => !(format.value === 'sekolah' && p.kunci === 'rentang') && (paket.value || !def.value.periode || (def.value.periode === 'bulan' ? /^b\d/.test(p.kunci) : p.kunci === 'tahun'))) })).filter((g) => g.isi.length))
+const pilihanPeriode = computed(() => PILIHAN_PERIODE.map((g) => ({ ...g, isi: g.isi.filter((p) => (p.kunci !== 'rentang' || BISA_RENTANG.includes(format.value)) && (paket.value || !def.value.periode || (def.value.periode === 'bulan' ? /^b\d/.test(p.kunci) : p.kunci === 'tahun'))) })).filter((g) => g.isi.length))
 /** Pindah format: dokumen sejenis (mis. Buku Kas Umum) & periodenya ikut terbawa */
 function gantiFormat(f) { router.replace({ path: `/cetak/${f}`, query: { ...(DOK_CETAK[f].some((d) => d.kunci === kunciDok.value) && { dok: kunciDok.value }), periode: periodeDipilih.value } }) }
 function pilih(ubah) { router.replace({ path: `/cetak/${format.value}`, query: { dok: kunciDok.value, periode: periodeDipilih.value, ...ubah } }) }
@@ -112,8 +114,15 @@ watch(() => per.value.sampai, () => { tglTtd.value = '' })
 const konteks = computed(() => ({
   data: { belanja: belanja.daftar, kewajiban: kas.kewajiban, setoran: kas.setoran, baris: kas.baris, kas: kas.kas, bku: kas.bku, uraian: rkas.uraian || [], namaKegiatan: (k) => rkas.nama.kegiatan(k) },
   profil: profil.value, pejabat: (j, t) => pejabatPada(daftarPejabat.value, j, t), tanggal: tanggal.value, sumberDana: sumberDanaArkas(rkas.daftarVersi), nama: rkas.nama, versi: rkas.versiBerlaku, tahun: kas.tahun, kodePajak: kodePajak.value,
+  bulanKini: kas.tahun === kini.getFullYear() ? kini.getMonth() : 11, antarTahun: antarTahun.value,
   tutup: (m) => { const id = `${kas.tahun}-${String(m + 1).padStart(2, '0')}`; return { isian: kas.tutupBulan(id), koran: kas.koran.find((k) => k.id === id) || null } },
 }))
+// Grafik antar tahun memuat data tahun lain, hanya saat dibuka
+const antarTahun = shallowRef(null)
+watch(() => format.value === 'grafik' && !paket.value && kunciDok.value === 'tahun' && !memuat.value, async (perlu) => {
+  if (!perlu || antarTahun.value) return
+  try { const ta = useTahun(); await ta.muat(); antarTahun.value = (await muatAntarTahun(ta, belanja)).map((d) => d.ringkas) } catch (e) { notif.kabari(e.message, 'galat') }
+}, { immediate: true })
 const isiPaket = ref(new Set())
 const bolehPaket = computed(() => daftar.value.filter((d) => d.paket && !(d.periode === 'bulan' && !per.value.bulanan)))
 watch([paket, format], () => { isiPaket.value = new Set(daftar.value.filter((d) => d.paket).map((d) => d.kunci)) })
@@ -128,7 +137,7 @@ const dokumen = computed(() => {
     : [susun(d.kunci, { ...opsi, rekening: '' })])).filter(Boolean)
 })
 const satu = computed(() => (paket.value ? null : dokumen.value[0] || null))
-const namaPaket = computed(() => `Paket Laporan ${{ arkas: 'ARKAS', simakda: 'SIMAKDA', sekolah: 'Sekolah' }[format.value]} ${per.value.berkas}`)
+const namaPaket = computed(() => `Paket Laporan ${{ arkas: 'ARKAS', simakda: 'SIMAKDA', sekolah: 'Sekolah', grafik: 'Grafik' }[format.value]} ${per.value.berkas}`)
 
 /* ---------- Tindakan ---------- */
 const pratinjau = ref(null)
@@ -145,12 +154,13 @@ const simpanDrive = () => jalankan('drive', async () => {
   const h = await pratinjau.value.keDrive(jalur)
   notif.kabari(`Tersimpan di Drive: ${jalur.join(' / ')} / ${h.nama}`)
 }, 'Gagal menyimpan ke Drive')
+const unduhGambar = () => jalankan('gambar', () => pratinjau.value.gambar(), 'Gambar gagal dibuat')
 const unduhExcel = () => jalankan('excel', () => eksporExcel(satu.value.excel), 'Excel gagal dibuat')
 
 /* ---------- Sudah sama dengan ARKAS/SIMAKDA? ---------- */
 const bisaBanding = computed(() => ['bendahara', 'bendahara_pembantu', 'kepala_sekolah', 'tim_bos'].some((p) => auth.peran.includes(p)))
-const banding = computed(() => (bisaBanding.value && format.value !== 'sekolah' && kunciDok.value !== 'sts' && rekon.tahun === kas.tahun && !rekon.memuat && !memuat.value ? bandingBelanja(rekon.dok, belanja.daftar, format.value, per.value) : null))
 const NAMA_FORMAT = { arkas: 'ARKAS', simakda: 'SIMAKDA' }
+const banding = computed(() => (bisaBanding.value && NAMA_FORMAT[format.value] && kunciDok.value !== 'sts' && rekon.tahun === kas.tahun && !rekon.memuat && !memuat.value ? bandingBelanja(rekon.dok, belanja.daftar, format.value, per.value) : null))
 const bulanTeks = (d) => (d.length > 3 ? `${NAMA_BULAN[d[0]]}–${NAMA_BULAN[d.at(-1)]}` : d.map((m) => NAMA_BULAN[m]).join(', '))
 const akhirTahun = computed(() => akhirBulanIso(kas.tahun, 11))
 </script>
@@ -219,6 +229,7 @@ const akhirTahun = computed(() => akhirBulanIso(kas.tahun, 11))
         <button type="button" class="tombol-utama" :disabled="!dokumen.length || !!sibuk" @click="cetakSekarang"><Ikon :nama="sibuk === 'cetak' ? 'RefreshCw' : 'Printer'" :ukuran="17" :class="sibuk === 'cetak' && 'animate-spin'" /> Cetak</button>
         <button type="button" class="tombol-garis" :disabled="!dokumen.length || !!sibuk" @click="unduhPdf"><Ikon :nama="sibuk === 'pdf' ? 'RefreshCw' : 'FileDown'" :ukuran="17" :class="['text-rose-600', sibuk === 'pdf' && 'animate-spin']" /> PDF</button>
         <button v-if="satu?.excel" type="button" class="tombol-garis" :disabled="!!sibuk" @click="unduhExcel"><Ikon nama="FileSpreadsheet" :ukuran="17" class="text-emerald-600" /> Excel</button>
+        <button v-if="format === 'grafik'" type="button" class="tombol-garis" :disabled="!dokumen.length || !!sibuk" title="Gambar PNG untuk presentasi atau WhatsApp" @click="unduhGambar"><Ikon :nama="sibuk === 'gambar' ? 'RefreshCw' : 'ImageDown'" :ukuran="17" :class="['text-violet-600', sibuk === 'gambar' && 'animate-spin']" /> Gambar</button>
         <button v-if="auth.bisa('belanja')" type="button" class="tombol-garis" :disabled="!dokumen.length || !!sibuk" @click="simpanDrive"><Ikon :nama="sibuk === 'drive' ? 'RefreshCw' : 'CloudUpload'" :ukuran="17" :class="['text-sky-600', sibuk === 'drive' && 'animate-spin']" /> Drive</button>
         <button type="button" :class="['ml-auto', paket ? 'tombol bg-orange-600 text-white hover:bg-orange-700' : 'tombol-garis']" :aria-pressed="paket" data-tur="cetak-paket" @click="paket = !paket"><Ikon nama="Files" :ukuran="17" :class="!paket && 'text-orange-600'" /> Satu paket</button>
       </div>
@@ -236,7 +247,7 @@ const akhirTahun = computed(() => akhirBulanIso(kas.tahun, 11))
     </div>
 
     <div v-if="kas.galat || rkas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat || rkas.galat }}</div>
-    <div v-else-if="memuat" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Menyiapkan laporan…</div>
+    <div v-else-if="memuat || (!paket && !dokumen.length)" class="kartu p-10 text-center text-sm text-slate-500"><Ikon nama="RefreshCw" class="inline animate-spin" /> Menyiapkan laporan…</div>
     <div v-else-if="!dokumen.length" class="kartu p-10 text-center text-sm text-slate-500">Pilih dokumen yang ingin dicetak.</div>
     <PratinjauCetak v-else ref="pratinjau" :dokumen="dokumen" :cetak="cetak" :nama-paket="namaPaket" data-tur="cetak-pratinjau" />
   </div>
