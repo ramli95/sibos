@@ -323,7 +323,7 @@ const selesaiLangkah = computed(() => ({ 1: !!f.nama_pekerjaan.trim(), 2: !!f.ur
 <template>
   <div class="mx-auto max-w-5xl space-y-5">
     <div class="kepala-halaman nada-hijau flex items-center gap-3 p-3 sm:p-4">
-      <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+      <button class="kembali grid h-10 w-10 shrink-0 place-items-center rounded-xl" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
       <span class="hidden h-11 w-11 shrink-0 place-items-center rounded-xl sorot-chip sm:grid"><Ikon nama="Wallet" :ukuran="21" /></span>
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ idUbah ? 'Ubah honor & transpor' : 'Honor & transpor baru' }}</h1>

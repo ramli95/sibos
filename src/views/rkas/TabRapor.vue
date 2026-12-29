@@ -203,7 +203,7 @@ async function excel() {
 <template>
   <div class="space-y-4">
     <!-- Kepala -->
-    <div class="kepala-halaman nada-ungu flex flex-wrap items-center gap-3 p-4 sm:p-5">
+    <div class="kartu-nada nada-ungu flex flex-wrap items-center gap-3 p-4 sm:p-5">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Gauge" :ukuran="22" /></span>
       <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Rapor Pendidikan &amp; Perencanaan Berbasis Data</p>

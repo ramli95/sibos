@@ -464,7 +464,7 @@ const pratinjau = computed(() => rapikanBelanja({ ...f, item: items.value }))
 <template>
   <div class="mx-auto flex min-h-[calc(100dvh-7.5rem)] max-w-5xl flex-col gap-5">
     <div class="kepala-halaman nada-hijau flex items-center gap-3 p-3 sm:p-4">
-      <button class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
+      <button class="kembali grid h-10 w-10 shrink-0 place-items-center rounded-xl" aria-label="Kembali" @click="router.back()"><Ikon nama="ArrowLeft" :ukuran="20" /></button>
       <span class="hidden h-11 w-11 shrink-0 place-items-center rounded-xl sorot-chip sm:grid"><Ikon nama="ShoppingCart" :ukuran="21" /></span>
       <div class="min-w-0 flex-1">
         <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ idUbah ? 'Ubah belanja' : 'Belanja baru' }}</h1>

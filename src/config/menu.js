@@ -26,7 +26,6 @@ export const MENU = [
       { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
       { judul: 'Tautan', ikon: 'Link2', ke: '/belanja/tautkan', fase: 9, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
-      { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
     ],
   },
   {

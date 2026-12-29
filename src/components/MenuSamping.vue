@@ -24,7 +24,9 @@ function bukaTutup(judul) {
 
 const terlihat = (m) => auth.punyaPeran(...(m.peran || []))
 const aktif = (ke) => ke && route.path.startsWith(ke)
-const grupAktif = (m) => m.anak?.some((a) => aktif(a.ke))
+// Halaman tanpa submenu sendiri (mis. /belanja/baru) tetap menyalakan grupnya: cukup ruas pertama alamatnya sama
+const ruas = (p) => String(p || '').split('/')[1]
+const grupAktif = (m) => m.anak?.some((a) => ruas(a.ke) === ruas(route.path))
 // Grup yang berisi halaman aktif selalu terbuka
 watch(() => route.path, () => { const g = MENU.find(grupAktif); if (g) terbuka.value = { [g.judul]: true } }, { immediate: true })
 

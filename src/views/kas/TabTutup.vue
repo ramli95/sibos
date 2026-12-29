@@ -26,7 +26,7 @@ const TAHAP = [{ judul: 'Tahap I', ket: 'Januari–Juni', dari: 0 }, { judul: 'T
     <section v-for="t in TAHAP" :key="t.judul" class="space-y-3">
       <h2 class="judul-bagian"><Ikon nama="CalendarDays" :ukuran="18" class="text-[#0F766E] dark:text-[#5EEAD4]" /> {{ t.judul }} <span class="font-normal text-slate-500">{{ t.ket }}</span></h2>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <button v-for="b in semua.slice(t.dari, t.dari + 6)" :key="b.id" type="button" :class="['kepala-halaman group relative overflow-hidden p-5 text-left transition hover:-translate-y-0.5 hover:shadow-angkat', `nada-${NADA[b.m]}`, b.status === 'nanti' && 'opacity-60']" :aria-label="`Buka ${b.nama} ${kas.tahun}`" @click="ke(b.m, '')">
+        <button v-for="b in semua.slice(t.dari, t.dari + 6)" :key="b.id" type="button" :class="['kartu-nada group relative overflow-hidden p-5 text-left transition hover:-translate-y-0.5 hover:shadow-angkat', `nada-${NADA[b.m]}`, b.status === 'nanti' && 'opacity-60']" :aria-label="`Buka ${b.nama} ${kas.tahun}`" @click="ke(b.m, '')">
           <span class="angka pointer-events-none absolute right-3 top-2 text-7xl font-black leading-none sorot-teks opacity-10" aria-hidden="true">{{ b.m + 1 }}</span>
           <span class="flex items-center gap-3">
             <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon :nama="STATUS_BULAN[b.status].ikon" :ukuran="22" /></span>

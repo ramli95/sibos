@@ -83,27 +83,46 @@
 }
 /* ===== Warna lembut per menu (nada) =====
    Pasang kelas nada-* pada elemen (atau induknya), lalu pakai utilitas kepala-halaman / sorot / sorot-chip.
-   --n = warna dasar, --n-teks = teks di latar terang, --n-teks-gelap = teks di mode gelap. */
-:root, .nada-biru { --n: #1A62E8; --n-teks: #1D4ED8; --n-teks-gelap: #93C5FD; }
-.nada-langit { --n: #0EA5E9; --n-teks: #0369A1; --n-teks-gelap: #7DD3FC; }
-.nada-tosca { --n: #14B8A6; --n-teks: #0F766E; --n-teks-gelap: #5EEAD4; }
-.nada-hijau { --n: #10B981; --n-teks: #047857; --n-teks-gelap: #6EE7B7; }
-.nada-kuning { --n: #F5B21B; --n-teks: #B45309; --n-teks-gelap: #FCD34D; }
-.nada-jingga { --n: #F97316; --n-teks: #C2410C; --n-teks-gelap: #FDBA74; }
-.nada-ungu { --n: #8B5CF6; --n-teks: #6D28D9; --n-teks-gelap: #C4B5FD; }
-.nada-mawar { --n: #F43F5E; --n-teks: #BE123C; --n-teks-gelap: #FDA4AF; }
-.nada-abu { --n: #64748B; --n-teks: #334155; --n-teks-gelap: #CBD5E1; }
+   --n = warna dasar, --n-teks = teks di latar terang, --n-teks-gelap = teks di mode gelap,
+   --n-isi = warna penuh kartu judul halaman, --n-di = teks di atasnya (kontras ≥ 4,5). */
+:root, .nada-biru { --n: #1A62E8; --n-teks: #1D4ED8; --n-teks-gelap: #93C5FD; --n-isi: #1A62E8; --n-di: #fff; }
+.nada-langit { --n: #0EA5E9; --n-teks: #0369A1; --n-teks-gelap: #7DD3FC; --n-isi: #0270AD; --n-di: #fff; }
+.nada-tosca { --n: #14B8A6; --n-teks: #0F766E; --n-teks-gelap: #5EEAD4; --n-isi: #0E786E; --n-di: #fff; }
+.nada-hijau { --n: #10B981; --n-teks: #047857; --n-teks-gelap: #6EE7B7; --n-isi: #0B7A4B; --n-di: #fff; }
+.nada-kuning { --n: #F5B21B; --n-teks: #B45309; --n-teks-gelap: #FCD34D; --n-isi: #F5B21B; --n-di: #2B1A00; }
+.nada-jingga { --n: #F97316; --n-teks: #C2410C; --n-teks-gelap: #FDBA74; --n-isi: #C8460A; --n-di: #fff; }
+.nada-ungu { --n: #8B5CF6; --n-teks: #6D28D9; --n-teks-gelap: #C4B5FD; --n-isi: #6D3BE0; --n-di: #fff; }
+.nada-mawar { --n: #F43F5E; --n-teks: #BE123C; --n-teks-gelap: #FDA4AF; --n-isi: #CF1944; --n-di: #fff; }
+.nada-abu { --n: #64748B; --n-teks: #334155; --n-teks-gelap: #CBD5E1; --n-isi: #475569; --n-di: #fff; }
 
-/* Kepala halaman: kartu dengan semburat warna sangat lembut dari kiri atas */
+/* Kepala halaman: kartu judul berwarna penuh menurut nada menunya. Teks, ikon, dan tombol di dalamnya menyesuaikan sendiri. */
 @utility kepala-halaman {
+  @apply rounded-2xl shadow-kartu;
+  --isi: var(--n-isi);
+  background: var(--isi); color: var(--n-di);
+  &:where(.dark, .dark *) { --isi: color-mix(in srgb, var(--n-isi) 80%, #0B1220); box-shadow: none; }
+  .sorot-chip { background: color-mix(in srgb, var(--n-di) 18%, transparent); color: inherit; }
+  .sorot-teks, .text-slate-500, .text-slate-700 { color: color-mix(in srgb, var(--n-di) 94%, var(--isi)); }
+  p svg { color: inherit; }
+  .lencana:not(.tetap) { background: var(--n-di); color: var(--isi); }
+  /* Tombol utama terisi, tombol lain bergaris, keduanya memakai warna kartu */
+  .tombol-utama { background: var(--n-di); color: var(--isi); box-shadow: none; }
+  .tombol-utama:hover { background: color-mix(in srgb, var(--n-di) 90%, var(--isi)); }
+  .tombol-garis { background: color-mix(in srgb, var(--n-di) 12%, transparent); border-color: color-mix(in srgb, var(--n-di) 45%, transparent); color: inherit; box-shadow: none; }
+  .tombol-garis:hover { background: color-mix(in srgb, var(--n-di) 24%, transparent); color: inherit; }
+  .tombol-garis svg { color: inherit; }
+  .masukan { border-color: transparent; color: var(--color-slate-800); }
+  &:where(.dark, .dark *) .masukan { color: var(--color-slate-100); }
+  .kembali { color: inherit; }
+  .kembali:hover { background: color-mix(in srgb, var(--n-di) 18%, transparent); }
+  :where(a, button, select):focus-visible { outline: 2px solid var(--n-di); outline-offset: 2px; }
+}
+/* Kartu pilihan bernada lembut (mis. kartu bulan di Tutup Buku) */
+@utility kartu-nada {
   @apply rounded-2xl border shadow-kartu;
-  border-color: color-mix(in srgb, var(--n) 22%, #E2E8F0);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--n) 9%, #fff) 0%, color-mix(in srgb, var(--n) 3%, #fff) 45%, #fff 100%);
-  &:where(.dark, .dark *) {
-    border-color: color-mix(in srgb, var(--n) 25%, #334155);
-    background: linear-gradient(120deg, color-mix(in srgb, var(--n) 16%, #161D2B) 0%, #161D2B 70%);
-    box-shadow: none;
-  }
+  border-color: color-mix(in srgb, var(--n) 24%, #E2E8F0);
+  background: color-mix(in srgb, var(--n) 6%, #fff);
+  &:where(.dark, .dark *) { border-color: color-mix(in srgb, var(--n) 25%, #334155); background: color-mix(in srgb, var(--n) 12%, #161D2B); box-shadow: none; }
 }
 /* Bagian yang perlu ditekankan: latar rata sangat lembut */
 @utility sorot {

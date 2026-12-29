@@ -26,7 +26,7 @@ const jumlahTab = (k) => (k === 'kgb' ? gaji.kgbH30.length : k === 'dasar' ? bel
 
 <template>
   <div class="space-y-5">
-    <div class="kepala-halaman nada-mawar flex flex-wrap items-center gap-3 p-4 sm:p-5" data-tur="gaji-kepala">
+    <div class="kepala-halaman nada-mawar flex items-center gap-3 p-4 sm:p-5" data-tur="gaji-kepala">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Banknote" :ukuran="24" /></span>
       <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider sorot-teks">Kepegawaian & Gaji</p>

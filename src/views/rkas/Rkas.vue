@@ -50,7 +50,7 @@ const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.
           </h1>
           <p v-if="v" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
             <span class="flex items-center gap-1"><Ikon nama="Sigma" :ukuran="13" class="text-biru" /> <b class="angka text-slate-700 dark:text-slate-200">{{ rupiah(v.total) }}</b></span>
-            <span v-if="v.pagu" :class="['flex items-center gap-1 font-semibold', cocokPagu ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600']">
+            <span v-if="v.pagu" class="flex items-center gap-1 font-semibold">
               <Ikon :nama="cocokPagu ? 'CircleCheck' : 'TriangleAlert'" :ukuran="13" /> {{ cocokPagu ? 'Sama dengan pagu ARKAS' : `Pagu ${rupiah(v.pagu)}` }}
             </span>
             <span class="flex items-center gap-1"><Ikon nama="ListChecks" :ukuran="13" class="text-biru" /> {{ v.jumlah_uraian }} uraian</span>
@@ -64,12 +64,11 @@ const cocokPagu = computed(() => v.value && v.value.pagu && v.value.total === v.
       <div v-if="rkas.daftarVersi.length" class="relative mt-4 flex gap-2 overflow-x-auto pb-1">
         <button v-for="x in rkas.daftarVersi" :key="x.id" type="button" @click="rkas.pilihVersi(x.id)"
                 :class="['flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm transition',
-                         x.berlaku ? 'border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-400/60 dark:bg-emerald-400/15 dark:text-emerald-100' : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
-                         x.id === rkas.idVersi && (x.berlaku ? 'font-semibold shadow-kartu ring-2 ring-emerald-200 dark:ring-emerald-400/30' : 'border-blue-300 bg-white font-semibold text-blue-800 shadow-kartu ring-2 ring-blue-100 dark:border-blue-400/50 dark:bg-blue-400/15 dark:text-blue-100 dark:ring-0')]">
+                         x.id === rkas.idVersi ? 'border-white bg-white font-semibold text-[#1D4ED8] shadow-kartu' : 'border-white/35 bg-white/10 text-white hover:bg-white/20']">
           <Ikon :nama="JENIS_VERSI[x.jenis]?.ikon || 'FileText'" :ukuran="16" />
           <span class="font-semibold">{{ x.nama }}</span>
-          <span v-if="x.draf" :class="['lencana', false ? '' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300']"><Ikon nama="FilePen" :ukuran="12" /> Draf</span>
-          <span v-if="x.berlaku" class="lencana bg-emerald-600 text-white"><Ikon nama="BadgeCheck" :ukuran="12" /> Berlaku</span>
+          <span v-if="x.draf" class="lencana tetap bg-amber-100 text-amber-800"><Ikon nama="FilePen" :ukuran="12" /> Draf</span>
+          <span v-if="x.berlaku" class="lencana tetap bg-emerald-600 text-white"><Ikon nama="BadgeCheck" :ukuran="12" /> Berlaku</span>
         </button>
       </div>
     </div>

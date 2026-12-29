@@ -393,8 +393,8 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
       </nav>
 
       <!-- Kepala -->
-      <div class="kepala-halaman nada-hijau p-4 sm:p-5">
-        <div class="flex flex-wrap items-start gap-3">
+      <div class="kartu overflow-hidden">
+        <div class="kepala-halaman nada-hijau flex flex-wrap items-start gap-3 rounded-none p-4 shadow-none sm:p-5">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span :class="['lencana', st.lencana]"><Ikon :nama="st.ikon" :ukuran="12" /> {{ st.label }}</span>
@@ -403,13 +403,14 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
               <span class="lencana bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"><Ikon nama="Layers" :ukuran="12" /> {{ KATEGORI_LABEL[b.kategori] }}</span>
             </div>
             <h1 class="mt-1.5 text-lg font-extrabold leading-snug sm:text-xl">{{ b.nama_pekerjaan }}
-              <button type="button" class="ml-1 inline-grid h-7 w-7 place-items-center rounded-lg align-middle text-slate-400 hover:bg-blue-50 hover:text-biru dark:hover:bg-slate-800" title="Salin nama pekerjaan" @click="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="15" /></button>
+              <button type="button" class="kembali ml-1 inline-grid h-7 w-7 place-items-center rounded-lg align-middle" title="Salin nama pekerjaan" @click="salinTeks(b.nama_pekerjaan, 'Nama pekerjaan disalin.')"><Ikon nama="Copy" :ukuran="15" /></button>
             </h1>
             <p class="text-sm text-slate-500">{{ honor ? `${(b.penerima || []).length} penerima · ${b.tempat || ''}` : `${b.rekanan?.nama_usaha || '—'} · ${b.rekanan?.status_pkp ? 'PKP' : 'Non-PKP'}` }}</p>
           </div>
-          <div class="flex w-full items-baseline justify-between gap-2 border-t border-emerald-100 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right dark:border-slate-800"><p class="text-xs text-slate-500">Jumlah{{ admin ? ' (termasuk biaya admin)' : '' }}</p><p class="angka text-xl font-extrabold">{{ rupiah(jumlahKeluar(b)) }}</p></div>
+          <div class="flex w-full items-baseline justify-between gap-2 border-t border-white/30 pt-2 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-right"><p class="text-xs text-slate-500">Jumlah{{ admin ? ' (termasuk biaya admin)' : '' }}</p><p class="angka text-xl font-extrabold">{{ rupiah(jumlahKeluar(b)) }}</p></div>
         </div>
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="p-4 sm:p-5">
+        <div class="flex flex-wrap gap-2">
           <button class="tombol-utama w-full sm:w-auto" @click="paket = { hanya: null }"><Ikon nama="ScanEye" :ukuran="17" /> Preview Paket SPJ</button>
           <button class="tombol w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto" title="Dokumen SIBOS + PDF SIPLah + lampiran + arsip Drive dicetak sekaligus" @click="paket = { hanya: null, semua: true }"><Ikon nama="PrinterCheck" :ukuran="17" /> Cetak Semua</button>
           <button class="tombol-garis" @click="bukaWa = true"><Ikon nama="MessageCircle" :ukuran="17" class="text-emerald-600" /> WhatsApp</button>
@@ -435,6 +436,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <span class="text-[11px] leading-tight text-slate-500">{{ l.tgl && l.tgl !== 'ok' ? tanggalPendek(l.tgl) : l.ket || (l.tgl ? '✓' : '—') }}</span>
           </li>
         </ol>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">

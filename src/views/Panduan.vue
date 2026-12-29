@@ -25,8 +25,8 @@ const selesai = computed(() => kelompok.value.reduce((s, [, d]) => s + d.filter(
 
 <template>
   <div class="space-y-5">
-    <div class="kartu flex flex-wrap items-center gap-4 p-5" data-tur="panduan-kepala">
-      <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#F5B21B] to-[#E3A414] text-white shadow-lg shadow-amber-500/25"><Ikon nama="Compass" :ukuran="28" /></span>
+    <div class="kepala-halaman nada-kuning flex flex-wrap items-center gap-4 p-5" data-tur="panduan-kepala">
+      <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl sorot-chip"><Ikon nama="Compass" :ukuran="28" /></span>
       <div class="min-w-0 flex-1">
         <h1 class="text-xl font-extrabold">Panduan</h1>
         <p class="text-sm text-slate-500">Tur interaktif menyorot tombol dan isian langkah demi langkah. Tekan <Ikon nama="CircleHelp" :ukuran="14" class="inline text-biru" /> di bilah atas untuk memutar tur halaman yang sedang dibuka.</p>
@@ -34,7 +34,7 @@ const selesai = computed(() => kelompok.value.reduce((s, [, d]) => s + d.filter(
       <div class="text-right">
         <p class="angka text-2xl font-extrabold">{{ selesai }}/{{ jumlah }}</p>
         <p class="text-xs text-slate-500">tur sudah dilihat</p>
-        <button v-if="selesai" class="mt-1 text-xs font-semibold text-biru underline" @click="p.ulangSemua()">Tawarkan lagi</button>
+        <button v-if="selesai" class="mt-1 text-xs font-semibold underline" @click="p.ulangSemua()">Tawarkan lagi</button>
       </div>
     </div>
 
