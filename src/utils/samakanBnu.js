@@ -9,7 +9,7 @@
 // Tidak ada yang disimpan di sini; hasilnya usulan yang harus disetujui pengguna.
 import { adminBank } from './rekon/objek'
 import { mirip } from './rekon/barang'
-import { kelompokRekening, tanggalRealisasi } from './belanja'
+import { bnuTransaksi, kelompokRekening, tanggalRealisasi } from './belanja'
 import { angkaBnu, teksBnu, uraiBnu } from './bnu'
 
 const rapi = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -272,6 +272,14 @@ export function usulanBnu(belanja = [], dok = {}) {
   }
 }
 
+/** Transaksi lunas yang terbukti sudah diinput ke ARKAS: nomor BNU-nya ada di dokumen ARKAS dan jumlah rupiahnya sama
+ *  (transaksi yang memakai nomor yang sama dijumlahkan dulu). */
+export function terbuktiDiArkas(belanja = [], dok = {}) {
+  const nota = new Map(), grup = new Map()
+  notaArkas(dok).forEach((n) => nota.set(n.n, (nota.get(n.n) || 0) + n.total))
+  belanja.filter((b) => b.status === 'lunas').forEach((b) => { const no = uraiBnu(angkaBnu(bnuTransaksi(b))), k = no.join(); if (k) grup.set(k, { no, d: [...(grup.get(k)?.d || []), b] }) })
+  return [...grup.values()].filter(({ no, d }) => no.every((n) => nota.has(n)) && jml(no, (n) => nota.get(n)) === jml(d, (b) => b.total)).flatMap(({ d }) => d)
+}
 /** Data yang disimpan ke transaksi: BNU yang sama di setiap kelompok rekening (satu transaksi = satu kwitansi besar) */
 export const dataBnu = (b, nomorBaru) => ({ bnu: Object.fromEntries(kunciBnu(b).map((k) => [k, teksBnu(nomorBaru)])) })
 /** Nomor yang diketik pengguna ("16-20, 22") → [16…20, 22] */

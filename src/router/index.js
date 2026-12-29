@@ -28,6 +28,8 @@ const routes = [
       { path: 'belanja/honor/baru', component: () => import('@/views/belanja/FormHonor.vue'), meta: { judul: 'Honor & Transpor Baru', ikon: 'Wallet', peran: ['bendahara', 'bendahara_pembantu'] } },
       { path: 'belanja/honor/ubah/:id', component: () => import('@/views/belanja/FormHonor.vue'), meta: { judul: 'Ubah Honor & Transpor', ikon: 'Pencil', peran: ['bendahara', 'bendahara_pembantu'] } },
       { path: 'belanja/lihat/:id', component: () => import('@/views/belanja/LihatBelanja.vue'), meta: { judul: 'Rincian Belanja', ikon: 'ShoppingCart' } },
+      { path: 'rekonsiliasi/bnu', redirect: { path: '/belanja/tautkan', query: { bagian: 'bnu' } } }, // Samakan BNU kini di Belanja & Dokumen
+      { path: 'buku-kas/paralel', redirect: '/rekonsiliasi/input' }, // Uji Paralel kini di Rekonsiliasi → Saldo & Input
       { path: 'belanja/:tab', component: () => import('@/views/belanja/Belanja.vue'), meta: { judul: 'Belanja & Dokumen', ikon: 'ShoppingCart' } },
       { path: 'agenda-surat', redirect: '/agenda-surat/daftar' },
       { path: 'agenda-surat/:tab', component: () => import('@/views/belanja/AgendaSurat.vue'), meta: { judul: 'Administrasi', ikon: 'FolderKanban' } },

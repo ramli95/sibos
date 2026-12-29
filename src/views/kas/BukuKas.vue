@@ -12,7 +12,6 @@ import PitaArsip from '@/components/PitaArsip.vue'
 import TabBuku from './TabBuku.vue'
 import TabTutup from './TabTutup.vue'
 import TabKoran from './TabKoran.vue'
-import TabParalel from './TabParalel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,7 +47,6 @@ onMounted(() => { if (route.params.tab === 'migrasi') router.replace('/buku-kas/
     <div v-if="kas.galat" class="kartu flex items-center gap-3 p-5 text-sm text-rose-600"><Ikon nama="CircleAlert" /> {{ kas.galat }}</div>
     <TabTutup v-else-if="aktif === 'tutup'" />
     <TabKoran v-else-if="aktif === 'koran'" />
-    <TabParalel v-else-if="aktif === 'paralel'" />
     <TabBuku v-else :key="aktif" :buku="['bank', 'tunai'].includes(aktif) ? aktif : 'bku'" />
   </div>
 </template>

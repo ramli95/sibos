@@ -13,6 +13,8 @@ import { muatCetak, buatPdfPaket } from '@/services/cetak'
 import { unggahBerkas } from '@/services/penghubung'
 import { ringkasanBulan, calonBank, cocokkanKoran } from '@/utils/bku'
 import { useRkas } from '@/stores/rkas'
+import { useRekon } from '@/stores/rekon'
+import { saldoLuar } from '@/utils/rekonsiliasi'
 import { useRingkasReviu } from '@/composables/reviu'
 import { rupiah, tanggalPendek, tanggalPanjang, NAMA_BULAN, keIso } from '@/utils/format'
 import Ikon from '@/components/Ikon.vue'
@@ -36,8 +38,13 @@ const ringkas = (m) => ringkasanBulan(kas.baris, m, kas.tahun)
 const r = computed(() => ringkas(bulan.value))
 const tb = computed(() => kas.tutupBulan(id.value) || {})
 
+// Saldo ARKAS & SIMAKDA: dari BKU yang diunggah di Rekonsiliasi; bulan tanpa dokumen diisi tangan (sama dengan Rekonsiliasi → Saldo & Input)
+const rekon = useRekon()
+watch(() => kas.tahun, (t) => rekon.muat(t).catch(() => {}), { immediate: true })
+const saldoDok = computed(() => (rekon.hasilSemua?.saldo || []).find((s) => s.bulan === id.value) || null)
+const luar = computed(() => saldoLuar(tb.value, saldoDok.value))
 const isian = ref({ saldo_arkas: '', saldo_simakda: '', catatan: '' })
-watch([id, () => kas.tutup], () => { const t = tb.value; isian.value = { saldo_arkas: t.saldo_arkas ?? '', saldo_simakda: t.saldo_simakda ?? '', catatan: t.catatan || '' } }, { immediate: true })
+watch([id, () => kas.tutup, luar], () => { isian.value = { saldo_arkas: luar.value.arkas ?? '', saldo_simakda: luar.value.simakda ?? '', catatan: tb.value.catatan || '' } }, { immediate: true })
 
 const dalamBulan = (iso) => iso && iso >= awal.value && iso <= akhir.value
 const draf = computed(() => belanja.daftar.filter((b) => b.status !== 'lunas' && dalamBulan(b.tgl_pesanan || b.tgl_kegiatan || b.tgl_terima)))
@@ -46,7 +53,7 @@ const koran = computed(() => kas.koran.find((k) => k.id === id.value) || null)
 const cocok = computed(() => (koran.value ? cocokkanKoran(koran.value.mutasi || [], calonBank(kas.baris)) : []))
 const belumCocok = computed(() => cocok.value.filter((m) => !m.pasangan && m.cara !== 'abaikan').length)
 const angka = (v) => (v === '' || v == null ? null : Number(v))
-const selisih = (v) => (angka(v) == null ? null : angka(v) - r.value.saldo_bank)
+const selisih = (v) => (angka(v) == null ? null : angka(v) - r.value.saldo_akhir) // saldo BKU: bank + tunai, seperti ARKAS
 
 // Temuan Reviu SPJ prioritas tinggi yang masih terbuka dan menyangkut transaksi bulan ini
 const tglLunas = computed(() => new Map(belanja.daftar.map((b) => [b.id, b.tgl_lunas])))
@@ -155,13 +162,15 @@ async function arsipkan() {
 
       <section class="sorot nada-tosca space-y-4 p-4 sm:p-5">
         <h3 class="judul-bagian"><span class="grid h-8 w-8 place-items-center rounded-lg sorot-chip"><Ikon nama="Scale" :ukuran="17" /></span> Rekonsiliasi akhir bulan</h3>
-        <div><label class="label" for="tb-arkas">Saldo ARKAS per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-arkas" v-model="isian.saldo_arkas" class="masukan angka" :disabled="!auth.isAdmin" />
+        <div><label class="label" for="tb-arkas">Saldo ARKAS per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-arkas" v-model="isian.saldo_arkas" class="masukan angka" :disabled="!auth.isAdmin || luar.dariDokumen.arkas" />
+          <p v-if="luar.dariDokumen.arkas" class="mt-1 flex items-center gap-1 text-xs text-slate-500"><Ikon nama="FileCheck" :ukuran="13" class="text-emerald-600" /> Dari BKU ARKAS yang diunggah</p>
           <p v-if="selisih(isian.saldo_arkas) != null" :class="['mt-1 text-xs font-semibold', selisih(isian.saldo_arkas) ? 'text-rose-600' : 'text-emerald-600']">{{ selisih(isian.saldo_arkas) ? `Selisih ${rupiah(selisih(isian.saldo_arkas))}` : 'Sama dengan SIBOS' }}</p></div>
-        <div><label class="label" for="tb-sim">Saldo SIMAKDA per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-sim" v-model="isian.saldo_simakda" class="masukan angka" :disabled="!auth.isAdmin" />
+        <div><label class="label" for="tb-sim">Saldo SIMAKDA per {{ tanggalPendek(akhir) }}</label><InputAngka id="tb-sim" v-model="isian.saldo_simakda" class="masukan angka" :disabled="!auth.isAdmin || luar.dariDokumen.simakda" />
+          <p v-if="luar.dariDokumen.simakda" class="mt-1 flex items-center gap-1 text-xs text-slate-500"><Ikon nama="FileCheck" :ukuran="13" class="text-emerald-600" /> Dari BKU SIMAKDA yang diunggah</p>
           <p v-if="selisih(isian.saldo_simakda) != null" :class="['mt-1 text-xs font-semibold', selisih(isian.saldo_simakda) ? 'text-rose-600' : 'text-emerald-600']">{{ selisih(isian.saldo_simakda) ? `Selisih ${rupiah(selisih(isian.saldo_simakda))}` : 'Sama dengan SIBOS' }}</p></div>
         <div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <p class="flex justify-between"><span class="text-slate-500">Saldo bank SIBOS</span><b class="angka">{{ rupiah(r.saldo_bank) }}</b></p>
-          <p class="flex justify-between"><span class="text-slate-500">Saldo rekening koran</span><b class="angka">{{ koran ? rupiah(koran.saldo_akhir) : '—' }}</b></p>
+          <p class="flex justify-between"><span class="text-slate-500">Saldo rekening koran</span><b class="angka">{{ koran ? rupiah(koran.saldo_akhir) : saldoDok?.koran != null ? rupiah(saldoDok.koran) : '—' }}</b></p>
         </div>
         <div><label class="label" for="tb-cat">Catatan</label><textarea id="tb-cat" v-model="isian.catatan" rows="2" class="masukan" :disabled="!auth.isAdmin" /></div>
         <p v-if="tb.arsip_pdf" class="flex items-center gap-2 text-xs"><Ikon nama="FileCheck" :ukuran="15" class="text-emerald-600" /><a :href="tb.arsip_pdf.tautan" target="_blank" rel="noopener" class="truncate text-biru underline">{{ tb.arsip_pdf.nama }}</a></p>

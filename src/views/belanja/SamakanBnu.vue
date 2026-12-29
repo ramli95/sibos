@@ -1,7 +1,8 @@
 <script setup>
-// Rekonsiliasi → Samakan BNU: nomor bukti ARKAS dipasangkan ke transaksi SIBOS (utils/samakanBnu.js), ditinjau, lalu disimpan sekaligus.
+// Belanja → Tautkan RKAS & BNU → BNU ARKAS: nomor bukti ARKAS dipasangkan ke transaksi SIBOS (utils/samakanBnu.js), ditinjau, lalu disimpan sekaligus.
 // Sumber nomor: Buku Pembantu Rincian Objek Belanja; bulan yang belum ada bukunya memakai BKU ARKAS. Bisa dikembalikan.
 import { ref, computed, watch, onMounted, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { useBelanja } from '@/stores/belanja'
 import { useRekon } from '@/stores/rekon'
 import { useRkas } from '@/stores/rkas'
@@ -17,7 +18,8 @@ import { konfirmasi } from '@/utils/konfirmasi'
 import Ikon from '@/components/Ikon.vue'
 import GridStat from '@/components/GridStat.vue'
 
-const emit = defineEmits(['ke'])
+const router = useRouter()
+const keDokumen = () => router.push('/rekonsiliasi/dokumen')
 const belanja = useBelanja()
 const r = useRekon()
 const rkas = useRkas()
@@ -36,7 +38,8 @@ const adaSumber = computed(() => !!(r.dok.objek || r.dok.arkas))
 async function hitung() {
   memuat.value = true
   try {
-    await belanja.muat(r.tahun ? { tahun: r.tahun } : {})
+    await Promise.all([belanja.muat(), rkas.pastikanBerlaku().catch(() => null)])
+    await r.muat(belanja.tahun)
     if (!adaSumber.value) { hasil.value = null; return }
     await new Promise((ya) => setTimeout(ya, 20)) // beri waktu layar menampilkan tanda memuat
     hasil.value = usulanBnu(belanja.daftar, r.dok)
@@ -44,7 +47,7 @@ async function hitung() {
   } catch (e) { notif.kabari(e.message, 'galat') } finally { memuat.value = false }
 }
 onMounted(hitung)
-watch(() => [r.berkas, r.tahun], () => { ubahan.value = new Map(); hitung() })
+watch(() => belanja.tahun, () => { ubahan.value = new Map(); hitung() })
 
 const semua = computed(() => [
   ...(hasil.value?.usulan || []).map((u) => ({ ...u, total: u.b.total })),
@@ -144,7 +147,7 @@ async function unduhBelum() {
   <div class="space-y-4">
     <div v-if="!memuat && !adaSumber" class="kartu flex flex-col items-center gap-3 p-8 text-center text-sm text-slate-500">
       <Ikon nama="Hash" :ukuran="34" class="text-fuchsia-500" /> Unggah Buku Pembantu Rincian Objek Belanja dari ARKAS untuk mengambil nomor BNU.
-      <button class="tombol-utama" @click="emit('ke', 'dokumen')"><Ikon nama="Upload" :ukuran="17" /> Unggah dokumen</button>
+      <button class="tombol-utama" @click="keDokumen()"><Ikon nama="Upload" :ukuran="17" /> Unggah dokumen</button>
     </div>
     <template v-else>
       <GridStat :daftar="statistik" :memuat="memuat" :aktif="(s) => saring === s.s" @klik="(s) => (saring = s.s)" />
@@ -172,7 +175,7 @@ async function unduhBelum() {
           <span v-if="sumber.objek.length" class="lencana bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/40 dark:text-fuchsia-300"><Ikon nama="NotebookTabs" :ukuran="12" /> Rincian objek {{ rentangBulan(sumber.objek) }}</span>
           <span v-if="sumber.hanyaBku.length" class="lencana bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><Ikon nama="BookOpenText" :ukuran="12" /> BKU ARKAS {{ rentangBulan(sumber.hanyaBku) }}</span>
           <span>{{ hasil.nota.length }} nomor bukti</span>
-          <button v-if="sumber.kosong.length" type="button" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" @click="emit('ke', 'dokumen')"><Ikon nama="FileUp" :ukuran="12" /> {{ rentangBulan(sumber.kosong) }} belum diunggah</button>
+          <button v-if="sumber.kosong.length" type="button" class="lencana bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" @click="keDokumen()"><Ikon nama="FileUp" :ukuran="12" /> {{ rentangBulan(sumber.kosong) }} belum diunggah</button>
         </p>
       </div>
 

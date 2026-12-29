@@ -160,7 +160,4 @@ export const TAB_KAS = [
   { kunci: 'tunai', judul: 'Kas Tunai', ikon: 'Banknote' },
   { kunci: 'tutup', judul: 'Tutup Buku', ikon: 'CalendarCheck' },
   { kunci: 'koran', judul: 'Rekening Koran', ikon: 'FileSearch' },
-  { kunci: 'paralel', judul: 'Uji Paralel', ikon: 'GitCompareArrows' },
 ]
-
-export const TARGET_SEMESTER_1 = 145_951_380

@@ -24,7 +24,7 @@ export const MENU = [
       { judul: 'Daftar Belanja', ikon: 'ListChecks', ke: '/belanja/daftar', fase: 3 },
       { judul: 'Honor & Transpor', ikon: 'Wallet', ke: '/belanja/honor', fase: 3 },
       { judul: 'Kelengkapan', ikon: 'Archive', ke: '/belanja/arsip', fase: 3 },
-      { judul: 'Tautkan RKAS', ikon: 'Link2', ke: '/belanja/tautkan', fase: 9, peran: ['bendahara', 'bendahara_pembantu'] },
+      { judul: 'Tautkan RKAS & BNU', ikon: 'Link2', ke: '/belanja/tautkan', fase: 9, peran: ['bendahara', 'bendahara_pembantu'] },
       { judul: 'Cetak Massal SPJ', ikon: 'Files', ke: '/belanja/massal', fase: 7 },
       { judul: 'Belanja Baru', ikon: 'CirclePlus', ke: '/belanja/baru', fase: 3, peran: ['bendahara', 'bendahara_pembantu'] },
     ],
@@ -48,7 +48,6 @@ export const MENU = [
       { judul: 'Kas Tunai', ikon: 'Banknote', ke: '/buku-kas/tunai', fase: 4 },
       { judul: 'Tutup Buku', ikon: 'CalendarCheck', ke: '/buku-kas/tutup', fase: 4 },
       { judul: 'Rekening Koran', ikon: 'FileSearch', ke: '/buku-kas/koran', fase: 4 },
-      { judul: 'Uji Paralel', ikon: 'GitCompareArrows', ke: '/buku-kas/paralel', fase: 4 },
     ],
   },
   {
@@ -83,8 +82,7 @@ export const MENU = [
       { judul: 'Pencocokan', ikon: 'ArrowRightLeft', ke: '/rekonsiliasi/pencocokan', fase: 8 },
       { judul: 'Cek Pajak', ikon: 'Percent', ke: '/rekonsiliasi/pajak', fase: 8 },
       { judul: 'Anggaran & BMD', ikon: 'ClipboardList', ke: '/rekonsiliasi/anggaran', fase: 8 },
-      { judul: 'Samakan BNU', ikon: 'Hash', ke: '/rekonsiliasi/bnu', fase: 8 },
-      { judul: 'Tandai', ikon: 'ListChecks', ke: '/rekonsiliasi/input', fase: 8 },
+      { judul: 'Saldo & Input', ikon: 'Scale', ke: '/rekonsiliasi/input', fase: 8 },
     ],
   },
   {
@@ -188,7 +186,7 @@ export const TAB_BELANJA = [
   { kunci: 'daftar', judul: 'Daftar Belanja', ikon: 'ListChecks' },
   { kunci: 'honor', judul: 'Honor & Transpor', ikon: 'Wallet' },
   { kunci: 'arsip', judul: 'Kelengkapan', ikon: 'Archive' },
-  { kunci: 'tautkan', judul: 'Tautkan RKAS', ikon: 'Link2', hak: 'belanja' },
+  { kunci: 'tautkan', judul: 'Tautkan RKAS & BNU', ikon: 'Link2', hak: 'belanja' },
   { kunci: 'massal', judul: 'Cetak Massal SPJ', ikon: 'Files' },
 ]
 
@@ -250,8 +248,7 @@ export const TAB_REKON = [
   { kunci: 'pencocokan', judul: 'Pencocokan', ikon: 'ArrowRightLeft' },
   { kunci: 'pajak', judul: 'Cek Pajak', ikon: 'Percent' },
   { kunci: 'anggaran', judul: 'Anggaran & BMD', ikon: 'ClipboardList' },
-  { kunci: 'bnu', judul: 'Samakan BNU', ikon: 'Hash' },
-  { kunci: 'input', judul: 'Tandai', ikon: 'ListChecks' },
+  { kunci: 'input', judul: 'Saldo & Input', ikon: 'Scale' },
 ]
 
 // Nada (warna khas) menu untuk sebuah rute: dicocokkan dengan segmen pertama alamat menu & submenu.

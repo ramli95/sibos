@@ -1,5 +1,5 @@
 <script setup>
-// Belanja → Tautkan RKAS: transaksi yang belum/keliru bertaut dicarikan uraian RKAS berlaku yang nilainya tepat sama.
+// Belanja → Tautkan RKAS & BNU → Uraian RKAS: transaksi yang belum/keliru bertaut dicarikan uraian RKAS berlaku yang nilainya tepat sama.
 // Usulan dihitung di perangkat (utils/tautRkas.js); yang tersimpan hanya yang disetujui, dan bisa dibatalkan.
 import { ref, computed, watch, onMounted, onBeforeUnmount, shallowRef } from 'vue'
 import { useBelanja } from '@/stores/belanja'

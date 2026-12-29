@@ -61,7 +61,7 @@ const bulanSingkat = (b) => namaBulan(b).slice(0, 3)
       <!-- Buku pembantu rincian objek ↔ BKU ARKAS -->
       <section v-if="r.hasil.objek" class="kartu overflow-hidden p-0">
         <div class="flex flex-wrap items-center gap-2 p-3 text-sm"><Ikon nama="NotebookTabs" :ukuran="17" class="text-fuchsia-600" /> <b>Rincian Objek Belanja</b><span class="text-xs text-slate-500">{{ r.hasil.objek.n }} baris · {{ rupiah(r.hasil.objek.total) }}</span>
-          <RouterLink to="/rekonsiliasi/bnu" class="ml-auto flex items-center gap-1 text-xs font-semibold text-biru dark:text-blue-300"><Ikon nama="Hash" :ukuran="13" /> Samakan BNU</RouterLink></div>
+          <RouterLink to="/belanja/tautkan?bagian=bnu" class="ml-auto flex items-center gap-1 text-xs font-semibold text-biru dark:text-blue-300"><Ikon nama="Hash" :ukuran="13" /> Samakan BNU</RouterLink></div>
         <div class="grid grid-cols-2 gap-px bg-slate-100 dark:bg-slate-800 sm:grid-cols-3 lg:grid-cols-6">
           <div v-for="b in r.hasil.objek.perBulan" :key="b.bulan" class="bg-white p-3 text-sm dark:bg-slate-900">
             <p class="text-xs font-semibold text-slate-500">{{ namaBulan(b.bulan) }}</p><p class="angka font-bold">{{ rupiah(b.objek) }}</p>

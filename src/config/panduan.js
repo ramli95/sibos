@@ -65,10 +65,10 @@ export const TUR = {
     judul: 'Buku Kas & tutup buku', ikon: 'BookOpenText', warna: '#22A08D', rute: '/buku-kas/bku', kelompok: 'Penatausahaan',
     ket: 'BKU otomatis, BNU ARKAS, penerimaan dana, rekening koran.',
     langkah: [
-      { pilih: [TAB], judul: 'Buku kas', isi: 'BKU, Buku Bank, Kas Tunai, Tutup Buku, Rekening Koran, dan Uji Paralel.' },
+      { pilih: [TAB], judul: 'Buku kas', isi: 'BKU, Buku Bank, Kas Tunai, Tutup Buku, dan Rekening Koran.' },
       { judul: 'BKU tersusun otomatis', isi: 'Belanja Lunas, pajak dipungut, dan setoran pajak masuk sendiri. Anda cukup mencatat penerimaan dana BOSP, bunga, pajak bunga, dan tarik/setor tunai.' },
       { judul: 'BNU sama dengan ARKAS', isi: 'Isi nomor BNU setiap baris agar urutannya sama dengan ARKAS dan SIMAKDA.' },
-      { judul: 'Tutup buku bulanan', isi: 'Di tab Tutup Buku: periksa checklist, isi saldo ARKAS & SIMAKDA untuk dicocokkan, lalu tutup. Laporan Pemda bulanan disusun dari buku yang sudah ditutup.' },
+      { judul: 'Tutup buku bulanan', isi: 'Di tab Tutup Buku: periksa checklist, lalu tutup. Saldo ARKAS & SIMAKDA terisi sendiri bila BKU-nya sudah diunggah di Rekonsiliasi. Laporan Pemda bulanan disusun dari buku yang sudah ditutup.' },
     ],
   },
   laporan: {
@@ -188,15 +188,15 @@ export const TUR = {
   },
   rekonsiliasi: {
     judul: 'Rekonsiliasi', ikon: 'GitCompareArrows', warna: '#1A62E8', rute: '/rekonsiliasi/input', kelompok: 'Rekonsiliasi', peran: ['bendahara', 'kepala_sekolah', 'tim_bos'],
-    ket: 'Cocokkan saldo bulanan & tandai transaksi yang sudah diinput.',
+    ket: 'Saldo tiap bulan di SIBOS, ARKAS, SIMAKDA & bank, serta transaksi yang belum diinput.',
     langkah: [
-      { pilih: ['[data-tur="rekon-bulan"]'], judul: 'Status per bulan', isi: 'Titik hijau = saldo SIBOS sama dengan ARKAS, SIMAKDA & rekening koran dan semua transaksi sudah diinput. Kuning = masih ada selisih atau belum diinput.' },
-      { pilih: ['[data-tur="rekon-saldo"]'], judul: 'Bandingkan saldo', isi: 'Isi saldo akhir bulan yang tampil di ARKAS dan SIMAKDA, lalu Simpan. Rekening koran diambil otomatis dari Buku Kas.' },
-      { pilih: ['[data-tur="rekon-input"]'], judul: 'Tandai sudah diinput', isi: 'Setelah menyalin transaksi ke ARKAS/SIMAKDA, ketuk kotak centang per transaksi atau tombol "Semua". Transaksi yang belum ditandai muncul di Dasbor → Perlu perhatian.' },
+      { pilih: ['[data-tur="rekon-bulan"]'], judul: 'Saldo per bulan', isi: 'Hijau = sama dengan SIBOS, merah = berbeda beserta selisihnya. Angka terisi sendiri dari BKU ARKAS & SIMAKDA yang diunggah di tab Dokumen. Ketuk bulannya untuk melihat rinciannya.' },
+      { pilih: ['[data-tur="rekon-saldo"]'], judul: 'Belum ada dokumennya', isi: 'Bulan yang BKU-nya belum diunggah bisa diisi tangan. Angkanya sama dengan yang dipakai di Tutup Buku.' },
+      { pilih: ['[data-tur="rekon-input"]'], judul: 'Tandai sudah diinput', isi: 'Transaksi yang nomor BNU dan nilainya ada di ARKAS bisa ditandai sekaligus. Sisanya ketuk kotak centangnya. Transaksi yang belum ditandai muncul di Dasbor → Perlu perhatian.' },
     ],
   },
   samakanbnu: {
-    judul: 'Samakan BNU dengan ARKAS', ikon: 'Hash', warna: '#A21CAF', rute: '/rekonsiliasi/bnu', kelompok: 'Rekonsiliasi', peran: ['bendahara', 'bendahara_pembantu'],
+    judul: 'Samakan BNU dengan ARKAS', ikon: 'Hash', warna: '#A21CAF', rute: '/belanja/tautkan?bagian=bnu', kelompok: 'Pelaksanaan', peran: ['bendahara', 'bendahara_pembantu'],
     ket: 'Isi & perbaiki nomor BNU semua transaksi sekaligus dari Buku Pembantu Rincian Objek.',
     langkah: [
       { pilih: ['[data-tur="bnu-alat"]'], judul: 'Tinjau dulu', isi: 'Siap disamakan = pasangannya jelas. Perlu dipastikan = ada nomor lain yang serupa, pilih yang benar.' },
