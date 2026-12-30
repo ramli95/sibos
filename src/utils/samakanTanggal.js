@@ -3,6 +3,7 @@
 //
 // Satu transaksi SIBOS bisa dibayar beberapa kali (panjar + pelunasan, koran ke tujuh orang, neto + setor pajak),
 // dan satu nomor CMS bisa memuat beberapa transaksi (gaji per orang). Urutan pemasangan:
+//   0. transfer yang sudah dipastikan bendahara (tgl_bank.pasti = { bank:[{ tanggal, nilai }], lunas, alasan }); tanggal lunasnya tidak diusulkan lagi selama belum diubah
 //   1. satu transfer ↔ satu transaksi: nilainya sama, uraiannya mirip
 //   2. rincian satu nomor CMS (per penerima) ↔ transaksi
 //   3. beberapa transfer ↔ satu transaksi (dan sebaliknya)
@@ -89,6 +90,16 @@ export function usulanTanggal(belanja = [], { koran = null, arkas = null, objek 
   const ambil = (k, t, yakin, ekstra = {}) => { k.forEach((x) => K.delete(x)); T.delete(t); hasil.push({ t, bank: [...k].sort((a, b) => a.tanggal.localeCompare(b.tanggal)), yakin, ...ekstra }) }
   const nilaiSama = (k, t) => k.nilai === t.kotor || (t.pajak.length > 0 && k.nilai === t.neto) || (t.admin > 0 && k.nilai === t.kotor - t.admin)
 
+  // 0. sudah dipastikan bendahara
+  ;[...T].filter((t) => t.b.tgl_bank?.pasti?.bank?.length).forEach((t) => {
+    const { bank, lunas, alasan } = t.b.tgl_bank.pasti, d = []
+    for (const p of bank) { const k = [...K].find((x) => !d.includes(x) && x.tanggal === p.tanggal && x.nilai === p.nilai); if (k) d.push(k) }
+    if (d.length !== bank.length) return
+    const sisa = t.kotor - jml(d, (x) => x.nilai)
+    const setor = sisa > 0 ? himpunan([...K].filter((x) => x.jenis === 'pajak' && d.some((y) => Math.abs(hari(x.tanggal, y.tanggal)) <= 31)), (x) => x.nilai, sisa) : null
+    ambil(d, t, 'tinggi', { ...(!lunas || lunas === t.b.tgl_lunas ? { pasti: alasan || 'pembayarannya sudah benar' } : {}), ...(setor ? { setor } : {}) })
+    setor?.forEach((x) => K.delete(x))
+  })
   // 1. satu ↔ satu
   const satuSatu = (unit, syarat, yakin) => {
     const per = new Map()
@@ -171,7 +182,7 @@ export function usulanTanggal(belanja = [], { koran = null, arkas = null, objek 
   const usulan = hasil.map((h) => {
     const tanggal = h.bank.at(-1).tanggal, lunas = h.t.b.tgl_lunas || ''
     const langgar = langgarUrutan(h.t.b, tanggal)
-    return { id: h.t.id, b: h.t.b, bank: h.bank, setor: h.setor || [], tanggal, lunas, hr: hari(tanggal, lunas || tanggal), status: tanggal === lunas ? 'sama' : 'beda', yakin: langgar.length ? 'sedang' : h.yakin, lemah: h.yakin !== 'tinggi', langgar, gabung: h.gabung || 0, total: h.t.kotor, ...pembanding(h.t) }
+    return { id: h.t.id, b: h.t.b, bank: h.bank, setor: h.setor || [], tanggal, lunas, hr: hari(tanggal, lunas || tanggal), status: tanggal === lunas || h.pasti ? 'sama' : 'beda', pasti: h.pasti || '', yakin: langgar.length && !h.pasti ? 'sedang' : h.yakin, lemah: h.yakin !== 'tinggi', langgar: h.pasti ? [] : langgar, gabung: h.gabung || 0, total: h.t.kotor, ...pembanding(h.t) }
   }).sort((a, b) => a.tanggal.localeCompare(b.tanggal))
   return {
     usulan,

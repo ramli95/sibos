@@ -528,6 +528,7 @@ const ubahKe = computed(() => (honor.value ? `/belanja/honor/ubah/${b.value?.id}
             <span class="text-[11px] leading-tight text-slate-500">{{ l.tgl && l.tgl !== 'ok' ? tanggalPendek(l.tgl) : l.ket || (l.tgl ? '✓' : '—') }}</span>
           </li>
         </ol>
+        <p v-if="b.catatan" class="mt-5 flex items-start gap-2 rounded-xl bg-violet-50 p-3 text-sm leading-relaxed text-violet-950 dark:bg-violet-950/30 dark:text-violet-100"><Ikon nama="NotebookPen" :ukuran="17" class="mt-0.5 shrink-0 text-violet-600 dark:text-violet-300" /><span class="min-w-0 whitespace-pre-line break-words">{{ b.catatan }}</span></p>
         </div>
       </div>
 

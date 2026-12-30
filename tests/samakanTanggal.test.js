@@ -45,6 +45,22 @@ describe('samakan tanggal lunas dengan bank', () => {
     expect(h.peta.k.yakin).toBe('sedang'); expect(langgarUrutan(b, '2026-12-07')).toHaveLength(1)
     expect(h.tanpaBank.map((x) => x.id)).toEqual(['x']); expect(h.tanpaSibos.map((k) => k.nilai)).toEqual([91000])
   })
+  it('pembayaran yang sudah dipastikan bendahara tidak tertukar dan tidak diusulkan lagi', () => {
+    const pasti = (bank, alasan = '') => ({ tgl_bank: { pasti: { bank, alasan } } })
+    const mut = [m('2026-11-17', 4000000, `${ref(13)}|BUDI|BIAYA PEMBELIAN PAGAR RUANG BACA`), m('2026-11-26', 4000000, `${ref(14)}|BUDI|BIAYA PEMELIHARAAN PAGAR JENDELA RUANG BACA`), m('2026-12-21', 2000000, `${ref(15)}|TONO|BIAYA BAHAN KEBUN`),
+      m('2026-12-21', 660000, 'MPN 123456789012345'), m('2026-12-07', 300000, `${ref(16)}|RINA|BIAYA KONSUMSI UJIAN AKHIR`)]
+    const daftar = (p) => [trx('pagar', 'Biaya Pemeliharaan Pagar Jendela Ruang Baca', 4000000, '2026-11-17', p ? pasti([{ tanggal: '2026-11-17', nilai: 4000000 }]) : {}),
+      trx('kebun', 'Biaya Bahan Kebun Sekolah', 6660000, '2026-12-21', p ? pasti([{ tanggal: '2026-11-26', nilai: 4000000 }, { tanggal: '2026-12-21', nilai: 2000000 }], 'Salah tujuan') : {}),
+      trx('makan', 'Biaya Konsumsi Ujian Akhir', 300000, '2026-12-11', { cara: 'siplah', tgl_terima: '2026-12-11', ...(p ? pasti([{ tanggal: '2026-12-07', nilai: 300000 }]) : {}) })]
+    expect(jalan(daftar(false), mut).peta.pagar).toMatchObject({ tanggal: '2026-11-26', status: 'beda' })
+    const h = jalan(daftar(true), mut)
+    expect(h.usulan.map((u) => u.status)).toEqual(['sama', 'sama', 'sama']); expect(h.tanpaSibos.filter((k) => k.jenis !== 'pajak')).toEqual([])
+    expect(h.peta.kebun).toMatchObject({ tanggal: '2026-12-21', pasti: 'Salah tujuan' }); expect(h.peta.makan).toMatchObject({ lunas: '2026-12-11', tanggal: '2026-12-07', langgar: [], yakin: 'tinggi' })
+    // tanggal lunasnya diubah lagi sesudah dipastikan → kembali diusulkan
+    expect(jalan([trx('y', 'Biaya Konsumsi Ujian Akhir', 300000, '2026-12-12', { tgl_bank: { pasti: { bank: [{ tanggal: '2026-12-07', nilai: 300000 }], lunas: '2026-12-11' } } })], mut).peta.y).toMatchObject({ pasti: '', status: 'beda' })
+    // transfernya sudah tidak ada di rekening koran → kembali dicocokkan seperti biasa
+    expect(jalan([trx('z', 'Biaya Konsumsi Ujian Akhir', 300000, '2026-12-07', pasti([{ tanggal: '2026-12-01', nilai: 300000 }]))], mut).peta.z).toMatchObject({ pasti: '', status: 'sama' })
+  })
   it('tanggal kwitansi ikut hanya bila sama atau mendahului', () => {
     expect(dataTanggal({ tgl_lunas: '2026-11-05', tgl_kwitansi: '2026-11-05' }, '2026-11-09')).toEqual({ tgl_lunas: '2026-11-09', tgl_kwitansi: '2026-11-09' })
     expect(dataTanggal({ tgl_lunas: '2026-11-05', tgl_kwitansi: '2026-11-20' }, '2026-11-09').tgl_kwitansi).toBe('2026-11-20')

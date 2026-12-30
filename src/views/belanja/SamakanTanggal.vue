@@ -52,7 +52,7 @@ const selisih = (k) => (k === 'koran' || total.value?.koran == null || total.val
 /* ---------- Daftar ---------- */
 const golongan = (u) => (u.status === 'sama' ? 'sama' : u.yakin === 'tinggi' ? 'beda' : 'pasti')
 const per = (g) => (hasil.value?.usulan || []).filter((u) => golongan(u) === g)
-const riwayat = computed(() => belanja.daftar.filter((b) => b.tgl_bank?.waktu).sort((a, b) => String(b.tgl_bank.waktu).localeCompare(String(a.tgl_bank.waktu))))
+const riwayat = computed(() => belanja.daftar.filter((b) => b.tgl_bank?.waktu && b.tgl_bank.sebelum?.tgl_lunas !== b.tgl_lunas).sort((a, b) => String(b.tgl_bank.waktu).localeCompare(String(a.tgl_bank.waktu))))
 const saring = ref('beda')
 const bulan = ref(0)
 const cari = ref('')
@@ -177,11 +177,12 @@ const TANDA = { arkas: ['ARKAS', 'text-[#B7820A]'], jurnal: ['Jurnal', 'text-vio
               <div class="min-w-0">
                 <RouterLink :to="`/belanja/lihat/${x.id}`" class="block text-sm font-semibold leading-snug hover:text-biru">{{ x.b.nama_pekerjaan }}</RouterLink>
                 <p v-if="x.bank" class="mt-0.5 text-xs text-slate-500"><template v-if="x.bank.length > 1">{{ x.bank.length }} pembayaran: {{ bayar(x) }}</template><template v-else>{{ x.bank[0].label }}</template></p>
-                <p v-if="x.langgar?.length" class="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="13" /> {{ x.langgar.join(', ') }} di SIBOS jatuh sesudah tanggal bank</p>
+                <p v-if="x.pasti" class="mt-1 flex items-start gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Ikon nama="BadgeCheck" :ukuran="13" class="mt-0.5 shrink-0" /> Dipastikan bendahara: {{ x.pasti }}</p>
+                <p v-else-if="x.langgar?.length" class="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300"><Ikon nama="TriangleAlert" :ukuran="13" /> {{ x.langgar.join(', ') }} di SIBOS jatuh sesudah tanggal bank</p>
                 <p v-else-if="x.lemah" class="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300"><Ikon nama="CircleHelp" :ukuran="13" /> Uraian di bank berbeda, hanya nilainya yang sama</p>
               </div>
               <div class="mt-1.5 text-sm sm:mt-0">
-                <p class="flex items-center gap-1.5"><template v-if="x.lunas !== x.tanggal || !x.bank"><span class="text-xs text-slate-400">{{ tanggalPendek(x.lunas) }}</span><Ikon v-if="x.bank" nama="ArrowRight" :ukuran="14" class="shrink-0 text-slate-400" /></template><b v-if="x.bank">{{ tanggalPendek(x.tanggal) }}</b></p>
+                <p class="flex items-center gap-1.5"><b v-if="x.pasti">{{ tanggalPendek(x.lunas) }}</b><template v-else><template v-if="x.lunas !== x.tanggal || !x.bank"><span class="text-xs text-slate-400">{{ tanggalPendek(x.lunas) }}</span><Ikon v-if="x.bank" nama="ArrowRight" :ukuran="14" class="shrink-0 text-slate-400" /></template><b v-if="x.bank">{{ tanggalPendek(x.tanggal) }}</b></template></p>
                 <p class="mt-0.5 flex flex-wrap gap-x-3 text-[11px]"><template v-for="(t, k) in TANDA" :key="k"><span v-if="x[k]" :class="x[k] === x.tanggal ? 'text-slate-500' : 'font-semibold ' + t[1]">{{ t[0] }} {{ tanggalPendek(x[k]) }}</span></template></p>
               </div>
               <b class="angka mt-1 block text-sm sm:mt-0 sm:text-right">{{ rupiah(x.total) }}</b>
